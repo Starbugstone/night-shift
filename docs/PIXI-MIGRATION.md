@@ -65,6 +65,7 @@ class TitleView implements SceneView {
 | Path helpers | `roundRect` (clamped radius), `panelPath`, `panelHighlightPath`, `starPath`, `ellipseArc` (Pixi has no partial ellipse) in `shapes.ts`. |
 | Text | `Label` (one line, anchored like `fillText` with a middle baseline; `set(text, x, y, maxW)` squeezes like `maxWidth`), `Paragraph` (`setBlock` wraps with the same breaks as before), `wrapLines`, `measure` in `src/core/gfx/text.ts`. Keep `LabelStyle` objects in constants or fields. `restyle` with the same object is free. |
 | Glows and tints | `Glow` (centre + radii + alpha via `place`), `ScreenTint.vignette()/edge(rgb)/wash(...)` with `.strength`, and `glowTexture`, `lightTexture`, `radialTexture` in `src/core/gfx/glow.ts`. Canvas `lighter` = `blendMode = 'add'`. |
+| Sparkles ("this one is special") | `SparkleCrown` (glints that twinkle in turn round a spot; still with reduced motion), `glintTexture`, `twinkle` in `src/core/gfx/sparkle.ts`. Mint, white and ink only: never amber or red. |
 | Particles | Keep the `Particles` pool (simulation, `src/core/fx.ts`); draw it with `new ParticleView(pool)` and call `sync()` each frame. |
 | In-game HUD | `HudPanel`, `HudMeter`, `HudTimer`, `HudButton`, `HudPrompt`, `HudFuse`, `HudSunClock` and `tintOf` in `src/ui/views/hud.ts` (same looks and layout as `src/ui/hud.ts`; each is a Container placed at its top-left, built once, `sync(...)` per frame). |
 | Menu widgets | `ButtonView(button)`, `NightSky`, `Skyline`, `SpeakerIcon`, `starTexture`, `glorbTexture`, `iconSprite` in `src/ui/views/`. |

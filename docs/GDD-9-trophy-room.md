@@ -240,3 +240,25 @@ Enforced automatically by **`tests/ui-trophies.test.ts`**:
 | 33 | L7 · SS Buffet Royale | `greg_awning` | `complimentary towel swan` | `room/complimentary_towel` | Origami terrycloth that survived re-entry. Always know where your towel is—ours is labelled. |
 | 34 | L7 · SS Buffet Royale | `greg_cabin` | `lime mankini` | `room/mankini` | Radioactive-lime sling stored behind double blast glass. Very nice—from two parsecs away. |
 | 35 | L8 · Patent Valley | `echo_appeal` | `first-edition bone` | `room/patent_bone` | Thumbprint-notarised femur, seized before dawn. One toss away from inventing orbital lawsuits. |
+
+## "Go get it": the hunt marker (2026-11-28)
+
+An unfound souvenir or field find has a "Go get it" button on its card. It opens that level's memo and flight with a hunt
+target, and the flight map marks where the thing is (`HuntMarker`, `src/flight/views/hunt-marker.ts`; REGRESSIONS F19):
+
+- **Souvenir:** the entry ring of the room that holds it glitters, and a paper badge beside the ring shows the souvenir
+  with the picture its trophy slot shows. The badge is a 88 px disc (61 CSS px on a 375 px phone): cream paper, so the
+  ink-outlined art reads on it, in a mint rim (mint = your goals) with an ink edge and the house drop shadow. It sits
+  beside the ring, where no route pill goes by default; `huntBadgeSpot` moves it to the ring's free side when another
+  ring, the town pickup, a wire or the map edge is in the way. It never covers the ring's lock arc.
+- **Town pickup:** the pickup itself glitters on its lock-ring circle. No badge: it is its own picture.
+- **Sparkles:** six ink-edged four-ray glints (three big, three small) on the ring's rim. Each pops in with a small
+  overshoot, turns while it lingers, shrinks away and comes back somewhere else in its slice of the rim; one more goes
+  "ting" on the badge every 2.3 s. Reduced motion: every glint shown, still.
+- **Tell-safe:** white, mint, paper and ink only; no arc, disc or ring. The badge draws under the detector tells, so a
+  cone's hard edge crosses it; the glints draw above the rings and under the saucer. Route pills keep off the badge.
+- **Art:** the badge fits the room item's art into an 80 px square and the disc. Souvenirs that share art (three
+  slippers, six mugs) show the same picture, as their trophy slots do.
+
+Evidence recipe: `HUNTS='item:<item id>@<dx>,<dy>[#strip][!rm];town:<pickup id>' .claude/skills/verify-night-shift/scripts/verify.mjs <port> <run id> ./scripts/capture/hunt-marker.mjs`
+(the journey taps "Go get it" in the trophy room, starts the shift and parks the saucer beside the marked spot).

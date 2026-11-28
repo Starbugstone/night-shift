@@ -44,6 +44,8 @@ Rebuilding Pixi geometry every frame is several times dearer than Canvas 2D was.
   `wrapLines`, `measure`), `shapes.ts` (`Shape` + `keyOf`: geometry rebuilt only when its key
   changes; `roundRect`, `panelPath`, `ellipseArc`), `particles.ts` (`ParticleView` for a `Particles` pool),
   `scene.ts` (`ViewSlot`, `SceneView`), `host.ts` (renderer, letterbox, `captureFrame`).
+  `sparkle.ts` (`SparkleCrown`, `glintTexture`, `twinkle`: the mint-and-white glint for "this one is special"; the
+  trophy hunt's `HuntMarker` in `src/flight/views/hunt-marker.ts` uses it, REGRESSIONS F19).
 - `src/core/fx.ts` — `Particles` (one fixed-size pool per scene: stars, puffs, sparks, rings,
   twinkles; simulation only), `GLOW` colours, `rgbOf`, easing.
 - `src/ui/views/` — `artSprite` / `artTex` / `artShadow` (manifest art, null when missing),
