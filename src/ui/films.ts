@@ -9,7 +9,7 @@ import type { LevelId, SaveData } from '../levels/save';
 import { en } from '../i18n/en';
 import { fr } from '../i18n/fr';
 
-export type FilmId = 'opening' | 'probation' | 'prior_art' | 'adequate' | 'outro';
+export type FilmId = 'opening' | 'probation' | 'missing_exhibit' | 'prior_art' | 'adequate' | 'outro';
 
 /** Who speaks a caption: narration (the Bureau file) and written notes are shown plain; speech is quoted. */
 export type Speaker = keyof typeof en.films.speakers;
@@ -113,6 +113,45 @@ export const FILMS: readonly FilmDef[] = [
         fx: [{ at: 2.9, kind: 'bloom', x: 0.827, y: 0.565 }],
         sfx: [[0.05, 'beam_on'], [2.9, 'porch_light']],
         iris: { from: 3, to: 3.8, x: 0.82, y: 0.575 },
+      },
+    ],
+  },
+  {
+    // After L4's first delivery: the photo makes the front page, Vrell signed every report, the one ledger row the Bureau never took, the crate at Barnacle Bay.
+    id: 'missing_exhibit',
+    shots: [
+      {
+        id: 'front_page', action: 3.2, who: 'narration', enter: 'fade', capIn: 0.5, capOut: 2.78, holdAt: 2.68,
+        cam: [[0, 0.19, 0.41, 2], [0.6, 0.195, 0.41, 1.97, 0, 'linear'], [2.8, 0.55, 0.48, 1.06, 0, 'inOutSine'], [3.2, 0.55, 0.48, 1.05, 0, 'linear']],
+        sfx: [[0.3, 'camera_focus']],
+      },
+      {
+        id: 'signature_line', action: 3, who: 'vrell', capIn: 0.5, capOut: 2.68, holdAt: 2.58,
+        cam: [[0, 0.615, 0.315, 1.6], [0.7, 0.615, 0.32, 1.6, 0, 'linear'], [2.7, 0.42, 0.59, 1.5, 0, 'inOutSine'], [3, 0.42, 0.59, 1.51, 0, 'linear']],
+        sfx: [[0.4, 'alert']],
+      },
+      {
+        id: 'except_one', action: 3, who: 'zib', capIn: 0.4, capOut: 2.68, holdAt: 2.58,
+        cam: [[0, 0.47, 0.34, 1.5], [0.5, 0.47, 0.34, 1.5, 0, 'linear'], [2.6, 0.53, 0.48, 1.7, 0, 'inOutSine'], [3, 0.53, 0.48, 1.72, 0, 'linear']],
+        sfx: [[0.15, 'pickup']],
+      },
+      {
+        id: 'out_the_back', action: 3.6, who: 'narration', enter: { dissolve: 0.6 }, capIn: 0.9, capOut: 3.18, holdAt: 3.08,
+        cam: [[0, 0.27, 0.585, 1.45], [0.9, 0.275, 0.585, 1.45, 0, 'linear'], [3.2, 0.69, 0.45, 1.35, 0, 'inOutSine'], [3.6, 0.695, 0.45, 1.35, 0, 'linear']],
+        sfx: [[0.5, 'snore'], [2.2, 'creak']],
+      },
+      {
+        id: 'no_permit', action: 3, who: 'vrell', capIn: 0.5, capOut: 2.68, holdAt: 2.6,
+        cam: [[0, 0.36, 0.3, 1.8], [0.5, 0.36, 0.3, 1.78, 0, 'linear'], [2.6, 0.51, 0.48, 1.05, 0, 'inOutSine'], [3, 0.51, 0.48, 1.05, 0, 'linear']],
+        fx: [{ at: 0.12, kind: 'stamp' }],
+        sfx: [[0.12, 'stamp']],
+      },
+      {
+        id: 'barnacle_bay', action: 3.8, who: 'vrell', capIn: 0.4, capOut: 2.48, holdAt: 1.7,
+        cam: [[0, 0.81, 0.255, 2], [1.6, 0.5, 0.5, 1, 0, 'outCubic'], [1.75, 0.5, 0.5, 1, 0, 'linear'], [3, 0.63, 0.5, 1.6, 0, 'inOutCubic'], [3.8, 0.63, 0.5, 1.6, 0, 'linear']],
+        fx: [{ at: 0.1, kind: 'bloom', x: 0.891, y: 0.142 }],
+        sfx: [[0.1, 'porch_light'], [2, 'creak']],
+        iris: { from: 3, to: 3.8, x: 0.63, y: 0.545 },
       },
     ],
   },
@@ -279,7 +318,7 @@ export function filmClock(id: FilmId): FilmClock {
 }
 
 /** Films that play once after a level's first delivery, by level. */
-export const FILM_AFTER: Partial<Record<LevelId, FilmId>> = { level2: 'probation', level7: 'prior_art', level8: 'adequate', level12: 'outro' };
+export const FILM_AFTER: Partial<Record<LevelId, FilmId>> = { level2: 'probation', level4: 'missing_exhibit', level7: 'prior_art', level8: 'adequate', level12: 'outro' };
 /** Films that play once before a level's first memo, by level. */
 export const FILM_BEFORE: Partial<Record<LevelId, FilmId>> = { level1: 'opening' };
 

@@ -42,7 +42,9 @@ describe('every film caption can be read', () => {
         const full = timed.capOutF! - (timed.capInF! + CAP_IN);
         expect(full, `fully visible ${full.toFixed(2)} s, needs ${need.toFixed(2)} s`).toBeGreaterThanOrEqual(need - EPS);
         expect(timed.capOutF! + CAP_OUT, 'the caption is gone before the cut').toBeLessThanOrEqual(timed.end - timed.start + EPS);
-        for (const l of lines) expect(wrapLines(l, CAPTION.width, CAPTION.size, CAPTION.weight).length, `"${l}" fits three lines`).toBeLessThanOrEqual(CAPTION.maxLines);
+        // Measured at 95% of the width: without a DOM, wrapLines estimates glyph widths, and on the phone two French
+        // lines that passed at 100% wrapped to four (C22, 2026-11-28). The margin also covers wider system fonts.
+        for (const l of lines) expect(wrapLines(l, CAPTION.width * 0.95, CAPTION.size, CAPTION.weight).length, `"${l}" fits three lines`).toBeLessThanOrEqual(CAPTION.maxLines);
       });
     });
   }
@@ -77,6 +79,24 @@ describe('every film is cut together', () => {
     for (const [level] of placed) expect(levels.has(level as never), `${level} is a level`).toBe(true);
     const films = placed.map(([, f]) => f);
     for (const film of FILMS) expect(films.filter((f) => f === film.id), film.id).toHaveLength(1);
+  });
+
+  // C25 (user, 2026-11-28): "a film between every 2 and 4 levels". Closer films are fine when the story needs it.
+  it('never more than 4 shifts without a film, in season order', () => {
+    const MAX_SHIFTS = 4;
+    const gaps: string[] = [];
+    let since = 0;
+    let from = 'the start';
+    for (const level of LEVELS) {
+      const before = FILM_BEFORE[level.id as keyof typeof FILM_BEFORE];
+      if (before) { gaps.push(`${from} → ${before}: ${since}`); since = 0; from = before; }
+      since++;
+      const after = FILM_AFTER[level.id as keyof typeof FILM_AFTER];
+      if (after) { gaps.push(`${from} → ${after}: ${since}`); since = 0; from = after; }
+    }
+    gaps.push(`${from} → the end: ${since}`);
+    const long = gaps.filter((g) => Number(g.split(': ')[1]) > MAX_SHIFTS);
+    expect(long, `gaps: ${gaps.join(', ')}`).toEqual([]);
   });
 
   it('every film has its title card in both languages, fitting without a squeeze', () => {

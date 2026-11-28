@@ -137,6 +137,11 @@ arrival may wait more than 6 s for it to look clear. `tests/flight-ring-average-
 `LEVELS` and every entry ring (`docs/REGRESSIONS.md` L23); fix the hazard's timing, sweep or aim and keep its tell honest,
 never the fuse, the lock or the guard.
 
+**Hard rule: a film every 2 to 4 levels (user, 2026-11-28).** Counted in season order, never more than 4 shifts play
+without a story film. Films may sit closer when the story needs it; write the reason by the pair (Prior Art after L7
+and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
+`tests/ui-films.test.ts` counts the gaps (C25).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 
