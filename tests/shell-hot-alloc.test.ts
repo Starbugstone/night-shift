@@ -24,7 +24,7 @@ const inScope = (file: string): boolean =>
 
 /**
  * A view class outside the view files (src/ui/title.ts SaveNoticeView, src/abduct/draw.ts
- * AbductView and HumanArt...): one that implements SceneView, or whose name ends in View or Art.
+ * HumanArt...): one that implements SceneView, or whose name ends in View or Art.
  */
 const isViewClass = (cls: ts.ClassLikeDeclaration): boolean =>
   /(View|Art)$/.test(cls.name?.text ?? '') ||
@@ -435,7 +435,7 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/views/x.ts': 'class V { sync(k: number): void { if (this.bar.stale(k)) this.bar.draw(k, (g) => g.rect(0, 0, k, 4)); if (k !== this.k) this.o = { k }; } }\n',
     });
     expect(hotAllocations(fixed).found).toEqual([]);
-  });
+  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   // the two misses the header names, on the real sources
   const mutate = (file: string, from: string, to: string): Record<string, string> => {
@@ -449,7 +449,7 @@ describe('view sync paths allocate nothing per frame', () => {
     dropped['src/abduct/exit-tag.ts'] = SOURCES['src/abduct/exit-tag.ts']!.replace(/ {2}out: TagBox,[^\n]*\n/, '  out: TagBox = { x: 0, y: 0, w: 0, h: 0 },\n');
     expect(dropped['src/abduct/exit-tag.ts']).not.toBe(SOURCES['src/abduct/exit-tag.ts']);
     expect(hotAllocations(loadModules(dropped)).found.some(f => /deep-view\.ts:\d+ DeepExit\.placeTag: default parameter out allocates/.test(f))).toBe(true);
-  });
+  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   it('catches a per-frame closure in a class a view holds in a field, outside the view files (mutation check)', () => {
     const closure = mutate('src/abduct/room-lessons.ts',
@@ -462,7 +462,7 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/helper.ts': 'export class Helper { step(k: number): number { return [k].length; } }\n',
     })).found.map(f => f.replace(/ \(.*$/, ''));
     expect(field).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
-  });
+  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   // a call through a local alias of the field used to pass
   it('follows a local alias of a field (`const rl = this.roomLessons; rl.tip()`) (mutation check)', () => {
@@ -491,7 +491,7 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/helper.ts': 'export class Helper { step(k: number): number { return [k].length; } }\n',
     })).found.map(f => f.replace(/ \(.*$/, ''));
     expect(field).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
-  });
+  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   it('an early-return change check (`if (x === this.last) return;`) guards the rest of the method', () => {
     const cached = loadModules({
@@ -513,9 +513,11 @@ describe('view sync paths allocate nothing per frame', () => {
     // a per-frame array in HumanArt, reached from DeepAbductView through its SpecimenArt-typed field
     const human = mutate('src/abduct/draw.ts', '    this.awake.visible = awake;\n', '    this.awake.visible = [awake].length > 0;\n');
     expect(hit(human, /draw\.ts:\d+ HumanArt\.sync: array literal/)).toBe(true);
-    // a per-frame object in the tutorial abduction's scene view
-    const abduct = mutate('src/abduct/draw.ts', '    this.lastTime = ctx.time;\n    this.moments(dt);\n', '    this.lastTime = ctx.time;\n    this.moments({ dt }.dt);\n');
-    expect(hit(abduct, /draw\.ts:\d+ AbductView\.sync: object literal/)).toBe(true);
+    // a per-frame object in the room view, and one in the single-screen stage it calls through its interface-typed field
+    const abduct = mutate('src/abduct/deep-view.ts', '    this.lastTime = ctx.time;\n    this.moments(dt);\n', '    this.lastTime = ctx.time;\n    this.moments({ dt }.dt);\n');
+    expect(hit(abduct, /deep-view\.ts:\d+ DeepAbductView\.sync: object literal/)).toBe(true);
+    const stage = mutate('src/abduct/views/single-screen.ts', '    this.fixtures.sync();\n', '    this.fixtures.sync();\n    void [rm];\n');
+    expect(hit(stage, /single-screen\.ts:\d+ SingleScreenStage\.sync: array literal/)).toBe(true);
     // and the menu allocations the wider scope found, put back
     const loading = mutate('src/ui/loading.ts', 'if (this.fill.stale(Math.round(fw * 2))) this.fill.redraw(', 'this.fill.draw(Math.round(fw * 2), ');
     expect(hit(loading, /loading\.ts:\d+ LoadingView\.sync: closure/)).toBe(true);

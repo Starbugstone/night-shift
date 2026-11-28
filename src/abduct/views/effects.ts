@@ -11,12 +11,14 @@ import { gt, tr } from '../../i18n';
 import type { AbductSimulation } from '../simulation';
 import { clamp } from '../ragdoll';
 import type { TurnControl } from '../turn';
+import type { RoomLessons } from '../room-lessons';
 import { AMBER, Arc, INK, LIGHT, MINT, RED, TAU, box, burst, disc, ring } from './pieces';
 
 export interface AbductViewInput {
   dragging: boolean;
-  tutorial: boolean;
   turn: TurnControl;
+  /** The room attempt's lessons: the level's room tips and the hazard prompts. */
+  readonly lessons: RoomLessons;
   hint?: string;
 }
 

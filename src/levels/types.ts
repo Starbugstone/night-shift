@@ -158,7 +158,15 @@ interface LevelBase {
    * Default 'shift'.
    */
   reportForm?: 'shift' | 'single';
+  /** Lessons this level teaches (`LESSONS` in src/abduct/room-lessons.ts says when each one shows). Default none. */
+  lessons?: readonly LessonId[];
 }
+
+/**
+ * A lesson a level can teach: 'pointBeam' (the room's first drag, on the level's first play) and 'souvenirHint'
+ * (the loose item, just after the first lift).
+ */
+export type LessonId = 'pointBeam' | 'souvenirHint';
 
 /** L1, L2: one target, one flight, one room. */
 export interface TutorialLevelDef extends LevelBase {

@@ -37,12 +37,14 @@ export const LEVELS: readonly LevelDef[] = [
     location: en.levels.level1.location,
     blurb: en.levels.level1.blurb,
     human: en.levels.level1.human,
-    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
+    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report;
+    // its room tips are lessons (A2)
     elapsedParSec: 42,
     secondStar: 'asleep',
     payMult: 1,
     roomRules: TRAINING_RULES,
     reportForm: 'single',
+    lessons: ['pointBeam', 'souvenirHint'],
     memo: { re: en.levels.level1.re, body: en.levels.level1.body, joke: en.levels.level1.joke },
     map: {
       theme: 'farm',
@@ -128,12 +130,14 @@ export const LEVELS: readonly LevelDef[] = [
     location: en.levels.level2.location,
     blurb: en.levels.level2.blurb,
     human: en.levels.level2.human,
-    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
+    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report;
+    // its room tips are lessons (A2)
     elapsedParSec: 48,
     secondStar: 'asleep',
     payMult: 1,
     roomRules: TRAINING_RULES,
     reportForm: 'single',
+    lessons: ['souvenirHint'],
     memo: { re: en.levels.level2.re, body: en.levels.level2.body, joke: en.levels.level2.joke },
     map: {
       theme: 'town',

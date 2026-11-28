@@ -1,6 +1,7 @@
 # One engine: merging the tutorial engine into the deep engine
 
-Status: R1, A1 and R2 done (2026-11-28): one star rule, room rules as level data, one report builder. Next: A2.
+Status: R1, A1, R2, A2, A3 and A4 done (2026-11-28): one star rule, room rules as level data, one report builder, room
+tips as lesson data, one room view. Next: F1.
 
 > "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
 > elements or gameplay needs something." (user, 2026-11-28)
@@ -104,7 +105,9 @@ Its mutation checks cover:
 The room simulation is already one: `AbductSimulation` runs every room, and a room with `interior` adds an
 `InteriorSimulation` part. The tutorial rooms (`farm_window`, `farm_chimney`, `laundry_skylight`,
 `laundry_loading`) are single-screen rooms (no `interior`). The duplicate is the view, picked in
-`src/abduct/index.ts:51` by `simulation.interior ? DeepAbductView : AbductView`.
+`src/abduct/index.ts:51` by `simulation.interior ? DeepAbductView : AbductView`. Merged in A2-A4 (2026-11-28): the
+room scene builds `DeepAbductView` for every room, and the view picks the building or the single-screen stage from
+`Room.interior`. The "Where" column below is the code before the merge.
 
 | Tutorial behaviour | Where | Deep equivalent | Unit |
 |---|---|---|---|
@@ -278,6 +281,8 @@ unit that removes the old code path.
 
 ### A2. Room teaching as lesson data
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** the "point the beam" tip and the souvenir hint become `RoomLessons` entries. `ctx.tutorial` no longer
   reaches the room.
 - **Files:** `src/abduct/room-lessons.ts`, `src/abduct/index.ts`, `src/abduct/draw.ts`, `src/abduct/deep-view.ts`,
@@ -294,6 +299,8 @@ unit that removes the old code path.
 
 ### A3. Single-screen stage components
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** `AbductView`'s tutorial-only pieces become components that the one room view can hold.
 - **Files:** new `src/abduct/views/single-screen.ts`: `SingleScreenStage` (backdrop, flue, masonry, suspension,
   furniture with rims, glows), `RoomFixtures` (cat, fan, cart, sign), `EmitterBeam` + `RoomSaucer`, `ExitFrame`,
@@ -306,6 +313,8 @@ unit that removes the old code path.
 - **Risk:** low.
 
 ### A4. One room view
+
+**Done (2026-11-28).** See the decision log.
 
 - **Goal:** `DeepAbductView` draws every room. `AbductView` is deleted and taken off `PENDING_ENGINE`.
 - **Files:** `src/abduct/deep-view.ts`, `src/abduct/index.ts` (the `ViewSlot` ternary goes),
@@ -631,3 +640,6 @@ right before editing.
 | 2026-11-28 | **R1 done.** One star rule: `computeStars(level, summary)` replaces `computeStars(parSec, …)` and `computeDeepStars`; `applyDeepRun` pays `level.payMult ?? DEEP_PAY_MULT`. L1/L2 carry `secondStar: 'asleep'`, `payMult: 1` and `elapsedParSec` 42 / 48 (`TutorialLevelDef.parSec` is renamed, and `elapsedParSec` moves to `LevelBase`). `DeepSummary.woke` (optional, default 0) counts delivered specimens that woke, so only the delivering attempt decides Still asleep, as before. `summaryOfAttempt(level, abduct, flight)` turns one L1/L2 attempt into a summary until F6. The star labels come from `secondStar` and the target count; the English `starLabels` copy in progress.ts is gone. `deepPar` takes any level | Parity: 1296 attempts (L1/L2, both rooms, clean/souvenir/messy/woke/failed/aborted, under/on/over par, no/right/wrong pickup, 0/1/3 sightings, fresh and starred save, seeded probe rolls) give a `RunOutcome` deep-equal to the old `applyRun` at 25632f8. Star labels are unchanged on every level, EN and FR. The level8 Ghost exception is kept as it was |
 | 2026-11-28 | **A1 done.** `roomRules` on `LevelBase`; `roomRulesOf(level)` and `DEEP_RULES` live in src/levels/levels.ts; game.ts has no rule table. L1/L2 take `{ wakeFails: false, hard: false }`; the Field Check keeps `FIELD_CHECK_RULES`. The evaluator reads `roomRulesOf` for the room survey and the naive room beeline, and `HARD_RULES` is `DEEP_RULES` | `tests/levels-room-rules.test.ts` walks every level and room: the rules each room had before, and the rule that a Still asleep level runs gentle rooms while a Ghost level fails a room on wake (otherwise one of the two stars means nothing) |
 | 2026-11-28 | **R2 done.** `tutorialReport` and `applyRun` are deleted (`PENDING_ENGINE` 9 → 7). `deepReport(record: ShiftRecord, outcome)` writes every report; `reportForm` picks the form, and L1/L2 keep the training form (`reportForm: 'single'`, Q4). `ShiftRecord` is the read-only part of `DeepRun` (which implements it); `DeepRun` gains `flightSec`, `woke` and `lastRoom`. `recordOfAttempt(level, i, abduct, flight)` builds one for the L1/L2 scenes until F6. The single form reads the room's own counts from `lastRoom` and the times from the record | Parity: the 1080 delivered or failed attempts of the R1 grid give a `ReportModel` deep-equal to the old `tutorialReport`, in EN and FR (2160 models); captures in review/engine-merge/r2/. Surprise: `fmtTime` floors, so "fly" as `elapsed − beam` could lose a second to float round-off; the record carries `flightSec` instead. Not done as planned: humor.ts's `CommentInput` is unchanged (the single form builds it from the record), so the Vrell comment tests did not move. Debug only: `goto('report', n)` on a deep level now files the shift form, every target delivered, instead of the training form |
+| 2026-11-28 | **A2 done.** The room tips are lesson data: `LevelBase.lessons` (L1 `['pointBeam', 'souvenirHint']`, L2 `['souvenirHint']`) and `LESSONS` in src/abduct/room-lessons.ts, which says whether each shows on a first play only. `AbductStart.firstPlay` (`!save.levels[id].delivered`, set by `toAbduct` and `toDeepAbduct`) replaces `ctx.tutorial` in the room; `ctx.tutorial` now only reaches the flight. One `RoomLessons` per room attempt is built by the scene (`RoomLessons.forStart`) and handed to the view in `AbductViewInput.lessons`: it holds the hazard prompts and the room tips, the scene tells it the first drag (`drag()`) and steps it after each room update (`step()`, the first-lift time), and the turn-hint wait asks it (`turnHintWait`) instead of `simulation.interior` | Parity: a headless recorder plays the four tutorial rooms through the real scene and view (update + render each frame) idle for 20 s, on the scene's autopilot finger (mouse, with and without reduced motion), and on the casual and skilled models (3 seeds in EN, 1 in FR, one seed on the souvenir detour), for L1 first play and replay, EN and FR: 78 runs. Every frame's simulation state, visible text with screen position, and a hash of every visible leaf (global transform, alpha, tint, texture size, text, graphics bounds) match the old code at e9db09e: 0 differences in 119,796 frames. New guard `tests/abduct-room-tips.test.ts` walks every level in LEVELS and every room it plays, first play and replay, and reads the tip the view shows. Not as planned: the first-lift time is taken after the room step in the scene instead of in the view's render; identical while one update runs per render, as in the game |
+| 2026-11-28 | **A3 done.** src/abduct/views/single-screen.ts holds `SingleScreenStage` (backdrop, floor shadow, flue, masonry, exit and `ExitFrame`, furniture through the shared `SolidRims`, the glows), `RoomFixtures` (cart, cat with its wake burst, fan, sign), `EmitterBeam` (with its FillGradient restorer) + `RoomSaucer`, and `DreamBubble`; src/abduct/views/room-art.ts holds the room art painters (`art`, `prop`, the painted fallbacks, `roundBox`, `ellipse`) that draw.ts's `HumanArt` also uses | Parity: the recorder above, 0 differences; browser captures (below) of the A3 build pixel-identical to the before build: 32 frames, 0 px. `abduct-solid-rims` follows `this.rims.wrap(` to single-screen.ts; `shell-hot-alloc` scans it (it is under src/abduct/views/) and `shell-gl-restore*` pass |
+| 2026-11-28 | **A4 done.** `AbductView` is deleted (`PENDING_ENGINE` 7 → 6); `createAbductScene` builds `DeepAbductView` for every room. The view builds the pieces every room shares (specimen, item and sparkle, speech, wake burst, snore, reticle, turn tell, delivery, particles and their events, souvenir marker and pop, snooze, vignette, failure card, HUD) and a `RoomStage` (src/abduct/views/stage.ts) picked from `Room.interior`: `BuildingStage` in deep-view.ts (the night sky, building, decor, hazards, sleepers, exit and tag, beam, wet and paperwork layers, the way to the exit, the camera fuse, dawn; every `sim.interior!` read is in it) or `SingleScreenStage`. The stage lays the layers out back to front and owns its own item placement, extras and events. The small look differences of the shared pieces are one table, `LOOKS` (shake, bonk squash and star life, shrink into the exit, turn-tell radius, vignette, breath after delivery, wake-burst restart), so neither stage changed look. `DeepHud` has two layouts: single-screen (wake meter with "holding on", room timer always shown, restart, turn, the prompt at y 909 with the grip / room tip / turn hint) and building. draw.ts keeps `HumanArt`, `SpecimenArt` and `RESTART`. The tutorial rooms stay single-screen rooms, not one-room buildings | Parity: the recorder, now with four interior rooms too (mabel_stockroom, dave_roof, bubbles_roof, hank_front: idle, autopilot, casual), 90 runs, 0 differences in 143,416 frames. Browser captures (deterministic: seeded `Math.random`, frames stepped by hand at 1/60 s, the room's autopilot finger on a held mouse; 375×690, DPR 2) of the four tutorial rooms in EN and FR at spawn, 1 s into the lift, mid-route and the exit slurp at 0.3: in 26 of 32 frames no pixel is more than 1 level off, and the 6 lift frames each have one pixel off by 5 to 22 levels (the single-screen world is now a render group, as the building's always was, and one beam mote rounds differently); three interior rooms at the same moments: 12 of 12 identical. Captures and diff images: review/engine-merge/a4/ (`before`, `a3`, `after`, `before-interior`, `after-interior`, `diff`). `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release` equals the baseline above. Unified without a look change: the particle events now run item pop, then bonk, then the stage's (the cat), then wake (the old single-screen view ran the bonk first; no run differed); a failure freezes the particles in every room (single-screen rooms cannot fail under their rules); the room scene passes `firstPlay` to deep rooms too (no deep level has room tips) |

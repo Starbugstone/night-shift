@@ -3,12 +3,12 @@ import { ViewSlot } from '../core/gfx/scene';
 import { tr } from '../i18n';
 import { DeepAbductView } from './deep-view';
 import { BeamCue } from './beam-cue';
-import { AbductView, RESTART } from './draw';
+import { RESTART } from './draw';
 import { ROOMS } from './rooms';
 import { FOLLOW } from './ragdoll';
 import { CEILING } from './rooms/layout';
 import { AbductSimulation } from './simulation';
-import { SOUVENIR_HINT } from './souvenir';
+import { RoomLessons } from './room-lessons';
 import type { AbductViewInput } from './views/effects';
 
 export { POINT, pointReach, pointSpeed } from './point';
@@ -35,7 +35,8 @@ export function emitterPoint(roomId: RoomId): Vec2 {
 
 export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: (result: AbductResult) => void, room = ROOMS[start.roomId]): AbductScene {
   const simulation = new AbductSimulation(room, ctx.upgrades, ctx.audio, Math.random, start.rules);
-  let tutorial = ctx.tutorial;
+  // the level's room tips and the first-encounter hazard prompts (engine merge A2)
+  const lessons = RoomLessons.forStart(room, start);
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -47,12 +48,13 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
   let clock = 0;
   let finished = false;
   const turn = new TurnControl(simulation.interior ? TURN_BUTTONS_DEEP : TURN_BUTTONS_ROOM);
-  const input: AbductViewInput = { dragging: false, tutorial: ctx.tutorial, turn };
-  const look = new ViewSlot(() => simulation.interior ? new DeepAbductView(simulation, ctx, input) : new AbductView(simulation, ctx, input));
+  const input: AbductViewInput = { dragging: false, turn, lessons };
+  // one room view: it picks the building or the single-screen stage from the room data
+  const look = new ViewSlot(() => new DeepAbductView(simulation, ctx, input));
   let twisted = false;
   let turnHintUntil = -1;
-  // Training rooms show the souvenir hint first; the turn hint gets its full time after it.
-  const turnHintWait = simulation.interior ? 0 : SOUVENIR_HINT.delay + SOUVENIR_HINT.seconds;
+  // A room with the souvenir hint shows it first; the turn hint gets its full time after it.
+  const turnHintWait = lessons.turnHintWait;
   /** This press steers by pointing (touch, mouse, pen: see ./point.ts); headless input keeps the 1:1 drag. */
   let pointing = false;
   const beamCue = new BeamCue();
@@ -115,7 +117,7 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
         const dx = refX - lastX;
         const dy = refY - lastY;
         if (dx !== 0 || dy !== 0) {
-          tutorial = false;
+          lessons.drag();
           if (turnHintUntil < 0) turnHintUntil = clock + TURN_HINT_SECONDS + turnHintWait;
           if (!pointing) simulation.moveBeam(simulation.body.beamX + dx, simulation.body.beamY + dy);
           travel += Math.hypot(dx, dy);
@@ -124,7 +126,7 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
         }
         // Pointing: head for the world point under the finger. A twist turns in place.
         if (pointing && !twist && pointer.down && simulation.pointAt(pointer.x, pointer.y, dt)) {
-          tutorial = false;
+          lessons.drag();
           if (turnHintUntil < 0) turnHintUntil = clock + TURN_HINT_SECONDS + turnHintWait;
         }
         if (pointer.released && simulation.snoozeOwned && travel <= TAP_TRAVEL && clock - pressAt <= TAP_LENGTH) {
@@ -143,6 +145,7 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
       if (!pointer.down || pointer.released) endDrag();
 
       simulation.update(dt);
+      lessons.step(simulation);
       if (simulation.delivered || simulation.failure) endDrag();
       if (simulation.complete) {
         finished = true;
@@ -156,7 +159,6 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
       input.hint = playable && !turn.used && !simulation.body.gripActive && clock < turnHintUntil
         ? (ctx.pointer.kind === 'mouse' || ctx.pointer.kind === 'pen' ? tr().abduct.turnHintMouse : tr().abduct.turnHintTouch)
         : undefined;
-      input.tutorial = tutorial && !simulation.delivered;
       input.dragging = dragging;
       view.sync();
     },
