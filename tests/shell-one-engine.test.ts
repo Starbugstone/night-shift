@@ -80,7 +80,6 @@ interface Pending {
  * Only shrinks: an entry whose module is gone fails until it is taken off; nothing new may be added.
  */
 const PENDING_ENGINE: readonly Pending[] = [
-  { phase: 'room', role: 'view', name: 'AbductView', file: 'abduct/draw.ts', unit: 'A4' },
   { phase: 'flight', role: 'scene', name: 'FlightScene', file: 'flight/scene.ts', unit: 'F7' },
   { phase: 'flight', role: 'view', name: 'TutorialFlightView', file: 'flight/views/tutorial.ts', unit: 'F7' },
   { phase: 'room-choice', role: 'scene-name', name: 'abort', file: '', unit: 'G1' },
@@ -289,7 +288,7 @@ describe('one engine per phase (E25)', () => {
       expect(p.unit, p.name).toMatch(/^[RAFG]\d$/);
       expect(Object.values(ENGINE), p.name).not.toContain(p.name);
     }
-    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(7);
+    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(6);
   });
 
   describe('mutation checks', () => {
@@ -337,11 +336,11 @@ describe('one engine per phase (E25)', () => {
     });
 
     it('a pending module that is gone but still listed fails (the list only shrinks)', () => {
-      const draw = RAW['../src/abduct/draw.ts']!;
-      const merged = draw.replace(/export class AbductView implements SceneView/, 'export class RetiredRoomPainter');
-      expect(merged).not.toBe(draw);
-      const bad = problems({ ...RAW, '../src/abduct/draw.ts': merged });
-      expect(bad).toContain('PENDING_ENGINE: AbductView (room/view, abduct/draw.ts) is gone: take it off the list');
+      const view = RAW['../src/flight/views/tutorial.ts']!;
+      const merged = view.replace(/export class TutorialFlightView implements SceneView/, 'export class RetiredMapPainter');
+      expect(merged).not.toBe(view);
+      const bad = problems({ ...RAW, '../src/flight/views/tutorial.ts': merged });
+      expect(bad).toContain('PENDING_ENGINE: TutorialFlightView (flight/view, flight/views/tutorial.ts) is gone: take it off the list');
     });
 
     it('taking a live duplicate off the list fails', () => {

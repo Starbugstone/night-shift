@@ -24,7 +24,7 @@ const inScope = (file: string): boolean =>
 
 /**
  * A view class outside the view files (src/ui/title.ts SaveNoticeView, src/abduct/draw.ts
- * AbductView and HumanArt...): one that implements SceneView, or whose name ends in View or Art.
+ * HumanArt...): one that implements SceneView, or whose name ends in View or Art.
  */
 const isViewClass = (cls: ts.ClassLikeDeclaration): boolean =>
   /(View|Art)$/.test(cls.name?.text ?? '') ||
@@ -513,9 +513,11 @@ describe('view sync paths allocate nothing per frame', () => {
     // a per-frame array in HumanArt, reached from DeepAbductView through its SpecimenArt-typed field
     const human = mutate('src/abduct/draw.ts', '    this.awake.visible = awake;\n', '    this.awake.visible = [awake].length > 0;\n');
     expect(hit(human, /draw\.ts:\d+ HumanArt\.sync: array literal/)).toBe(true);
-    // a per-frame object in the tutorial abduction's scene view
-    const abduct = mutate('src/abduct/draw.ts', '    this.lastTime = ctx.time;\n    this.moments(dt);\n', '    this.lastTime = ctx.time;\n    this.moments({ dt }.dt);\n');
-    expect(hit(abduct, /draw\.ts:\d+ AbductView\.sync: object literal/)).toBe(true);
+    // a per-frame object in the room view, and one in the single-screen stage it calls through its interface-typed field
+    const abduct = mutate('src/abduct/deep-view.ts', '    this.lastTime = ctx.time;\n    this.moments(dt);\n', '    this.lastTime = ctx.time;\n    this.moments({ dt }.dt);\n');
+    expect(hit(abduct, /deep-view\.ts:\d+ DeepAbductView\.sync: object literal/)).toBe(true);
+    const stage = mutate('src/abduct/views/single-screen.ts', '    this.fixtures.sync();\n', '    this.fixtures.sync();\n    void [rm];\n');
+    expect(hit(stage, /single-screen\.ts:\d+ SingleScreenStage\.sync: array literal/)).toBe(true);
     // and the menu allocations the wider scope found, put back
     const loading = mutate('src/ui/loading.ts', 'if (this.fill.stale(Math.round(fw * 2))) this.fill.redraw(', 'this.fill.draw(Math.round(fw * 2), ');
     expect(hit(loading, /loading\.ts:\d+ LoadingView\.sync: closure/)).toBe(true);

@@ -98,9 +98,9 @@ describe('every solid prop wears the shared cream rim', () => {
     expect(check('dave_patio', FIELD_CHECK_ROOM, true, FIELD_CHECK_RULES)).toEqual([]);
   });
 
-  it('both room views draw solids through SolidRims, and nothing else paints a rim', () => {
+  it('both room stages draw solids through SolidRims, and nothing else paints a rim', () => {
     const source = (p: string): string => raw[`../${p}`] ?? '';
-    expect(source('src/abduct/draw.ts')).toMatch(/this\.rims\.wrap\(/);
+    expect(source('src/abduct/views/single-screen.ts')).toMatch(/this\.rims\.wrap\(/);
     expect(source('src/abduct/views/building.ts')).toMatch(/this\.rims\.wrap\(/);
     const others = Object.entries(raw)
       .filter(([p, text]) => !p.endsWith('/solid-rim.ts') && /[`'"]rim\||\bRIM_REST\b/.test(text))
