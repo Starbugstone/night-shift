@@ -5,7 +5,7 @@ import { pointInCone } from './geometry';
 // Everything drawn for a detector reads its shape from the sampled HazardField, so the drawn
 // shape is the hit shape; the tells layered on top (ghost cones, arming arcs, countdown rings,
 // the tether to whoever sees you) are decoration and never move a detector.
-import { huntPickup } from './hunt';
+import { huntMark, huntPickup, type HuntMark } from './hunt';
 import { deepSlot } from '../levels/levels';
 import type { Container } from 'pixi.js';
 import { FRESH_LINE_SECONDS, readSeconds } from '../core/read-time';
@@ -71,6 +71,8 @@ type SceneState = 'fly' | 'spotted' | 'locking';
 export class DeepFlightScene implements Scene {
   state: SceneState = 'fly';
   private readonly huntRing: number;
+  /** What the hunt marker shows on this map (the souvenir's badge, or the glints of a town pickup), or null. */
+  readonly huntMark: HuntMark | null;
 
   get huntPosition() {
     if (this.ctx.hunt?.kind === 'souvenir') {
@@ -154,6 +156,7 @@ export class DeepFlightScene implements Scene {
     const hunt = this.ctx.hunt;
     const slot = hunt?.kind === 'souvenir' ? deepSlot(this.level, hunt.room) : null;
     this.huntRing = slot ? this.sim.ringRef.findIndex(ref => ref.target === slot.target && ref.entry === slot.entry) : -1;
+    this.huntMark = huntMark(this.level, hunt);
     const sp = this.run.spawn;
     this.sim.place(sp.x, sp.y, this.run.legs === 0 && this.run.spotted === 0 ? 0.4 : SAFE_WINDOW);
     if (this.practice && this.level.id === 'level12') this.sim.place(GRIMSBY_SET.practice.x, GRIMSBY_SET.practice.y, 0.4); // v4 openings

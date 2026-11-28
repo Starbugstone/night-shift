@@ -1,4 +1,3 @@
-import { ItemSparkle } from '../../abduct/views/item-sparkle';
 import { COW } from '../grail';
 import { projectorSees } from '../invasion1953';
 import { RecitalView } from './recital';
@@ -36,6 +35,7 @@ import { RoamView } from '../roam-view';
 import { paintBadlands } from './monolith';
 import { CameraView, GroundView, PropLayer, ShadowsView, TAU, TargetBuilding, basicGround, mapLamp } from './world';
 import { EggView } from './eggs'; // v4 easter eggs
+import { HuntMarker } from './hunt-marker';
 import { MapCollectibleToast, MapCollectibleView } from './collectible';
 import { BirchFlightDecor } from './birch';
 import { grailTerrain, GrailSpeechView } from './grail';
@@ -317,7 +317,7 @@ class ShipDecor {
 }
 
 export class DeepFlightView implements SceneView {
-  private readonly huntSparkle = new ItemSparkle();
+  private readonly hunt: HuntMarker;
   readonly root = new Container();
   private readonly camera = new CameraView();
   private readonly upperWorld = new Container();
@@ -438,12 +438,14 @@ export class DeepFlightView implements SceneView {
     pills.label = ROUTE_PILLS;
     for (const ring of this.rings) if (ring instanceof EntryRingView) pills.addChild(ring.pillRoot);
     this.hazards.detectors.label = DETECTOR_TELLS;
-    this.upperWorld.addChild(this.ambient.lights, this.saucer.groundGlow, this.ambient.critters, pills, this.hazards.detectors, this.hazards.sky);
+    // the hunt badge sits with the pills, under the tells: a cone's edge draws over it
+    this.hunt = new HuntMarker(assets, s.huntMark);
+    this.upperWorld.addChild(this.ambient.lights, this.saucer.groundGlow, this.ambient.critters, pills, this.hunt.under, this.hazards.detectors, this.hazards.sky);
     for (const ring of this.rings) this.upperWorld.addChild(ring.root);
     // roaming apes are town pickups: their name tags go with the other pickup's, in the bubble layer
     const apeTags = this.rings.flatMap((ring) => ring instanceof RoamView ? [ring.look.bubbles] : []);
     if (this.collectible) this.upperWorld.addChild(this.collectible.root);
-    this.upperWorld.addChild(this.huntSparkle.root);
+    this.upperWorld.addChild(this.hunt.over);
     if (this.crestValley) this.upperWorld.addChild(this.crestValley.car.root, this.crestValley.strike.world);
     // speech bubbles above every map object (houses, dogs, critters, rings), under the saucer
     const bubbles = new Container();
@@ -457,7 +459,7 @@ export class DeepFlightView implements SceneView {
     for (const tag of apeTags) bubbles.addChild(tag);
     this.upperWorld.addChild(bubbles);
     // v0.2 council round 2: room for the boxes that keep pills off solid lines (wires, bunting, crane booms)
-    this.labels = new EntryLabels(this.rings.length, 9 + m.hazards.length + m.hazards.reduce((sum, d) =>
+    this.labels = new EntryLabels(this.rings.length, 10 + m.hazards.length + m.hazards.reduce((sum, d) =>
       sum + (d.type === 'wire' ? linePieces(Math.hypot(d.bx - d.ax, d.by - d.ay)) : d.type === 'crane' ? linePieces(d.len * (1 + CRANE_TAIL)) : 0), 0), m.hazards.length);
     this.upperWorld.addChild(abovePlayer(this.checkpoint.arrival), abovePlayer(this.saucer.root), abovePlayer(this.fuse.root), abovePlayer(this.fx));
     world.addChild(this.tints.worldWash, this.upperWorld);
@@ -475,8 +477,6 @@ export class DeepFlightView implements SceneView {
 
   sync(): void {
     const s = this.s;
-    const hunt = s.huntPosition;
-    this.huntSparkle.sync(!!hunt, hunt?.x ?? 0, hunt?.y ?? 0, 112, 112, s.ctx.time, s.ctx.reducedMotion, true);
     const { sim, run } = s;
     const t = s.ctx.time;
     const rm = s.ctx.reducedMotion;
@@ -491,6 +491,7 @@ export class DeepFlightView implements SceneView {
     if (strike) strike.sky.visible = reveal < 1;
     cam.sync(sim.camX, sim.camY, saucer.x, saucer.y, s.shake, lock, t, rm, reveal);
     this.tints.placeWorldWash(cam.world);
+    this.hunt.sync(s.huntPosition, cam, t, rm);
     this.ground.sync(cam);
     this.ship?.sync(cam, t, rm);
     this.groundProps.sync(cam);
@@ -532,6 +533,8 @@ export class DeepFlightView implements SceneView {
     if (this.hud.zibBox(clear[n]!)) n++;
     const hard = n;
     if (this.collectible?.avoid(clear[n]!, cam.x, cam.y)) n++;
+    // a route pill keeps off the hunt badge
+    if (this.hunt.avoid(clear[n]!, cam.x, cam.y)) n++;
     if (this.grail?.avoid(clear[n]!, cam)) n++;
     if (this.recitals?.avoid(clear[n]!, cam)) n++;
     for (let i = 0; i < sim.field.defs.length; i++) {

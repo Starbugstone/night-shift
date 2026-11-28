@@ -1,4 +1,4 @@
-import { huntEntry, huntPickup } from './hunt';
+import { huntEntry, huntMark, huntPickup, type HuntMark } from './hunt';
 import type { FlightResult, GameContext, Scene, Vec2 } from '../contracts';
 import { VIEW_H, VIEW_W } from '../contracts';
 import { ART } from '../art-manifest';
@@ -68,6 +68,8 @@ export class FlightScene implements Scene {
   readonly sus = new SuspicionMeter();
   readonly lock = new LockOn();
   private readonly huntRing: Vec2 | undefined;
+  /** What the hunt marker shows on this map (the souvenir's badge, or the glints of a town pickup), or null. */
+  readonly huntMark: HuntMark | null;
 
   get huntPosition() {
     return huntPickup(this.ctx.hunt, this.collectible) ?? this.huntRing;
@@ -123,6 +125,7 @@ export class FlightScene implements Scene {
     this.ctx = opts.ctx;
     this.level = opts.level;
     this.huntRing = huntEntry(this.level, this.ctx.hunt);
+    this.huntMark = huntMark(this.level, this.ctx.hunt);
     this.collectible = this.level.map.collectible ? new MapCollectible(this.level.map.collectible) : null;
     this.eggs = new EggCues(this.level.map.props, this); // v4 easter eggs
     this.spotted = opts.spotted;
