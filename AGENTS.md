@@ -122,6 +122,11 @@ story film that follows it if any, then the next order's memo, the same way for 
 season returns to Work Orders. Route every report and after-level film through `continueIndex`
 (`src/levels/progress.ts`); `tests/levels-season-flow.test.ts` walks the whole season in every era order.
 
+**Hard rule: a film every 2 to 4 levels (user, 2026-11-28).** Counted in season order, never more than 4 shifts play
+without a story film. Films may sit closer when the story needs it; write the reason by the pair (Prior Art after L7
+and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
+`tests/ui-films.test.ts` counts the gaps (C25).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 
