@@ -3355,7 +3355,7 @@ export const en = {
     off: 'OFF',
     whereRoom: 'ROOMS',
     whereFlight: 'FLIGHT',
-    shopNote: 'Gameplay upgrades are sold in the Beam Shop, off Work Orders.',
+    shopNote: 'Gameplay upgrades are sold in the Beam Shop, from Work Orders.',
     list: {
       beam_dampener: { name: 'Beam Dampener', effect: 'Specimens swing about 30% less.' },
       hush_drive: { name: 'Hush Drive', effect: 'Wake meters fill 25% slower.' },
@@ -3365,7 +3365,7 @@ export const en = {
   },
   economyNote: {
     title: 'UPGRADES ARE HELPERS NOW',
-    body: 'Memo from Vrell: the Bureau stopped selling gameplay upgrades. Your {glorbs} Glorbs are back in your purse, and these are switched on in Options › Helpers: {names}.',
+    body: 'Memo from Vrell: the Bureau stopped selling gameplay upgrades. Your {glorbs} Glorbs have been refunded, and what you owned is already on in Options › Helpers: {names}.',
     ok: 'Got it',
     options: 'Open Options',
   },
@@ -3382,7 +3382,7 @@ export const en = {
     worn: 'WORN',
     owned: 'OWNED',
     stock: 'STOCK',
-    noOrnament: 'Bare hull',
+    noOrnament: 'Bare Hull',
     trailHint: 'Trails show at full speed.',
     items: {
       stock_paint: { name: 'Bureau Teal', desc: 'Standard issue. Smells faintly of form ink.' },

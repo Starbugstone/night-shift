@@ -57,6 +57,11 @@ const SHELVES: Readonly<Record<CosmeticSlot, Shelf[]>> = { paint: shelfOf('paint
 
 export type BayAction = 'buy' | 'need' | 'wear' | 'takeOff' | 'worn';
 
+/** A card shows WORN when its look is on the saucer; "Bare Hull" offers takeOff while an ornament is worn, so only an item can be the one worn. */
+export function cardWorn(e: Shelf, act: BayAction): boolean {
+  return act === 'worn' || (act === 'takeOff' && !!e.item);
+}
+
 export class BayScene implements Scene {
   t = 0;
   readonly back = new Button(16, 18, 64, 60, '‹', 'ghost', 40);
@@ -385,7 +390,7 @@ class BayCard {
     }
     const act = s.actionFor(e);
     const owned = act !== 'buy' && act !== 'need';
-    const worn = act === 'worn' || act === 'takeOff';
+    const worn = cardWorn(e, act);
     const key = worn ? 'worn' : owned ? 'owned' : act;
     if (this.stateFor !== key) {
       this.stateFor = key;

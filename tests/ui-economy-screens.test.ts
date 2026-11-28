@@ -15,7 +15,7 @@ import { setLang, tr, type Lang } from '../src/i18n';
 import { COSMETICS, lookOf } from '../src/levels/cosmetics';
 import { activeAids, dismissEconomyNote, setHelper, settleEconomy, type Economy } from '../src/levels/economy';
 import { defaultSave, type SaveData } from '../src/levels/save';
-import { BAY_CARD, BAY_LAYOUT, BayScene, CARD_TEXT_W, shelfOf } from '../src/ui/bay';
+import { BAY_CARD, BAY_LAYOUT, BayScene, CARD_TEXT_W, cardWorn, shelfOf } from '../src/ui/bay';
 import { EconomyNoteCard, NOTE_BODY, NOTE_CARD } from '../src/ui/economy-note';
 import { HELPER_EFFECT, OPTIONS_LAYOUT, OptionsScene } from '../src/ui/options';
 import { TitleScene } from '../src/ui/title';
@@ -141,6 +141,17 @@ describe('helpers economy', () => {
     for (const b of scene.buys) tap(scene, f.pointer, b);
     expect(f.save.glorbs).toBe(999);
     expect(f.save.upgrades).toEqual([]);
+  });
+
+  // Neon's copy review: with an ornament worn, "Bare Hull" and the ornament both showed WORN
+  it('only the ornament on the saucer shows WORN, never "Bare Hull" beside it', () => {
+    const duck = COSMETICS.find((c) => c.slot === 'ornament' && c.price > 0)!;
+    const save = { ...defaultSave(), cosmetics: { owned: [duck.id], equipped: { ornament: duck.id } } };
+    const f = fakeShell('helpers', save as ReturnType<typeof defaultSave>);
+    const scene = new BayScene(f.shell);
+    const shelf = shelfOf('ornament');
+    const worn = shelf.filter((e) => cardWorn(e, scene.actionFor(e)));
+    expect(worn.map((e) => e.item?.id ?? 'bare hull')).toEqual([duck.id]);
   });
 
   it('the Saucer Bay buys a look, wears it, takes it off, and spends Glorbs on nothing else', () => {
