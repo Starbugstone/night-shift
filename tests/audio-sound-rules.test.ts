@@ -2,7 +2,7 @@
 // little alien has sound when playing"; "all those ambiant sounds are awful"). This file keeps them out:
 // 1. no UI click or tap sound: buttons never get the audio, menu screens play no sound on a tap;
 // 2. Zib never speaks: no `speak(..., 'zib')` anywhere, and no voice at all during flight or abduction
-//    play (only Vrell on the memo, report, abort and deep-choice screens);
+//    play (only Vrell on the memo, report and room-choice screens);
 // 3. no ambient bed: no `ambient` API, no looping background, silence between cues.
 // tests/audio-scenes.test.ts already bans the old 'click' sfx and `audio.speak` in the play folders.
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -98,7 +98,7 @@ describe('no UI click or tap sounds', () => {
 // 2. Zib is silent in play
 
 /** The screens where Vrell (and only Vrell) still talks. */
-const VOICE_FILES = new Set(['src/ui/memo.ts', 'src/ui/report.ts', 'src/ui/abort.ts', 'src/ui/deep-choice.ts', 'src/audio/sfx.ts', 'src/audio/voice.ts']);
+const VOICE_FILES = new Set(['src/ui/memo.ts', 'src/ui/report.ts', 'src/ui/deep-choice.ts', 'src/audio/sfx.ts', 'src/audio/voice.ts']);
 
 /** Each `.speak(` call on something other than `this` (a scene's own `speak` helper is not audio). */
 function speakCalls(text: string): string[] {
@@ -124,7 +124,7 @@ describe('Zib has no voice in play', () => {
     }
   });
 
-  it('only speaks on the memo, report, abort and deep-choice screens', () => {
+  it('only speaks on the memo, report and room-choice screens', () => {
     const speaking = files.filter(f => speakCalls(strip(f.text)).length > 0).map(f => f.path);
     expect(speaking.filter(p => !VOICE_FILES.has(p))).toEqual([]);
     expect(speaking.filter(p => p.startsWith('src/ui/')).sort()).toEqual([...VOICE_FILES].filter(p => p.startsWith('src/ui/')).sort());

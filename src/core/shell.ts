@@ -55,5 +55,4 @@ export interface Shell {
   toFlight(levelIndex: number, spotted?: number, hunt?: HuntTarget): void;
   toAbduct(levelIndex: number, room: RoomId, flight: FlightResult): void;
   toReport(levelIndex: number, abduct: AbductResult, flight: FlightResult): void;
-  toAbortChoice(levelIndex: number, room: RoomId, flight: FlightResult): void;
 }

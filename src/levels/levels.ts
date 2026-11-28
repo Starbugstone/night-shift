@@ -134,6 +134,8 @@ export const LEVELS: readonly LevelDef[] = [
     payMult: 1,
     roomRules: TRAINING_RULES,
     reportForm: 'single',
+    // the Field Check card opens from this report's Next on the first delivery (docs/ENGINE-MERGE.md G1)
+    practiceAfter: 'fieldCheck',
     memo: { re: en.levels.level2.re, body: en.levels.level2.body, joke: en.levels.level2.joke },
     map: {
       theme: 'town',
@@ -323,6 +325,14 @@ export function roomRulesOf(l: LevelDef): AbductRules {
 /** Specimens a level asks for: its targets (one on a single-target map). */
 export function targetCount(l: LevelDef): number {
   return isDeep(l) ? l.map.targets.length : 1;
+}
+
+/**
+ * The specimens a level asks for, as the shift screens show them: the map's targets, or the one specimen of a training
+ * map (until docs/ENGINE-MERGE.md F5 gives it `map.targets`).
+ */
+export function shiftTargets(l: LevelDef): readonly { readonly short: string; readonly head?: string }[] {
+  return isDeep(l) ? l.map.targets : [{ short: l.human, head: l.mugshot }];
 }
 
 /** Active interior routes. Outdoor pickups have no room entry. */

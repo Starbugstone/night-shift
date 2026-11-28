@@ -158,6 +158,11 @@ interface LevelBase {
    * Default 'shift'.
    */
   reportForm?: 'shift' | 'single';
+  /**
+   * Practice the report's Next offers after this level's first delivery, before the season flow goes on (the L2 →
+   * Field Check hand-off). Played or skipped once (`fieldCheckSeen`).
+   */
+  practiceAfter?: 'fieldCheck';
 }
 
 /** L1, L2: one target, one flight, one room. */

@@ -173,7 +173,7 @@ Screenshots of the WebGL canvas must go through `window.__nightShift.capture()` 
 `toDataURL` outside the frame that drew it.
 
 Useful entry points: `/?room=<roomId>` (abduction), `/?unlock=1&flight=<n>` (flight),
-`/?level=<n>` (memo), and `window.__nightShift.goto('report' | 'workorders' | 'upgrades' | 'abort' | ...)`.
+`/?level=<n>` (memo), and `window.__nightShift.goto('report' | 'workorders' | 'upgrades' | 'choice' | ...)`.
 `review/` is git-ignored. Look at before and after side by side (open both PNGs). Then:
 
 1. `npm run typecheck` and `npm test` pass.

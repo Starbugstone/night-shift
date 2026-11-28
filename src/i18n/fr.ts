@@ -624,17 +624,6 @@ export const fr: Strings = {
     },
   },
 
-  abort: {
-    title: 'SERVICE EN PAUSE',
-    lines: [
-      "Enlèvement abandonné. J'ai été prévenu. Je suis toujours prévenu.",
-      'Abandonner est autorisé. Une fois. Je le note.',
-      "Vous avez abandonné. Le spécimen, béat, n'a rien remarqué.",
-    ],
-    pick: "Choisissez une option. N'importe laquelle. Vite.",
-    retryRoom: 'Réessayer la pièce',
-  },
-
   deepChoice: {
     titles: { woke: 'SPÉCIMEN RÉVEILLÉ', sleeper: 'RÉVEIL IMPRÉVU', alarm: 'ALARME !', aborted: 'SERVICE EN PAUSE' },
     failed: 'ÉCHEC',

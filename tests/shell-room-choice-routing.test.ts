@@ -1,0 +1,358 @@
+// One room choice (docs/ENGINE-MERGE.md G1, the user's Q4 pick): a training room (L1, L2) that is failed or abandoned
+// opens the same room-choice card as every other level, with the same three choices: Retry the room, Back to flight
+// (hovering at the ring, the attempt's clock, sightings and pickup kept) and Abandon (Work Orders). The L2 → Field
+// Check offer is level data (`practiceAfter`), not a level-id branch, and the season flow still continues through
+// `continueIndex` (REGRESSIONS C24, E25).
+//
+// These tests drive the real routes of src/core/game.ts headlessly: a `Game` without a renderer, a scene manager that
+// builds each scene at once, and the real room, flight, choice, report and Field Check scenes. The room's own end is
+// reported through the callback `createAbductScene` was given, so every room outcome can be played.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AbductResult, FlightResult, GameContext, RoomId, Scene } from '../src/contracts';
+import type { HuntTarget } from '../src/flight/hunt';
+
+const rooms: { roomId: RoomId; done: (r: AbductResult) => void }[] = [];
+vi.mock('../src/abduct', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/abduct')>();
+  return {
+    ...real,
+    createAbductScene: (...args: Parameters<typeof real.createAbductScene>) => {
+      rooms.push({ roomId: args[1].roomId, done: args[2] });
+      return real.createAbductScene(...args);
+    },
+  };
+});
+
+const { Game } = await import('../src/core/game');
+const { DeepChoiceScene } = await import('../src/ui/deep-choice');
+const { FlightScene } = await import('../src/flight/scene');
+const { DeepFlightScene } = await import('../src/flight/deep-scene');
+const { ReportScene } = await import('../src/ui/report');
+const { FieldCheckCard } = await import('../src/ui/field-check');
+const { MemoScene } = await import('../src/ui/memo');
+const { SaveSession } = await import('../src/core/save-session');
+const { LEVELS, levelRooms } = await import('../src/levels/levels');
+const { continueIndex } = await import('../src/levels/progress');
+const { FIELD_CHECK_INDEX } = await import('../src/levels/field-check');
+const { defaultSave, SAVE_KEY } = await import('../src/levels/save');
+const { setLang, tr } = await import('../src/i18n');
+
+type GameT = InstanceType<typeof Game>;
+type SaveT = ReturnType<typeof defaultSave>;
+
+const noop = (): void => {};
+/** Every audio call is a no-op (the routes only cue sounds). */
+const audio = new Proxy({}, { get: () => noop });
+
+interface Harness {
+  game: GameT;
+  /** Scene names in the order they were routed to. */
+  route: string[];
+  active(): Scene;
+  films: string[];
+  stored(): string | null;
+}
+
+function harness(save: SaveT = defaultSave()): Harness {
+  const store = new Map<string, string>([[SAVE_KEY, JSON.stringify(save)]]);
+  const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+  const route: string[] = [];
+  const films: string[] = [];
+  let active: Scene | null = null;
+  const game = Object.create(Game.prototype) as GameT;
+  const ctx: GameContext = {
+    pointer: { x: 0, y: 0, down: false, pressed: false, released: false },
+    assets: { get: () => undefined } as unknown as GameContext['assets'],
+    audio: audio as GameContext['audio'],
+    upgrades: new Set(),
+    tutorial: false,
+    time: 0,
+    reducedMotion: true,
+  } as GameContext;
+  Object.assign(game, {
+    ctx,
+    audio,
+    assets: ctx.assets,
+    economy: 'helpers',
+    saves: new SaveSession(storage),
+    flight: null,
+    run: null,
+    scenes: {
+      go(name: string, make: () => Scene) {
+        active?.dispose?.();
+        route.push(name);
+        active = make();
+      },
+      get name() { return route.at(-1) ?? ''; },
+      get active() { return active; },
+      transitioning: false,
+    },
+    // the story film is its own scene: here it just plays through
+    playFilm(id: string, then: () => void) {
+      films.push(id);
+      then();
+    },
+  });
+  return { game, route, active: () => active!, films, stored: () => store.get(SAVE_KEY) ?? null };
+}
+
+/** A tap on a button: press, then release, a frame each, after the scene's opening beat. */
+function tap(h: Harness, button: { x: number; y: number; w: number; h: number }): void {
+  const scene = h.active();
+  const p = h.game.ctx.pointer;
+  scene.update(1);
+  Object.assign(p, { x: button.x + button.w / 2, y: button.y + button.h / 2, down: true, pressed: true, released: false });
+  scene.update(1 / 60);
+  Object.assign(p, { down: false, pressed: false, released: true });
+  scene.update(1 / 60);
+  Object.assign(p, { released: false });
+}
+
+const abandoned = (timeSec = 6): AbductResult => ({ delivered: false, woke: false, timeSec, bonks: 1, dignity: 90, snores: 3, itemsStolen: [], aborted: true });
+const failed = (): AbductResult => ({ ...abandoned(), aborted: false, failReason: 'woke' });
+const delivered = (timeSec = 9): AbductResult => ({ delivered: true, woke: false, timeSec, bonks: 0, dignity: 100, snores: 4, itemsStolen: [], aborted: false });
+
+function lastRoom(): { roomId: RoomId; done: (r: AbductResult) => void } {
+  return rooms.at(-1)!;
+}
+
+/** Enter `room` of order `levelIndex` after `flight`, as the flight's lock does. */
+function enterRoom(h: Harness, levelIndex: number, room: RoomId, flight: FlightResult): void {
+  h.game.toAbduct(levelIndex, room, flight);
+  expect(h.route.at(-1)).toBe('abduct');
+  expect(lastRoom().roomId).toBe(room);
+}
+
+function choice(h: Harness): InstanceType<typeof DeepChoiceScene> {
+  const scene = h.active();
+  expect(scene).toBeInstanceOf(DeepChoiceScene);
+  return scene as InstanceType<typeof DeepChoiceScene>;
+}
+
+const TRAINING = LEVELS.map((l, i) => ({ l, i })).filter(({ l }) => l.kind === 'tutorial');
+
+beforeEach(() => {
+  rooms.length = 0;
+  setLang('en');
+});
+
+describe('a failed or abandoned training room opens the room choice (G1, Q4)', () => {
+  it('the training levels are L1 and L2, with two rooms each', () => {
+    expect(TRAINING.map(({ l }) => l.id)).toEqual(['level1', 'level2']);
+  });
+
+  for (const { l, i } of TRAINING) {
+    for (const entry of l.kind === 'tutorial' ? l.map.entries : []) {
+      const room = entry.roomId;
+      const flight: FlightResult = { roomId: room, timeSec: 17.5, spotted: 1 };
+
+      it(`${room}: abandoning shows the card and saves nothing; Retry runs the same room on the same flight`, () => {
+        const h = harness();
+        const before = h.stored();
+        enterRoom(h, i, room, flight);
+        lastRoom().done(abandoned());
+        expect(h.route.at(-1)).toBe('choice');
+        const card = choice(h);
+        expect(card.title).toBe(tr().deepChoice.titles.aborted);
+        expect(card.building).toBe(`${l.human} · ${tr().routes[room].route}`);
+        expect(card.retry.label).toBe(`Retry (${l.human})`);
+        // a training shift has a stopwatch: the time so far against the par, no deadline bar or sun
+        expect(card.status).toBe(`0:17 elapsed · par 0:${l.elapsedParSec}`);
+        expect(card.deadlineBar).toBe(false);
+        expect(card.sunIcon).toBe(false);
+        expect(h.stored()).toBe(before);
+
+        tap(h, card.retry);
+        expect(h.route.at(-1)).toBe('abduct');
+        expect(lastRoom().roomId).toBe(room);
+        // the retried room delivers: the report counts the first flight plus this room, as before
+        lastRoom().done(delivered(9));
+        expect(h.route.at(-1)).toBe('report');
+        const report = h.active() as InstanceType<typeof ReportScene>;
+        expect(report.outcome.stars[0]).toBe(true);
+        expect(h.game.save.levels[l.id].bestTimeSec).toBeCloseTo(17.5 + 9, 5);
+        expect(h.game.save.levels[l.id].attempts).toBe(1);
+      });
+
+      it(`${room}: Back to flight hovers at that ring with the attempt's clock and sightings`, () => {
+        const h = harness();
+        enterRoom(h, i, room, flight);
+        lastRoom().done(abandoned());
+        tap(h, choice(h).back);
+        expect(h.route.at(-1)).toBe('flight');
+        const fl = h.active() as InstanceType<typeof FlightScene>;
+        expect(fl).toBeInstanceOf(FlightScene);
+        expect(h.game.flight).toBe(fl);
+        expect(fl.saucer.x).toBe(entry.x);
+        expect(fl.saucer.y).toBe(entry.y);
+        expect(fl.time).toBe(17.5);
+        expect(fl.spotted).toBe(1);
+        // it locks on again where it hovers, and the attempt's flight time keeps counting
+        for (let f = 0; f < 240 && h.route.at(-1) === 'flight'; f++) fl.update(1 / 60);
+        expect(h.route.at(-1)).toBe('abduct');
+        expect(lastRoom().roomId).toBe(room);
+        lastRoom().done(delivered(9));
+        const best = h.game.save.levels[l.id].bestTimeSec!;
+        expect(best).toBeGreaterThan(17.5 + 9);
+        expect(best).toBeLessThan(17.5 + 9 + 4);
+      });
+
+      it(`${room}: Abandon goes to Work Orders and saves nothing; a failed room opens the same card`, () => {
+        const h = harness();
+        const before = h.stored();
+        enterRoom(h, i, room, flight);
+        lastRoom().done(abandoned());
+        tap(h, choice(h).quit);
+        expect(h.route.at(-1)).toBe('workorders');
+        expect(h.stored()).toBe(before);
+
+        enterRoom(h, i, room, flight);
+        lastRoom().done(failed());
+        expect(h.route.at(-1)).toBe('choice');
+        expect(choice(h).title).toBe(tr().deepChoice.titles.woke);
+        expect(h.stored()).toBe(before);
+      });
+
+      it(`${room}: Options comes back to the same card`, () => {
+        const h = harness();
+        enterRoom(h, i, room, flight);
+        lastRoom().done(abandoned());
+        const card = choice(h);
+        tap(h, card.options);
+        expect(h.route.at(-1)).toBe('options');
+        tap(h, (h.active() as unknown as { back: { x: number; y: number; w: number; h: number } }).back);
+        expect(h.route.at(-1)).toBe('choice');
+        expect(choice(h).building).toBe(card.building);
+      });
+    }
+  }
+
+  it('the French card names the specimen and the route in French', () => {
+    setLang('fr');
+    const h = harness();
+    const room: RoomId = 'laundry_loading';
+    enterRoom(h, 1, room, { roomId: room, timeSec: 4, spotted: 0 });
+    lastRoom().done(abandoned());
+    const card = choice(h);
+    expect(card.title).toBe(tr().deepChoice.titles.aborted);
+    expect(card.building).toBe(`Larry · ${tr().routes[room].route}`);
+    expect(card.retry.label).toBe('Réessayer (Larry)');
+  });
+});
+
+describe('the trophy hunt rides through the room choice', () => {
+  const hunt: HuntTarget = { kind: 'souvenir', room: 'farm_window', itemId: 'slipper' } as HuntTarget;
+
+  it('Retry and Back to flight keep the hunt; Abandon ends it', () => {
+    const h = harness();
+    const room: RoomId = 'farm_window';
+    const flight: FlightResult = { roomId: room, timeSec: 12, spotted: 0 };
+    h.game.ctx.hunt = hunt;
+    enterRoom(h, 0, room, flight);
+    lastRoom().done(abandoned());
+    tap(h, choice(h).retry);
+    expect(h.game.ctx.hunt).toBe(hunt);
+    lastRoom().done(abandoned());
+    tap(h, choice(h).back);
+    expect(h.game.ctx.hunt).toBe(hunt);
+    const fl = h.active() as InstanceType<typeof FlightScene>;
+    expect(fl.huntMark).not.toBeNull();
+    fl.update(1 / 60);
+    // lock again, abandon, and leave
+    for (let f = 0; f < 240 && h.route.at(-1) === 'flight'; f++) fl.update(1 / 60);
+    lastRoom().done(abandoned());
+    tap(h, choice(h).quit);
+    expect(h.route.at(-1)).toBe('workorders');
+    expect(h.game.ctx.hunt).toBeUndefined();
+  });
+});
+
+describe('the L2 → Field Check offer is level data (practiceAfter)', () => {
+  it('only L2 carries it', () => {
+    expect(LEVELS.filter((l) => l.practiceAfter).map((l) => `${l.id}:${l.practiceAfter}`)).toEqual(['level2:fieldCheck']);
+  });
+
+  /** Deliver L2 through its loading door and return the report. */
+  function deliverL2(h: Harness): InstanceType<typeof ReportScene> {
+    const room: RoomId = 'laundry_loading';
+    enterRoom(h, 1, room, { roomId: room, timeSec: 20, spotted: 0 });
+    lastRoom().done(delivered());
+    expect(h.route.at(-1)).toBe('report');
+    return h.active() as InstanceType<typeof ReportScene>;
+  }
+
+  it('first delivery: Next plays the film, then the Field Check card; skipping it opens the next order\'s memo', () => {
+    const h = harness();
+    const report = deliverL2(h);
+    // with a film to roll, Next wakes once Vrell's comment is up
+    report.update(5);
+    tap(h, report.next);
+    expect(h.films).toEqual(['probation']);
+    expect(h.route.at(-1)).toBe('field-check');
+    const card = h.active() as InstanceType<typeof FieldCheckCard>;
+    expect(card).toBeInstanceOf(FieldCheckCard);
+    tap(h, card.skip);
+    expect(h.route.at(-1)).toBe('memo');
+    expect(h.active()).toBeInstanceOf(MemoScene);
+    // the season flow: the memo after the card is the order continueIndex picks
+    expect(continueIndex(h.game.save, 1)).toBe(FIELD_CHECK_INDEX);
+    expect((h.active() as unknown as { levelIndex: number }).levelIndex).toBe(FIELD_CHECK_INDEX);
+    expect(h.game.save.fieldCheckSeen).toBe(true);
+  });
+
+  it('first delivery with the film already seen: Next (labelled for the Field Check) opens the card; Start flies it', () => {
+    const h = harness({ ...defaultSave(), filmsSeen: ['probation'] } as SaveT);
+    const report = deliverL2(h);
+    expect(report.next.label).toBe(tr().fieldCheckControls.short);
+    tap(h, report.next);
+    expect(h.films).toEqual([]);
+    expect(h.route.at(-1)).toBe('field-check');
+    tap(h, (h.active() as InstanceType<typeof FieldCheckCard>).primary);
+    expect(h.route.at(-1)).toBe('flight');
+    expect(h.active()).toBeInstanceOf(DeepFlightScene);
+  });
+
+  it('once played or skipped, Next goes straight to the next order\'s memo', () => {
+    const h = harness({ ...defaultSave(), fieldCheckSeen: true, filmsSeen: ['probation'] } as SaveT);
+    const report = deliverL2(h);
+    expect(report.next.label).toBe(tr().common.next);
+    tap(h, report.next);
+    expect(h.route.at(-1)).toBe('memo');
+    expect((h.active() as unknown as { levelIndex: number }).levelIndex).toBe(continueIndex(h.game.save, 1));
+  });
+
+  it('L1 has no practice: its first delivery goes on to the L2 memo', () => {
+    const h = harness({ ...defaultSave(), filmsSeen: ['opening'] } as SaveT);
+    enterRoom(h, 0, 'farm_window', { roomId: 'farm_window', timeSec: 20, spotted: 0 });
+    lastRoom().done(delivered());
+    const report = h.active() as InstanceType<typeof ReportScene>;
+    expect(report.next.label).toBe(tr().common.next);
+    tap(h, report.next);
+    expect(h.route.at(-1)).toBe('memo');
+    expect((h.active() as unknown as { levelIndex: number }).levelIndex).toBe(1);
+  });
+});
+
+describe('the deep room choice is unchanged', () => {
+  it('Retry reruns the route; Back to flight hovers at its ring; Abandon ends the shift', () => {
+    const li = LEVELS.findIndex((l) => l.id === 'level3');
+    const h = harness();
+    // the first route of the first target
+    const room = levelRooms(LEVELS[li]!)[0]!;
+    h.game.startRoom(room);
+    lastRoom().done(abandoned());
+    expect(h.route.at(-1)).toBe('choice');
+    const card = choice(h);
+    expect(card.run).toBe(h.game.run);
+    tap(h, card.retry);
+    expect(h.route.at(-1)).toBe('abduct');
+    expect(lastRoom().roomId).toBe(room);
+    lastRoom().done(abandoned());
+    tap(h, choice(h).back);
+    expect(h.route.at(-1)).toBe('flight');
+    const fl = h.active() as InstanceType<typeof DeepFlightScene>;
+    expect(fl).toBeInstanceOf(DeepFlightScene);
+    expect(h.game.run!.spawn).toEqual(h.game.run!.ringPos(0, 0));
+    expect(h.game.run!.aborts).toBe(2);
+  });
+});

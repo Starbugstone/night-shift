@@ -13,7 +13,7 @@ import { MapCollectible } from '../flight/collectible';
 import { GrailSpeech } from '../flight/grail';
 import { crestValleyClock } from '../flight/time-car';
 import { troopTallies, type TroopTally } from '../flight/roam';
-import { isDeep, targetCount } from './levels';
+import { isDeep, levelRooms, targetCount } from './levels';
 import { specimenForTarget, type DeepSummary, type SpecimenFind, type TrophyFind } from './progress';
 import type { DeepLevelDef, LevelDef } from './types';
 
@@ -106,7 +106,31 @@ export interface ShiftRecord {
   readonly collectible: { readonly collectedId: MapCollectibleId | undefined } | null;
 }
 
-export class DeepRun implements ShiftRecord {
+/**
+ * What the room-choice card reads once a room failed or was abandoned (docs/ENGINE-MERGE.md G1): the read-only part of
+ * `DeepRun`. The L1/L2 scenes, which still fly one attempt outside a `DeepRun` until F6, build one with
+ * `choiceOfAttempt`.
+ */
+export interface ChoiceRecord {
+  readonly level: LevelDef;
+  readonly lastFail: RunFail | null;
+  readonly failedAbductions: number;
+  readonly delivered: readonly boolean[];
+  /** Shift seconds used so far, and the deadline. */
+  readonly elapsed: number;
+  readonly budget: number;
+  readonly remaining: number;
+  readonly deadlineWarning: number;
+  clockText(locale?: string): string;
+}
+
+/** A stopwatch reading, e.g. "1:07". */
+export function stopwatchText(seconds: number): string {
+  const sec = Math.floor(seconds);
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+
+export class DeepRun implements ShiftRecord, ChoiceRecord {
   phase: RunPhase = 'flight';
   /** Shift seconds used (flight + abduction). */
   elapsed = 0;
@@ -193,10 +217,7 @@ export class DeepRun implements ShiftRecord {
 
   clockText(locale = 'en'): string {
     const face = clockFace(this.level);
-    if (face === 'stopwatch') {
-      const sec = Math.floor(this.elapsed);
-      return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-    }
+    if (face === 'stopwatch') return stopwatchText(this.elapsed);
     if (face === 'storm') {
       const seconds = crestValleyClock(this.elapsed);
       const hour = locale === 'fr' ? 22 : 10;
@@ -369,5 +390,32 @@ export function recordOfAttempt(level: LevelDef, levelIndex: number, abduct: Abd
     photo: abduct.photo,
     probeReadings: ok ? abduct.probeReadings ?? [] : [],
     collectible: { collectedId: flight.mapCollectible },
+  };
+}
+
+/**
+ * A failed or abandoned L1/L2 room as the room-choice card reads it (docs/ENGINE-MERGE.md G1, Q4): the specimen still
+ * to deliver, the route that failed, and the attempt's flight time on a stopwatch with no deadline. The abandoned room's
+ * own time is not charged, as before: the attempt's time is its flight plus the room that delivers.
+ */
+export function choiceOfAttempt(level: LevelDef, abduct: AbductResult, flight: FlightResult): ChoiceRecord {
+  const entry = Math.max(0, levelRooms(level).indexOf(flight.roomId));
+  const elapsed = flight.timeSec;
+  return {
+    level,
+    lastFail: {
+      target: 0,
+      entry,
+      roomId: flight.roomId,
+      reason: abduct.aborted ? undefined : abduct.failReason ?? 'woke',
+      by: abduct.failBy,
+    },
+    failedAbductions: abduct.aborted ? 0 : 1,
+    delivered: Array.from({ length: targetCount(level) }, () => false),
+    elapsed,
+    budget: Infinity,
+    remaining: Infinity,
+    deadlineWarning: 0,
+    clockText: () => stopwatchText(elapsed),
   };
 }
