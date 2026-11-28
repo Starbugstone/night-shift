@@ -5,6 +5,7 @@ import { VIEW_H, VIEW_W } from '../contracts';
 import { easeOutBack } from '../core/fx';
 import { GLOW, glowTexture, Glow } from '../core/gfx/glow';
 import { renderHost } from '../core/gfx/host';
+import { onGraphicsRestore } from '../core/gfx/restore';
 import { Shape, ellipseArc, keyOf, panelPath } from '../core/gfx/shapes';
 import { Label, Paragraph } from '../core/gfx/text';
 import { fmt, getLang, localArt, tr, type Strings } from '../i18n';
@@ -63,6 +64,11 @@ export class SpottedPhoto {
   private readonly hearts: Graphics[] = [];
   private readonly caption = new Label(PHOTO_LABEL);
   private texture: Texture | null = null;
+  /** What the photo shows, to shoot it again after a context loss (it lives only on the GPU). */
+  private shot: { world: Container; x: number; y: number } | null = null;
+  private readonly unrestore = onGraphicsRestore(() => {
+    if (this.shot) this.shoot(this.shot.world, this.shot.x, this.shot.y);
+  });
   private px = PW / 2;
   private py = PH / 2;
   private lastCause: SpotCause | null = null;
@@ -114,27 +120,12 @@ export class SpottedPhoto {
 
   /** Capture without the HUD or screen tints, using the world-only container in logical screen space. */
   grab(world: Container, sx: number, sy: number): void {
-    this.texture?.destroy(true);
-    this.texture = null;
-    this.image.texture = Texture.EMPTY;
-    const host = renderHost();
     const x = clamp(sx - SRC_W / 2, 0, VIEW_W - SRC_W);
     const y = clamp(sy - SRC_H / 2, 0, VIEW_H - SRC_H);
     this.px = (sx - x) / SRC_W * PW;
     this.py = (sy - y) / SRC_H * PH;
-    this.image.visible = false;
-    if (host) {
-      this.texture = host.renderer.generateTexture({
-        target: world,
-        frame: new Rectangle(x, y, SRC_W, SRC_H),
-        resolution: 2,
-        clearColor: '#17132b',
-      });
-      this.image.texture = this.texture;
-      this.image.width = PW;
-      this.image.height = PH;
-      this.image.visible = true;
-    }
+    this.shot = { world, x, y };
+    this.shoot(world, x, y);
     this.flash.place(this.px, this.py, 165, 165, 0.4);
     this.reticle.position.set(this.px, this.py);
     this.mark.position.set(this.px - PW / 2, this.py - PH / 2);
@@ -194,7 +185,29 @@ export class SpottedPhoto {
     }
   }
 
+  /** Snapshot the world's SRC_W×SRC_H window at (x, y) into the photo. */
+  private shoot(world: Container, x: number, y: number): void {
+    this.texture?.destroy(true);
+    this.texture = null;
+    this.image.texture = Texture.EMPTY;
+    this.image.visible = false;
+    const host = renderHost();
+    if (!host) return;
+    this.texture = host.renderer.generateTexture({
+      target: world,
+      frame: new Rectangle(x, y, SRC_W, SRC_H),
+      resolution: 2,
+      clearColor: '#17132b',
+    });
+    this.image.texture = this.texture;
+    this.image.width = PW;
+    this.image.height = PH;
+    this.image.visible = true;
+  }
+
   dispose(): void {
+    this.unrestore();
+    this.shot = null;
     this.grade.destroy();
     this.texture?.destroy(true);
   }

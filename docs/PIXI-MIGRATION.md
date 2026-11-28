@@ -118,6 +118,17 @@ class TitleView implements SceneView {
     textures (art, painted, glow). Destroy any `RenderTexture` you create in the view's `dispose()`.
 12. **French.** Text that used `maxWidth` keeps a `maxW` squeeze. Check every ported screen with
     `?lang=fr`.
+13. **A new texture source registers its restore.** Android Chrome can drop a background tab's GPU:
+    the WebGL context is lost and the 2D canvases textures are painted in come back blank (REGRESSIONS
+    E24). The host holds the game and, on restore, resets Pixi's GL state, re-paints every texture made in
+    `src/core/gfx/textures.ts`, re-rasterises every Text, then runs the `onGraphicsRestore` restorers
+    (`src/core/gfx/restore.ts`). So make textures through the kit (`paintedTexture`, `ownedTexture`,
+    `artTexture`, `silhouetteTexture`); a new factory in textures.ts goes through `create()`. Anything
+    else (a `generateTexture` snapshot, a `FillGradient` (`repaintGradient`), a canvas or image source)
+    registers a restorer that makes it again and calls the returned unregister in `dispose()`. A painter
+    must be able to run again at any time with the same result. `tests/shell-gl-restore*.test.ts` fail
+    otherwise; `node scripts/pixi/gl-restore.mjs <url>` loses and restores the context on six screens
+    and compares the frames.
 
 ## Pixi 8 notes
 

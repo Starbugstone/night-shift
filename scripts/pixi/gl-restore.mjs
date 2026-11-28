@@ -1,0 +1,235 @@
+#!/usr/bin/env node
+// Context-loss check (docs/REGRESSIONS.md E-row "graphics come back after a context loss").
+//   node scripts/pixi/gl-restore.mjs BASE_URL [OUT_DIR]
+// BASE_URL is a dev server or a `--mode e2e` build (the debug hook must exist). For each screen and
+// each loss mode it captures a frame, loses the graphics, restores them and captures again with the
+// game clock frozen, so the two frames must match. Exit 1 when a pair differs, the game kept running
+// while the GPU was lost, or the page logged an error.
+//
+// Modes (MODES=gl,android,events to pick):
+// - gl: WEBGL_lose_context lose → restore. What Pixi restores on its own, plus our text and snapshots.
+// - android: what Android Chrome does to a backgrounded tab. The page is hidden, the WebGL context
+//   is lost, every 2D canvas (art, painted textures, Pixi's text canvases) is blanked without an
+//   event, then the context comes back and the page is shown again.
+// - events: the WebGL context is lost and every 2D canvas is blanked and fires `contextlost` /
+//   `contextrestored`, as Chrome does when it can tell the page; the page stays visible.
+// Screens (PAGES=name,... to pick): title, workorders, tutorial (flight 1), deep (flight 10, L8),
+// spotted (L8's SPOTTED card and its photo), room (dave_roof), tutroom (farm_window: the tutorial beam's FillGradient), report.
+// 375×690 CSS px, DPR=1 by default (DPR=2 for crisp captures). Software GL unless GPUARGS is set.
+// Playwright comes from the media tooling (source ~/.local/share/claude-media-tools/env.sh).
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const [base, out = 'review/gl-restore'] = process.argv.slice(2);
+if (!base) {
+  console.error('usage: gl-restore.mjs BASE_URL [OUT_DIR]');
+  process.exit(2);
+}
+mkdirSync(out, { recursive: true });
+
+const SCREENS = {
+  title: { path: '/', scene: 'title' },
+  workorders: { path: '/?unlock=1', scene: 'workorders', goto: ['workorders'] },
+  tutorial: { path: '/?flight=1', scene: 'flight' },
+  deep: { path: '/?flight=10', scene: 'flight' },
+  // the SPOTTED card's photo is a generateTexture snapshot: only its restorer can make it again
+  spotted: { path: '/?flight=10', scene: 'flight', spot: true },
+  room: { path: '/?room=dave_roof', scene: 'abduct' },
+  tutroom: { path: '/?room=farm_window', scene: 'abduct' },
+  report: { path: '/', scene: 'report', goto: ['report', 10] },
+};
+const pages = (process.env.PAGES || Object.keys(SCREENS).join(',')).split(',');
+const modes = (process.env.MODES || 'gl,android,events').split(',');
+/** A pixel differs when a channel moves more than this; a pair fails above MAX_DIFF of its pixels. */
+const CHANNEL = 40;
+const MAX_DIFF = Number(process.env.MAX_DIFF || 0.0005);
+/** A busy host can take minutes to load a page (LOAD_SECONDS). */
+const LOAD_MS = Number(process.env.LOAD_SECONDS || 180) * 1000;
+
+// Virtual clock (as the verify skill's runner): frames only advance when the script steps them.
+function virtualClock() {
+  let now = 0;
+  let nextId = 0;
+  let callbacks = new Map();
+  performance.now = () => now;
+  window.requestAnimationFrame = (cb) => {
+    callbacks.set(++nextId, cb);
+    return nextId;
+  };
+  window.cancelAnimationFrame = (id) => callbacks.delete(id);
+  window.__step = (frames) => {
+    for (let f = 0; f < frames; f++) {
+      now += 1000 / 60;
+      const pending = callbacks;
+      callbacks = new Map();
+      for (const cb of pending.values()) cb(now);
+    }
+  };
+}
+
+// Every 2D canvas the page makes, so a loss can blank them all (Chrome gives the page no handle).
+function trackCanvases() {
+  const all = new Set();
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const ctx = getContext.call(this, type, ...rest);
+    if (ctx && type === '2d') all.add(this);
+    return ctx;
+  };
+  window.__wipe2d = (fire) => {
+    for (const c of all) {
+      const g = getContext.call(c, '2d');
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, c.width, c.height);
+      g.restore();
+      if (fire) c.dispatchEvent(new Event('contextlost'));
+    }
+    return all.size;
+  };
+  window.__restore2d = () => {
+    for (const c of all) c.dispatchEvent(new Event('contextrestored'));
+  };
+  let hidden = false;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+  window.__setHidden = (h) => {
+    hidden = h;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+}
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({
+  args: (process.env.GPUARGS || '--use-angle=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean),
+});
+const context = await browser.newContext({ viewport: { width: 375, height: 690 }, deviceScaleFactor: Number(process.env.DPR || 1) });
+await context.addInitScript(virtualClock);
+await context.addInitScript(trackCanvases);
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`);
+});
+
+const step = (n) => page.evaluate((k) => window.__step(k), n);
+const capture = () => page.evaluate(() => {
+  window.__nightShift.redraw();
+  return window.__nightShift.capture();
+});
+async function settle(scene) {
+  for (let i = 0; i < 400; i++) {
+    const s = await page.evaluate(() => ({ scene: window.__nightShift?.scene, busy: window.__nightShift?.transitioning }));
+    if (s.scene === scene && !s.busy) break;
+    await step(4);
+  }
+  await step(45);
+  const now = await page.evaluate(() => window.__nightShift.scene);
+  if (now !== scene) throw new Error(`expected scene ${scene}, got ${now}`);
+}
+/** Lose the WebGL context; returns how many frames the game ran during 6 stepped frames. */
+async function loseGl() {
+  await page.evaluate(() => {
+    const c = document.querySelector('canvas#game');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    window.__lose = gl.getExtension('WEBGL_lose_context');
+    window.__gl = gl;
+    window.__lose.loseContext();
+  });
+  await page.waitForFunction(() => window.__gl.isContextLost());
+  const before = await page.evaluate(() => window.__nightShift.frameAt);
+  await step(6);
+  return (await page.evaluate(() => window.__nightShift.frameAt)) - before;
+}
+async function restoreGl() {
+  await page.evaluate(() => window.__lose.restoreContext());
+  await page.waitForFunction(() => !window.__gl.isContextLost());
+  // let the restored event reach Pixi and the host
+  await page.waitForTimeout(100);
+}
+/** Share of pixels that differ between two PNG data URLs (compared in the page). */
+const diff = (a, b) => page.evaluate(async ([x, y, ch]) => {
+  const load = (src) => new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = fail;
+    img.src = src;
+  });
+  const [ia, ib] = await Promise.all([load(x), load(y)]);
+  const c = document.createElement('canvas');
+  c.width = ia.width;
+  c.height = ia.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(ia, 0, 0);
+  const da = g.getImageData(0, 0, c.width, c.height).data;
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(ib, 0, 0);
+  const db = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0;
+  for (let i = 0; i < da.length; i += 4) {
+    if (Math.abs(da[i] - db[i]) > ch || Math.abs(da[i + 1] - db[i + 1]) > ch || Math.abs(da[i + 2] - db[i + 2]) > ch) n++;
+  }
+  return n / (da.length / 4);
+}, [a, b, CHANNEL]);
+
+const results = [];
+let failed = false;
+for (const name of pages) {
+  const screen = SCREENS[name];
+  if (!screen) throw new Error(`unknown screen ${name}`);
+  for (const mode of modes) {
+    await page.goto(base + screen.path);
+    // the clock only moves when stepped: step until the art has loaded and the loading scene left
+    for (let t = Date.now(); ; ) {
+      const ready = await page.evaluate(() => {
+        if (!window.__step) return false;
+        window.__step(4);
+        return Boolean(window.__nightShift && window.__nightShift.scene !== 'loading');
+      });
+      if (ready) break;
+      if (Date.now() - t > LOAD_MS) throw new Error(`${name}: still loading after ${LOAD_MS / 1000} s`);
+      await page.waitForTimeout(50);
+    }
+    await page.evaluate(() => {
+      window.__nightShift.drawing = false;
+    });
+    if (screen.goto) await page.evaluate((g) => window.__nightShift.goto(...g), screen.goto);
+    await settle(screen.scene);
+    if (screen.spot) {
+      await page.evaluate(() => {
+        window.__nightShift.active.sim.phase = 'spotted';
+      });
+      await step(90);
+    }
+    const before = await capture();
+    let ranWhileLost = 0;
+    if (mode === 'gl') {
+      ranWhileLost = await loseGl();
+      await restoreGl();
+    } else if (mode === 'android') {
+      await page.evaluate(() => window.__setHidden(true));
+      ranWhileLost = await loseGl();
+      await page.evaluate(() => window.__wipe2d(false));
+      await restoreGl();
+      await page.evaluate(() => window.__setHidden(false));
+    } else if (mode === 'events') {
+      ranWhileLost = await loseGl();
+      await page.evaluate(() => window.__wipe2d(true));
+      await restoreGl();
+      await page.evaluate(() => window.__restore2d());
+    } else throw new Error(`unknown mode ${mode}`);
+    const after = await capture();
+    const share = await diff(before, after);
+    const restores = await page.evaluate(() => window.__nightShift.gfxRestores ?? null);
+    const ok = share <= MAX_DIFF && ranWhileLost === 0 && (await page.evaluate(() => window.__nightShift.scene)) === screen.scene;
+    if (!ok) failed = true;
+    writeFileSync(`${out}/${name}-${mode}-before.png`, Buffer.from(before.split(',')[1], 'base64'));
+    writeFileSync(`${out}/${name}-${mode}-after.png`, Buffer.from(after.split(',')[1], 'base64'));
+    results.push({ screen: name, mode, diff: Number(share.toFixed(5)), ranWhileLost, restores, ok });
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(10)} ${mode.padEnd(8)} diff ${(share * 100).toFixed(3)}%  frames run while lost ${ranWhileLost}  restores ${restores}`);
+  }
+}
+writeFileSync(`${out}/results.json`, JSON.stringify({ base, results, errors }, null, 2) + '\n');
+console.log(errors.length ? errors.join('\n') : 'no page errors');
+await browser.close();
+process.exit(failed || errors.length ? 1 : 0);

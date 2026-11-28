@@ -58,6 +58,12 @@ Rebuilding Pixi geometry every frame is several times dearer than Canvas 2D was.
 - Canvas 2D only runs inside texture painters; `tests/shell-pixi-only.test.ts` enforces that no code
   makes its own canvas or draws on one per frame.
 - `SceneManager.go(name, make, instant, transition)` — `fade` (default), `iris`, `flash`.
+- Context loss (2026-11-28): Android Chrome can drop a background tab's GPU, losing the WebGL context and blanking the
+  2D canvases textures are painted in (REGRESSIONS E24). On restore the host resets Pixi's GL state, repaints every
+  texture made in `src/core/gfx/textures.ts`, re-rasterises every Text and runs the `onGraphicsRestore` restorers, so make
+  textures through the kit and give any other texture source (a `generateTexture` snapshot, a `FillGradient`, a canvas or
+  image source) a restorer that you unregister in `dispose()`. `tests/shell-gl-restore*.test.ts` and
+  `node scripts/pixi/gl-restore.mjs <e2e build URL>` guard it.
 - Every animated effect checks `ctx.reducedMotion`. Gameplay tells (cone edge, bark ring, neon
   on/off) must stay honest: decorate them, don't move them.
 - Tell language (v2): **mint** = you and your goals, **amber** = about to happen (ghost cones, arming

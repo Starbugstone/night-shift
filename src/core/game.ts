@@ -30,7 +30,7 @@ import type { TrophyRoomTab } from '../ui/trophy-data';
 import { UpgradesScene } from '../ui/upgrades';
 import { WorkOrdersScene } from '../ui/workorders';
 import { AssetLoader } from './assets';
-import { captureFrame, type RenderHost } from './gfx/host';
+import { captureFrame, type GraphicsRestore, type RenderHost } from './gfx/host';
 import type { Viewport } from './viewport';
 import { PointerInput } from './input';
 import { startLoop } from './loop';
@@ -90,6 +90,12 @@ export interface DebugHook {
   readonly rebuilds: number;
   /** The Pixi stage (draw-call and batching diagnostics, `scripts/pixi/batches.mjs`). */
   readonly stage: unknown;
+  /** Context-loss checks (`scripts/pixi/gl-restore.mjs`): the GPU or a painted canvas is lost right now. */
+  readonly gfxLost: boolean;
+  /** Restores run after context losses so far. */
+  readonly gfxRestores: number;
+  /** Run a restore now (what a context loss triggers), returning what it re-made. */
+  gfxRestore(): GraphicsRestore;
 }
 
 declare global {
@@ -261,6 +267,7 @@ export class Game implements Shell {
           this.input.forceRelease();
         }
       },
+      () => this.gfx.lost,
     );
   }
 
@@ -693,6 +700,15 @@ export class Game implements Shell {
       },
       get stage() {
         return game.gfx.stage;
+      },
+      get gfxLost() {
+        return game.gfx.lost;
+      },
+      get gfxRestores() {
+        return game.gfx.restores;
+      },
+      gfxRestore() {
+        return game.gfx.restore();
       },
       goto(name: string, arg?: unknown) {
         const n = typeof arg === 'number' ? arg : Number(arg);
