@@ -1,4 +1,4 @@
-import { DRIVE_IN_PROJECTOR, SNEEZE_SHORTCUT, TRIPOD_LEG, TRIPOD_SNEEZE } from '../flight/invasion1953';
+import { BOTTOM_ROAD_SNEEZE, DRIVE_IN_PROJECTOR, JUNCTION_SNEEZE, SNEEZE_SHORTCUT, TRIPOD_LEG, TRIPOD_SNEEZE } from '../flight/invasion1953';
 import { TRAFFIC_LANE, type TrafficHazard } from '../flight/hazards';
 import type { StewardHazard } from '../flight/photographer';
 import { en } from '../i18n/en';
@@ -13,6 +13,12 @@ const entry = (roomId: Route, x: number, y: number, labelSide: EntryDef['labelSi
 const crowd = (ax: number, ay: number, bx: number, by: number, speed: number, coneRange: number, offset: number): StewardHazard => ({
   type: 'steward', skin: 'invasion', path: [{ x: ax, y: ay }, { x: bx, y: by }], speed, dwell: 1,
   phase: Math.hypot(bx - ax, by - ay) + offset * speed,
+  coneRange, coneHalf: 0.34, sweepAmp: 0, sweepRate: 0,
+});
+
+/** L11 refine: a group on foot walking a path of several stops back and forth; `at` is its start offset in seconds. */
+const walk = (path: readonly { x: number; y: number }[], speed: number, coneRange: number, at: number): StewardHazard => ({
+  type: 'steward', skin: 'invasion', path: path.map(p => ({ ...p })), speed, dwell: 1, phase: at * speed,
   coneRange, coneHalf: 0.34, sweepAmp: 0, sweepRate: 0,
 });
 
@@ -38,7 +44,9 @@ export const LEVEL11: DeepLevelDef = {
   kind: 'deep', id: 'level11', requires: ['level9'], title: copy.title, location: copy.location,
   blurb: copy.blurb, human: copy.human, mugshot: 'human/forester_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
-  hours: [1, 6], budgetSec: 292, parMarginSec: 118,
+  // L11 refine (2026-11-28): Night owl at 165 s elapsed (was 174; margin 118 -> 127 s), so the par bites a clean
+  // skilled shift. Dawn stays at 292 s: the pace-1 proof bot needs 284 s for the whole shift (tests/flight-1953).
+  hours: [1, 6], budgetSec: 292, parMarginSec: 127,
   map: {
     theme: 'invasion53', w: 1800, h: 2280, start: { x: 1588, y: 1980 }, fuseSec: 0.76,
     collectible: TRIPOD_LEG,
@@ -84,6 +92,14 @@ export const LEVEL11: DeepLevelDef = {
       crowd(1140, 795, 1120, 600, 82, 165, 0.65),
       { type: 'watcher', name: 'Edna Pruitt', skin: 'spotter53', x: 950, y: 620, range: 650, half: 0.9, angles: [1.44, 1.52], hold: 3.2, sweepAmp: 0.05, sweepRate: 0.7 },
       { type: 'dog', x: 1400, y: 940, rMin: 205, rMax: 230, period: 2.2, phase: 0 },
+      // L11 refine (2026-11-28): the dark perimeter was a free ride (every model flight took the east verge and
+      // Church Lane and met three detectors). Now it is walked: evacuees on foot up the east verge beside the
+      // cars, a group crossing Church Lane's east end between Sylvie's desk and the church, and a group on the
+      // bottom road out to West Farm Road. All three stay clear of the launch screen and the six rings.
+      walk([{ x: 1735, y: 960 }, { x: 1735, y: 560 }], 80, 178, 0),
+      walk([{ x: 1210, y: 250 }, { x: 1210, y: 560 }], 80, 170, 2),
+      walk([{ x: 700, y: 2120 }, { x: 290, y: 2120 }, { x: 290, y: 1560 }], 90, 178, 0),
+      JUNCTION_SNEEZE, BOTTOM_ROAD_SNEEZE,
     ],
     lamps: [{ x: 318, y: 752 }, { x: 1474, y: 1110 }, { x: 833, y: 570 }, { x: 155, y: 1170 }],
   },

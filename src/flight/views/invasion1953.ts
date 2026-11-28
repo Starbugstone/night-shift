@@ -6,7 +6,7 @@ import { readSeconds } from '../../core/read-time';
 import { tr } from '../../i18n';
 import { artSprite } from '../../ui/views/art';
 import type { CameraHazard, HazardField } from '../hazards';
-import { PILOT_QUEUE, SNEEZE_SHORTCUT, TRIPOD_LEG } from '../invasion1953';
+import { PILOT_QUEUE, SNEEZE_SHORTCUT, TRIPOD_LEG, TRIPOD_SNEEZE } from '../invasion1953';
 import { STEWARD_REACH, stewardPose, type StewardHazard } from '../photographer';
 import { ConeView, dashedArc, dashedLine } from './tells';
 import type { CameraView } from './world';
@@ -97,7 +97,9 @@ export class DriveInDetectorView {
       this.warning.alpha = reduced ? 1 : 0.78 + 0.22 * Math.sin(t * 22) ** 2;
       this.cue.visible = cam.sees(x, y, 140) && (warn || live);
       if (warn || live) this.cue.set(live ? this.lines.sneeze : this.lines.inhale, x - 46, y - 64);
-      this.bless.visible = t >= burst.period && t < burst.period + this.blessFor && cam.sees(1081, 1748, 92);
+      // L11 refine: only the machine in front of the screen gets the front rows' "Bless you!"; the sick machines
+      // on the perimeter roads sneeze to no applause.
+      this.bless.visible = this.d === TRIPOD_SNEEZE && t >= burst.period && t < burst.period + this.blessFor && cam.sees(1081, 1748, 92);
     } else this.speech.visible = false;
   }
 }

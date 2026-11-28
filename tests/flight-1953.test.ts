@@ -5,7 +5,7 @@ import { DeepFlightScene } from '../src/flight/deep-scene';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { HazardField } from '../src/flight/hazards';
 import { pointInCone } from '../src/flight/geometry';
-import { DRIVE_IN_PROJECTOR, PILOT_QUEUE, SNEEZE_SHORTCUT, TRIPOD_LEG, TRIPOD_SNEEZE } from '../src/flight/invasion1953';
+import { BOTTOM_ROAD_SNEEZE, DRIVE_IN_PROJECTOR, JUNCTION_SNEEZE, PILOT_QUEUE, SNEEZE_SHORTCUT, TRIPOD_LEG, TRIPOD_SNEEZE } from '../src/flight/invasion1953';
 import { TripodLegPilot } from '../src/flight/invasion1953-pilot';
 import { SAUCER } from '../src/flight/sim';
 import { LEVEL11 } from '../src/levels/deep-1953';
@@ -131,7 +131,10 @@ describe('1953 · Route 9 Drive-In', () => {
     expect(new HazardField([DRIVE_IN_PROJECTOR]).detect(900, 1900, noPorches)).toBe(0);
   });
 
-  it('keeps the entire wait pocket, west road, queue, pickup, east verge and Church Lane dark', () => {
+  // L11 refine (2026-11-28): the perimeter used to stay dark at every phase, and every model flight took it (east
+  // verge, then Church Lane) past three detectors. The wait pocket, the queue, the pickup pocket, West Farm Road
+  // north of the pocket and Church Lane west of the crossing group (the way to Matt and Clive) stay dark.
+  it('keeps the wait pocket, queue, pickup, upper west road and west Church Lane dark', () => {
     const field = new HazardField(map.hazards);
     const points: Vec2[] = [TRIPOD_LEG];
     for (let x = 275; x <= 325; x += 5) {
@@ -144,22 +147,84 @@ describe('1953 · Route 9 Drive-In', () => {
       for (let y = 1180; y <= 1280; y += 10) points.push({ x, y });
     }
     for (let x = 195; x <= 315; x += 12) {
-      for (let y = 295; y <= 2185; y += 12) points.push({ x, y });
+      for (let y = 295; y <= 1335; y += 12) points.push({ x, y });
     }
-    // Church Lane up to Sylvie's desk (the evacuation crosses its east end), and the east verge.
     for (let y = 235; y <= 355; y += 12) {
-      for (let x = 255; x <= 1440; x += 15) points.push({ x, y });
+      for (let x = 255; x <= 1100; x += 15) points.push({ x, y });
     }
-    for (let x = 1710; x <= 1780; x += 14) {
-      for (let y = 300; y <= 2200; y += 15) points.push({ x, y });
-    }
-    for (let t = 0; t < 25; t += 0.05) {
+    for (let t = 0; t < 50; t += 0.05) {
       field.sample(t);
       for (const p of points) {
         if (field.detect(p.x, p.y, noPorches) !== -1) {
           throw new Error(`safe point exposed at ${p.x},${p.y}, t=${t.toFixed(2)}`);
         }
       }
+    }
+  });
+
+  // The rest of the perimeter is contested, never walled: the east verge (walkers beside the cars, the junction
+  // machine's sneeze), West Farm Road south of the pocket and the bottom road (the bottom-road machine, the walkers)
+  // and Church Lane's east end (the crossing group). Each lane is lit somewhere, and every point on it is dark at
+  // least 60% of the time and never lit for more than 3.5 s in a row, so a waiting saucer always gets its gap.
+  it('contests the east verge, lower west road, bottom road and east Church Lane with gaps', () => {
+    const field = new HazardField(map.hazards);
+    const lanes: Record<string, Vec2[]> = { verge: [], westSouth: [], bottom: [], churchEast: [] };
+    for (let x = 1710; x <= 1780; x += 14) for (let y = 300; y <= 2200; y += 15) lanes.verge!.push({ x, y });
+    for (let x = 195; x <= 315; x += 12) for (let y = 1347; y <= 2185; y += 12) lanes.westSouth!.push({ x, y });
+    for (let x = 255; x <= 1620; x += 15) for (let y = 2150; y <= 2210; y += 15) lanes.bottom!.push({ x, y });
+    for (let y = 235; y <= 355; y += 12) for (let x = 1115; x <= 1440; x += 15) lanes.churchEast!.push({ x, y });
+    const DT = 0.05;
+    const SPAN = 50;
+    for (const [lane, pts] of Object.entries(lanes)) {
+      const lit = new Float64Array(pts.length);
+      const run = new Float64Array(pts.length);
+      let longest = 0;
+      for (let t = 0; t < SPAN; t += DT) {
+        field.sample(t);
+        pts.forEach((p, k) => {
+          if (field.detect(p.x, p.y, noPorches) === -1) run[k] = 0;
+          else {
+            lit[k]! += DT;
+            run[k]! += DT;
+            longest = Math.max(longest, run[k]!);
+          }
+        });
+      }
+      expect(Math.max(...lit), `${lane} is contested`).toBeGreaterThan(0);
+      expect(Math.max(...lit) / SPAN, `${lane}: darkest-lit point`).toBeLessThanOrEqual(0.4);
+      expect(longest, `${lane}: longest lit stretch`).toBeLessThanOrEqual(3.5);
+    }
+  });
+
+  // L11 refine: the sneeze is on the obvious ways out. Going north from the launch (East Service Road and its verge,
+  // x 1560-1790) crosses the junction machine's cone, and its back sits inside the dog's bark ring, so no dark slot
+  // runs between them. Going west along the screen's foot (the dark strip south of the projector) crosses the
+  // bottom-road machine's cone, which spans the whole strip east of x = 1000. Both wind up in amber first and are
+  // dark between sneezes.
+  it('puts a sick machine across the road north and along the bottom road, with the amber wind-up first', () => {
+    const inCone = (h: typeof TRIPOD_SNEEZE, x: number, y: number): boolean => pointInCone(x, y, h.x, h.y, h.base, h.half, h.range);
+    for (let x = 1560; x <= 1790; x += 10) {
+      let crossed = false;
+      for (let y = 1320; y >= 900 && !crossed; y -= 5) crossed = inCone(JUNCTION_SNEEZE, x, y);
+      expect(crossed, `north from x = ${x}`).toBe(true);
+    }
+    const dog = map.hazards.find(h => h.type === 'dog')!;
+    expect(dog.type === 'dog' && Math.hypot(JUNCTION_SNEEZE.x - dog.x, JUNCTION_SNEEZE.y - dog.y)).toBeLessThan(dog.type === 'dog' ? dog.rMin : 0);
+    // under the projector's reach the strip is 2070-2230 px; at x 1000-1150 the bottom-road cone spans all of it
+    for (let x = 1000; x <= 1150; x += 10) {
+      for (let y = 2070; y <= 2230; y += 10) expect(inCone(BOTTOM_ROAD_SNEEZE, x, y), `strip ${x},${y}`).toBe(true);
+    }
+    for (const h of [JUNCTION_SNEEZE, BOTTOM_ROAD_SNEEZE]) {
+      expect(h.burst).toEqual(TRIPOD_SNEEZE.burst);
+      const field = new HazardField([h]);
+      const { period, warning, live } = h.burst;
+      field.sample(period - warning / 2);
+      expect(field.tell[0]).toBe(1);
+      expect(field.on[0]).toBe(0);
+      field.sample(period + live / 2);
+      expect(field.on[0]).toBe(1);
+      field.sample(period + live + 0.5);
+      expect(field.on[0]).toBe(0);
     }
   });
 
