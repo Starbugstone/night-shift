@@ -123,6 +123,31 @@ Archive): every room's `human` needs an entry with an EN and FR name, age, heigh
 description (`tests/ui-trophies-specimens.test.ts`). The "probed" stamp is rolled once at first delivery
 and is cosmetic only: it never touches stars, Glorbs or unlocks.
 
+**Hard rule: the season flows straight on (user, 2026-11-28).** A delivered shift always continues: report, then the
+story film that follows it if any, then the next order's memo, the same way for every level and era. Only the end of the
+season returns to Work Orders. Route every report and after-level film through `continueIndex`
+(`src/levels/progress.ts`); `tests/levels-season-flow.test.ts` walks the whole season in every era order.
+
+**Hard rule: one pickup presentation (user, 2026-11-28).** Anything picked up straight from a flight map (a town object
+or person, an ape, a car, any new kind) puts its art in the shared `PickupLook` (`src/flight/views/pickup-look.ts`) and is
+caught with `pickupCaught` (`src/flight/pickup-look.ts`): the segmented mint lock ring fills while the saucer hovers, and
+on the catch frame the pickup is gone with the mint burst and the `pickup` cue. No kind gets its own ring, lock pause,
+lift, slide, shrink or beam; hold times stay gameplay data. `tests/flight-pickup-look.test.ts` flies a real catch of every
+pickup on every level in `LEVELS` (`docs/REGRESSIONS.md` F18).
+
+**Hard rule: every entrance is accessible for an average player (user, 2026-11-28).** With no upgrades, the evaluator's
+casual hand waits beside each entry ring and goes in one reaction after the ring looks clear (no live detector on its
+centre and no amber tell about to cover it). Arriving at any moment, it must lock on the first try for at least 2/3 of
+arrivals; the ring must look clear for at least 1.53 s (lock + casual reaction + wobble) at least once in 40 s, and no
+arrival may wait more than 6 s for it to look clear. `tests/flight-ring-average-entry.test.ts` walks every deep level in
+`LEVELS` and every entry ring (`docs/REGRESSIONS.md` L23); fix the hazard's timing, sweep or aim and keep its tell honest,
+never the fuse, the lock or the guard.
+
+**Hard rule: a film every 2 to 4 levels (user, 2026-11-28).** Counted in season order, never more than 4 shifts play
+without a story film. Films may sit closer when the story needs it; write the reason by the pair (Prior Art after L7
+and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
+`tests/ui-films.test.ts` counts the gaps (C25).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 

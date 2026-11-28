@@ -20,6 +20,7 @@ import { binLid } from '../levels/deep-birch-neighbours';
 import { deepStartEvent, deepZibLine, spotCaption, spotShout, spotZibLine, type DeepZibEvent } from '../levels/humor'; // v4 story
 import { EggCues } from './easter-eggs'; // v4 easter eggs
 import { mapPickupFeedback } from './collectible';
+import { pickupCaught } from './pickup-look';
 import { TripodLegPilot } from './invasion1953-pilot';
 import { greetedPilotQueues, PILOT_QUEUE } from './invasion1953';
 import { GRIMSBY_SET } from './recital'; // v4 openings
@@ -136,6 +137,9 @@ export class DeepFlightScene implements Scene {
   /** Counts down after coming back with a specimen: the "n of 3" banner and the chip pop. */
   deliverT = 0;
   deliveredIdx = -1;
+  /** Counts down after a roaming ape is caught (its tally chip pops): the chip is that pickup's tally. */
+  catchT = 0;
+  caughtIdx = -1;
 
   private readonly look = new ViewSlot(() => new DeepFlightView(this));
   private eggs: EggCues | null = null; // v4 easter eggs
@@ -281,6 +285,7 @@ export class DeepFlightScene implements Scene {
       if (this.zibT <= 0 && this.state === 'fly') this.say(opener, true);
     }
     this.deliverT = Math.max(0, this.deliverT - dt);
+    this.catchT = Math.max(0, this.catchT - dt);
     if (this.cpT >= 0 && (this.cpT += dt) > 1.7) this.cpT = -1;
     for (let i = 0; i < this.lineFlash.length; i++) this.lineFlash[i] = Math.max(0, this.lineFlash[i]! - dt * 3);
     this.st += dt;
@@ -343,22 +348,24 @@ export class DeepFlightScene implements Scene {
       }
     }
 
+    if (sim.justCaught >= 0) {
+      // a roaming ape is a town pickup: the shared catch, then its troop chip counts it
+      const ref = sim.ringRef[sim.justCaught]!;
+      pickupCaught(this.ctx, this.fx, sim.caughtAt.x, sim.caughtAt.y);
+      this.run.finishPickup(ref.target, sim.saucer);
+      this.catchT = 2.6;
+      this.caughtIdx = ref.target;
+      if (this.run.phase === 'done') {
+        this.done = true;
+        this.opts.onQuotaMet?.();
+        return;
+      }
+    }
+
     if (this.state === 'locking') {
       if (this.st >= LOCK_ANIM) {
-        const ref = sim.ringRef[sim.lockedRing]!;
-        if (ref.ape) {
-          sim.collectApe();
-          this.run.finishPickup(ref.target, sim.saucer);
-          audio.sfx('pickup');
-          this.state = 'fly';
-          this.st = 0;
-          if (this.run.phase === 'done') {
-            this.done = true;
-            this.opts.onQuotaMet?.();
-          }
-          return;
-        }
         this.done = true;
+        const ref = sim.ringRef[sim.lockedRing]!;
         this.opts.onLocked(ref.target, ref.entry);
       }
       return;
@@ -542,10 +549,8 @@ export class DeepFlightScene implements Scene {
       this.st = 0;
       audio.sfx('lock_on');
       audio.sfx('beam_on', 0.6);
-      if (!sim.ringRef[sim.lockedRing]!.ape) {
-        this.say('locked', true);
-        this.lockBurst(sim.rings[sim.lockedRing]!);
-      }
+      this.say('locked', true);
+      this.lockBurst(sim.rings[sim.lockedRing]!);
     }
   }
 

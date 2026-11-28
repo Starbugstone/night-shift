@@ -10,7 +10,7 @@ Krix, the Bureau’s former toaster intern, has sent an OBELISK™ slab three mi
 | Reed’s bandstand | Collect any two of three around the bandstand at **(1050, 1800)**, south-east of the picket line. The north-east lookout walks up close to the east slab’s belt, so a witness there is picked up at the edge of the hearing. |
 | Echo’s archive | The archive sits downstream at **(760, 2040)**. Hover on its east hatch **(847, 2079)** to enter the patent office. Lift Echo past the practice toss, through the shaft’s iris and out of the appeals hatch. |
 
-Players can take the three objectives in any order. Each moving mint ring follows one ape. As at a cave entrance, the saucer must slow to 110 px/s or less and hover within 48 logical pixels for one second. Progress drains on a missed hover. Touching the shadow makes the ape bolt about 27 pixels. It settles after a quarter-second, giving a steady thumb time to follow it. Left alone, an ape scratches, walks to a lookout, gawks, then wanders home. When a troop fills, its remaining ring leaves the map.
+Players can take the three objectives in any order. The apes are town pickups and look like every other one (`PickupLook`, docs/REGRESSIONS.md F18): a mint glint, the troop's name tag when the saucer is near, and the segmented lock ring that fills while it hovers. As at a cave entrance, the saucer must slow to 110 px/s or less and hover within 48 logical pixels for one second; the ape is caught the moment the ring fills (no lift and no lock pause, since 2026-11-28), with the shared mint burst and pickup cue, and its troop chip pops. Progress drains on a missed hover. Touching the shadow makes the ape bolt about 27 pixels. It settles after a quarter-second, giving a steady thumb time to follow it. Left alone, an ape scratches, walks to a lookout, gawks, then wanders home. When a troop fills, its remaining ring leaves the map.
 
 The minimap tracks the witnesses. Edge arrows point to the nearest available member of each troop. Two counters and Echo’s portrait show which pickups remain. The sunrise dial shows minutes and seconds remaining in both flight and the cave. A sighting returns the saucer to the last pickup. Partial troops and Echo’s delivery survive a sighting or cave visit. A fresh shift starts at zero.
 
@@ -35,11 +35,10 @@ The human-model evaluator plays the moving rings, the live countdown and the cav
 | Manifest key | Native size | Direction |
 | --- | --- | --- |
 | `flight/ape_roaming` | 54 × 54 | Three-quarter overhead knuckle-walker, nose north. Warm muzzle, broad hands and a readable silhouette on shale. |
-| `flight/ape_beamed` | 54 × 54 | Same ape and centre, belly up with arms and toes spread. Keep the background transparent. Code draws the beam and ring. |
 | `room/exit_stone_hatch` | 160 × 70 | Hand-cut shale rim at the top of the appeals shaft. |
 | `room/exit_stone_door` | 160 × 240 | Open cave mouth with a carved lintel for the side-exit routes. |
 
-The view keeps Flint’s painted chestnut and tints Reed tawny in both poses to match the HUD portraits.
+The view keeps Flint’s painted chestnut and tints Reed tawny to match the HUD portraits. (`flight/ape_beamed`, the belly-up lifted pose, was retired on 2026-11-28 with the ape lift: see docs/REGRESSIONS.md F18.)
 
 Keep the badlands tile, three camp roofs and hum slab. The archive’s active hatch is at native roof coordinate (247,149). Echo uses her full rig, the patent cave backdrop, plinth, practice bone, souvenir bone, appeal chime and uplift slab. Flint and Reed’s heads remain on the HUD and Work Orders. Their completed rig art can stay in the library.
 

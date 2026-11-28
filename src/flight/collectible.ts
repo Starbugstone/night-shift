@@ -1,7 +1,8 @@
 import type { GameContext, MapCollectibleId, Vec2 } from '../contracts';
-import { P_RING, P_TWINKLE, PC, type Particles } from '../core/fx';
+import type { Particles } from '../core/fx';
 import { readSeconds } from '../core/read-time';
 import { fmt, tr } from '../i18n';
+import { pickupCaught } from './pickup-look';
 import { TimeCar } from './time-car';
 import { LockOn, RING_R, ringUnder, type Saucer } from './sim';
 
@@ -68,10 +69,6 @@ export function mapPickupToastText(id: MapCollectibleId): string {
 
 /** Plays the pickup cue; returns how long its toast stays up (long enough to read it). */
 export function mapPickupFeedback(ctx: GameContext, fx: Particles, id: MapCollectibleId, { x, y }: Readonly<Vec2>): number {
-  ctx.audio.sfx('pickup');
-  if (!ctx.reducedMotion) {
-    fx.spawn(P_RING, x, y, 0, 0, 0.45, 106, PC.mint);
-    fx.burst(P_TWINKLE, x, y, 5, 70, 150, 0.5, 8, PC.mint, 0, 2);
-  }
+  pickupCaught(ctx, fx, x, y);
   return readSeconds(mapPickupToastText(id));
 }

@@ -9,17 +9,17 @@ import { C } from '../../ui/theme';
 import { artSprite, artTex } from '../../ui/views/art';
 import { CrestValleyClockHands } from '../../ui/views/crest-valley-clock';
 import { HudPanel } from '../../ui/views/hud';
+import { PICKUP_SIZE } from '../pickup-rig';
 import { TIME_CAR, type TimeCar } from '../time-car';
 import { CrestValleyPerson } from './crest-valley-person';
 import { CrestValleyStrike, TOWER_CLOCK, TOWER_ROD } from './crest-valley-strike';
-import { arc } from './tells';
+import { PickupLook } from './pickup-look';
 import type { CameraView } from './world';
 
 const INK = '#232437';
 const STEEL = '#a7b7ce';
 const GLASS = '#416176';
 const LIGHT = '#ffedc9';
-const SECTIONS = 12;
 const CHIP = { size: 14, weight: 900, color: C.amberHi } as const;
 const TITLE = { size: 16, weight: 900, color: INK } as const;
 const MARQUEE = { ...TITLE, size: 13 } as const;
@@ -83,16 +83,15 @@ class CarArcs extends Container {
   }
 }
 
+/** The car on the map: the shared pickup look (`PickupLook`) with the car in its body. */
 class TimeCarView {
   readonly root = new Container();
-  private readonly lift = new Container();
+  /** Ring, glint and catch come from the shared look; the countdown chip is the car's own label. */
+  readonly look = new PickupLook(PICKUP_SIZE.time_car[1], PICKUP_SIZE.time_car[0], null);
   private readonly body = new Container();
   private readonly light = new Glow(glowTexture(GLOW.lamp)).place(0, -86, 48, 72, 0.55);
-  private readonly beam = new Glow(glowTexture(GLOW.mint));
   private readonly coils: Container;
   private readonly arcs = new CarArcs();
-  private readonly ring = new Container();
-  private readonly segments: Graphics[] = [];
   private readonly chip = new Container();
   private readonly panel = new HudPanel().set(152, 29, C.amber);
   private readonly label = new Label(CHIP);
@@ -104,49 +103,32 @@ class TimeCarView {
     // The source art faces north. Only the body and its lights rotate, leaving the countdown upright.
     this.body.rotation = Math.PI / 2;
     this.body.addChild(this.light, artSprite(assets, CAR_KEY) ?? timeCarWedge(), this.coils, this.arcs);
-    this.lift.addChild(this.beam, this.body);
-    this.ring.addChild(new Graphics().circle(0, 0, TIME_CAR.radius)
-      .fill({ color: C.mint, alpha: 0.055 }).stroke({ color: C.mint, alpha: 0.8, width: 2.5 }));
-    for (let i = 0; i < SECTIONS; i++) {
-      const a = -Math.PI / 2 + i * Math.PI * 2 / SECTIONS;
-      const segment = arc(new Graphics(), TIME_CAR.radius - 7, a, a + 0.35)
-        .stroke({ color: C.mint, width: 4, cap: 'round' });
-      this.segments.push(segment);
-      this.ring.addChild(segment);
-    }
+    this.look.body.addChild(this.body);
     const words = tr().crestValley;
     this.launch = Array.from({ length: 14 }, (_, n) => fmt(words.launch, { n }));
     this.strike = Array.from({ length: 8 }, (_, n) => fmt(words.strike, { n }));
     this.chip.position.set(-76, 91);
     this.chip.addChild(this.panel, this.label);
-    this.root.addChild(this.lift, this.ring, this.chip);
+    this.root.addChild(this.look.root, this.chip);
   }
 
-  sync(cam: CameraView, rm: boolean, toast: number): void {
+  sync(cam: CameraView, t: number, rm: boolean): void {
     const { elapsed, position, phase, progress, speed, matchPrompt } = this.car;
-    const pulling = phase === 'caught' && toast > 1.95;
-    const amount = pulling ? Math.min(1, (2.4 - toast) / 0.45) : 0;
     const missAge = elapsed - TIME_CAR.strike;
+    // missed: the lightning takes the car back to its own time (not a pickup: a short fade)
     const dissolving = phase === 'missed' && missAge < 0.16;
-    this.root.visible = (this.car.visible || pulling || dissolving) && cam.sees(position.x, position.y, 142);
-    if (!this.root.visible) return;
-    this.root.position.set(position.x, position.y);
-    this.lift.scale.set(rm ? 1 : 1 - amount * 0.56);
-    this.lift.y = rm ? 0 : -75 * amount;
-    this.lift.alpha = dissolving ? 1 - Math.max(0, (missAge - 0.035) / 0.125) : pulling ? 1 - amount : 1;
-    this.beam.place(0, 0, 100, 115, pulling ? 0.85 : 0);
+    const shown = (this.car.visible || dissolving) && cam.sees(position.x, position.y, Math.max(142, this.look.reach));
+    this.look.sync(shown, position.x, position.y, progress, phase === 'open', t, rm, 0, cam.x);
+    this.chip.visible = shown && this.car.visible;
+    if (!shown) return;
+    this.body.alpha = dissolving ? 1 - Math.max(0, (missAge - 0.035) / 0.125) : 1;
     this.coils.alpha = speed === 0 ? Math.min(0.35, Math.max(0, (elapsed - 9) * 0.1)) : 0.22 + Math.min(0.72, speed / 360);
     this.arcs.sync(phase === 'rolling' || phase === 'open' || dissolving, this.car.charge, elapsed, rm);
-    this.chip.visible = this.car.visible;
-    this.ring.visible = phase === 'open';
     if (this.chip.visible) {
-      this.chip.x = Math.max(cam.x + 8 - position.x, Math.min(-76, cam.x + VIEW_W - 160 - position.x));
+      this.chip.position.set(position.x + Math.max(cam.x + 8 - position.x, Math.min(-76, cam.x + VIEW_W - 160 - position.x)), position.y + 91);
       const count = Math.max(0, Math.ceil((phase === 'parked' ? TIME_CAR.launch : TIME_CAR.strike) - elapsed));
       const text = matchPrompt ? tr().crestValley.match : (phase === 'parked' ? this.launch[count] : this.strike[count]);
       this.label.set(text ?? '', 76, 14, 142);
-    }
-    if (this.ring.visible) {
-      for (let i = 0; i < SECTIONS; i++) this.segments[i]!.alpha = Math.max(0, Math.min(1, progress * SECTIONS - i));
     }
   }
 }
@@ -227,7 +209,7 @@ export class CrestValleyView {
     this.weather.addChild(cloud, this.rain, this.strike.screen);
   }
 
-  sync(cam: CameraView, time: number, rm: boolean, toast: number): void {
+  sync(cam: CameraView, time: number, rm: boolean): void {
     const elapsed = this.timeCar.elapsed;
     this.turnout.visible = cam.sees(TIME_CAR.turnout.x + 24, TIME_CAR.turnout.y - 9, 42);
     this.clockHands.sync(elapsed);
@@ -239,7 +221,7 @@ export class CrestValleyView {
     this.strike.sync(cam, rm);
     this.rain.alpha = Math.min(0.35, 0.1 + Math.max(0, elapsed - 8) * 0.04);
     this.rain.tilePosition.set(rm ? 0 : -elapsed * 36, rm ? 0 : elapsed * 195);
-    this.car.sync(cam, rm, toast);
+    this.car.sync(cam, time, rm);
   }
 }
 

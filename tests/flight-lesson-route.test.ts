@@ -95,19 +95,21 @@ function playRoute(level: DeepLevelDef, lesson: FlightLesson, limitSec = 400): R
       sim.place(checkpoint.x, checkpoint.y, SAFE_WINDOW);
     }
     if (sim.justLocked) lockT = t;
+    // a roaming ape is caught the frame its hover lock fills; the flight goes on from there
+    if (sim.justCaught >= 0) {
+      checkpoint = { ...sim.caughtAt };
+      if (sim.delivered.every(Boolean)) break;
+    }
     if (lockT >= 0 && t - lockT > 0.9) {
       lockT = -1;
       const ref = sim.ringRef[sim.lockedRing]!;
       const ring = { ...sim.rings[sim.lockedRing]! };
-      if (ref.ape) sim.collectApe();
-      else sim.markDelivered(ref.target);
+      sim.markDelivered(ref.target);
       checkpoint = ring;
       if (sim.delivered.every(Boolean)) break;
-      if (!ref.ape) {
-        // a new flight scene for the next leg: no banner, same run
-        sim.place(ring.x, ring.y, SAFE_WINDOW);
-        run.legs++;
-      }
+      // a new flight scene for the next leg: no banner, same run
+      sim.place(ring.x, ring.y, SAFE_WINDOW);
+      run.legs++;
     }
   }
   return log;
@@ -174,18 +176,19 @@ function showings(level: DeepLevelDef, lesson: FlightLesson, limitSec = 400): Sh
       sim.place(checkpoint.x, checkpoint.y, SAFE_WINDOW);
     }
     if (sim.justLocked) lockT = t;
+    if (sim.justCaught >= 0) {
+      checkpoint = { ...sim.caughtAt };
+      if (sim.delivered.every(Boolean)) break;
+    }
     if (lockT >= 0 && t - lockT > 0.9) {
       lockT = -1;
       const ref = sim.ringRef[sim.lockedRing]!;
       const ring = { ...sim.rings[sim.lockedRing]! };
-      if (ref.ape) sim.collectApe();
-      else sim.markDelivered(ref.target);
+      sim.markDelivered(ref.target);
       checkpoint = ring;
       if (sim.delivered.every(Boolean)) break;
-      if (!ref.ape) {
-        sim.place(ring.x, ring.y, SAFE_WINDOW);
-        run.legs++;
-      }
+      sim.place(ring.x, ring.y, SAFE_WINDOW);
+      run.legs++;
     }
   }
   if (start >= 0) out.push({ start, len: limitSec - start, end: 'open', afterRead });
