@@ -25,13 +25,15 @@ import { describe, expect, it } from 'vitest';
 
 const RAW = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-type Phase = 'loading' | 'title' | 'workorders' | 'upgrades' | 'trophies' | 'memo' | 'film' | 'field-check'
+type Phase = 'loading' | 'title' | 'workorders' | 'upgrades' | 'bay' | 'options' | 'trophies' | 'memo' | 'film' | 'field-check'
   | 'flight' | 'room' | 'room-choice' | 'report' | 'level';
 type Role = 'scene-name' | 'scene' | 'view' | 'sim' | 'model' | 'outcome' | 'shape';
 
 /** Every SceneManager name in the game and the phase it plays. A new name must be placed here. */
 const PHASE_OF: Readonly<Record<string, Phase>> = {
   loading: 'loading', title: 'title', workorders: 'workorders', upgrades: 'upgrades', trophies: 'trophies',
+  // menus from the helpers economy (docs/GDD-15): the Saucer Bay and Options
+  bay: 'bay', options: 'options',
   memo: 'memo', film: 'film', 'field-check': 'field-check',
   flight: 'flight', abduct: 'room', report: 'report',
   choice: 'room-choice', abort: 'room-choice',
