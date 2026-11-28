@@ -47,7 +47,10 @@ export const LEVEL12: DeepLevelDef = {
     hazards: [
       recital(900, 1640, 660, 0.91, -1.57, 0.14, 0.65, 0.35),
       recital(655, 965, 340, 0.36, -2.17, 0.55, 0.70, 0.4),
-      recital(900, 2260, 285, 0.32, -1.36, 0.58, 0.70, 4.3),
+      // Entry access (docs/REGRESSIONS.md L23): base -1.28 (was -1.36). Its west end peeked off the vent ring for a
+      // moment and swung back, a false all-clear that caught a casual player; now the ring stays covered there and
+      // clears once per cycle. Casual first-try entry 61% → 86% of arrivals; 20-seed finale bands unchanged.
+      recital(900, 2260, 285, 0.32, -1.28, 0.58, 0.70, 4.3),
       { type: 'steward', skin: 'dozer2199', path: [{ x: 1270, y: 400 }, { x: 1270, y: 600 }],
         speed: 72, dwell: 1.8, phase: 220, coneRange: 195, coneHalf: 0.80, sweepAmp: 0, sweepRate: 0 },
       // The bypass cordon: flagged cable across the gardens, open only at the avenue where the poet reads.

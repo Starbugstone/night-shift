@@ -125,7 +125,11 @@ const L7_HAZARDS: HazardDef[] = [
   // v0.2 council round 2: half-angle 0.28 → 0.25 (skilled Ghost above casual again)
   { type: 'camera', x: 1410, y: 1762, range: 265, half: 0.25, base: 1.65, amp: 0.7, rate: 0.9, phase: 0.6 },
   // Greg's neighbour in the next cabin keeps switching the light on: it lights the porthole ring
-  { type: 'window', wx: 1412, wy: 2932, x: 1400, y: 2920, r: 95, period: 5.0, on: 4.15, phase: 1.1 },
+  // Entry access (docs/REGRESSIONS.md L23, user 2026-11-28: "the light comes back on too fast"): lit 2.6 s of every
+  // 5 s (was 4.15 s). The 0.85 s dark gap was 0.6 s of amber flicker, so the ring looked clear for 0.25 s and only a
+  // perfect hand spending the fuse got in; now it looks clear 1.8 s per cycle. Casual first-try entry 0% → 88% of
+  // arrivals (tests/flight-ring-average-entry.test.ts); 20-seed bands unchanged (skilled/casual Ghost 17/12).
+  { type: 'window', wx: 1412, wy: 2932, x: 1400, y: 2920, r: 95, period: 5.0, on: 2.6, phase: 1.1 },
   // v4 openings (2026-11-26): the officers of the watch on the port bridge wing and the deck below it look
   // aft down the port deck, the way a boarder from the port rail comes to the bridge (the clean way in is
   // up the starboard side or round the bow).
