@@ -66,6 +66,7 @@ run at the end of this page.
 | Boot requests art that isn't there | The loader asks only for `PRELOAD_ART`; procedural-only keys sit in `PROCEDURAL_ART`. | `tests/shell-art-preload.test.ts` | `npm test` |
 | Solid props that look like decor | An art key is always solid or always decor; solid props wear the cream rim. | `tests/abduct-prop-roles.test.ts` | `npm test` |
 | Art unreadable at phone size | Judge art at 1× in a 375×690 frame. | none (rule only) | capture at 1× |
+| A new pickup kind with its own look | Anything picked up straight from a flight map (a town pickup, an ape, a car, a new kind) uses the shared pickup presentation: its view puts its art in a `PickupLook` (`src/flight/views/pickup-look.ts`: glint, segmented mint lock ring, name tag near the saucer) and its catch calls `pickupCaught` (`src/flight/pickup-look.ts`: the `pickup` cue, mint burst). It is gone on the frame it is caught: no lock pause, lift, slide, shrink or beam. A new kind adds itself to `expectedPickups` and the registered hover-lock files in the guard. | `tests/flight-pickup-look.test.ts` (every level in `LEVELS`, a real catch of every pickup through the headless view; `docs/REGRESSIONS.md` F18) | `npm test` |
 
 ## Copy and story
 

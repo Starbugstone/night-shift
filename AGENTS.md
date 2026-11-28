@@ -117,6 +117,13 @@ Archive): every room's `human` needs an entry with an EN and FR name, age, heigh
 description (`tests/ui-trophies-specimens.test.ts`). The "probed" stamp is rolled once at first delivery
 and is cosmetic only: it never touches stars, Glorbs or unlocks.
 
+**Hard rule: one pickup presentation (user, 2026-11-28).** Anything picked up straight from a flight map (a town object
+or person, an ape, a car, any new kind) puts its art in the shared `PickupLook` (`src/flight/views/pickup-look.ts`) and is
+caught with `pickupCaught` (`src/flight/pickup-look.ts`): the segmented mint lock ring fills while the saucer hovers, and
+on the catch frame the pickup is gone with the mint burst and the `pickup` cue. No kind gets its own ring, lock pause,
+lift, slide, shrink or beam; hold times stay gameplay data. `tests/flight-pickup-look.test.ts` flies a real catch of every
+pickup on every level in `LEVELS` (`docs/REGRESSIONS.md` F18).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 

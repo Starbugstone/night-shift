@@ -520,7 +520,6 @@ export const ART: Record<string, ArtSpec> = {
 
   // ---- v4 L8 Prior Contact
   'flight/ape_roaming': { w: 54, h: 54 }, // Knuckle-walking ape from above, nose north; warm muzzle and big hands.
-  'flight/ape_beamed': { w: 54, h: 54 }, // Same ape lifted belly-up, limbs splayed; same centre, transparent ground.
   'flight/ground_badlands': { w: 540, h: 540 }, // Seamless weathered dry riverbed with subdued gravel and sediment bands.
   'flight/quarry_top': { w: 320, h: 220 }, // Ochre terrace, split ledge at (76,66) and square chimney at (247,149).
   'flight/bandstand_top': { w: 320, h: 220 }, // Reedy circular amphitheatre, stage awning to the west and organ loft to the east.

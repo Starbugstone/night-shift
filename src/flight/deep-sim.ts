@@ -175,6 +175,13 @@ export class DeepFlightSim {
   /** Set on the step lock-on completed. */
   justLocked = false;
   justCollected = false;
+  /**
+   * Set on the step a roaming ape is caught (its ring index, else -1). Apes are town pickups: caught
+   * the moment the hover lock fills, like every map pickup, with no lock pause (docs/REGRESSIONS.md F18).
+   */
+  justCaught = -1;
+  /** Where the last ape was caught (for the catch burst). */
+  readonly caughtAt: Vec2 = { x: 0, y: 0 };
   /** Saucer was in a ring (for Zib) */
   inRing = -1;
 
@@ -268,17 +275,18 @@ export class DeepFlightSim {
     }
   }
 
-  /** Resume flight without clearing the fuse or granting a spawn shield. */
-  collectApe(): void {
-    const ref = this.ringRef[this.lockedRing];
-    if (this.phase !== 'locking' || !ref?.ape) return;
+  /** Catch the ape of ring `ring` and fly on, without clearing the fuse or granting a spawn shield. */
+  private catchApe(ring: number): void {
+    const ref = this.ringRef[ring]!;
     const tally = this.troops[ref.target]!;
+    this.caughtAt.x = this.rings[ring]!.x;
+    this.caughtAt.y = this.rings[ring]!.y;
     tally.catch(ref.entry);
     if (tally.full) this.markDelivered(ref.target);
     this.stepApes(0);
     this.lock.reset();
-    this.inRing = this.lockedRing = -1;
-    this.phase = 'fly';
+    this.inRing = -1;
+    this.justCaught = ring;
   }
 
   nearestApe(target: number): Vec2 | undefined {
@@ -325,6 +333,7 @@ export class DeepFlightSim {
   update(dt: number, pointer: PointerState, pointerFree = true): void {
     this.justLocked = false;
     this.justCollected = false;
+    this.justCaught = -1;
     if (this.phase === 'spotted') {
       // the world keeps moving behind the photo-flash freeze (the clock is running)
       this.st.t += dt;
@@ -362,9 +371,12 @@ export class DeepFlightSim {
     this.inRing = idx;
     this.justCollected = this.collectible?.update(dt, s, speed, idx) ?? false;
     if (this.lock.update(dt, idx)) {
-      this.phase = 'locking';
-      this.lockedRing = idx;
-      this.justLocked = true;
+      if (this.ringRef[idx]!.ape) this.catchApe(idx);
+      else {
+        this.phase = 'locking';
+        this.lockedRing = idx;
+        this.justLocked = true;
+      }
     }
     this.followCamera(dt);
   }

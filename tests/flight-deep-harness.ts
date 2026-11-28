@@ -71,20 +71,23 @@ export function runHeadless(map: DeepMap, upgrades: UpgradeId[], make: (sim: Dee
       sim.place(checkpoint.x, checkpoint.y, SAFE_WINDOW);
     }
     if (sim.justLocked) lockT = t;
-    if (lockT >= 0 && t - lockT > 0.9) {
-      lockT = -1;
-      const ref = sim.ringRef[sim.lockedRing]!;
+    // a roaming ape is a town pickup: caught the frame its hover lock fills, and the flight goes on
+    const caught = sim.justCaught >= 0 ? sim.ringRef[sim.justCaught]! : null;
+    if (caught || (lockT >= 0 && t - lockT > 0.9)) {
+      const ref = caught ?? sim.ringRef[sim.lockedRing]!;
       res.legs.push({ target: ref.target, entry: ref.entry, sec: t - legStart });
-      const ring = { ...sim.rings[sim.lockedRing]! };
-      if (ref.ape) sim.collectApe();
-      else sim.markDelivered(ref.target);
+      const ring = caught ? { ...sim.caughtAt } : { ...sim.rings[sim.lockedRing]! };
+      if (!caught) {
+        lockT = -1;
+        sim.markDelivered(ref.target);
+      }
       checkpoint = ring;
       if (sim.delivered.every(Boolean)) {
         res.done = true;
         res.totalSec = t;
         break;
       }
-      if (!ref.ape) sim.place(ring.x, ring.y, SAFE_WINDOW);
+      if (!caught) sim.place(ring.x, ring.y, SAFE_WINDOW);
       legStart = t;
     }
     res.totalSec = t;

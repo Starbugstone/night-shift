@@ -357,7 +357,7 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
     let lastScene = '';
     let shots = 0;
     let lastWitnesses = 0;
-    let lifted = false;
+    let caughtShot = false;
     let caveShot = false;
     let carShot = false;
     let lastCarPhase;
@@ -396,7 +396,8 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
           base.witnesses = run.specimenCount;
           base.troops = run.troops.map(t => t?.caught.size ?? null);
           base.inCave = ns.scene === 'abduct' && !ns.transitioning && a?.debug?.elapsed > 4;
-          base.lifting = ns.scene === 'flight' && a?.state === 'locking' && a.st > 0.22 && !!a.sim.ringRef[a.sim.lockedRing]?.ape;
+          // an ape is caught like every town pickup (docs/REGRESSIONS.md F18): its chip pops for catchT
+          base.caught = ns.scene === 'flight' && a?.catchT > 0;
         }
         if (run?.level.id === 'level9') {
           const car = run.collectible?.timeCar;
@@ -413,9 +414,9 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
         lastWitnesses = info.witnesses;
         log.push({ clock: info.clock, witnesses: info.witnesses, troops: info.troops });
       }
-      if (info.lifting && !lifted) {
-        lifted = true;
-        await shot(name + '-beam');
+      if (info.caught && !caughtShot) {
+        caughtShot = true;
+        await shot(name + '-catch');
       }
       if (info.inCave && !caveShot) {
         caveShot = true;
@@ -504,7 +505,7 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
     const end = atReport ? { scene: 'report', ...atReport } : { scene: await st(), progress: await progressOf(id), report: null };
     const extra = [];
     if (process.env.FORCE_SPOT === '1' && spottedTaps < 1) extra.push('FORCE_SPOT: no SPOTTED card was tapped');
-    if (id === 'level8' && (!lifted || !caveShot)) extra.push(`time trial evidence missing (beam ${lifted}, cave ${caveShot})`);
+    if (id === 'level8' && (!caughtShot || !caveShot)) extra.push(`time trial evidence missing (catch ${caughtShot}, cave ${caveShot})`);
     if (pickup) {
       const stars = end.progress.level.stars;
       if (!end.progress.level.mapCollectible || !end.report?.stars[3]) extra.push('pickup not taken on this run');

@@ -440,6 +440,8 @@ export class DeepFlightView implements SceneView {
     this.hazards.detectors.label = DETECTOR_TELLS;
     this.upperWorld.addChild(this.ambient.lights, this.saucer.groundGlow, this.ambient.critters, pills, this.hazards.detectors, this.hazards.sky);
     for (const ring of this.rings) this.upperWorld.addChild(ring.root);
+    // roaming apes are town pickups: their name tags go with the other pickup's, in the bubble layer
+    const apeTags = this.rings.flatMap((ring) => ring instanceof RoamView ? [ring.look.bubbles] : []);
     if (this.collectible) this.upperWorld.addChild(this.collectible.root);
     this.upperWorld.addChild(this.huntSparkle.root);
     if (this.crestValley) this.upperWorld.addChild(this.crestValley.car.root, this.crestValley.strike.world);
@@ -452,6 +454,7 @@ export class DeepFlightView implements SceneView {
     bubbles.addChild(this.hazards.bubbles);
     if (this.driveIn) bubbles.addChild(this.driveIn.bubbles);
     if (this.collectible) bubbles.addChild(this.collectible.bubbles);
+    for (const tag of apeTags) bubbles.addChild(tag);
     this.upperWorld.addChild(bubbles);
     // v0.2 council round 2: room for the boxes that keep pills off solid lines (wires, bunting, crane booms)
     this.labels = new EntryLabels(this.rings.length, 9 + m.hazards.length + m.hazards.reduce((sum, d) =>
@@ -480,10 +483,7 @@ export class DeepFlightView implements SceneView {
     const dawn = run.dawn;
     const cam = this.camera;
     const saucer = sim.saucer;
-    const lifting = s.state === 'locking' && !!sim.ringRef[sim.lockedRing]?.ape;
-    const locking = s.state === 'locking' && !lifting;
-    // A pickup holds its lifted pose (static under reduced motion) for the whole gameplay lock: the
-    // ape is only collected at LOCK_ANIM, so ending the visual earlier left the saucer looking stuck.
+    const locking = s.state === 'locking';
     const lock = locking ? Math.min(1, s.st / (rm ? 0.5 : LOCK_ANIM)) : 0;
     const strike = this.crestValley?.strike;
     const reveal = strike && !rm && s.state === 'fly' && sim.lock.fraction === 0
@@ -499,7 +499,7 @@ export class DeepFlightView implements SceneView {
     this.birch?.sync(t, rm);
     this.eggs.sync(cam, t, rm); // v4 easter eggs
     this.collectible?.sync(cam, t, rm, saucer.x, saucer.y);
-    this.crestValley?.sync(cam, t, rm, s.collectibleToastT);
+    this.crestValley?.sync(cam, t, rm);
     this.pickupToast?.sync(s.collectibleToastT, rm);
     this.shadows.sync(cam, dawn);
     for (let i = 0; i < this.targets.length; i++) this.targets[i]!.sync(cam, sim.delivered[i]!, i, t, rm);
@@ -556,10 +556,10 @@ export class DeepFlightView implements SceneView {
         b.w = b.h = 84;
       }
     }
-    if (this.crestValley?.car.root.visible) {
+    if (this.crestValley?.car.look.root.visible) {
       const b = clear[n++]!;
-      b.x = this.crestValley.car.root.x - cam.x - 96;
-      b.y = this.crestValley.car.root.y - cam.y - 88;
+      b.x = this.crestValley.car.look.root.x - cam.x - 96;
+      b.y = this.crestValley.car.look.root.y - cam.y - 88;
       b.w = 192;
       b.h = 209;
     }
@@ -583,9 +583,13 @@ export class DeepFlightView implements SceneView {
       const ring = this.rings[i]!;
       const p = sim.rings[i]!;
       const seen = !sim.delivered[sim.ringRef[i]!.target] && cam.sees(p.x, p.y, 160);
-      if (ring instanceof EntryRingView) ring.show(seen);
-      else ring.root.visible = seen;
-      if (seen && ring instanceof EntryRingView) {
+      if (ring instanceof RoamView) {
+        // a roaming ape is a town pickup: the shared look shows, fills and hides it (caught: off the map)
+        ring.sync(seen, t, rm, sim.lock.ring === i ? sim.lock.fraction : 0, saucer.x, saucer.y, cam.x);
+        continue;
+      }
+      ring.show(seen);
+      if (seen) {
         const b = clear[n++]!;
         b.x = p.x - cam.x - RING_CLEAR;
         b.y = p.y - cam.y - RING_CLEAR;
@@ -594,7 +598,7 @@ export class DeepFlightView implements SceneView {
     }
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!;
-      if (ring.root.visible) ring.sync(i, t, rm, sim.lock.ring === i, sim.lock.fraction, sim.lockedRing === i, s.st, cam.x);
+      if (ring instanceof EntryRingView && ring.root.visible) ring.sync(i, t, rm, sim.lock.ring === i, sim.lock.fraction, sim.lockedRing === i, s.st, cam.x);
     }
     // pills whose own spot is free stay there; the others find room round them and each other
     for (let i = 0; i < this.rings.length; i++) {
@@ -614,8 +618,6 @@ export class DeepFlightView implements SceneView {
     this.labels.place(n, cam.x, cam.y, fuseBox, saucer.x + saucer.vx * 0.8 - cam.x, saucer.y + saucer.vy * 0.8 - cam.y, hard, ringsFrom);
     this.saucer.cue(s.state, s.state === 'fly' && sim.st.cause >= 0, sim.st.sus, s.zibT > 0, this.recitals?.coverEars); // v4 UFO pilot
     this.saucer.sync(saucer, t, rm, locking, s.st, lock, sim.field.scramble(saucer.x, saucer.y), sim.st.safe, SAFE_WINDOW);
-    if (lifting && !rm) this.saucer.root.y -= Math.min(1, s.st * 6) * 36;
-    this.saucer.root.alpha = lifting ? 0.32 : sim.ringRef[sim.inRing]?.ape ? 0.65 : 1;
     this.fuse.sync(s, this.hazards, cam, t, rm);
     this.fx.sync();
     this.tints.sync(dawn, s.state === 'fly', sim.st.cause >= 0, sim.st.sus, locking, lock, s.st, t, rm);
