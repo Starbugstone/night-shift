@@ -174,6 +174,8 @@ const deepZib = {
   // v4 openings
   evacuees1953: ["Headlights! Never overtake an evacuation. It's rude, and it's evidence."],
   cruisers1955: ["Cruisers on the cross street! Wait for a gap, like a well-raised hubcap."],
+  // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+  driver: ['Headlights on the road! Who drives around at this hour? Besides me.'],
   spotter1953: ['Binoculars on the church tower! Is that a Pruitt? They’ve been watching since 1953?!'],
   // v4 2199
   start12: ["They’ve sent poets. Vrell, are their books loaded?"],
@@ -295,6 +297,8 @@ const spotCaptions = {
   // v4 openings
   evacuees1953: ['A station wagon full of evacuees swerves, honks and reports one flying saucer, barely used.'],
   cruisers1955: ['A convertible full of teens slams on the brakes. By Monday the whole school "saw it first".'],
+  // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+  driver: ['The driver brakes, stares, and decides he needs a new job. Or new glasses.', 'A man at the wheel rings the late-night radio show about you. They put him on hold.'],
   spotter1953: ['Edna Pruitt of the volunteer sky watch logs “one saucer, cheap chrome”. Her daughter will keep the logbook going.'],
   // v4 2199
   poetry: ["The guard insists everyone stayed for the encore. Most of them were unconscious."],
@@ -1056,6 +1060,8 @@ export const en = {
         // v4 openings
         evacuees1953: 'Exhibit A · evacuation snapshot',
         cruisers1955: 'Exhibit A · snapshot from a convertible',
+        // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+        driver: 'Exhibit A · a very dirty windscreen',
         spotter1953: 'Exhibit A · the sky-watch logbook',
         // v4 2199
         poetry: "Recital Division",
@@ -1190,6 +1196,8 @@ export const en = {
       // v4 openings
       evacuees1953: ["THEY'RE HERE! FLOOR IT, HAROLD!"],
       cruisers1955: ['HEY, NICE RIDE!', 'WHO DRIVES A HUBCAP?'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['WHAT IN THE…?!', 'WELL, I’M AWAKE NOW!'],
       spotter1953: ['UNIDENTIFIED CRAFT, BEARING SOUTH!', 'EDNA SAW IT FIRST!'],
       // v4 2199
       poetry: ["AN ENCORE!"],
@@ -1229,6 +1237,8 @@ export const en = {
       // v4 openings
       evacuees1953: ['I overtook the evacuation. Next time I wait my turn like a civilised invader.'],
       cruisers1955: ['Caught crossing on a Saturday night. Next time I look both ways. Twice.'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['Caught in the headlights. Next time the car goes by FIRST, then me.', 'The driver saw me. I froze. Freezing is a deer thing, Zib, not a pilot thing.'],
       spotter1953: ['A Pruitt spotted me. In 1953. Of course she did.'],
       // v4 2199
       poetry: ["I’ll take my chances in the airlock."],
@@ -2190,6 +2200,7 @@ export const en = {
     "The decoy woke up. On a live call, that's a police report.": "The decoy woke up. On a live call, that's a police report.",
     // people
     'Farmer Doyle': 'Farmer Doyle',
+    Doyle: 'Doyle', // engine merge (F5): his chip on the flight HUD
     Larry: 'Larry',
     'Dentist Dave': 'Dentist Dave',
     'Coach Barb': 'Coach Barb',

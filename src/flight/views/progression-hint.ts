@@ -8,6 +8,7 @@ import { RABBIT, inRabbitRun } from '../grail';
 import { inLighthouseShadow, type LighthouseHazard } from '../lighthouse';
 import type { HumSlab } from '../monolith';
 import type { PhotographerHazard } from '../photographer';
+import type { FlightStepLesson, LevelDef } from '../../levels/types';
 
 /** How far past its entry edge a lesson that is already showing stays up (same as the room lessons). */
 export const LESSON_EXIT_PAD = 12;
@@ -144,7 +145,7 @@ export function flightLesson(scene: DeepFlightScene, active = ''): string {
     return sim.inRing >= 0 || y < 575 + padFor(ring, active) - padFor(porch, active) ? ring : porch;
   }
   const lesson = FLIGHT_LESSONS[level.id];
-  if (!lesson) return '';
+  if (!lesson) return dataLesson(scene);
   let seen = encounters.get(run);
   if (!seen) encounters.set(run, (seen = { stage: FRESH, shownSec: 0, lastT: -1, upSince: 0 }));
   const tip = lesson.tip();
@@ -178,6 +179,82 @@ export function flightLesson(scene: DeepFlightScene, active = ''): string {
   if (seen.lastT >= 0 && sim.t > seen.lastT) seen.shownSec += Math.min(sim.t - seen.lastT, 0.1);
   seen.lastT = sim.t;
   return tip;
+}
+
+// ---------------------------------------------------------------- engine merge (F4): lessons from level data
+
+/** How the hand moves in a lesson's icon. */
+export type LessonIcon = 'drag' | 'release' | 'hold';
+
+/** The saucer must have been dragged this far (px) before "let go" comes up. */
+const DRAG_ENOUGH = 200;
+
+const STEP_TIP: Readonly<Record<FlightStepLesson, () => string>> = {
+  drag: () => tr().flight.tutDrag,
+  letGo: () => tr().flight.tutRelease,
+  hold: () => tr().flight.tutHold,
+};
+
+/** Per run: how many of the level's steering steps the hand has done, and how far it has dragged. */
+interface StepRun { done: number; dragged: number }
+const stepRuns = new WeakMap<object, StepRun>();
+
+/**
+ * Advance the steering steps of a first shift (`LevelBase.flightLessons`), once per flying frame:
+ * `dragged` is the distance flown under the finger this frame, `released` the frame the finger lifts, `filling`
+ * whether the lock has begun to fill, and `locked` the frame it completes (every step is learned by then).
+ * Kept per run, so a later leg of the same shift does not start the steps again.
+ */
+export function stepLessons(run: object, level: Pick<LevelDef, 'flightLessons'>, dragged: number, released: boolean, filling: boolean, locked: boolean): void {
+  const list = level.flightLessons;
+  if (!list?.length) return;
+  let st = stepRuns.get(run);
+  if (!st) stepRuns.set(run, (st = { done: 0, dragged: 0 }));
+  st.dragged += dragged;
+  while (st.done < list.length) {
+    const step = list[st.done]!;
+    if (!(step === 'drag' ? st.dragged > DRAG_ENOUGH : step === 'letGo' ? released : filling)) break;
+    st.done++;
+  }
+  if (locked) st.done = list.length;
+}
+
+/** For tests: how many steering steps this run has done. */
+export function stepLessonsDone(run: object): number {
+  return stepRuns.get(run)?.done ?? 0;
+}
+
+/**
+ * A level's lessons that are plain data: an area lesson while the saucer is in its zone (`DeepMap.lessonZones`),
+ * else the next steering step of a first play. They show for as long as they apply: nothing to time.
+ */
+function dataLesson(scene: DeepFlightScene): string {
+  const { sim, run, level } = scene;
+  const { x, y } = sim.saucer;
+  const zones = level.map.lessonZones;
+  if (zones) {
+    for (let i = 0; i < zones.length; i++) {
+      const z = zones[i]!;
+      if ((scene.firstPlay || !z.firstPlay) && x > z.x && x < z.x + z.w && y > z.y && y < z.y + z.h) return tr().lessons[z.lesson];
+    }
+  }
+  const list = level.flightLessons;
+  if (!scene.firstPlay || !list) return '';
+  const done = stepRuns.get(run)?.done ?? 0;
+  return done < list.length ? STEP_TIP[list[done]!]() : '';
+}
+
+/** The icon for the tip on screen: the steering steps show their own gesture, an area lesson a drag, the rest a hold. */
+export function lessonIcon(scene: DeepFlightScene, tip: string): LessonIcon {
+  const { level } = scene;
+  if (!level.flightLessons && !level.map.lessonZones) return 'hold';
+  const words = tr();
+  if (tip === words.flight.tutRelease) return 'release';
+  if (tip === words.flight.tutHold) return 'hold';
+  if (tip === words.flight.tutDrag) return 'drag';
+  const zones = level.map.lessonZones;
+  if (zones) for (let i = 0; i < zones.length; i++) if (tip === words.lessons[zones[i]!.lesson]) return 'drag';
+  return 'hold';
 }
 
 /** The lesson's hazard was met and its tip has been on screen for its read time (it may retire). */

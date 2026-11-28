@@ -12,9 +12,12 @@ import { clamp } from '../../ui/draw';
 import { ConeView, DiscTell, ProgressArc, RED, arc, dashedArc, dashedLine, sectorPath } from './tells';
 import { TAU } from './world';
 import { woof } from './overlays';
+import { tr } from '../../i18n';
 
 export const BLUE = '90,140,255';
 const LOOK = { size: 24, color: C.amberHi, outline: C.ink, weight: 900 } as const;
+const MAYBE_BARK = { size: 18, color: C.amberHi, weight: 800, italic: true } as const;
+const SLEEP = { size: 18, color: C.text, weight: 800 } as const;
 
 export class BeaconView {
   readonly root = new Container();
@@ -47,11 +50,21 @@ export class BarkTell {
   private readonly outer: Graphics;
   /** The WOOF label: the owner adds it to the flight's bubble layer (above every map object). */
   readonly shout = woof();
+  /** A dozing dog (`DogHazard.dozing`): a floating "z", and "woof?" as its ring peaks. Also for the bubble layer. */
+  readonly doze: Container | null = null;
+  private readonly question: Label | null = null;
+  private readonly sleep: Label | null = null;
 
   constructor(private readonly d: DogHazard) {
     this.outer = new Graphics().circle(d.x, d.y, d.rMax).stroke({ color: '#ffffff', width: 1.5, alpha: 0.22 });
     this.shout.position.set(d.x, d.y - 50);
     this.root.addChild(this.disc.root, this.outer);
+    if (d.dozing) {
+      this.question = new Label(MAYBE_BARK).set(tr().flight.woofQ, d.x + 34, d.y - 34);
+      this.sleep = new Label(SLEEP).set('z', d.x + 28, d.y - 28);
+      this.doze = new Container();
+      this.doze.addChild(this.question, this.sleep);
+    }
   }
 
   sync(r: number, t: number, rm: boolean, hot: number, seen: boolean): void {
@@ -61,6 +74,18 @@ export class BarkTell {
       '#ffaa5a', 0.5 + peak * 0.5, hot > 0, rm ? 0 : t * 30 / r);
     this.outer.tint = hot > 0 ? RED : '#ffaa5a';
     this.shout.visible = seen && this.root.visible;
+    if (!this.doze || !this.question || !this.sleep) return;
+    // fade with alpha: the ring peaks every few seconds, and a visible flip rebuilds the render group
+    this.doze.visible = this.root.visible;
+    this.question.alpha = !seen && peak > 0.85 ? 1 : 0;
+    this.sleep.alpha = !seen && peak <= 0.85 ? 0.8 : 0;
+    this.sleep.y = d.y - 28 - (rm ? 0 : t * 12 % 14);
+  }
+
+  /** Off screen: the owner hides the labels it stacked in the bubble layer. */
+  hide(): void {
+    this.shout.visible = false;
+    if (this.doze) this.doze.visible = false;
   }
 }
 

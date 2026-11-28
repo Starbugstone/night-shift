@@ -17,7 +17,7 @@ import { VIEW_H, VIEW_W } from '../contracts'; // v4 openings
 import { P_RING, P_SPARK, P_STAR, P_TWINKLE, PC, Particles } from '../core/fx';
 import { ViewSlot } from '../core/gfx/scene';
 import { binLid } from '../levels/deep-birch-neighbours';
-import { deepStartEvent, deepZibLine, spotCaption, spotShout, spotZibLine, type DeepZibEvent } from '../levels/humor'; // v4 story
+import { deepStartEvent, deepZibLine, flightZibLine, hasOwnLine, spotCaption, spotShout, spotZibLine, type FlightCue } from '../levels/humor'; // v4 story
 import { EggCues } from './easter-eggs'; // v4 easter eggs
 import { mapPickupFeedback } from './collectible';
 import { pickupCaught } from './pickup-look';
@@ -35,6 +35,9 @@ import { Button } from '../ui/widgets';
 import { Ambient, catSayFor } from './ambient';
 import { FlightAutopilot } from './autopilot';
 import { DeepFlightSim, SAFE_WINDOW } from './deep-sim';
+import { saucerSpeed } from './sim';
+import { stepLessons } from './views/progression-hint';
+import { groundSpeckles } from './draw-common';
 import { nearHumOnset } from './monolith';
 import type { SpotCause } from './hazards';
 // L6 clinic code
@@ -51,6 +54,11 @@ export const LOCK_ANIM = 0.9;
  */
 export const SPOT_HOLD = 1.35;
 export const SPOT_SKIP = 0.9;
+/**
+ * Q6 (docs/ENGINE-MERGE.md F4): the lock ticks as it fills, on every level. Off until the user has heard the preview
+ * (review/engine-merge/f4/lock-tick.mp3): set it to true to ship it. A level with `lockTick: true` ticks either way.
+ */
+export const LOCK_TICK_EVERYWHERE = false;
 const TAU = Math.PI * 2;
 
 export interface DeepFlightOptions {
@@ -87,6 +95,12 @@ export class DeepFlightScene implements Scene {
   readonly level: DeepLevelDef;
   readonly run: DeepRun;
   readonly practice: boolean;
+  /** The level's first play (`ctx.tutorial`): its first-play lessons show (src/flight/views/progression-hint.ts). */
+  readonly firstPlay: boolean;
+  /** Engine merge (F4): what this level's data switches on. */
+  private readonly lockTick: boolean;
+  private readonly neonLine: boolean;
+  private readonly highSusLine: boolean;
   readonly quit = new Button(14, HUD_ROW.y, 64, HUD_ROW.h, '', 'ghost', 30);
   readonly fx = new Particles(128);
   private readonly seen = new Set<string>();
@@ -110,7 +124,7 @@ export class DeepFlightScene implements Scene {
   queueBarkT = 0;
   private zibCd = 0;
   private zibN = 0;
-  private zibEvent?: DeepZibEvent;
+  private zibEvent?: FlightCue;
   zibPanic = false;
   private alertT = 0;
   private barkT = 0;
@@ -124,7 +138,7 @@ export class DeepFlightScene implements Scene {
   photoCount = 0;
   private done = false;
   bannerT = 0;
-  private pendingOpener: DeepZibEvent | null = null; // v4 story
+  private pendingOpener: FlightCue | null = null; // v4 story
   verseT = 0;
   verse = '';
   reciterIndex = -1;
@@ -151,6 +165,10 @@ export class DeepFlightScene implements Scene {
     this.level = opts.level;
     this.run = opts.run;
     this.practice = opts.practice ?? false;
+    this.firstPlay = this.ctx.tutorial;
+    this.lockTick = this.level.lockTick ?? LOCK_TICK_EVERYWHERE;
+    this.neonLine = hasOwnLine(this.level, 'neon');
+    this.highSusLine = hasOwnLine(this.level, 'highSus');
     this.sim = new DeepFlightSim(this.level.map, this.ctx.upgrades, this.run.elapsed, this.run.troops, this.run.collectible);
     for (let i = 0; i < this.run.delivered.length; i++) if (this.run.delivered[i]) this.sim.markDelivered(i);
     const hunt = this.ctx.hunt;
@@ -166,20 +184,21 @@ export class DeepFlightScene implements Scene {
     this.photoPrev = new Uint8Array(n);
     const m = this.level.map;
     this.ambient = new Ambient(m, catSayFor(tr().flight.catMrrp)); // F20: decor cats talk in bubbles held for readSeconds()
-    let seed = m.theme === 'suburb' ? 13 : 17;
+    const speckle = groundSpeckles(m.theme);
+    let seed = speckle.seed;
     const rnd = (): number => {
       seed = (seed * 16807) % 2147483647;
       return seed / 2147483647;
     };
-    this.speckles = new Float32Array(600 * 3);
-    for (let i = 0; i < 600; i++) {
+    this.speckles = new Float32Array(speckle.count * 3);
+    for (let i = 0; i < speckle.count; i++) {
       this.speckles[i * 3] = rnd() * m.w;
       this.speckles[i * 3 + 1] = rnd() * m.h;
       this.speckles[i * 3 + 2] = 2 + rnd() * 5;
     }
     if (!this.practice && this.run.legs === 0 && this.run.spotted === 0) {
       this.bannerT = 3;
-      this.pendingOpener = deepStartEvent(this.level.id); // v4 story
+      this.pendingOpener = hasOwnLine(this.level, 'start') ? 'start' : deepStartEvent(this.level.id); // v4 story
       if (this.pendingOpener === 'start12') {
         // v4 openings: the poets are no longer at the launch, so Zib names them on first sight.
         this.pendingOpener = null;
@@ -204,7 +223,11 @@ export class DeepFlightScene implements Scene {
       case 'birch_neighbours': return words.birch.collectNeighbours;
       case 'level8': return words.timeTrial.banner;
       case 'level9': return words.crestValley.banner;
-      default: return this.level.clockMode === 'demolition' ? words.dispatch2199.banner : words.flight.collectAll; // v0.2 presentation
+      default:
+        if (this.level.clockMode === 'demolition') return words.dispatch2199.banner; // v0.2 presentation
+        // engine merge (F4): one specimen on a stopwatch (the training shifts) is named; nothing is due "before dawn"
+        if (this.level.clockMode === 'elapsed' && this.level.map.targets.length === 1) return fmt(words.flight.collect, { name: words.levels[this.level.id].collect });
+        return words.flight.collectAll;
     }
   }
 
@@ -249,14 +272,14 @@ export class DeepFlightScene implements Scene {
     return this.sim.suspicion;
   }
 
-  private say(evt: DeepZibEvent, force = false, panic = false): void {
+  private say(evt: FlightCue, force = false, panic = false): void {
     // the 2199 opener holds back flavour, never a warning (v0.2 presentation)
     if (!panic && evt !== 'start12' && (this.pendingOpener === 'start12' || this.zibEvent === 'start12' && this.zibT > 0)) return;
     if (!force && this.zibCd > 0) return;
     // flavour lines wait their turn: they don't cut a line the player is still reading
     if (force && !panic && FLAVOUR.has(evt) && this.zibT > 0 && this.zibFor - this.zibT < FRESH_LINE_SECONDS) return;
     this.zibEvent = evt;
-    this.zibText = deepZibLine(evt, this.zibN++ + this.run.spotted);
+    this.zibText = flightZibLine(this.level, evt, this.zibN++ + this.run.spotted);
     this.zibFor = this.zibT = readSeconds(this.zibText);
     this.zibCd = this.zibT + 0.4;
     this.zibPanic = panic;
@@ -339,7 +362,16 @@ export class DeepFlightScene implements Scene {
       return;
     }
     const previousTime = sim.st.t;
+    const lockBefore = sim.lock.fraction;
+    const speedBefore = this.firstPlay ? saucerSpeed(sim.saucer) : 0;
     sim.update(dt, p, !this.quit.pressedDown);
+    // engine merge (F4): the lock ticks once per quarter as it fills (not on the frame it locks)
+    if (this.lockTick && sim.inRing >= 0 && !sim.justLocked && sim.justCaught < 0 &&
+        Math.floor(lockBefore * 4) !== Math.floor(sim.lock.fraction * 4)) audio.sfx('lock_progress', sim.lock.fraction);
+    // the steering steps of a first shift follow the hand: dragged far enough, let go, held over a ring
+    if (this.firstPlay && this.state === 'fly') {
+      stepLessons(this.run, this.level, p.down && !this.quit.pressedDown ? speedBefore * dt : 0, p.released, sim.lock.fraction > 0, sim.justLocked);
+    }
     if (sim.justCollected && sim.collectible) {
       this.collectibleToastT = mapPickupFeedback(this.ctx, this.fx, sim.collectible.def.id, sim.collectible.position);
       if (car) this.say('timeCarCaught', true);
@@ -523,6 +555,15 @@ export class DeepFlightScene implements Scene {
     }
     this.wasExposed = exposed;
     this.barkT -= dt;
+    // engine merge (F4): two moments only some levels speak at, once per flight like every cause
+    if (this.highSusLine && st.sus > 0.7 && !this.seen.has('highSus')) {
+      this.seen.add('highSus');
+      this.say('highSus', true, true);
+    }
+    if (this.neonLine && !this.seen.has('neon') && field.scramble(s.x, s.y) !== 0) {
+      this.seen.add('neon');
+      this.say('neon', true);
+    }
 
     if (sim.phase === 'spotted') {
       this.state = 'spotted';

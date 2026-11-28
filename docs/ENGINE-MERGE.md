@@ -1,6 +1,8 @@
 # One engine: merging the tutorial engine into the deep engine
 
-Status: R1, A1 and R2 done (2026-11-28): one star rule, room rules as level data, one report builder. Next: A2.
+Status: R1, A1 and R2 done (2026-11-28): one star rule, room rules as level data, one report builder. F1–F5 done
+(2026-11-28): the tutorial flight's hazards, themes, sightings, lessons, voice and maps are deep-engine data, and L1/L2
+still play the tutorial flight. Next: A2–A4 (room view), then F6 (the switch; see "What F6 flips").
 
 > "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
 > elements or gameplay needs something." (user, 2026-11-28)
@@ -329,6 +331,9 @@ unit that removes the old code path.
 
 ### F1. Tutorial hazards as hazard data
 
+**Done (2026-11-28).** See the decision log. Not as planned: the car matches to one frame per stop, not 1e-9, and
+there is no `hazardsOf` converter (F5 writes the hazards as deep data and derives the tutorial map the other way).
+
 - **Goal:** the tutorial's vehicles, dogs, neon signs and power lines run in `HazardField`, with the same motion.
 - **Files:** `src/flight/hazards.ts`, `src/flight/deep-sim.ts`, `src/levels/levels.ts` (a converter
   `hazardsOf(map: FlightMap)`, used only by tests in this unit).
@@ -344,6 +349,10 @@ unit that removes the old code path.
 - **Risk:** medium (the turn-rate maths).
 
 ### F2. Farm and town on the deep map
+
+**Done (2026-11-28).** See the decision log. The pole list: no deep map has a wire end on a streetlight, so "none on
+a streetlight" is live for every map and changes none. Shared ends (L3 ×3, L4 ×2, L5 ×1) still draw their pole twice in
+the same place, as before: removing the double would change those six spots' edge pixels, so it waits for the user's OK.
 
 - **Goal:** the deep view can draw the tutorial maps.
 - **Files:** `src/flight/views/deep.ts`, `src/flight/views/hazards.ts`, `src/flight/views/sky.ts`,
@@ -362,6 +371,8 @@ unit that removes the old code path.
 
 ### F3. Sightings (waits on Q2 and Q3)
 
+**Done (2026-11-28)** with Q2 = adopt and Q3 = adopt. See the decision log and "Par re-measure" under Baseline.
+
 - **If Q2 = keep restart:** `onSpotted: 'restart'` makes `DeepRun.restartAttempt()` respawn at `map.start` with no
   shield, set the attempt clock to 0 and restart the cars (`HazardField.restartCars(t)` gives each car a path epoch).
   The `SPOT_HOLD` charge is skipped. The run keeps the attempt time for the report and the Night owl star.
@@ -374,6 +385,9 @@ unit that removes the old code path.
 - **Risk:** medium if kept, low if adopted.
 
 ### F4. Flight teaching and voice as data
+
+**Done (2026-11-28).** See the decision log. The lock tick is off on deep levels behind one flag
+(`LOCK_TICK_EVERYWHERE` in src/flight/deep-scene.ts) until the user approves review/engine-merge/f4/lock-tick.mp3.
 
 - **Goal:** the step lessons, the area lessons, Zib's tutorial lines and the lock tick live in the deep engine.
 - **Files:** `src/flight/views/progression-hint.ts` (`FLIGHT_LESSONS`), `src/flight/deep-scene.ts`,
@@ -392,6 +406,9 @@ unit that removes the old code path.
 - **Risk:** medium (cadence).
 
 ### F5. L1 and L2 as deep-map data
+
+**Done (2026-11-28).** See the decision log. The data is in src/levels/training.ts; a training level carries both
+forms (`map`, the derived `FlightMap`, and `shift`, its `DeepLevelDef`) until G2.
 
 - **Goal:** one source of level data. L1 and L2 are written as `DeepMap` data (one target, two entries, hazards,
   `theme`, `lessonZones`). The old `FlightMap` is derived from it, so both engines fly the same data during the
@@ -426,6 +443,43 @@ unit that removes the old code path.
   - Run `flight-pill-*` (now covering L1/L2), `ui-trophies-hunt`, `flight-pickup-look`, `audio-*`, `shell-gl-restore*`
     and `node scripts/pixi/check-bubbles.mjs <e2e build URL>`.
 - **Risk:** high (this is the user-visible switch). Ship it alone, with the captures in the report.
+
+#### What F6 flips (written at the end of F5)
+
+Everything below is ready and tested headless; F6 is the routing, the evaluator and the scripts.
+
+1. **`src/core/game.ts` `toFlight`.** For a training level, build `new DeepRun(shiftOf(level), i)` (`shiftOf` in
+   src/levels/training.ts) and go through `toDeepFlight`, as deep levels do. Set
+   `ctx.tutorial = !save.levels[level.id].delivered` when the level has `flightLessons` or a `firstPlay` lesson zone
+   (today `toDeepFlight` forces it false; `DeepFlightScene.firstPlay` reads it). The room then runs inside
+   `DeepAbductScene` (`toDeepAbduct`), an abandoned room opens `DeepChoiceScene`, and `toDeepReport` files the report:
+   `deepReport(run, outcome)` already writes the training form from `reportForm: 'single'` (R2). `toReport`'s
+   Field Check hand-off after L2's first delivery moves to `toDeepReport` (or waits for G1's `practiceAfter`).
+2. **`src/ui/deep-abduct.ts`.** `deepShift.sharedTimer` reads the Birch ids; make it `clockMode === 'elapsed'` so the
+   training rooms show the one stopwatch (A4 decides the room HUD layout).
+3. **Evaluator.** In tests/difficulty/stars.ts, `evaluateStars` calls `trainingShiftAttempt` (already there, same
+   hands and seeds) instead of `tutorialAttempt`; in tests/difficulty/beeline.ts, `cleanTutorialBeeline` flies
+   `runHeadless(shiftOf(level).map, …)` with `steerTo` like the deep matrix. Expected numbers: "Par re-measure" below.
+   tests/levels-training-switch.test.ts and tests/levels-training-data.test.ts already hold both.
+4. **Pars.** Keep 42 s / 48 s (in the floors on the one engine), or add 1 s to each so the same play earns the same
+   Night owl (the clock now runs through the 0.9 s lock). The user's call: the table below has the unchanged pars,
+   and the test's log line also prints each Night owl count with one more second of par.
+5. **Scripts.** scripts/e2e-playthrough.cjs `fly()` and the verify skill read `active.sim.rings`, `sim.saucer`,
+   `sim.camX/camY` and `active.state` for every level; `workOrders[].rings` stays. scripts/pixi/check-bubbles.mjs reads
+   `a.opts.level`; scripts/pixi/gl-restore.mjs drops its `tutorial` screen.
+6. **Tests that drive `FlightScene` for L1/L2** (map table above) drive `DeepFlightScene` over `shiftOf(level)`:
+   tests/training-flight-harness.ts `flyDeep` is that driver.
+7. **Q8, contact-point sparks (every level).** In `DeepFlightScene.update`, the bump stars and sparks spawn at
+   `s.x, s.y - 30`; move them to the contact point (`stepFlight` knows the hit normal: add it to `FlightState`). This is
+   the one F1–F5 item left out on purpose, because it changes what deep levels show.
+8. **Q6, the lock tick on every level.** Set `LOCK_TICK_EVERYWHERE = true` once the user approves the mp3, and turn
+   round the "stays off on every other level" case in tests/flight-training-lessons.test.ts.
+9. **What the player will see change on L1/L2** (captures go with the F6 report, Q7; a first look, tutorial flight
+   beside the one engine in EN and FR, is in review/engine-merge/f/preview-f6/, made by swapping the two levels for
+   their deep forms in the page at run time): the deep HUD (stopwatch,
+   minimap, target chip, three-line dispatch banner with the specimen's name), ambient decor, the deep night wash
+   (0.30 instead of 0.26), the deep cone look with its amber lead edge, Zib's opener after the banner instead of at
+   0.6 s, the photo card with the driver or dog witness, and a respawn under the spawn shield instead of a restart.
 
 ### F7. Delete the tutorial flight
 
@@ -503,6 +557,23 @@ against these.
 Souvenirs taken home: 20/20 on every route (`farm_window`, `farm_chimney`, `laundry_skylight`, `laundry_loading`,
 and the Field Check room surveyed with L2). Both levels in band; 147 s wall time.
 
+### Par re-measure (F3, Q2 = adopt)
+
+`VITE_TRAINING_SEEDS=20 npx vitest run tests/levels-training-switch.test.ts`: the evaluator's own attempts (same
+hands, seeds and rooms), on the tutorial flight and on the one engine, 40 attempts per cell, pars unchanged.
+
+| Level | Profile | Delivered | Still asleep | Night owl | Spotted attempts | Median s | Median par used |
+|---|---|---|---|---|---|---|---|
+| L1 | skilled | 40 → 40 | 40 → 40 | 40 → 40 | 0 → 0 | 34.7 → 35.7 | 83% → 85% |
+| L1 | casual | 40 → 40 | 40 → 40 | 40 → 40 | 0 → 0 | 36.9 → 37.8 | 88% → 90% |
+| L2 | skilled | 40 → 40 | 40 → 40 | 37 → 36 | 0 → 0 | 37.2 → 38.1 | 78% → 79% |
+| L2 | casual | 40 → 40 | 40 → 40 | 39 → 39 | 0 → 0 | 39.6 → 40.5 | 83% → 84% |
+
+The one engine reads about 0.9 s longer for the same play: its shift clock runs through the lock. Every star stays
+far inside the training floors (Night owl: skilled ≥ 2/3, casual ≥ 1/2), so the pars can stay at 42 s and 48 s. The
+flight itself is the same: on every safe approach the saucer's path, the fuse and the lock frame are identical frame
+for frame, and all 16 straight holds are caught on the same frame (tests/levels-training-data.test.ts).
+
 ## Product questions
 
 Each "keep" answer means a parity field is built. Each "adopt" answer means the deep behaviour is used and the field
@@ -574,4 +645,9 @@ right before editing.
 | 2026-11-28 | User answered the product questions: "go with your picks" for Q1–Q8 | L1/L2 keep Still asleep and ×1 pay (Q1) and the training report (Q4); they take the deep respawn with re-measured pars (Q2), the deep photo card with a farm witness (Q3), the deep choice card when a room is abandoned (Q4), the deep Zib cadence with tutorial wording (Q5), the lock tick on every level after an mp3 preview (Q6), the deep HUD with ambient decor and animals (Q7), and deep lock and quit with contact-point sparks everywhere (Q8) |
 | 2026-11-28 | **R1 done.** One star rule: `computeStars(level, summary)` replaces `computeStars(parSec, …)` and `computeDeepStars`; `applyDeepRun` pays `level.payMult ?? DEEP_PAY_MULT`. L1/L2 carry `secondStar: 'asleep'`, `payMult: 1` and `elapsedParSec` 42 / 48 (`TutorialLevelDef.parSec` is renamed, and `elapsedParSec` moves to `LevelBase`). `DeepSummary.woke` (optional, default 0) counts delivered specimens that woke, so only the delivering attempt decides Still asleep, as before. `summaryOfAttempt(level, abduct, flight)` turns one L1/L2 attempt into a summary until F6. The star labels come from `secondStar` and the target count; the English `starLabels` copy in progress.ts is gone. `deepPar` takes any level | Parity: 1296 attempts (L1/L2, both rooms, clean/souvenir/messy/woke/failed/aborted, under/on/over par, no/right/wrong pickup, 0/1/3 sightings, fresh and starred save, seeded probe rolls) give a `RunOutcome` deep-equal to the old `applyRun` at 25632f8. Star labels are unchanged on every level, EN and FR. The level8 Ghost exception is kept as it was |
 | 2026-11-28 | **A1 done.** `roomRules` on `LevelBase`; `roomRulesOf(level)` and `DEEP_RULES` live in src/levels/levels.ts; game.ts has no rule table. L1/L2 take `{ wakeFails: false, hard: false }`; the Field Check keeps `FIELD_CHECK_RULES`. The evaluator reads `roomRulesOf` for the room survey and the naive room beeline, and `HARD_RULES` is `DEEP_RULES` | `tests/levels-room-rules.test.ts` walks every level and room: the rules each room had before, and the rule that a Still asleep level runs gentle rooms while a Ghost level fails a room on wake (otherwise one of the two stars means nothing) |
+| 2026-11-28 | **F1 done.** `CarHazard` gains the role `'driver'` (its own spot cause, with EN and FR card text, a lens and a witness), `turnRate` and `noseLen`; `NeonHazard` gains `flicker`. A car with a `turnRate` is driven by `TurnTrack` (src/flight/hazards.ts): a pure function of time, so the autopilot can still look ahead | Parity (tests/flight-training-hazards.test.ts, against the real `FlightScene` idling for 120 s): dogs, neon and the headlight sweep agree to 1e-9. The car agrees to one frame per stop, not 1e-9: the tutorial's `PathFollower` steps with the frame, so at exactly 60 fps a 1.6 s dwell lasts 97 frames (a float residue) and each turn starts one step early; on a real device its timing already varies with the frame rate. `TurnTrack` is that follower with the step taken to zero (a follower stepped 64× finer closes in 64×). L2's van, whose dwell is whole frames, is position-identical for the whole 120 s. Surprise: the tutorial car waits one dwell at the start before it first drives (`reset` calls `update(0)`); the oracle caught it and `TurnTrack` models it. Every map the deep engine already flew samples bit-identical frames for 60 s (tests/flight-hazard-fields.test.ts, fixture taken at 4dd9bcc). No bark change was needed: F20 already barks whenever a dog's ring holds the saucer. Left for F6: contact-point sparks (it changes deep levels' looks) |
+| 2026-11-28 | **F2 done.** `DeepMap.theme` gains `'farm'` and `'town'`: ground from a `PLAIN_GROUND` table (suburb and city moved into it, same values), speckles from `groundSpeckles(theme)`, and their own prop shadows (`THEME_SHADOW_OFF`: deep maps use `diner`, `barn`, `farmhouse` and `haybale` as plain fallback kinds and must not gain shadows). The pickup and van keep their no-art drawing by car key. `DogHazard.dozing` adds the "z" and "woof?" labels to `BarkTell`. `NeonHazard.letters` draws the small letter sign. A wire end on a streetlight gets no pole | Not as planned: `billboard: false` could not mean the small sign, because three deep neons (L5, L6, L7) already set it and the view never read it; honouring it would have changed them. No deep map has a wire end on a streetlight (listed first, as asked); the shared-end half of the pole rule is not applied (six spots on L3, L4, L5 would change at the pixel edge). Deep maps: 31 before/after captures at 375×690 (every deep flight at its launch and beside its first dog, neon sign, wire, car and traffic lane) are byte-identical (review/engine-merge/f/before and /after), and `npm run difficulty:release` gives byte-identical reports for all 14 levels. L1/L2 keep the tutorial view until F6; the deep view's differences on them are listed under "What F6 flips" |
+| 2026-11-28 | **F3 done** (Q2, Q3 = adopt). Nothing new in the engine for the respawn: on a one-target shift the checkpoint is the launch. The `driver` cause has its photo label, captions, shouts, Zib excuse, lens (a windscreen with fluffy dice) and witness (a neighbour in a checked shirt and a peaked cap); the dog already had its own. `trainingShiftAttempt` (tests/difficulty/stars.ts) scores a training shift on the one engine | tests/flight-training-sighting.test.ts: the card shows the cause's own text in EN and FR, waits for a tap, charges at most `SPOT_HOLD`, respawns at the launch under the shield with one clock for hazards and shift, and the shift still delivers with Still asleep intact. Pars re-measured (table above): in the floors unchanged. No deep level reads any of it |
+| 2026-11-28 | **F4 done** (Q5, Q6). Level data: `flightLessons` (the steering steps of a first play), `DeepMap.lessonZones` (area lessons; `firstPlay` per zone), `zib` (the level's own wording per moment: `flightZibLine`), `lockTick`. `DeepFlightScene` reads them: steps follow the hand (`stepLessons`), 'start' and 'highSus' and 'neon' are spoken only where a level words them, the lock ticks each quarter. The banner of a one-target stopwatch shift names the specimen | Parity (tests/flight-training-lessons.test.ts): the prompt is the same every frame as the tutorial flight's on all four approaches, first play and replay, steady and human hands, EN and FR; the lock tick lands on the same frames with the same pitch. Zib is not the same by design (Q5): one line per cause, the opener after the banner. Field named `flightLessons`, not `lessons`: A2 adds room lessons to the same levels in parallel, and two edits of one new field would collide; G2 can merge the names. No level that already flew the deep engine sets any new field, and each of its lines is picked as before |
+| 2026-11-28 | **F5 done.** L1 and L2 are `DeepLevelDef` data in src/levels/training.ts (`TRAINING_FARM`, `TRAINING_TOWN`): one target, two rings, hazards, theme, lesson zones, `clockMode: 'elapsed'`. `flightMapOf` derives the tutorial `FlightMap`; `trainingLevel` wraps both forms (`map` and `shift`) into the `kind: 'tutorial'` level `LEVELS` lists; `shiftOf(level)` is what F6 hands to `DeepRun` | `flightMapOf` deep-equals the literals `LEVELS` held at 4dd9bcc (tests/fixtures/training-flight-maps.json) and throws on anything the tutorial flight cannot fly. Kept additive, as two forms on one level, so no reader of `level.map` changed while A2–A4 edit the same files |
 | 2026-11-28 | **R2 done.** `tutorialReport` and `applyRun` are deleted (`PENDING_ENGINE` 9 → 7). `deepReport(record: ShiftRecord, outcome)` writes every report; `reportForm` picks the form, and L1/L2 keep the training form (`reportForm: 'single'`, Q4). `ShiftRecord` is the read-only part of `DeepRun` (which implements it); `DeepRun` gains `flightSec`, `woke` and `lastRoom`. `recordOfAttempt(level, i, abduct, flight)` builds one for the L1/L2 scenes until F6. The single form reads the room's own counts from `lastRoom` and the times from the record | Parity: the 1080 delivered or failed attempts of the R1 grid give a `ReportModel` deep-equal to the old `tutorialReport`, in EN and FR (2160 models); captures in review/engine-merge/r2/. Surprise: `fmtTime` floors, so "fly" as `elapsed − beam` could lose a second to float round-off; the record carries `flightSec` instead. Not done as planned: humor.ts's `CommentInput` is unchanged (the single form builds it from the record), so the Vrell comment tests did not move. Debug only: `goto('report', n)` on a deep level now files the shift form, every target delivered, instead of the training form |

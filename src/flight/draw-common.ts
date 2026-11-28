@@ -5,6 +5,19 @@ import type { RoadDef } from '../levels/types';
 
 export const ROAD_W = 120;
 export type GroundTheme = 'farm' | 'town' | 'suburb' | 'city' | 'pier' | 'clinic' | 'ship' | 'badlands' | 'storm55' | 'grail' | 'grimsby2199' | 'invasion53';
+/**
+ * The no-art ground's speckles, by theme: the seed of their positions and how many. The two training maps
+ * (farm, town) keep the tutorial flight's lighter scatter (docs/ENGINE-MERGE.md F2).
+ */
+export function groundSpeckles(theme: GroundTheme): { seed: number; count: number } {
+  switch (theme) {
+    case 'farm': return { seed: 7, count: 260 };
+    case 'town': return { seed: 11, count: 260 };
+    case 'suburb': return { seed: 13, count: 600 };
+    default: return { seed: 17, count: 600 };
+  }
+}
+
 /** Plain road surface, used to paint clean junctions (matches road_v/road_h asphalt). */
 export const ROAD_BASE: Record<GroundTheme, string> = {
   badlands: '#513c42', farm: '#6e5841', town: '#343756', suburb: '#343756', city: '#2f3150',

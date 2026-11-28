@@ -1,0 +1,54 @@
+{
+ "birch_bakery": {
+  "defs": "1b973757bff2c617",
+  "frames": "21a10e94849c19bd"
+ },
+ "birch_neighbours": {
+  "defs": "30e2a3d1c95ca16c",
+  "frames": "d750c49eb078d784"
+ },
+ "level3": {
+  "defs": "6bffd246b72cfd0b",
+  "frames": "3e2393f494c7f7b0"
+ },
+ "level4": {
+  "defs": "4a80bc58196f2503",
+  "frames": "8f410e019c47316b"
+ },
+ "level5": {
+  "defs": "e72a9442c5dbe11c",
+  "frames": "b121cd3821a225f1"
+ },
+ "level6": {
+  "defs": "75a2c288fa404e8b",
+  "frames": "90deaffdbba9fad4"
+ },
+ "level7": {
+  "defs": "c228295e5c8ac3e5",
+  "frames": "cfbea5c0370b3706"
+ },
+ "level8": {
+  "defs": "c6a2e155182a4018",
+  "frames": "759a1884d64004d1"
+ },
+ "level9": {
+  "defs": "0d5681c6b35f07e2",
+  "frames": "a9b0be637ad7a73f"
+ },
+ "level10": {
+  "defs": "8840e0589790faa5",
+  "frames": "15af35e07c8592a7"
+ },
+ "level11": {
+  "defs": "f9d04be5af5e6951",
+  "frames": "2a6bf1c5d1af8c9e"
+ },
+ "level12": {
+  "defs": "c35cffcde010230e",
+  "frames": "b096d9eabcca30e2"
+ },
+ "field_check": {
+  "defs": "a4097f478c05c1a2",
+  "frames": "3d496694fd876740"
+ }
+}
