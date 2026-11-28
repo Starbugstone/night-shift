@@ -4,8 +4,10 @@ import { SoundVoices } from './sfx-voices';
 import { VoiceEngine } from './voice';
 const MASTER_LEVEL = 0.55;
 /** Recorded cues in public/sound/ (credits there). Until a file has loaded, or if it fails, the synth plays. */
-const SAMPLES: Partial<Record<SfxName, { file: string; gain: number }>> = {
+export const SAMPLES: Partial<Record<SfxName, { file: string; gain: number }>> = {
   snore: { file: 'snore.mp3', gain: 1.1 },
+  // a curious town-cat chirp, 6 dB under the flight bark (mrrp at 0.5 vs bark at 0.8, 200 ms loudness window)
+  mrrp: { file: 'mrrp.mp3', gain: 0.32 },
 };
 
 /** SFX synthesized with WebAudio, plus the few recorded cues in SAMPLES. Silent until unlocked by a gesture. */
