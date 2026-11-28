@@ -14,10 +14,8 @@ export const LEVEL12: DeepLevelDef = {
   location: words.location, blurb: words.blurb, human: words.human, mugshot: 'human/artie_head',
   memo: { re: words.re, body: words.body, joke: words.joke },
   clockMode: 'demolition', // v0.2 presentation
-  // v0.2 openings: the cordon detours retuned the clock (was 192 s). v0.2 council round 2: the slowest honest hand
-  // (SLOWEST_HONEST_PACE) needs 187 s, so demolition moves 175 → 205 s; Night owl by 153 s elapsed (was 149 s).
-  // Round 3 (Opus O1): a hand at pace 1.4 loses a whole shutter and counterweight cycle (up to 216 s), so
-  // demolition moves 205 → 220 s with Night owl still at 153 s elapsed (margin 52 → 67 s)
+  // The slowest honest hand (SLOWEST_HONEST_PACE) needs 187 s, and a hand at pace 1.4 loses a whole shutter and
+  // counterweight cycle (up to 216 s; Opus O1), so demolition is 220 s with Night owl at 153 s elapsed (margin 67 s).
   hours: [0, 0], budgetSec: 220, parMarginSec: 67,
   map: {
     // v4 openings: Zib slips in from the north under the west demolition barge and flies south. The big
@@ -47,16 +45,16 @@ export const LEVEL12: DeepLevelDef = {
     hazards: [
       recital(900, 1640, 660, 0.91, -1.57, 0.14, 0.65, 0.35),
       recital(655, 965, 340, 0.36, -2.17, 0.55, 0.70, 0.4),
-      // Entry access (docs/REGRESSIONS.md L23): base -1.28 (was -1.36). Its west end peeked off the vent ring for a
-      // moment and swung back, a false all-clear that caught a casual player; now the ring stays covered there and
-      // clears once per cycle. Casual first-try entry 61% → 86% of arrivals; 20-seed finale bands unchanged.
+      // Entry access (docs/REGRESSIONS.md L23): base -1.28, not -1.36. At -1.36 its west end peeked off the vent
+      // ring and swung back, a false all-clear that caught a casual player; at -1.28 the ring stays covered there
+      // and clears once per cycle. Casual first-try entry 61% → 86% of arrivals; 20-seed finale bands unchanged.
       recital(900, 2260, 285, 0.32, -1.28, 0.58, 0.70, 4.3),
       { type: 'steward', skin: 'dozer2199', path: [{ x: 1270, y: 400 }, { x: 1270, y: 600 }],
         speed: 72, dwell: 1.8, phase: 220, coneRange: 195, coneHalf: 0.80, sweepAmp: 0, sweepRate: 0 },
       // The bypass cordon: flagged cable across the gardens, open only at the avenue where the poet reads.
       { type: 'wire', kind: 'bunting', ax: 400, ay: 1240, bx: 760, by: 1240 },
       { type: 'wire', kind: 'bunting', ax: 1040, ay: 1240, bx: 1400, by: 1240 },
-      // v0.2 openings: the bypass survey has reached the north of town. Artie's lane is closed under the
+      // The bypass survey has reached the north of town. Artie's lane is closed under the
       // DON'T PANIC sign (the diversion runs west through the harbour bay, past the towel), and a survey
       // line crosses the gardens between the quay and Penny's. A thumb held straight from the launch at
       // Artie's or Penny's doors stalls on the cable (docs/GDD-14-2199-hitchhiker.md, "No straight-line win").

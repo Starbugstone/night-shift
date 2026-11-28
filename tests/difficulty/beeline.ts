@@ -53,8 +53,8 @@ export interface DirectApproach {
 /**
  * Straight holds that still lock cleanly, by level, as `roomId@delay`, waiting for a rework of their
  * level. The list may only shrink: a listed hold that is caught fails the gate until it is removed,
- * and any other clean hold fails. Empty since the v0.2 openings rework (2026-11-27): L5's regatta
- * bunting and L12's bypass cordon stop the 32 holds the every-ring matrix first found there.
+ * and any other clean hold fails. Empty: L5's regatta bunting and L12's bypass cordon stop the 32
+ * holds the every-ring matrix first found there.
  */
 export const PENDING_DIRECT: Readonly<Record<string, readonly string[]>> = {};
 

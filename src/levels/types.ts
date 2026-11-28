@@ -1,4 +1,4 @@
-import type { RoomId, Vec2 } from '../contracts';
+import type { AbductRules, RoomId, Vec2 } from '../contracts';
 import type { MapCollectibleDef } from '../flight/collectible';
 import type { HazardDef } from '../flight/hazards';
 import type { RoamingTroop } from '../flight/roam';
@@ -142,12 +142,28 @@ interface LevelBase {
   /** Head sprite for the Work Orders mugshot. */
   mugshot: string;
   memo: { re: string; body: string; joke: string };
+  // One engine (docs/ENGINE-MERGE.md): each field switches on one behaviour of the one engine for any level.
+  // Omitted, a level plays the deep way.
+  /** Star 2: 'ghost' (never spotted, no failed room) or 'asleep' (no delivered specimen woke). Default 'ghost'. */
+  secondStar?: 'ghost' | 'asleep';
+  /** Glorbs multiplier on this level's pay. Default DEEP_PAY_MULT. */
+  payMult?: number;
+  /** Night owl: delivered within this many seconds of play. Omitted: finish `parMarginSec` before the deadline. */
+  elapsedParSec?: number;
+  /** Room rules for this level's routes. Default DEEP_RULES (`roomRulesOf` in src/levels/levels.ts). */
+  roomRules?: AbductRules;
+  /**
+   * The report form: 'shift' (shift time, delivered n/total, failed abductions, average dignity) or 'single'
+   * (one specimen: route subtitle, total time split fly · beam, snores, a `failed` stamp, Vrell's room comment).
+   * Default 'shift'.
+   */
+  reportForm?: 'shift' | 'single';
 }
 
 /** L1, L2: one target, one flight, one room. */
 export interface TutorialLevelDef extends LevelBase {
   kind: 'tutorial';
-  parSec: number;
+  elapsedParSec: number;
   map: FlightMap;
 }
 
@@ -199,7 +215,6 @@ export interface DeepLevelDef extends LevelBase {
    * - 'demolition': a countdown to the demolition; no sunrise.
    */
   clockMode?: 'elapsed' | 'countdown' | 'storm' | 'demolition';
-  elapsedParSec?: number;
   /** Real seconds from the start of the shift to sunrise. */
   budgetSec: number;
   /** Night owl star: finish with at least this many seconds left. */
@@ -209,8 +224,9 @@ export interface DeepLevelDef extends LevelBase {
   map: DeepMap;
 }
 
-export function deepPar(level: DeepLevelDef): number {
-  return level.elapsedParSec ?? level.budgetSec - level.parMarginSec;
+/** The Night owl time: the elapsed par, or the deadline less its margin. */
+export function deepPar(level: LevelDef): number {
+  return level.kind === 'tutorial' ? level.elapsedParSec : level.elapsedParSec ?? level.budgetSec - level.parMarginSec;
 }
 
 export type LevelDef = TutorialLevelDef | DeepLevelDef;

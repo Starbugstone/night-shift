@@ -1,5 +1,5 @@
 // No per-frame allocations in view sync paths (AGENTS.md: "no per-frame allocations in physics/render hot
-// paths"; v0.2 council round 2, Fable item 6: `exitTagBox` returned a new box every frame).
+// paths"; docs/REGRESSIONS.md E20: `exitTagBox` returned a new box every frame).
 //
 // Static check over every view file (src/flight/views/**, src/abduct/views/**, src/ui/views/**, src/**/*-view.ts,
 // src/abduct/deep-view.ts): starting from each class's `sync`, `update` and `tick` methods, it follows `this.method()`
@@ -9,7 +9,7 @@
 // allowed: inside `if (shape.stale(key))`, an `if` that compares a field of `this` with `!==` (the label cache) or
 // `if (!cached)` (a cache filled on first use).
 // A `Shape.draw(key, (g) => …)` closure therefore goes behind `if (shape.stale(key))`.
-// Round 3 (Fable F6, Opus O3): it also follows `this.<field>.<method>()` into the field's class (its declared type,
+// It also follows `this.<field>.<method>()` into the field's class (its declared type,
 // `new X()` initializer or constructor parameter property) and bare calls into any src module, not only view files,
 // and flags a default parameter that allocates (`out = { … }`) when a hot caller leaves that argument out: dropping
 // `, this.tag` from `exitTagBox(…)` in deep-view.ts and `RoomLessons.tip`'s `.some(h => …)` used to pass.
@@ -23,7 +23,7 @@ const inScope = (file: string): boolean =>
   /^src\/(flight\/views|abduct\/views|ui\/views)\//.test(file) || /-view\.ts$/.test(file);
 
 /**
- * Round 4 (Fable F4): a view class outside the view files (src/ui/title.ts SaveNoticeView, src/abduct/draw.ts
+ * A view class outside the view files (src/ui/title.ts SaveNoticeView, src/abduct/draw.ts
  * AbductView and HumanArt...): one that implements SceneView, or whose name ends in View or Art.
  */
 const isViewClass = (cls: ts.ClassLikeDeclaration): boolean =>
@@ -78,7 +78,7 @@ interface Module {
   classes: Map<string, ts.ClassLikeDeclaration>;
   /** Local name → [module file, exported name] for relative named imports. */
   imports: Map<string, [string, string]>;
-  /** Interface name → the classes here that implement it (round 4, Fable F4: fields typed by an interface). */
+  /** Interface name → the classes here that implement it (for fields typed by an interface). */
   implementers: Map<string, ts.ClassLikeDeclaration[]>;
 }
 
@@ -201,7 +201,7 @@ function methodsOf(cls: ts.ClassLikeDeclaration): Map<string, ts.MethodDeclarati
 
 /**
  * Local names a function body gives to fields of `this` (`const rl = this.roomLessons`, `const { help } = this`),
- * mapped to the field's class (round 4, Opus O5). Nested functions keep their own names out.
+ * mapped to the field's class. Nested functions keep their own names out.
  */
 function fieldAliases(body: ts.Node, fields: Map<string, string>): Map<string, string> {
   const out = new Map<string, string>();
@@ -360,8 +360,8 @@ export function hotAllocations(mods: Map<string, Module>): { found: string[]; ho
         if (m && called) { const d = defaultAllocation(m, n.parent as ts.CallExpression); if (d) report(n.parent, d); }
         if (m && (called || ts.isGetAccessorDeclaration(m))) follow(m, file, `${owner.split('.')[0]}.${n.name.text}`, methods, fields);
       }
-      // this.<field>.<method>(): into the field's class, wherever it is declared (Fable F6); also through a local
-      // alias of the field, `const rl = this.roomLessons; rl.tip(…)` (round 4, Opus O5)
+      // this.<field>.<method>(): into the field's class, wherever it is declared; also through a local
+      // alias of the field, `const rl = this.roomLessons; rl.tip(…)`
       if (!guarded && fields && ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
         const target = unwrap(n.expression.expression);
         const clsName = ts.isPropertyAccessExpression(target) && target.expression.kind === ts.SyntaxKind.ThisKeyword
@@ -379,7 +379,7 @@ export function hotAllocations(mods: Map<string, Module>): { found: string[]; ho
           }
         }
       }
-      // a bare call: into any src module (Opus O3), not only view files
+      // a bare call: into any src module, not only view files
       if (!guarded && ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const hit = resolve(mods, file, n.expression.text);
         if (hit) {
@@ -437,7 +437,7 @@ describe('view sync paths allocate nothing per frame', () => {
     expect(hotAllocations(fixed).found).toEqual([]);
   });
 
-  // round 3 (Opus O3, Fable F6): the two misses, on the real sources
+  // the two misses the header names, on the real sources
   const mutate = (file: string, from: string, to: string): Record<string, string> => {
     const text = SOURCES[file]!;
     expect(text, file).toContain(from);
@@ -464,7 +464,7 @@ describe('view sync paths allocate nothing per frame', () => {
     expect(field).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
   });
 
-  // round 4 (Opus O5): a call through a local alias of the field used to pass
+  // a call through a local alias of the field used to pass
   it('follows a local alias of a field (`const rl = this.roomLessons; rl.tip()`) (mutation check)', () => {
     const helper = 'export class Helper { step(k: number): number { return [k].length; } }\n';
     for (const body of ['const h = this.help; h.step(1);', 'const h = this.help!; return void h.step(1);', 'const { help } = this; help.step(1);', 'const { help: h } = this; h.step(1);']) {
@@ -474,7 +474,7 @@ describe('view sync paths allocate nothing per frame', () => {
       })).found.map(f => f.replace(/ \(.*$/, ''));
       expect(aliased, body).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
     }
-    // on the real sources (Opus's probe): deep-view.ts reaches RoomLessons through an alias, and RoomLessons gets a closure
+    // on the real sources: deep-view.ts reaches RoomLessons through an alias, and RoomLessons gets a closure
     const closure = mutate('src/abduct/deep-view.ts',
       '    let tip = \'\';\n',
       '    let tip = \'\';\n    const rl = this.roomLessons;\n');
@@ -504,7 +504,7 @@ describe('view sync paths allocate nothing per frame', () => {
     expect(hotAllocations(unguarded).found.length).toBe(1);
   });
 
-  // round 4 (Fable F4): view classes outside the view files and a field typed by an interface were never scanned
+  // view classes outside the view files and a field typed by an interface were never scanned
   it('scans view classes outside the view files and fields typed by an interface (mutation check)', () => {
     const hit = (sources: Record<string, string>, re: RegExp) => hotAllocations(loadModules(sources)).found.some(f => re.test(f));
     // a per-frame template string in the title's damaged-save notice

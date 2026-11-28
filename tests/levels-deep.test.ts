@@ -8,7 +8,7 @@ import { LOCK, POWER_LINE, RING_R, SAUCER } from '../src/flight/sim';
 import { abductFailLine, deepComment, DEEP_ZIB, SPOT_CAPTIONS, sunriseMemo } from '../src/levels/humor';
 import { LEVEL3, LEVEL4 } from '../src/levels/deep-levels';
 import { LEVELS, ROOM_IDS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms } from '../src/levels/levels';
-import { DEEP_PAY_MULT, MAX_STARS, UPGRADES, applyDeepRun, computeDeepStars, isLevelUnlocked, totalStars } from '../src/levels/progress';
+import { DEEP_PAY_MULT, MAX_STARS, UPGRADES, applyDeepRun, computeStars, isLevelUnlocked, totalStars } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { BEELINE_DELAYS } from './difficulty/beeline';
@@ -22,7 +22,7 @@ function abduct(over: Partial<AbductResult> = {}): AbductResult {
 
 describe('levels and routes', () => {
   it('keeps two training levels and derives the maximum stars from the dispatch list', () => {
-    // v3 (L5-L7) adds deep levels as each lands: every level after the two tutorials is deep
+    // every level after the two tutorials is deep
     expect(LEVELS.map((l) => l.kind)).toEqual(['tutorial', 'tutorial', ...LEVELS.slice(2).map(() => 'deep')]);
     // three stars a level, plus the town pickup star on every level with a map pickup (all but L1)
     expect(MAX_STARS).toBe(LEVELS.length * 3 + LEVELS.filter((l) => l.map.collectible).length);
@@ -52,12 +52,14 @@ describe('progression', () => {
 
   it('deep stars: all three, ghost, night owl', () => {
     const base = { delivered: 3, elapsedSec: 200, spotted: 0, failedAbductions: 0, sunrise: false };
-    expect(computeDeepStars(300, 45, base)).toEqual([true, true, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, spotted: 1 })).toEqual([true, false, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, failedAbductions: 1 })).toEqual([true, false, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, elapsedSec: 270 })).toEqual([true, true, false, false]);
-    expect(computeDeepStars(300, 45, { ...base, delivered: 2 })).toEqual([false, false, false, false]);
-    expect(computeDeepStars(300, 45, { ...base, sunrise: true })).toEqual([false, false, false, false]);
+    // a three-specimen shift with a 300 s deadline and a 45 s Night owl margin
+    const shift = { ...LEVEL3, budgetSec: 300, parMarginSec: 45 };
+    expect(computeStars(shift, base)).toEqual([true, true, true, false]);
+    expect(computeStars(shift, { ...base, spotted: 1 })).toEqual([true, false, true, false]);
+    expect(computeStars(shift, { ...base, failedAbductions: 1 })).toEqual([true, false, true, false]);
+    expect(computeStars(shift, { ...base, elapsedSec: 270 })).toEqual([true, true, false, false]);
+    expect(computeStars(shift, { ...base, delivered: 2 })).toEqual([false, false, false, false]);
+    expect(computeStars(shift, { ...base, sunrise: true })).toEqual([false, false, false, false]);
   });
 
   it('deep levels pay about twice per star, sunrise pays nothing', () => {
@@ -250,7 +252,7 @@ describe('deep maps', () => {
     expect(h.filter((d) => d.type === 'wire' && d.kind === 'tram').length).toBeGreaterThanOrEqual(1);
   });
 
-  // v4 openings (2026-11-26): no spawn gate, yet a straight run at any ring is caught on the way.
+  // v4 openings: no spawn gate, yet a straight run at any ring is caught on the way.
   it('L4: a straight run from the west spawn at each of the six rings is spotted beyond the opening, at every tested start time', () => {
     const { map } = LEVEL4;
     const DT = 1 / 60;

@@ -16,11 +16,12 @@ import { LEVEL6 } from '../src/levels/deep-clinic';
 import { LEVEL7 } from '../src/levels/deep-ship';
 import { LEVEL8 } from '../src/levels/deep-monolith';
 import { isDeep, isTutorial, LEVELS, workOrderNumber } from '../src/levels/levels';
-import { applyDeepRun, applyRun } from '../src/levels/progress';
+import { applyDeepRun } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, loadSave, SAVE_KEY, validateSave, writeSave } from '../src/levels/save';
 import type { DeepLevelDef } from '../src/levels/types';
-import { deepReport, tutorialReport } from '../src/ui/report';
+import { deepReport } from '../src/ui/report';
+import { applyAttempt, attemptReport } from './levels-attempt-harness';
 
 const DT = 1 / 60;
 const tutorial = LEVELS[1]!;
@@ -94,12 +95,10 @@ describe('optional map collectibles', () => {
     expect(direct.mapCollectible).toBeUndefined();
     expect(detour.timeSec).toBeGreaterThan(direct.timeSec + LOCK.time);
     // the flyer taken on a delivered run earns the fourth (town pickup) star
-    expect(applyRun(defaultSave(), 'level2', delivery, detour).stars).toEqual([true, true, true, true]);
+    expect(applyAttempt(defaultSave(), 'level2', delivery, detour).stars).toEqual([true, true, true, true]);
   });
 
-  // HARD RULE (applies automatically to every future level added to LEVELS):
-  // L1 has no map pickup; every level from L2 onward defines one unique map collectible,
-  // and that level's shift memo must hint at it in both English and French.
+  // HARD RULE: walks LEVELS, so every level added later is held to it.
   it('HARD RULE: every level after L1 defines one unique map collectible hinted in its EN & FR shift memo', () => {
     expect(LEVELS[0]!.map.collectible, 'L1 stays pickup-free').toBeUndefined();
     const seen = new Set<MapCollectibleId>();
@@ -242,9 +241,8 @@ describe('optional map collectibles', () => {
           entries: [{ roomId: 'dave_roof', route: 'Pickup', difficulty: 'detour', x: pickup.x, y: pickup.y, labelSide: 'above' }],
         }],
       };
-      // Confirm an A* detour path exists from start to pickup
       expect(findPath(exposureGrid(lv.map), lv.map.start, pickup), `${lv.id} path to pickup`).not.toBeNull();
-      // Drive the live scene through a FlightAutopilot pointed at the pickup (injecting a synthetic ring into a shadow sim isn't needed: swap a temporary ring on a detour pilot)
+      // A detour pilot: the live scene's sim with one temporary ring at the pickup
       const detourSim = {
         ...scene.sim,
         map: detourMap,
@@ -380,8 +378,8 @@ describe('optional map collectibles', () => {
   it('shows collected and missed rows and Vrell lines in both languages on repeat deliveries', () => {
     const flight: FlightResult = { roomId: 'laundry_skylight', timeSec: 14, spotted: 0 };
     const collected = { ...flight, mapCollectible: flyer.id };
-    const past = applyRun(defaultSave(), 'level2', delivery, flight).save;
-    const outcome = applyRun(past, 'level2', delivery, collected);
+    const past = applyAttempt(defaultSave(), 'level2', delivery, flight).save;
+    const outcome = applyAttempt(past, 'level2', delivery, collected);
     // seed 6 (even: the pickup's turn in pickupTurn; 6 % 3 === 0) triggers Vrell's missed-pickup line on a missed repeat run
     const missedOutcome = { ...outcome, save: { ...outcome.save, reports: 6 } };
     for (const [lang, label, found, missed, gotQuip, missedQuip] of [
@@ -389,15 +387,15 @@ describe('optional map collectibles', () => {
       ['fr', 'Trouvaille en ville', 'Avis de chausson · en soute', 'Avis de chausson · sur place', 'provocation', 'trône sur mon bureau'],
     ] as const) {
       setLang(lang);
-      const report = tutorialReport(1, delivery, collected, outcome);
+      const report = attemptReport(1, delivery, collected, outcome);
       expect(report.rows).toContainEqual([label, found]);
       expect(report.comment).toContain(gotQuip);
 
-      const missedReport = tutorialReport(1, delivery, flight, missedOutcome);
+      const missedReport = attemptReport(1, delivery, flight, missedOutcome);
       expect(missedReport.rows).toContainEqual([label, missed]);
       expect(missedReport.comment).toContain(missedQuip);
 
-      expect(tutorialReport(0, delivery, { ...flight, roomId: 'farm_window' }, outcome).rows.map(([name]) => name))
+      expect(attemptReport(0, delivery, { ...flight, roomId: 'farm_window' }, outcome).rows.map(([name]) => name))
         .not.toContain(tr().mapCollectibles.row);
     }
   });
@@ -415,12 +413,12 @@ describe('optional map collectibles', () => {
     const save = loadSave(store);
     expect(save.levels.level2.mapCollectible).toBeUndefined();
     const flight: FlightResult = { roomId: 'laundry_skylight', timeSec: 14, spotted: 0 };
-    const outcome = applyRun(save, 'level2', delivery, { ...flight, mapCollectible: flyer.id });
+    const outcome = applyAttempt(save, 'level2', delivery, { ...flight, mapCollectible: flyer.id });
     expect(writeSave(store, outcome.save)).toBe(true);
     expect([...storage.keys()]).toEqual([SAVE_KEY]);
     const reloaded = loadSave(store);
     expect(reloaded.levels.level2).toMatchObject({ attempts: 4, mapCollectible: flyer.id });
-    expect(applyRun(reloaded, 'level2', delivery, flight).save.levels.level2.mapCollectible).toBe(flyer.id);
+    expect(applyAttempt(reloaded, 'level2', delivery, flight).save.levels.level2.mapCollectible).toBe(flyer.id);
     expect(validateSave({ levels: { level2: { mapCollectible: 'seti_dish' } } }).levels.level2.mapCollectible).toBeUndefined();
     expect(validateSave({ levels: { level2: { mapCollectible: '__proto__' } } }).levels.level2.mapCollectible).toBeUndefined();
     // Every deep level's collectible id round-trips and stays recorded on skipped replays

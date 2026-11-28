@@ -23,7 +23,7 @@ export const ROOM_HAZARD_LESSONS: Partial<Record<Kind, () => string>> = {
 /** The prompt comes up this many px from the hazard's footprint. */
 export const ROOM_LESSON_NEAR = 170;
 /**
- * v0.2 follow-up: a patrol walks towards you, so its prompt comes up further out. At 170 px no L3 autopilot
+ * A patrol walks towards you, so its prompt comes up further out. At 170 px no L3 autopilot
  * route ever showed it: the closest pass, over the watch dog's beat in Gary's garage, is about 200 px out.
  */
 const NEAR_BY_KIND: Partial<Record<Kind, number>> = { patrol: 240 };
@@ -37,7 +37,7 @@ function outside(a: Area, x: number, y: number): number {
   return outsideBox(a.x, a.y, a.w, a.h, x, y);
 }
 
-/** px from (x, y) to the box (0 inside); takes numbers so a per-frame caller builds no Area (Opus O3). */
+/** px from (x, y) to the box (0 inside); takes numbers so a per-frame caller builds no Area (REGRESSIONS E20). */
 function outsideBox(ax: number, ay: number, aw: number, ah: number, x: number, y: number): number {
   return Math.hypot(Math.max(ax - x, 0, x - ax - aw), Math.max(ay - y, 0, y - ay - ah));
 }
@@ -84,7 +84,7 @@ const EMPTY: ReadonlySet<Kind> = new Set();
 
 /**
  * The hazard kind whose prompt shows for a chest at (x, y), or null. `pad` widens the zone of the prompt
- * already showing. v0.2 follow-up: among the kinds in range, the nearest one not yet in `shown` wins over a
+ * already showing. Among the kinds in range, the nearest one not yet in `shown` wins over a
  * nearer kind already taught, so a patrol beside a fragile vase still gets its turn.
  */
 export function roomHazardKind(room: Room, x: number, y: number, pad: number, shown: ReadonlySet<Kind> = EMPTY): Kind | null {
@@ -115,7 +115,7 @@ export function roomHazardLesson(room: Room, x: number, y: number, pad: number, 
   return kind ? ROOM_HAZARD_LESSONS[kind]!() : '';
 }
 
-/** v0.2 follow-up: one room attempt's prompts, remembering which kinds have shown so each gets its turn. */
+/** One room attempt's prompts, remembering which kinds have shown so each gets its turn. */
 export class RoomLessons {
   private readonly shown = new Set<Kind>();
   /** The prompt on screen: it stays until the chest leaves its zone, then counts as shown (no one-frame flips). */
@@ -134,7 +134,7 @@ export class RoomLessons {
     return this.active ? ROOM_HAZARD_LESSONS[this.active]!() : '';
   }
 
-  /** Runs every frame while a prompt shows: a plain loop, no closure or empty array (Opus O3). */
+  /** Runs every frame while a prompt shows: a plain loop, no closure or empty array (REGRESSIONS E20). */
   private inZone(kind: Kind, x: number, y: number, pad: number): boolean {
     const hazards = this.room.interior?.building.hazards;
     if (!hazards) return false;

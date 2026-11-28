@@ -81,14 +81,11 @@ function route(
   };
 }
 
-// ====================================================================== the marine park (Bubbles)
-
 const PARK_EXITS = {
   roof: art('exit_skylight_wide', 2390, -596),
   tunnel: art('exit_loading_door', -2100, 446),
 } as const;
 
-/** The roof panel's cycle; the jelly-hall sprinkler sprays while the dock door is shut. */
 const ROOF_PANEL = { period: 7.2, open: 4, phase: 1.1 };
 const DOCK_DOOR = { period: 7, open: 3.9, phase: 2.4 };
 
@@ -121,7 +118,7 @@ const parkHome = building([
 /**
  * Water floats and refills her; everything else dries her (≈ 700 px of drag on a full sheath).
  * Refills are detours: the rock pool by the door, the drip under the leaky roof panel, the mop
- * bucket, and a sprinkler by the dock door that only sprays while the door is shut.
+ * bucket, and the jelly-hall sprinkler on its own 5 s cycle (2 s on).
  */
 const PARK_WET: Wetness = {
   water: [
@@ -152,8 +149,6 @@ export const bubblesTunnel = route(parkHome, 'bubbles', 'LOADING DOCK', PARK_EXI
   point(-1050, 470, undefined, 70), point(-1300, 470, undefined, 70), point(-1500, 575, undefined, 60),
   point(-1760, 470, undefined, 60), point(-1990, 540, 'Loading dock door', 200),
 ], false, PARK_WET);
-
-// ====================================================================== the lighthouse (Pete)
 
 /**
  * The turning lens hangs from the lamp-room ceiling and sweeps its light cone across the room on
@@ -210,8 +205,6 @@ export const peteSlipway = route(lighthouse, 'pete', 'SLIPWAY DOOR', LIGHT_EXITS
   point(700, 1160), point(1080, 1160), point(1080, 1560, undefined, 60), point(1440, 1530),
   point(1800, 1510), point(2110, 1590, 'Slipway door', 190),
 ], false, SLIPWAY_WET);
-
-// ====================================================================== the fish market (Sal)
 
 const MARKET_EXITS = {
   loft: art('exit_roof_hatch', 890, -990),

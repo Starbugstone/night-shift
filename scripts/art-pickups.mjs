@@ -33,7 +33,7 @@ function person(id, layers, face) {
   writeFileSync(out(`pickup_${id}`), svg(w, h, whole));
 }
 
-// ---------------------------------------------------------------- L3 volunteer astronomer
+// L3 volunteer astronomer
 {
   const PARKA = '#ffbd68';
   const SKIN = '#ffc9a1';
@@ -103,7 +103,7 @@ function person(id, layers, face) {
   person('astronomer', { body, dish, head, arm }, face);
 }
 
-// ---------------------------------------------------------------- L8 Krix and his toaster
+// L8 Krix and his toaster
 {
   const JADE = '#64c5a1';
   const KNIT = '#262640';
@@ -167,7 +167,7 @@ function person(id, layers, face) {
   person('krix', { body, head, toast, front }, face);
 }
 
-// ---------------------------------------------------------------- L7 shrimp tower on its buffet cart
+// L7 shrimp tower on its buffet cart
 {
   const [w, h] = PICKUP_SIZE.shrimp_tower;
   const SHRIMP = 'M-5.5 -1Q-6 -8 0.5 -8Q7 -8 6.5 -1Q6 5 0.5 6.5';

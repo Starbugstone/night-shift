@@ -4,7 +4,7 @@
 import { VIEW_W } from '../contracts';
 import { CARD_H, CARD_W } from './report-photo';
 
-/** Width of `s` at `size` px and `weight` (the scene passes canvas measureText). */
+/** Width of `s` at `size` px and `weight` (the scene passes `measure` from core/gfx/text). */
 export type Measure = (s: string, size: number, weight: number, italic: boolean) => number;
 
 export interface Box {

@@ -72,7 +72,7 @@ class LoadingView implements SceneView {
   private tipText = '';
   private tipSave: SaveData | undefined | null = null;
   private tipTable: unknown = null;
-  /** Round 4 (Fable F4): the percentage and tip layout, rebuilt only when they change, not every frame. */
+  /** The percentage and tip layout, rebuilt only when they change, not every frame. */
   private pctShown = -1;
   private pctTable: unknown = null;
   private tipLines = 0;

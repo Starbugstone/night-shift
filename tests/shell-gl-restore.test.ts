@@ -1,7 +1,6 @@
-// Guards REGRESSIONS E-row "graphics come back after a context loss" (user, 2026-11-28: "when I leave chrome app and
-// then come back, I'm missing graphics and have to reload the page"). Android Chrome can drop the GPU of a tab
-// in the background: the WebGL context is lost and the GPU-backed 2D canvases our textures are painted in come
-// back blank, so Pixi's own restore re-uploads empty pictures. The host listens for the loss, holds the game,
+// Guards docs/REGRESSIONS.md E24 (graphics missing after leaving the browser and coming back). Android Chrome can
+// drop the GPU of a tab in the background: the WebGL context is lost and the GPU-backed 2D canvases our textures
+// are painted in come back blank, so Pixi's own restore re-uploads empty pictures. The host listens for the loss, holds the game,
 // and on restore re-paints every texture, re-rasterises every Text and runs the registered restorers.
 // `scripts/pixi/gl-restore.mjs` checks the result in a browser.
 import './pixi-headless';

@@ -224,7 +224,7 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
     if ((await st()) === 'abduct') throw new Error('abduction did not finish in 120 game s: ' + JSON.stringify(stuck));
   }
 
-  // ------------------------------------------------------------------ deep shifts
+  // deep shifts
   /**
    * In-page per-frame driver: asks the flight autopilot (or a pickup pilot) for its finger every
    * frame, and the room autopilot for its finger while the mouse is down in a room.

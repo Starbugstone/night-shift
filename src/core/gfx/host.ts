@@ -116,7 +116,6 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
   root.mask = clip;
   stage.addChild(root);
 
-  /** Rebuilds are only counted where the test fixtures exist (dev and e2e builds): it patches Pixi. */
   let rebuilds = 0;
   /** A rebuild was asked for this frame: a `visible` flip before the render, or a renderable inside it. */
   let flagged = false;

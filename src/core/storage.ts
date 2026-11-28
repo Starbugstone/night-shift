@@ -39,16 +39,16 @@ export function isPreprodPath(pathname: string): boolean {
 export function preprodStorage(inner: KeyValueStore | null): MergingStore | null {
   if (!inner) return null;
   const map = (key: string): string => (key === SAVE_KEY ? PREPROD_SAVE_KEY : key);
-  // v0.2 damaged save: the last V2_SAVE_KEY read passed over a stored value that was not a save
+  // The last V2_SAVE_KEY read passed over a stored value that was not a save
   let passedOver = false;
   return {
     getItem: (key) => {
       if (key === SAVE_KEY) return inner.getItem(PREPROD_SAVE_KEY);
       if (key === V2_SAVE_KEY) {
         passedOver = false;
-        // The newest loadable candidate: a save, or (v0.2 council round 4, Opus O2) a damaged save whose level records
-        // survive, to salvage. Each key settles before an older one is read (round 5, Opus 2: a salvageable production
-        // save beats an older sound one), and an unreadable or empty newer value never hides an intact older save.
+        // The newest loadable candidate: a save, or a damaged save whose level records survive, to salvage. Each key
+        // settles before an older one is read (a salvageable production save beats an older sound one), and an
+        // unreadable or empty newer value never hides an intact older save.
         for (const k of [PREPROD_V2_KEY, SAVE_KEY, V2_SAVE_KEY]) {
           const v = inner.getItem(k);
           if (isStoredSave(v) || isSalvageableSave(v)) return v;

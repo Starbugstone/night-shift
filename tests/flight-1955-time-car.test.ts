@@ -6,7 +6,7 @@ import { DeepFlightSim } from '../src/flight/deep-sim';
 import { type Saucer } from '../src/flight/sim';
 import { TIME_CAR, TimeCar } from '../src/flight/time-car';
 import { LEVEL9 } from '../src/levels/deep-1955';
-import { applyDeepRun, computeDeepStars, isLevelUnlocked } from '../src/levels/progress';
+import { applyDeepRun, computeStars, isLevelUnlocked } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, validateSave } from '../src/levels/save';
 import { deepReport } from '../src/ui/report';
@@ -199,8 +199,8 @@ describe('1955 time car', () => {
     run.tick(122);
     expect(run.clockText()).toBe('10:05:42');
     const summary = { delivered: 3, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: 'time_car' as const };
-    expect(computeDeepStars(LEVEL9.budgetSec, LEVEL9.parMarginSec, { ...summary, elapsedSec: 122 }, 'level9')).toEqual([true, true, true, true]);
-    expect(computeDeepStars(LEVEL9.budgetSec, LEVEL9.parMarginSec, { ...summary, elapsedSec: 122.01 }, 'level9')).toEqual([true, true, false, true]);
+    expect(computeStars(LEVEL9, { ...summary, elapsedSec: 122 })).toEqual([true, true, true, true]);
+    expect(computeStars(LEVEL9, { ...summary, elapsedSec: 122.01 })).toEqual([true, true, false, true]);
   });
 
   it('a clean pilot at skilled drag speed impounds the car and earns all four stars', () => {

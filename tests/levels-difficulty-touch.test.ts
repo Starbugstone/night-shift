@@ -1,8 +1,8 @@
 // The human-model players drive the beam through the live touch path (src/abduct/index.ts pointing),
-// so no frame moves the beam faster than the touch speed cap, POINT.max (v0.2 council, Sol P2: the
+// so no frame moves the beam faster than the touch speed cap, POINT.max (docs/REGRESSIONS.md L16: the
 // model used to write world coordinates straight into the beam and beat the cap on 104 of 1,294
 // moves in Artie's garden). Walks every room in ROOMS and the Field Check room, both human profiles.
-// The finger also stays on the screen (round 2, Sol P1: the casual hand pressed off the edge on 182
+// The finger also stays on the screen (the casual hand used to press off the edge on 182
 // of 1,360 moves in Artie's garden), and every beam move goes through the live pointing path.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';

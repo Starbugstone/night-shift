@@ -1,9 +1,9 @@
 import { readSeconds } from '../core/read-time';
 import { Container, Graphics } from 'pixi.js';
-import type { AbductResult, Assets, FlightResult, Scene } from '../contracts';
+import type { Assets, FlightResult, Scene } from '../contracts';
 import { deepComment, storyFirstClear, sunriseMemo } from '../levels/humor'; // v4 story
-import type { DeepRun } from '../levels/run';
-import { deepPar } from '../levels/types';
+import type { RoomAttempt, ShiftRecord } from '../levels/run';
+import { deepPar, type DeepLevelDef } from '../levels/types';
 import { VIEW_W } from '../contracts';
 import { P_PUFF, P_RING, P_SPARK, P_STAR, P_TWINKLE, PC, Particles, easeOutBack, easeOutCubic } from '../core/fx';
 import { ParticleView } from '../core/gfx/particles';
@@ -12,7 +12,7 @@ import { panelPath, roundRect } from '../core/gfx/shapes';
 import { Label, Paragraph, measure, wrapLines } from '../core/gfx/text';
 import type { Shell } from '../core/shell';
 import { itemsPhrase, vrellComment } from '../levels/humor';
-import { LEVELS } from '../levels/levels';
+import { isDeep, targetCount } from '../levels/levels';
 import { continueIndex, countStars, type RunOutcome } from '../levels/progress';
 import { fmt, gt, localArt, tr } from '../i18n';
 import { fmtTime } from './draw';
@@ -70,41 +70,51 @@ export interface ReportModel {
   readings: readonly string[];
 }
 
-/** L1 / L2: one flight, one room. */
-export function tutorialReport(levelIndex: number, abduct: AbductResult, flight: FlightResult, outcome: RunOutcome): ReportModel {
-  const lv = LEVELS[levelIndex]!;
-  const par = lv.kind === 'tutorial' ? lv.parSec : 0;
-  const total = flight.timeSec + abduct.timeSec;
+/**
+ * Every report (docs/ENGINE-MERGE.md R2): the level's `reportForm` picks the form. Until F5 a map without targets
+ * (L1, L2) can only file the one-specimen form.
+ */
+export function deepReport(run: ShiftRecord, outcome: RunOutcome): ReportModel {
+  const lv = run.level;
+  if (isDeep(lv) && (lv.reportForm !== 'single' || !run.lastRoom)) return shiftReport(run, lv, outcome);
+  return singleReport(run, run.lastRoom!, outcome);
+}
+
+/** The single form (the training shifts): one specimen, its route, the fly · beam split, snores, Vrell's room comment. */
+function singleReport(run: ShiftRecord, room: RoomAttempt, outcome: RunOutcome): ReportModel {
+  const lv = run.level;
+  const a = room.result;
   const r = tr().report;
-  const pickup = lv.map.collectible && mapCollectibleReport(lv.map.collectible.id, flight.mapCollectible, outcome.save.reports);
+  const delivered = run.deliveredCount >= targetCount(lv) && run.phase !== 'sunrise';
+  const pickup = lv.map.collectible && mapCollectibleReport(lv.map.collectible.id, run.collectible?.collectedId, outcome.save.reports);
   const turn = pickupTurn(pickup ? pickup.comment : undefined, outcome.save.reports); // v0.2 follow-up
+  const flight: FlightResult = { roomId: room.roomId, timeSec: run.flightSec, spotted: run.spotted };
   return {
-    subtitle: fmt(r.subtitle, { name: tr().levels[lv.id].human, route: tr().routes[flight.roomId].route }),
+    subtitle: fmt(r.subtitle, { name: tr().levels[lv.id].human, route: tr().routes[room.roomId].route }),
     rows: [
-      [r.totalTime, fmt(r.totalTimeValue, { total: fmtTime(total), fly: fmtTime(flight.timeSec), beam: fmtTime(abduct.timeSec) })],
-      [r.bonked, String(abduct.bonks)],
-      [r.dignity, fmt(r.percent, { n: Math.round(Math.max(0, Math.min(100, abduct.dignity))) })],
-      [r.snores, String(abduct.snores)],
-      [r.items, itemsPhrase(abduct.itemsStolen)],
+      [r.totalTime, fmt(r.totalTimeValue, { total: fmtTime(run.elapsed), fly: fmtTime(run.flightSec), beam: fmtTime(run.totals.beamSec) })],
+      [r.bonked, String(run.totals.bonks)],
+      [r.dignity, fmt(r.percent, { n: Math.round(Math.max(0, Math.min(100, a.dignity))) })],
+      [r.snores, String(run.totals.snores)],
+      [r.items, itemsPhrase(a.itemsStolen)],
       ...(pickup ? [pickup.row] : []),
-      [r.spotted, String(flight.spotted)],
+      [r.spotted, String(run.spotted)],
     ],
-    stamp: abduct.delivered ? 'delivered' : 'failed',
+    stamp: delivered ? 'delivered' : 'failed',
     starLabels: shownStarLabels(lv),
-    comment: (abduct.delivered && (
+    comment: (delivered && (
       (outcome.newStarFlags[0] && storyFirstClear(lv.id)) || turn.line
-    )) || vrellComment({ abduct, flight, parSec: par, stars: countStars(outcome.stars) }, turn.rest),
-    delivered: abduct.delivered,
-    ...(abduct.photo ? { photo: abduct.photo } : {}),
-    cover: coverStory({ levelId: lv.id, items: abduct.itemsStolen, spotted: flight.spotted, sunrise: false, seed: outcome.save.reports }),
-    headline: tabloidHeadline(lv.id, flight.spotted, outcome.save.reports),
-    readings: abduct.probeReadings ?? [],
+    )) || vrellComment({ abduct: a, flight, parSec: deepPar(lv), stars: countStars(outcome.stars) }, turn.rest),
+    delivered,
+    ...(a.photo ? { photo: a.photo } : {}),
+    cover: coverStory({ levelId: lv.id, items: a.itemsStolen, spotted: run.spotted, sunrise: false, seed: outcome.save.reports }),
+    headline: tabloidHeadline(lv.id, run.spotted, outcome.save.reports),
+    readings: a.probeReadings ?? [],
   };
 }
 
-/** L3+: the whole shift. */
-export function deepReport(run: DeepRun, outcome: RunOutcome): ReportModel {
-  const lv = run.level;
+/** The shift form: the whole shift, one to three specimens. */
+function shiftReport(run: ShiftRecord, lv: DeepLevelDef, outcome: RunOutcome): ReportModel {
   const sunrise = run.phase === 'sunrise';
   const r = tr().report;
   const pickup = lv.map.collectible && mapCollectibleReport(lv.map.collectible.id, run.collectible?.collectedId, outcome.save.reports);

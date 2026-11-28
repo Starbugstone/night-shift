@@ -412,7 +412,7 @@ export class TrophiesScene implements Scene, ModalNavLook {
     this.resetSwipe();
   }
 
-  // ------------------------------------------------------------ v4 trophy swipe
+  // v4 trophy swipe
 
   get counterText(): string {
     return this.nav[this.activeRoom][this.selectedIndex]?.counter ?? '';
@@ -745,7 +745,7 @@ export class TrophiesScene implements Scene, ModalNavLook {
   }
 }
 
-// ---------------------------------------------------------------- retained Pixi view
+// retained Pixi view
 
 const HDR_TITLE = { size: 34, color: C.mint, weight: 900, outline: C.ink } as const;
 const HDR_SUB = { size: 15, color: C.muted, italic: true } as const;
@@ -800,7 +800,7 @@ class TrophiesView implements SceneView {
   private readonly modal: DetailModalView;
   private lastPage = -1;
   private lastSpecPage = -1;
-  /** Round 4 (Fable F4): the wing label's room, wing and wing count, compared without building a key string. */
+  /** The wing label's room, wing and wing count, compared without building a key string. */
   private lastWingRoom = '';
   private lastWingN = -1;
   private lastWingTotal = -1;
@@ -1079,7 +1079,7 @@ class TrophiesView implements SceneView {
   }
 }
 
-// ---------------------------------------------------------------- Room 1 (Souvenirs) views
+// Room 1 (Souvenirs) views
 
 class PageView {
   readonly root = new Container();
@@ -1115,7 +1115,6 @@ class CaseSectionView {
     const allFound = foundCount >= totalCount && totalCount > 0;
     const lvText = tr().levels[section.levelId];
 
-    // Display cabinet frame
     const frame = highlightedPanel(new Graphics(), 0, 0, CASE_W, layout.h, {
       fill: '#20194b',
       r: 18,
@@ -1129,7 +1128,6 @@ class CaseSectionView {
     roundRect(hdr, 3, 3, CASE_W - 6, CASE_HDR_H - 4, 15).fill(allFound ? 'rgba(47,191,143,0.16)' : 'rgba(18,13,43,0.45)');
     hdr.rect(12, CASE_HDR_H - 2, CASE_W - 24, 1.5).fill(allFound ? 'rgba(124,255,203,0.35)' : 'rgba(169,162,214,0.18)');
 
-    // Shelf ledge behind each row of slots
     const ledges = new Graphics();
     for (let r = 0; r < layout.rows; r++) {
       const ledgeY = CASE_HDR_H + r * (SLOT_H + 10) + 74;
@@ -1153,7 +1151,6 @@ class CaseSectionView {
   }
 
   sync(_t: number, _reduced: boolean): void {
-    // Static shelves need zero per-frame work!
   }
 }
 
@@ -1181,7 +1178,6 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
     card.addChild(halo);
   }
 
-  // Exhibit sprite or crisp silhouette
   const fit = fitArtSize(slot.artW, slot.artH, 104, 54, 2.1);
   const tex = found
     ? trophyArtTexture(assets, slot.artKey, fit.w, fit.h)
@@ -1195,7 +1191,6 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
   card.addChild(spr);
 
   if (found) {
-    // Repeat count pill top-right if hauled more than once
     if (entry && entry.count > 1) {
       const badgeText = `×${entry.count}`;
       const bw = Math.max(30, badgeText.length * 9 + 12);
@@ -1220,7 +1215,6 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
       );
     }
   } else {
-    // Unfound: "???" + short town/level label
     card.addChild(
       new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, 86),
       new Label(SLOT_LOC).set(shortLocation(slot.levelId), SLOT_W / 2, 105, SLOT_W - 14),
@@ -1230,7 +1224,7 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
   return card;
 }
 
-// ---------------------------------------------------------------- Room 2 (Field finds) views
+// Room 2 (Field finds) views
 
 class TownRoomView {
   readonly root = new Container();
@@ -1267,7 +1261,6 @@ class TownSlotCardView {
     const { slot, found } = sr.slot;
     const lvText = tr().levels[slot.levelId];
 
-    // Showcase plinth frame
     const frame = highlightedPanel(new Graphics(), 0, 0, TOWN_CARD_W, TOWN_CARD_H, {
       fill: found ? '#1d244e' : '#19143d',
       r: 18,
@@ -1338,7 +1331,7 @@ class TownSlotCardView {
   }
 }
 
-// ---------------------------------------------------------------- Room 3 (Specimen Archive) views
+// Room 3 (Specimen Archive) views
 
 class SpecimenPageView {
   readonly root = new Container();
@@ -1482,7 +1475,6 @@ class SpecimenCardView {
         this.root.addChild(pillG, new Label(SPEC_UNPROBED_PILL).set(specStr.cardUnprobed, SPECIMEN_SLOT_W / 2, py + ph / 2 + 0.5, SPECIMEN_SLOT_W - 36));
       }
     } else {
-      // Uncollected: "Not yet collected" + level location
       this.root.addChild(
         new Label(SPEC_CARD_MISS).set(specStr.notCollected, SPECIMEN_SLOT_W / 2, 102, SPECIMEN_SLOT_W - 14),
         new Label(SLOT_LOC).set(`#${formatOrderNumber(slot.levelNum)} · ${shortLocation(slot.levelId)}`, SPECIMEN_SLOT_W / 2, 128, SPECIMEN_SLOT_W - 14),
@@ -1495,7 +1487,7 @@ class SpecimenCardView {
   }
 }
 
-// ---------------------------------------------------------------- Exhibit Tag detail modal
+// Exhibit Tag detail modal
 
 const TAG_BADGE_FOUND = { size: 13, color: C.ink, weight: 900 } as const;
 const TAG_BADGE_MISS = { size: 13, color: C.amberHi, weight: 900 } as const;
@@ -1599,7 +1591,7 @@ class DetailModalView {
   private readonly nextChevron: ExhibitChevron;
   private shownCounter = '';
 
-  /** Round 4 (Fable F4): what the modal shows (kind, exhibit id, count, probes), compared field by field. */
+  /** What the modal shows (kind, exhibit id, count, probes), compared field by field. */
   private shownKind = '';
   private shownId = '';
   private shownCount = 0;

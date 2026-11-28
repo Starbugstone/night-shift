@@ -6,15 +6,16 @@
 // - "Parking ring: Zib" (the 2199 payoff) needed L12 delivered *and* exactly Senior Abductor, which no fresh
 //   player can hold by then.
 // Two journeys walk LEVELS in the order the game offers them (nextDispatchIndex), with the real
-// applyRun / applyDeepRun: a perfect one (every star on the first try) and a minimal one (the delivery star only).
+// applyDeepRun (L1/L2 through summaryOfAttempt): a perfect one (every star on the first try) and a minimal one (the delivery star only).
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
 import { LANGS, setLang, tr } from '../src/i18n';
 import { isDeep, LEVELS } from '../src/levels/levels';
-import { applyDeepRun, applyRun, MAX_STARS, nextDispatchIndex, RANKS, rankFor, totalStars, type RunOutcome } from '../src/levels/progress';
+import { applyDeepRun, MAX_STARS, nextDispatchIndex, RANKS, rankFor, totalStars, type RunOutcome } from '../src/levels/progress';
 import { defaultSave, validateSave, type LevelId, type SaveData } from '../src/levels/save';
 import { deepPar, type LevelDef } from '../src/levels/types';
 import { rankCard, type RankCard } from '../src/ui/workorders';
+import { applyAttempt } from './levels-attempt-harness';
 
 afterEach(() => setLang('en'));
 
@@ -29,7 +30,7 @@ function play(save: SaveData, level: LevelDef, how: Play): RunOutcome {
       itemsStolen: [], aborted: false,
     };
     const flight: FlightResult = { roomId, timeSec: 5, spotted: 0, ...(how === 'perfect' && pickup ? { mapCollectible: pickup } : {}) };
-    return applyRun(save, level.id as LevelId, abduct, flight, () => 0);
+    return applyAttempt(save, level.id as LevelId, abduct, flight, () => 0);
   }
   const perfect = how === 'perfect';
   return applyDeepRun(save, level.id as LevelId, {

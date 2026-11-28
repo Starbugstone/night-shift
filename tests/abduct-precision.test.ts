@@ -105,7 +105,7 @@ describe('mouse precision', () => {
   });
 });
 
-// ---- every route stays solvable when the player uses a mouse (precise follow)
+// Every route stays solvable when the player uses a mouse (precise follow).
 
 const ROUTES = [
   'farm_window', 'farm_chimney', 'laundry_skylight', 'laundry_loading',

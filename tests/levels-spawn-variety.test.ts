@@ -1,4 +1,4 @@
-// Openings and spawn variety across the whole game (2026-11-26 player report: "a lot of the levels start
+// Openings and spawn variety across the whole game (player report: "a lot of the levels start
 // with a big watcher right in front of my ship ... I'm hitting the same town layout way too often").
 //
 // 1. No spawn gate. The beeline rule (AGENTS.md) must be met on the way, not by a fixed detector parked

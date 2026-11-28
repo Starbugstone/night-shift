@@ -1,9 +1,9 @@
-// The slowest honest hand finishes every deep shift (v0.2 council round 2, Opus F1). The perfect-hand
+// The slowest honest hand finishes every deep shift (docs/REGRESSIONS.md L19). The perfect-hand
 // autopilot (no reaction lag, no wobble) plays the whole shift, flight and rooms, dragging at
 // SLOWEST_HONEST_PACE; it must deliver all three before the clock runs out, with at least
 // HONEST_MARGIN of the budget left, on every seed the evaluator tests. A clock tuned to the fast
 // human-model hands alone (casual drags at 3×) would fail the player who takes the beam slowly.
-// Round 3 (Opus O1): the clocks fell off a cliff just below that hand (L12 at pace 1.4 delivered 5 of 6, at 1.3 1 of 6;
+// The clocks used to fall off a cliff just below that hand (L12 at pace 1.4 delivered 5 of 6, at 1.3 1 of 6;
 // pace 1.5 with a 0.18 s reaction lag missed L10 by 3 s), because a timed room costs a slow hand a whole cycle. Two
 // more hands play every shift and must deliver inside the budget: the same pace with the skilled profile's reaction
 // lag (perfect otherwise), and pace 1.4 with perfect timing.
@@ -19,7 +19,7 @@ export const HONEST_MARGIN = 0.05;
 /** The perfect-hand autopilot at the slowest honest pace. */
 export const HONEST_HAND: HumanProfile = { name: 'honest', pace: SLOWEST_HONEST_PACE, reaction: 0, jitter: 0, drift: 0 };
 
-/** Round 3 (Opus O1): the honest pace with a practised player's reaction lag, and a slightly slower perfect hand. */
+/** The honest pace with a practised player's reaction lag, and a slightly slower perfect hand. */
 export const SLOW_HANDS: readonly HumanProfile[] = [
   { name: 'honest+lag', pace: SLOWEST_HONEST_PACE, reaction: PROFILES.skilled.reaction, jitter: 0, drift: 0 },
   { name: 'honest-1.4', pace: 1.4, reaction: 0, jitter: 0, drift: 0 },

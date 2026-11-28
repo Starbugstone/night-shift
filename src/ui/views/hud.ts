@@ -1,7 +1,6 @@
-// The in-game HUD kit as Pixi components (the Canvas 2D originals are in src/ui/hud.ts until the
-// migration ends). Build each piece once and add it to the view; call its `sync(...)` every frame
-// with the same arguments the old draw function took. Geometry is rebuilt only when a size or a
-// shape input changes; blinking outlines, jitter and fades are tint / position / alpha changes.
+// The in-game HUD kit as Pixi components (shared types and HUD_ROW in src/ui/hud.ts). Build each
+// piece once and add it to the view; call its `sync(...)` every frame. Geometry is rebuilt only when
+// a size or a shape input changes; blinking outlines, jitter and fades are tint / position / alpha changes.
 import { Color, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { Shape, keyOf, roundRect } from '../../core/gfx/shapes';
 import { Label, measure, type LabelStyle } from '../../core/gfx/text';
@@ -37,8 +36,6 @@ function paint(o: Container, css: string): void {
   o.alpha = t.alpha;
 }
 
-// ---------------------------------------------------------------- panel
-
 /**
  * The HUD pill: drop shadow, indigo fill, outline in `accent` and an inner top highlight. Local
  * origin = the panel's top-left. `pushed` sinks the face (not the shadow) by that many px.
@@ -70,8 +67,6 @@ export class HudPanel extends Container {
   }
 }
 
-// ---------------------------------------------------------------- meter
-
 const METER_LABEL: LabelStyle = { size: 14, color: C.muted, weight: 900, align: 'left' };
 const METER_LABEL_HOT: LabelStyle = { size: 14, color: C.red, weight: 900, align: 'left' };
 
@@ -99,7 +94,6 @@ export class HudMeter extends Container {
     this.addChild(this.panel, this.badge, this.eye, this.pupil, this.zLow, this.zHigh, this.alarm, this.caption, this.track, this.bar, this.gloss, this.ticks, this.flash);
   }
 
-  /** Same arguments as the old `hudMeter(g, x, y, w, h, m)`. */
   sync(x: number, y: number, w: number, h: number, m: MeterState): void {
     const hot = m.value >= m.danger || m.alarm;
     const jitter = hot && !m.reduced ? Math.sin(m.t * 50) * 2 : 0;
@@ -160,7 +154,6 @@ export class HudMeter extends Container {
       paint(this.bar, hot ? (blink ? C.red : C.amber) : v >= m.warn ? C.amber : C.mint);
       if (this.gloss.stale(keyOf(fw))) this.gloss.redraw((g) => roundRect(g, bx + 5, by + 3, fw - 10, 5, 2.5).fill('rgba(255,255,255,0.35)'));
     }
-    // threshold ticks
     if (this.ticks.stale(keyOf(bw, m.warn * 1000, m.danger * 1000))) this.ticks.redraw((g) =>
       g.rect(bx + bw * m.warn - 1, by + 3, 2, bh - 6).rect(bx + bw * m.danger - 1, by + 3, 2, bh - 6).fill('rgba(241,238,255,0.28)'));
     this.flash.visible = m.flash > 0.01;
@@ -170,8 +163,6 @@ export class HudMeter extends Container {
     }
   }
 }
-
-// ---------------------------------------------------------------- timer
 
 const DIGIT_W = 15;
 const COLON_W = 8;
@@ -205,7 +196,6 @@ export class HudTimer extends Container {
     }
   }
 
-  /** Same arguments as the old `hudTimer(g, x, y, w, h, time)`. */
   sync(x: number, y: number, w: number, h: number, time: string): void {
     this.position.set(x, y);
     this.panel.set(w, h);
@@ -224,8 +214,6 @@ export class HudTimer extends Container {
     }
   }
 }
-
-// ---------------------------------------------------------------- button
 
 const BTN_LABEL: LabelStyle = { size: 11, color: C.muted, weight: 900 };
 
@@ -294,7 +282,6 @@ export class HudButton extends Container {
     this.addChild(this.panel, this.icon, this.caption);
   }
 
-  /** Same arguments as the old `hudButton(g, r, icon, label, pressed)`, icon last (it is set at construction). */
   sync(r: HudRect, label: string, pressed: boolean, icon: HudIcon = this.kind): void {
     if (icon !== this.kind) {
       this.kind = icon;
@@ -307,8 +294,6 @@ export class HudButton extends Container {
     this.caption.set(label, r.w / 2, push + r.h - 14);
   }
 }
-
-// ---------------------------------------------------------------- prompt
 
 const promptLooks = new Map<number, LabelStyle>();
 
@@ -337,7 +322,6 @@ export class HudPrompt extends Container {
     this.addChild(this.pill, this.caption, this.ring, this.dot);
   }
 
-  /** Same arguments as the old `hudPrompt(g, cx, cy, h, msg, size, glyph, t, reduced, maxW)`. */
   sync(cx: number, cy: number, h: number, msg: string, size: number, glyph: PromptGlyph, t: number, reduced: boolean, maxW = 500): void {
     if (msg !== this.lastMsg || size !== this.lastSize) {
       this.lastMsg = msg;
@@ -372,8 +356,6 @@ export class HudPrompt extends Container {
   }
 }
 
-// ---------------------------------------------------------------- fuse
-
 /** "0.0" .. "2.0", so the countdown never builds a string per frame. */
 const TENTHS: string[] = [];
 for (let i = 0; i <= 20; i++) TENTHS.push((i / 10).toFixed(1));
@@ -395,7 +377,7 @@ function almond(g: Graphics, ex: number, ey: number, lid: number): Graphics {
 }
 
 /**
- * Suspicion as a 1-second fuse: an eye that opens as the meter fills, a fuse cord that burns
+ * Suspicion as a fuse (`FuseState.seconds` long): an eye that opens as the meter fills, a fuse cord that burns
  * down from the right with a spark at the burning end, and the seconds left in big digits.
  */
 export class HudFuse extends Container {
@@ -442,7 +424,6 @@ export class HudFuse extends Container {
     );
   }
 
-  /** Same arguments as the old `hudFuse(g, x, y, w, h, f, ...)` (the eye art goes to the constructor). */
   sync(x: number, y: number, w: number, h: number, f: FuseState): void {
     const v = f.value < 0 ? 0 : f.value > 1 ? 1 : f.value;
     const hot = v > 0.6 || (f.exposed && v > 0.25);
@@ -503,7 +484,6 @@ export class HudFuse extends Container {
     const burning = v > 0.005;
     const hs = tr().hud;
     // the label keeps clear of the digits / fuse caption at the right end
-    // the old code squeezed to (x + w) - (x + jitter) - 150: the jitter eats into the width
     const px = jitter;
     this.status
       .restyle(f.exposed ? FUSE_SEEN : burning ? FUSE_COOLING : FUSE_IDLE)
@@ -574,8 +554,6 @@ export class HudFuse extends Container {
   }
 }
 
-// ---------------------------------------------------------------- sunrise clock
-
 const SUN_LABEL: LabelStyle = { size: 12, color: C.muted, weight: 900, align: 'left' };
 const SUN_LABEL_HOT: LabelStyle = { size: 12, color: C.amberHi, weight: 900, align: 'left' };
 const SUN_TIME: LabelStyle = { size: 22, color: C.text, weight: 800, align: 'left' };
@@ -611,7 +589,6 @@ export class HudSunClock extends Container {
     this.addChild(this.wedge, this.hand, this.caption, this.time);
   }
 
-  /** Same arguments as the old `hudSunClock(g, x, y, w, h, time, k, dawn, t, reduced, face)` (face art goes to the constructor). */
   sync(x: number, y: number, w: number, h: number, time: string, k: number, dawn: number, t: number, reduced: boolean): void {
     this.position.set(x, y);
     const hot = dawn > 0;

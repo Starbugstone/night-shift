@@ -97,7 +97,7 @@ function route(home: Building, human: ShipHuman, exitName: string, exit: Sprite,
   };
 }
 
-// ====================================================================== Captain Sterling
+// Captain Sterling
 
 const captainHome = building([
   room('Bridge', 'bridge', box(0, 0, 760, 700),
@@ -138,7 +138,7 @@ export const captainFunnel = route(captainHome, 'sterling', 'FUNNEL', EXITS.capt
     point(-210, 330), point(-210, 60, 'Soot damper', 200), point(-204, -231),
   ], true);
 
-// ====================================================================== Chef Marco
+// Chef Marco
 
 // The 24-hour dessert trolley rolls up to the dining-room doorway and back with every roll. Parked
 // against the doorway it blocks the way through; parked back by the counter it leaves it clear, but
@@ -184,7 +184,7 @@ export const marcoPromenade = route(marcoHome, 'marco', 'PROMENADE DOOR', EXITS.
     point(2785, 550, 'Promenade door', 190),
   ]);
 
-// ====================================================================== Greg
+// Greg
 
 // The deckchair stack rolls up to the sun-deck doorway and the room-service trolley up to the cabin
 // door, with the same rule as Marco's trolley.

@@ -1,9 +1,7 @@
 // docs/REGRESSIONS.md F18: one pickup presentation for everything picked up straight from a flight map.
 //
-// The user (2026-11-28, L8 on a phone): "what is this hovering slide up? It doesn't do that with objects. Probably an
-// old implementation. We need to have consistency on the town pickups, be it apes, humans or objects." L8's apes had
-// their own path (a plain ring, then a 0.9 s frozen lock while the ape art slid up 30 px and shrank into a faded,
-// rising saucer); L9's time car had a third one (a beam pulled it up 75 px and shrank it after the catch).
+// L8's apes once had their own path (a plain ring, then a 0.9 s frozen lock while the ape art slid up 30 px and shrank
+// into a faded, rising saucer); L9's time car had a third one (a beam pulled it up 75 px and shrank it after the catch).
 //
 // Rule: every map pickup kind (town pickups, objects and people, the roaming apes, the time car) is drawn by the
 // shared `PickupLook` (`src/flight/views/pickup-look.ts`) and caught with `pickupCaught` (`src/flight/pickup-look.ts`):
@@ -13,8 +11,8 @@
 // This test walks every level in `LEVELS`: it builds the real flight view headless (tests/pixi-headless.ts), finds
 // one `PickupLook` per pickup the level's data defines (its town pickup and every roaming ape), then flies a real
 // catch of each one and checks every rendered frame. Mutation checks put an ape lift back, delay a vanish, hide
-// a kind from the shared look and put back the 56 px ring that hid under the saucer; each must fail. A static check keeps any new hover-to-catch logic in src/flight to
-// the files that are registered here.
+// a kind from the shared look and put back the 56 px ring that hid under the saucer; each must fail. A static check
+// keeps any new hover-to-catch logic in src/flight to the files that are registered here.
 import './pixi-headless';
 import { Container, type ContainerChild } from 'pixi.js';
 import { describe, expect, it } from 'vitest';

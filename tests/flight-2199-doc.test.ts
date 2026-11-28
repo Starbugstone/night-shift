@@ -1,4 +1,4 @@
-// GDD-14 states the shipped 2199 clock once (v0.2 council round 3, Sol P3): the memo section still called the old
+// GDD-14 states the shipped 2199 clock once: the memo section once still called the old
 // 2:55 / 0:26 clock shipped after the clock section moved to 3:25 / 0:52. The memo section now points at the clock
 // section; both must name LEVEL12's own budgetSec and parMarginSec, and the memo section no other time.
 import { describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ describe('GDD-14 names the shipped 2199 clock', () => {
     expect(new Set(times)).toEqual(new Set([budget, margin]));
   });
 
-  // round 4 (Sol P5): the clock section still said the third result had to reach the runner before zero, while the
+  // the clock section once said the third result had to reach the runner before zero, while the
   // game (and the memo section) decide Delivered when the third room accepts its specimen
   it('the clock section decides Delivered at the acceptance, like the memo section and the game', () => {
     const clock = section('The clock and the stars');
@@ -49,7 +49,7 @@ describe('GDD-14 names the shipped 2199 clock', () => {
 
 const GDDS = import.meta.glob('../docs/GDD*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-// round 4 (Fable F6): every GDD that names a level (`Stable ID \`levelN\``) and states its clock by field name
+// Every GDD that names a level (`Stable ID \`levelN\``) and states its clock by field name
 // (`budgetSec` 220, `parMarginSec` is 67) states that level's shipped values. Today only GDD-14 names the fields; the
 // other date GDDs (GDD-12, GDD-13) give their clocks in prose with their tuning history, which this does not parse.
 /** Each `budgetSec` / `parMarginSec` a GDD states that differs from its level's data, and how many it states. */
@@ -82,7 +82,7 @@ describe('every GDD that names a clock field states the shipped value', () => {
   });
 });
 
-// Round 5 (Fable): GDD-11, GDD-12, GDD-13 (and the older GDDs) give their clocks in prose with their tuning history,
+// GDD-11, GDD-12, GDD-13 (and the older GDDs) give their clocks in prose with their tuning history,
 // which the field check above does not parse. Each deep level's clock is stated once in machine-readable form beside
 // the prose that states it: `<!-- shipped clock: levelN budgetSec=… parMarginSec=… -->` (or `elapsedParSec=…` for an
 // elapsed-clock level). Every deep level in LEVELS has exactly one, each matches the level data, and the paragraph it
@@ -132,7 +132,7 @@ function shippedClocks(docs: Record<string, string>, levels: readonly ClockLevel
           if (!words.has(budget) && !(words.has(margin) && words.has(budget - margin))) wrong.push(`${file}: the paragraph with ${id}'s clock does not say its ${budget} s budget`);
           if (!words.has(margin) && !words.has(budget - margin)) wrong.push(`${file}: the paragraph with ${id}'s clock does not say its Night owl (${margin} s left, ${budget - margin} s elapsed)`);
         }
-        // Round 6 (Sol P3): a historical value later in the paragraph used to satisfy the checks above, so a stale
+        // A historical value later in the paragraph once satisfied the checks above, so a stale
         // headline ("Dawn gives **172 s**") passed. The first clock the paragraph states is the shipped one, and so is
         // the first one after it names Night owl (or the par margin).
         const prose = para.replace(/<!--[\s\S]*?-->/g, '');
@@ -181,7 +181,7 @@ describe('every deep level\'s GDD states its shipped clock (round 5, Fable)', ()
     expect(shippedClocks(GDDS, added).wrong.join()).toMatch(/level13: 0 shipped clock lines/);
   });
 
-  // round 6 (Sol P3): the historical 183 later in GDD-12's paragraph ("172 → 183 s") kept a stale headline green
+  // the historical 183 later in GDD-12's paragraph ("172 → 183 s") kept a stale headline green
   it('catches a stale headline or Night owl beside a historical match (mutation check)', () => {
     const edit = (file: string, from: string, to: string) => Object.fromEntries(Object.entries(GDDS).map(([f, t]) => [f, f.endsWith(file) ? t.replace(from, to) : t]));
     const cases: [string, string, string, RegExp][] = [
@@ -199,7 +199,7 @@ describe('every deep level\'s GDD states its shipped clock (round 5, Fable)', ()
   });
 });
 
-// Round 6 (Sol P3): the verify skill's feature map kept L10 at 330 s and L12 at 175 s after both were retuned. Its level
+// The verify skill's feature map once kept L10 at 330 s and L12 at 175 s after both were retuned. Its level
 // table states each deep level's clock: the elapsed-clock level says so, every other one opens its kind column with
 // the shipped budgetSec.
 function featureMapClocks(map: string, levels: readonly ClockLevel[]): string[] {

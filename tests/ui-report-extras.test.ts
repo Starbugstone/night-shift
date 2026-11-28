@@ -13,12 +13,13 @@ import { LEVELS } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave } from '../src/levels/save';
 import type { RunOutcome } from '../src/levels/progress';
-import { RANKS, computeDeepStars } from '../src/levels/progress';
+import { RANKS, computeStars } from '../src/levels/progress';
 import { coverStory, tabloidHeadline } from '../src/ui/report-extras';
 import { BAND_BOTTOM, BAND_TOP, CW, CX, CY, STAR_Y, layoutReport, type Box, type Measure } from '../src/ui/report-layout';
 import { fitPhoto, WINDOW } from '../src/ui/report-photo';
 import { reportContent } from '../src/ui/report-content';
-import { deepReport, tutorialReport } from '../src/ui/report';
+import { deepReport } from '../src/ui/report';
+import { attemptReport } from './levels-attempt-harness';
 
 const LANGS: Lang[] = ['en', 'fr'];
 const LEVEL_IDS = ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7'];
@@ -247,10 +248,10 @@ describe('report scene', () => {
     const summary = (elapsedSec: number) => ({ delivered: 3, spotted: 0, failedAbductions: 0, elapsedSec, sunrise: false });
     const run = new DeepRun(lv, LEVELS.indexOf(lv));
     run.elapsed = 75.15;
-    expect(computeDeepStars(lv.budgetSec, lv.parMarginSec, summary(run.elapsed), 'level8')[2]).toBe(false);
+    expect(computeStars(lv, summary(run.elapsed))[2]).toBe(false);
     expect(deepReport(run, outcome()).rows[0]![1]).toBe('1:16 used · 0:24 to spare');
     run.elapsed = 75;
-    expect(computeDeepStars(lv.budgetSec, lv.parMarginSec, summary(run.elapsed), 'level8')[2]).toBe(true);
+    expect(computeStars(lv, summary(run.elapsed))[2]).toBe(true);
     expect(deepReport(run, outcome()).rows[0]![1]).toBe('1:15 used · 0:25 to spare');
   });
 
@@ -274,7 +275,7 @@ describe('report scene', () => {
   for (const lang of LANGS) {
     it(`draws the photo, cover story, headline and readings on a tutorial report (${lang})`, () => {
       setLang(lang);
-      const model = tutorialReport(0, abduct, flight, outcome());
+      const model = attemptReport(0, abduct, flight, outcome());
       expect(model.photo).toBe(photo);
       expect(model.headline).toBeTruthy();
       const content = reportContent(model, outcome(), measure);
@@ -319,7 +320,7 @@ describe('report scene', () => {
   });
 
   it('a quiet run has no headline and the card still renders without a photo', () => {
-    const model = tutorialReport(1, { ...abduct, photo: undefined, delivered: false } as AbductResult, { ...flight, spotted: 1 }, outcome());
+    const model = attemptReport(1, { ...abduct, photo: undefined, delivered: false } as AbductResult, { ...flight, spotted: 1 }, outcome());
     expect(model.headline).toBeNull();
     expect(model.photo).toBeUndefined();
     const content = reportContent(model, outcome(), measure);

@@ -30,7 +30,7 @@ export interface Shell {
   resetProgress(): boolean;
   /** v0.2 damaged save: what the loader found at boot ('ok' once progress is saved, the file reset or the notice dismissed). */
   readonly saveStatus: SaveStatus;
-  /** v0.2 damaged save: the player read the notice; hidden for this session, nothing written (council round 4, Sol P2). */
+  /** v0.2 damaged save: the player read the notice; hidden for this session, nothing written. */
   dismissSaveNotice(): void;
 
   // v0.2 helpers & bay (docs/GDD-15-helpers-and-saucer-bay.md)

@@ -55,10 +55,10 @@ export const fr: Strings = {
       damagedKept: 'Dossier mâchouillé. On a sauvé ce qu’on a pu.',
       damagedLost: 'Dossier réduit en miettes. En voici un neuf.',
       damagedBody: 'Votre dossier est revenu abîmé et le Bureau a rafistolé ce qu’il a pu. Le broyer efface tout ce qui a survécu. Vos réglages de son et de langue sont conservés.',
-      // v0.2 damaged save (council round 4): an unreadable file, nothing survived
+      // v0.2 damaged save: an unreadable file, nothing survived
       damagedLostBody: 'Votre dossier est revenu illisible, alors le Bureau en a ouvert un neuf. Tout effacer supprime le fichier abîmé pour de bon. Vos réglages de son et de langue sont conservés.',
       keepFresh: 'Garder le dossier neuf',
-      // v0.2 damaged save (council round 5): the erase could not be stored, so the old file is still there
+      // v0.2 damaged save: the erase could not be stored, so the old file is still there
       shredFailed: 'Broyeuse coincée. Votre dossier n’a pas bougé.',
     },
   },
@@ -114,7 +114,7 @@ export const fr: Strings = {
     farm_chimney: 'conduit étroit, chat endormi', // v0.2 teaching: the cat on the shelf (room.cat)
     laundry_skylight: 'ventilateur lent',
     laundry_loading: 'plus long, chariot mobile',
-    // v0.2 pills (council round 5, Fable): pill advice, kept short in French so the pill fits and reads in time
+    // v0.2 pills: pill advice, kept short in French so the pill fits and reads in time
     pete_gallery: 'lentille mobile',
     band_hatch: 'micro et ballons',
   },
@@ -577,7 +577,7 @@ export const fr: Strings = {
     stars: ["Quota atteint", "Fantôme", "Oiseau de nuit"],
     ranOut: "épuisée : temps écoulé",
     badge: "CHRONO ×5",
-    // 2026-11-26 : L8 garde l'aube d'Écho ; ses écrans décomptent comme son HUD (src/ui/deadline.ts)
+    // L8 garde l'aube d'Écho ; ses écrans décomptent comme son HUD (src/ui/deadline.ts)
     duration: "Chrono : {time}",
     timeLeft: "Il reste {time}",
     warning: "DERNIÈRES SECONDES !",

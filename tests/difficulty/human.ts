@@ -16,6 +16,7 @@ import type { Room } from '../../src/abduct/rooms/layout';
 import { AbductSimulation } from '../../src/abduct/simulation';
 import { Contact } from '../../src/abduct/ragdoll';
 import { POINT, clampToScreen, pointReach } from '../../src/abduct/point';
+import { DEEP_RULES } from '../../src/levels/levels';
 import { roomChargesShift } from '../../src/levels/run';
 import { FlightAutopilot } from '../../src/flight/autopilot';
 import type { DeepFlightSim } from '../../src/flight/deep-sim';
@@ -70,8 +71,6 @@ function tremor(random: () => number, amplitude: number, hz = 1): (t: number) =>
     return { x, y };
   };
 }
-
-// ------------------------------------------------------------------ abduction
 
 export interface AbductRun {
   result: AbductResult;
@@ -158,7 +157,7 @@ export function simulationHost({ room, random, audio, rules, upgrades }: RoomSet
   };
 }
 
-export const HARD_RULES: AbductRules = { wakeFails: true, hard: true };
+export const HARD_RULES: AbductRules = DEEP_RULES;
 export const OBSTACLE_NEAR_PX = 80;
 const DT = 1 / 60;
 
@@ -284,8 +283,6 @@ export function playAbduction(
     stall: { checkpoint: pilot.checkpoint, x: Math.round(sim.body.chestX), y: Math.round(sim.body.chestY) },
   };
 }
-
-// ------------------------------------------------------------------ flight
 
 /** Continuous steering lag: people track their own saucer smoothly, a beat behind. */
 const MOTOR_LAG = 0.08;

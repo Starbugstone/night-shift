@@ -20,7 +20,7 @@ export const BIRCH_BAKERY: DeepLevelDef = {
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
   clockMode: 'elapsed', hours: [2, 2], budgetSec: Infinity, parMarginSec: 0, elapsedParSec: 56,
   map: {
-    // 2026-11-26 openings: Zib turns in from Main Street at the foot of Birch Lane, behind Larry's parked
+    // Opening: Zib turns in from Main Street at the foot of Birch Lane, behind Larry's parked
     // Spin City van. The gate light guards the loading yard a block up the lane, off the first screen.
     theme: 'suburb', w: 1080, h: 2150, start: bakeryLaunch, fuseSec: 0.95,
     collectible: { id: 'cherry_pie', ...bakeryPie },

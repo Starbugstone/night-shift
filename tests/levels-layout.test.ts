@@ -167,10 +167,10 @@ describe('par times', () => {
       const fastestRoom = Math.min(...m.entries.map((e) => ROOMS[e.roomId].route.reduce((s, w) => s + w.seconds, 0)));
       const floor = fastestFlight + fastestRoom;
       // room for a ~15 s flight and a slightly slower-than-scripted abduction…
-      expect(lv.parSec, lv.id).toBeGreaterThanOrEqual(floor + 12);
+      expect(lv.elapsedParSec, lv.id).toBeGreaterThanOrEqual(floor + 12);
       // …but not so generous that dawdling earns Night owl
-      expect(lv.parSec, lv.id).toBeLessThanOrEqual(floor + 26);
+      expect(lv.elapsedParSec, lv.id).toBeLessThanOrEqual(floor + 26);
     }
-    expect(TUTORIALS.map((l) => l.parSec)).toEqual([42, 48]);
+    expect(TUTORIALS.map((l) => l.elapsedParSec)).toEqual([42, 48]);
   });
 });

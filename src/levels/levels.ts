@@ -1,4 +1,4 @@
-import type { RoomId } from '../contracts';
+import type { AbductRules, RoomId } from '../contracts';
 // v4 Birch Lane
 import { BIRCH_BAKERY } from './deep-birch-bakery';
 import { BIRCH_NEIGHBOURS } from './deep-birch-neighbours';
@@ -23,6 +23,11 @@ import { en } from '../i18n/en';
 
 const PI = Math.PI;
 
+/** Room rules of a shift that plays the deep way: waking the specimen fails the room, hard bumps count. */
+export const DEEP_RULES: AbductRules = { wakeFails: true, hard: true };
+/** The training rooms (L1, L2): a waking specimen and hard bumps only cost stars. */
+const TRAINING_RULES: AbductRules = { wakeFails: false, hard: false };
+
 export const LEVELS: readonly LevelDef[] = [
   {
     kind: 'tutorial',
@@ -32,7 +37,12 @@ export const LEVELS: readonly LevelDef[] = [
     location: en.levels.level1.location,
     blurb: en.levels.level1.blurb,
     human: en.levels.level1.human,
-    parSec: 42,
+    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
+    elapsedParSec: 42,
+    secondStar: 'asleep',
+    payMult: 1,
+    roomRules: TRAINING_RULES,
+    reportForm: 'single',
     memo: { re: en.levels.level1.re, body: en.levels.level1.body, joke: en.levels.level1.joke },
     map: {
       theme: 'farm',
@@ -118,7 +128,12 @@ export const LEVELS: readonly LevelDef[] = [
     location: en.levels.level2.location,
     blurb: en.levels.level2.blurb,
     human: en.levels.level2.human,
-    parSec: 48,
+    // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
+    elapsedParSec: 48,
+    secondStar: 'asleep',
+    payMult: 1,
+    roomRules: TRAINING_RULES,
+    reportForm: 'single',
     memo: { re: en.levels.level2.re, body: en.levels.level2.body, joke: en.levels.level2.joke },
     map: {
       theme: 'town',
@@ -298,6 +313,16 @@ export const ROOM_IDS: readonly RoomId[] = [
 
 export function isRoomId(s: string): s is RoomId {
   return (ROOM_IDS as readonly string[]).includes(s);
+}
+
+/** The rules every room of a level runs under (the Field Check keeps its own, FIELD_CHECK_RULES). */
+export function roomRulesOf(l: LevelDef): AbductRules {
+  return l.roomRules ?? DEEP_RULES;
+}
+
+/** Specimens a level asks for: its targets (one on a single-target map). */
+export function targetCount(l: LevelDef): number {
+  return isDeep(l) ? l.map.targets.length : 1;
 }
 
 /** Active interior routes. Outdoor pickups have no room entry. */

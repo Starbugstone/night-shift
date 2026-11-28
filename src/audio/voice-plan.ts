@@ -146,8 +146,6 @@ export const VOICES: Record<VoiceId, VoiceProfile> = {
 /** `within`: the babble must be over by then (the reveal time); thinned or sped up to fit. */
 export type PlanOptions = Pick<SpeakOptions, 'within' | 'panic'>;
 
-// ---------------------------------------------------------------- text
-
 /** A word: its syllable chunks ("far", "mer") and the punctuation after it. */
 export interface Word {
   chunks: string[];
@@ -226,8 +224,6 @@ export function tokenize(text: string): Word[] {
   return words;
 }
 
-// ---------------------------------------------------------------- hashing
-
 /** FNV-1a, 32 bit. */
 export function hashText(s: string): number {
   let h = 0x811c9dc5;
@@ -286,8 +282,6 @@ function vowelOf(chunk: string): number {
   if (v < 0) return onset % VOWELS.length;
   return (v * 3 + onset) % VOWELS.length;
 }
-
-// ---------------------------------------------------------------- layout
 
 interface LayoutOpts {
   maxSyl: number;

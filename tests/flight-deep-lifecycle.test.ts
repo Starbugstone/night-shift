@@ -100,8 +100,7 @@ describe('an accepted delivery is safe from the deadline', () => {
   });
 });
 
-// v0.2 council round 5 (Sol, non-blocking): the cut-in check above was 2199-only. Every timed deep level with a shift
-// opener: once the opener is up, the deadline warning cuts in (a panic line from the level's own warning pool), and
+// The cut-in check above, for every timed deep level with a shift opener: once the opener is up, the deadline warning cuts in (a panic line from the level's own warning pool), and
 // nothing a parked saucer meets displaces it while it is being read.
 describe('the deadline warning cuts in over every shift opener', () => {
   const timedOpeners = DEEP.filter((lv) => Number.isFinite(lv.budgetSec) && deepStartEvent(lv.id) !== null);

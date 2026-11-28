@@ -1,4 +1,4 @@
-// Views don't pick behaviour by level id (council v0.2, items 6 and 10): the 2199 launch said "before dawn" under
+// Views don't pick behaviour by level id (docs/REGRESSIONS.md E15): the 2199 launch said "before dawn" under
 // a DEMOLITION clock and its retry bar showed a sun, because views chose the deadline words, clock look and sun
 // icon with `level.id === 'level9'` / `'level12'` lists that the new level fell through.
 //

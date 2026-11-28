@@ -1,13 +1,12 @@
-// First-encounter room prompts (council v0.2 item 10/11 teaching gaps): vacuums and dogs on patrol, fragile
-// props, the chimney draft, Gary's camera and the Mayor's cuckoo shipped with nothing that taught them
-// (tests/abduct-mechanic-taught.test.ts PENDING). src/abduct/room-lessons.ts now prompts for each of them in
-// the rooms of the level that introduces it.
+// First-encounter room prompts (council v0.2 items 10/11): vacuums and dogs on patrol, fragile props, the
+// chimney draft, Gary's camera and the Mayor's cuckoo once shipped with nothing that taught them.
+// src/abduct/room-lessons.ts prompts for each of them in the rooms of the level that introduces it.
 //
 // Rule: every kind with a room prompt is taught on the first level in LEVELS order whose rooms use it, every
 // room of that level with the kind gets the prompt, and wherever that room's autopilot route brings the chest
 // to the hazard, the prompt showed first. Every kind also shows on at least one of those autopilot routes
-// (v0.2 follow-up: the L3 patrol prompt never did), and where two zones overlap a kind not yet shown this
-// attempt takes the slot from a nearer one already taught.
+// (the L3 patrol prompt once never did), and where two zones overlap a kind not yet shown this attempt takes
+// the slot from a nearer one already taught.
 import { describe, expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';
 import { ROOM_HAZARD_LESSONS, RoomLessons, hazardReach, lessonNear, roomHazardLesson, roomTeaches } from '../src/abduct/room-lessons';
@@ -44,7 +43,7 @@ function anchor(h: Hazard): { x: number; y: number } {
   return 'x' in h ? h : { x: 0, y: 0 };
 }
 
-/** v0.2 follow-up: plays the room's autopilot route with one RoomLessons, as the room view does. */
+/** Plays the room's autopilot route with one RoomLessons, as the room view does. */
 function playRoom(id: RoomId, kind: Kind, whole = false): RouteLog {
   const room = ROOMS[id];
   const sim = new AbductSimulation(room, new Set(), { sfx() {} }, () => 0.5, HARD);
@@ -95,7 +94,7 @@ describe('room hazard prompts teach where the hazard is introduced', () => {
     });
   }
 
-  // v0.2 follow-up: the L3 patrol prompt never showed, because a nearer fragile, draft or camera hazard always
+  // The L3 patrol prompt never showed, because a nearer fragile, draft or camera hazard always
   // took the slot. A kind not yet shown this attempt now beats a nearer one already taught.
   it('every prompt kind shows on the autopilot route of at least one room of its first level', () => {
     const missing = KINDS.filter(kind => !introduced(kind)!.rooms.some(id => playRoom(id, kind, true).shown !== null));

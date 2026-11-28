@@ -125,7 +125,7 @@ const HOLD_RAMP = 0.08;
  */
 export const TURN = { k: 34, c: 9, max: 46, lead: 1.4, limb: 0.35 } as const;
 
-/** Wraps an angle into (-π, π]. */
+/** Wraps an angle into [-π, π). */
 export function wrapPi(a: number): number {
   return a - Math.round(a / TAU) * TAU;
 }

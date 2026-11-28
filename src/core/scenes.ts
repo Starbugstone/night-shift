@@ -26,6 +26,7 @@ const IRIS_MAX = Math.hypot(VIEW_W, VIEW_H);
  *   diving into the room.
  * - `flash`: a pale mint flash (the specimen leaving the room).
  * - `sunrise`: the view whites out to warm daylight (the sun coming up on a deep shift).
+ * - `demolition`: night closes in under a stamped bulldozer seal (the 2199 demolition deadline).
  * With reduced motion everything is a plain fade.
  */
 export interface Transition {
@@ -221,7 +222,7 @@ export class SceneManager {
 /** Reused result of `irisAt` (no allocation per frame). */
 const IRIS = { x: 0, y: 0, r: 0 };
 
-/** The Pixi transition cover: a full-view colour sheet, or the iris (night with a mint-rimmed hole). */
+/** The Pixi transition cover: a full-view colour sheet, the iris (night with a mint-rimmed hole) or the demolition seal. */
 class TransitionCover {
   private readonly sheet = new Sprite(Texture.WHITE);
   /** Rebuilt every frame of an iris: three shapes, only while a transition runs. */

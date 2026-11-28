@@ -1,4 +1,4 @@
-// No route pill hides a detector's hard edge (docs/REGRESSIONS.md F11; v0.2 council round 2, F10 follow-up): pills
+// No route pill hides a detector's hard edge (docs/REGRESSIONS.md F11, a follow-up to F10): pills
 // stay next to their rings, so on 8 of 12 deep levels they crossed a cone edge, and the pill (90% opaque, drawn
 // above every detector) covered the edge. Pills now sit in their own layer (ROUTE_PILLS) under every layer of
 // detector tells (DETECTOR_TELLS): a cone's hard edge, its hot rim and its live fill draw over the pill.

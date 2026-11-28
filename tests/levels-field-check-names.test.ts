@@ -1,4 +1,4 @@
-// Field Check plays before Maple Court (council v0.2, Neon 11): its flight chip and room caption named
+// Field Check plays before Maple Court: its flight chip and room caption once named
 // L3's Dave. Nothing in it may name a target the player only meets in a later level.
 import { describe, expect, it } from 'vitest';
 import { FIELD_CHECK, FIELD_CHECK_INDEX, FIELD_CHECK_ROOM } from '../src/levels/field-check';

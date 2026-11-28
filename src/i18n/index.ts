@@ -2,7 +2,7 @@
 //
 // Add a string: put it in `en.ts` (the source of truth), then in `fr.ts` (TypeScript fails
 // until you do). Read it with `tr().section.key`; fill `{placeholders}` with `fmt()`, pick a
-// plural with `plural()`. Write French with plain spaces and ASCII apostrophes: `frenchTypography`
+// plural with `plural()`. Write French with plain spaces and ASCII apostrophes: `frenchTypo`
 // turns " ?" / " !" / " :" / " ;" / « » spacing and ' into the right characters when the table loads.
 import { en, type Strings } from './en';
 import { fr } from './fr';

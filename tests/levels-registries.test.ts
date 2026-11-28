@@ -79,8 +79,6 @@ function flight(l: DeepLevelDef): DeepFlightScene {
   return new DeepFlightScene({ ctx: context(), level: l, run: new DeepRun(l, workOrderNumber(l.id) - 1), onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn() });
 }
 
-// ------------------------------------------------------------------ pending gaps (bugs)
-
 /** Levels whose Vrell report lines claim the wrong number of specimens. */
 const PENDING_COMMENT_COUNT = new Set<string>([]);
 /** humor.deepComments pools whose `{n} sightings` style lines can print "1 sightings" / "1 seconds". */
@@ -96,8 +94,6 @@ function pendingCheck(name: string, pending: ReadonlySet<string>, failing: reado
   expect(failing.filter(id => !pending.has(id)), `${name}: new gap`).toEqual([]);
   expect([...pending].filter(id => !failing.includes(id)), `${name}: fixed, remove from the pending list`).toEqual([]);
 }
-
-// ------------------------------------------------------------------ tests
 
 describe('per-level registries', () => {
   it('never has Vrell claim the wrong number of specimens on a report', () => {

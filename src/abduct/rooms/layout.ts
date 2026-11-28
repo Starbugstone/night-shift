@@ -75,7 +75,7 @@ export interface Room {
   sign?: Sprite;
   par: number;
   route: readonly Waypoint[];
-  /** v4 council: the scene wrapping this room (Field Check) owns the lesson prompt; the room's own stays off. */
+  /** The scene wrapping this room (Field Check) owns the lesson prompt; the room's own stays off. */
   wrapperLessons?: boolean;
   /** How far right to frame the cutaway until the specimen starts moving. */
   spawnLookAhead?: number;

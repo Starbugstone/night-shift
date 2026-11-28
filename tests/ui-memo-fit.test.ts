@@ -1,5 +1,5 @@
 // Every shift memo's body and joke box must clear the goals block at the 16 px font floor, in EN and FR.
-// v0.2: Neon found the L4 and L7 memos (EN and FR) overflowing after new teaching lines; nothing checked it.
+// The L4 and L7 memos (EN and FR) once overflowed after new teaching lines, unchecked.
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang, tr, type Lang } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';

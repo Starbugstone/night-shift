@@ -7,14 +7,15 @@
 //     │    respawn at checkpoint                        └─back──▶ flight (at that ring)
 //     └─────────────────────────────────────────────────────────────┘
 //   any phase with the clock running ──elapsed ≥ budget──▶ sunrise (level failed)
-import type { AbductFailReason, AbductResult, RoomId, Vec2 } from '../contracts';
+import type { AbductFailReason, AbductResult, FlightResult, MapCollectibleId, RoomId, Vec2 } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
 import { MapCollectible } from '../flight/collectible';
 import { GrailSpeech } from '../flight/grail';
 import { crestValleyClock } from '../flight/time-car';
 import { troopTallies, type TroopTally } from '../flight/roam';
+import { isDeep, targetCount } from './levels';
 import { specimenForTarget, type DeepSummary, type SpecimenFind, type TrophyFind } from './progress';
-import type { DeepLevelDef } from './types';
+import type { DeepLevelDef, LevelDef } from './types';
 
 
 export type RunPhase = 'flight' | 'abduct' | 'choice' | 'done' | 'sunrise';
@@ -71,10 +72,46 @@ export interface RunTotals {
   beamSec: number;
 }
 
-export class DeepRun {
+/** A finished room: its route and what the room reported. */
+export interface RoomAttempt {
+  readonly roomId: RoomId;
+  readonly result: AbductResult;
+}
+
+/**
+ * What the report reads from a finished shift (docs/ENGINE-MERGE.md R2): the read-only part of `DeepRun`. The L1/L2
+ * scenes, which still fly one attempt outside a `DeepRun` until F6, build one with `recordOfAttempt`.
+ */
+export interface ShiftRecord {
+  readonly level: LevelDef;
+  readonly levelIndex: number;
+  readonly phase: RunPhase;
+  /** Shift seconds used (flight + rooms). */
+  readonly elapsed: number;
+  /** Of which flying. */
+  readonly flightSec: number;
+  readonly budget: number;
+  readonly remaining: number;
+  readonly order: readonly number[];
+  readonly deliveredCount: number;
+  readonly specimenCount: number;
+  readonly spotted: number;
+  readonly failedAbductions: number;
+  readonly aborts: number;
+  readonly totals: Readonly<RunTotals>;
+  /** The last room that finished (delivered, failed or abandoned). */
+  readonly lastRoom: RoomAttempt | null;
+  readonly photo: AbductResult['photo'];
+  readonly probeReadings: readonly string[];
+  readonly collectible: { readonly collectedId: MapCollectibleId | undefined } | null;
+}
+
+export class DeepRun implements ShiftRecord {
   phase: RunPhase = 'flight';
   /** Shift seconds used (flight + abduction). */
   elapsed = 0;
+  /** Of `elapsed`, the seconds charged while flying. */
+  flightSec = 0;
   readonly delivered: boolean[];
   /** Order specimens were delivered in. */
   readonly order: number[] = [];
@@ -85,6 +122,9 @@ export class DeepRun {
   spotted = 0;
   failedAbductions = 0;
   aborts = 0;
+  /** Delivered specimens that woke on the way out (the Still asleep star). */
+  woke = 0;
+  lastRoom: RoomAttempt | null = null;
   /** Abduction in progress or just failed. */
   current: { target: number; entry: number; roomId: RoomId } | null = null;
   lastFail: RunFail | null = null;
@@ -174,6 +214,7 @@ export class DeepRun {
   /** Charge active flight and room time. Returns true when a deadline expires. */
   tick(dt: number): boolean {
     if (this.phase !== 'flight' && this.phase !== 'abduct') return false;
+    if (this.phase === 'flight') this.flightSec += Math.min(dt, this.level.budgetSec - this.elapsed);
     this.elapsed = Math.min(this.level.budgetSec, this.elapsed + dt);
     this.collectible?.timeCar?.advance(this.elapsed);
     if (this.elapsed >= this.level.budgetSec) {
@@ -206,7 +247,7 @@ export class DeepRun {
     return { x: e.x, y: e.y };
   }
 
-  /** The flight sim has added this witness to the shared troop tally. */
+  /** Called once the flight sim has added an outdoor pickup to its target's troop: checkpoint here, deliver a full troop. */
   finishPickup(target: number, pos: Vec2): void {
     if (this.phase !== 'flight') return;
     this.checkpoint = { ...pos };
@@ -232,8 +273,10 @@ export class DeepRun {
     this.totals.bonks += res.bonks;
     this.totals.snores += res.snores;
     this.totals.beamSec += res.timeSec;
+    this.lastRoom = { roomId: cur.roomId, result: res };
     if (res.photo && (res.delivered || !this.photo)) this.photo = res.photo;
     if (res.delivered && !res.aborted) {
+      if (res.woke) this.woke++;
       this.delivered[cur.target] = true;
       this.order.push(cur.target);
       this.totals.dignity += res.dignity;
@@ -283,8 +326,48 @@ export class DeepRun {
       elapsedSec: this.elapsed,
       spotted: this.spotted,
       failedAbductions: this.failedAbductions,
+      woke: this.woke,
       sunrise: this.phase === 'sunrise',
       ...(mapCollectible ? { mapCollectible } : {}),
     };
   }
+}
+
+/**
+ * One flight and one room (the L1/L2 scenes until docs/ENGINE-MERGE.md F6) as the record a report reads: the
+ * level's specimens delivered or not (one on L1/L2), the room's own counts, the flight's sightings and pickup.
+ * Agrees with `summaryOfAttempt`.
+ */
+export function recordOfAttempt(level: LevelDef, levelIndex: number, abduct: AbductResult, flight: FlightResult): ShiftRecord {
+  const ok = abduct.delivered && !abduct.aborted;
+  const elapsed = flight.timeSec + abduct.timeSec;
+  const budget = isDeep(level) ? level.budgetSec : Infinity;
+  const delivered = ok ? targetCount(level) : 0;
+  return {
+    level,
+    levelIndex,
+    phase: 'done',
+    elapsed,
+    flightSec: flight.timeSec,
+    budget,
+    remaining: Math.max(0, budget - elapsed),
+    order: Array.from({ length: delivered }, (_, i) => i),
+    deliveredCount: delivered,
+    specimenCount: delivered,
+    spotted: flight.spotted,
+    failedAbductions: ok || abduct.aborted ? 0 : 1,
+    aborts: abduct.aborted ? 1 : 0,
+    totals: {
+      bonks: abduct.bonks,
+      snores: abduct.snores,
+      items: ok ? [...abduct.itemsStolen] : [],
+      rooms: ok ? [flight.roomId] : [],
+      dignity: ok ? abduct.dignity : 0,
+      beamSec: abduct.timeSec,
+    },
+    lastRoom: { roomId: flight.roomId, result: abduct },
+    photo: abduct.photo,
+    probeReadings: ok ? abduct.probeReadings ?? [] : [],
+    collectible: { collectedId: flight.mapCollectible },
+  };
 }

@@ -89,7 +89,7 @@ export class FilmScene implements Scene {
     const i = this.shotIndex;
     const shot = this.clock.shots[i]!;
     const l = this.t - shot.start;
-    // v0.2 council round 7 (Sol P3, Neon F1): before the caption fades in it has been shown for 0 s, so a tap waits too
+    // before the caption fades in it has been shown for 0 s, so a tap waits too
     if (shot.capInF !== null && captionShown(shot, l) < Math.min(shot.read, FRESH_LINE_SECONDS)) return;
     // the skipped shot's remaining sound cues stay silent
     this.cue[i] = this.film.shots[i]!.sfx?.length ?? 0;
@@ -212,7 +212,7 @@ class FilmView {
     const def = s.film.shots[cur]!;
     const a = authoredLocal(timed, s.t - timed.start);
 
-    // --- pictures: the current shot, and the previous one under it while it dissolves in
+    // pictures: the current shot, and the previous one under it while it dissolves in
     const enterFor = rm && cur > 0 ? 0.5 : typeof def.enter === 'object' ? def.enter.dissolve : 0;
     for (let i = 0; i < this.frames.length; i++) {
       let op = 0;
@@ -227,7 +227,7 @@ class FilmView {
       this.place(i, rm ? null : cameraAt(shot.cam, authoredLocal(ti, s.t - ti.start), this.cam));
     }
 
-    // --- light and shake: smash cuts, flashes, stamps, a camera bloom
+    // light and shake: smash cuts, flashes, stamps, a camera bloom
     let flash = 0;
     let bloom = 0;
     let dx = 0;
@@ -263,7 +263,7 @@ class FilmView {
     this.bloom.alpha = bloom;
     this.bloom.visible = bloom > 0.001;
 
-    // --- the hand-off: an iris onto a point (a fade with reduced motion), then the end card
+    // the hand-off: an iris onto a point (a fade with reduced motion), then the end card
     let irisR = -1;
     const ending = s.endT >= 0;
     if (def.iris && a >= def.iris.from) {
@@ -296,7 +296,7 @@ class FilmView {
     this.hint.alpha = hint;
     this.hint.visible = hint > 0.001;
 
-    // --- caption
+    // caption
     const capOp = ending ? 0 : captionAlpha(timed, s.t - timed.start);
     if (capOp > 0 && this.capShot !== cur) this.setCaption(cur, def);
     this.shade.alpha = this.who.alpha = this.line.alpha = capOp;

@@ -104,7 +104,7 @@ export function findSwell(building: Building): SwellSpec | undefined {
   return s ?? undefined;
 }
 
-// ------------------------------------------------------------------ autopilot
+// autopilot
 
 /** Rough extent of a hanging body around its chest: head and arms, then the dangling legs. */
 const ARMS_HALF_W = 70;

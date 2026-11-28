@@ -95,7 +95,6 @@ export class AbductPilot {
       }
       if (!checkpoint) return intent;
       const base = checkpoint.speed ?? PILOT_CRUISE;
-      // A faster hand speeds up the cruise, but no dart beats the touch speed cap (POINT.max).
       const speed = Math.max(base, Math.min(base * this.pace, PILOT_DART));
       if (checkpoint.cross && !this.committed) {
         const from = checkpoints[this.index - 1]!;

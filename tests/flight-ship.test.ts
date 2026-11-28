@@ -141,7 +141,7 @@ describe('stewards and the radar mast', () => {
   });
 });
 
-// v4 openings (2026-11-26): the saucer comes alongside from the open sea off the port rail. Nothing watches the
+// v4 openings: the saucer comes alongside from the open sea off the port rail. Nothing watches the
 // arrival, and nothing is free either: a finger held straight at any of the six rings is caught on the deck, beyond
 // the opening screen, by the port bridge-wing watch, the galley's west-door CCTV or Doris on her lido lounger.
 describe('L7 openings', () => {

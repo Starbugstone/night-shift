@@ -4,7 +4,7 @@ import type { AmbulanceHazard } from '../ambulance';
 import type { DeepFlightScene } from '../deep-scene';
 import { wrapAngle } from '../geometry';
 import type { HazardDef, HazardType, PorchHazard, TrafficHazard, WatcherHazard } from '../hazards';
-import { RABBIT, inRabbitRun } from '../grail'; // v0.2 follow-up: the L10 rabbit
+import { RABBIT, inRabbitRun } from '../grail';
 import { inLighthouseShadow, type LighthouseHazard } from '../lighthouse';
 import type { HumSlab } from '../monolith';
 import type { PhotographerHazard } from '../photographer';
@@ -162,8 +162,8 @@ export function flightLesson(scene: DeepFlightScene, active = ''): string {
   // into a ring (the leg ends at the lock, which takes the tip down)
   const held = seen.lastT >= 0 && sim.t >= seen.upSince && sim.t - seen.upSince < lessonHoldSeconds(tip);
   const read = metAndRead(seen, tip);
-  // v0.2 council R2: a tip flashed for a frame (L5 spawns in a lighthouse shadow) used to retire the lesson.
-  // Round 4 (Fable F3): it never retires in the middle of a showing's hold either
+  // A tip flashed for a frame (L5 spawns in a lighthouse shadow) must not retire the lesson, nor may a
+  // showing retire mid-hold (v0.2 council R2, R4 Fable F3)
   if (!inZone && !held && read) seen.stage = SPENT;
   if (cooling) {
     seen.lastT = -1;

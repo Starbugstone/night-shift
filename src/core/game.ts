@@ -1,15 +1,15 @@
 import type { HuntTarget } from '../flight/hunt';
 import { SLOWEST_HONEST_PACE } from '../abduct/autopilot';
 import { Container } from 'pixi.js';
-import type { AbductResult, AbductRules, FlightResult, HelperId, PointerState, RoomId } from '../contracts';
+import type { AbductResult, FlightResult, HelperId, PointerState, RoomId } from '../contracts';
 import { createAbductScene, emitterPoint } from '../abduct';
 import { SynthAudio } from '../audio/sfx';
 import { DeepFlightScene } from '../flight/deep-scene';
 import { FlightScene } from '../flight/scene';
 import { FIELD_CHECK, FIELD_CHECK_INDEX, FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../levels/field-check';
-import { LEVELS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms } from '../levels/levels';
-import { applyDeepRun, applyRun, backfillSpecimens, continueIndex, isLevelUnlocked, setUnlockEverything } from '../levels/progress';
-import { DeepRun } from '../levels/run';
+import { LEVELS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms, roomRulesOf } from '../levels/levels';
+import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked, setUnlockEverything, summaryOfAttempt } from '../levels/progress';
+import { DeepRun, recordOfAttempt } from '../levels/run';
 import type { DeepLevelDef } from '../levels/types';
 import { clearSave, loadSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
 import { SaveSession } from './save-session';
@@ -23,7 +23,7 @@ import { FilmScene } from '../ui/film';
 import { preloadFilm } from '../ui/film-art';
 import { FILM_AFTER, FILM_BEFORE, FILM_IDS, filmOfLevel, filmSeen, markFilmSeen, type FilmId } from '../ui/films';
 import { MemoScene, type MemoReplay } from '../ui/memo';
-import { ReportScene, deepReport, tutorialReport } from '../ui/report';
+import { ReportScene, deepReport } from '../ui/report';
 import { TitleScene } from '../ui/title';
 import { TrophiesScene, type TrophyReturnTarget } from '../ui/trophies';
 import type { TrophyRoomTab } from '../ui/trophy-data';
@@ -112,8 +112,6 @@ declare global {
   }
 }
 
-const TUTORIAL_RULES: AbductRules = { wakeFails: false, hard: false };
-const DEEP_RULES: AbductRules = { wakeFails: true, hard: true };
 const TEST_FIXTURES = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
 
 function firstRoom(li: number): RoomId {
@@ -527,7 +525,7 @@ export class Game implements Shell {
         this.flight = null;
         this.ctx.tutorial = i === 0 && !this._save.levels.level1.delivered;
         let done = false;
-        return createAbductScene(this.ctx, { levelId: level.id, roomId: room, rules: TUTORIAL_RULES }, (res) => {
+        return createAbductScene(this.ctx, { levelId: level.id, roomId: room, rules: roomRulesOf(level) }, (res) => {
           if (done) return;
           done = true;
           if (res.aborted) this.toAbortChoice(i, room, flight);
@@ -542,13 +540,14 @@ export class Game implements Shell {
 
   toReport(levelIndex: number, abduct: AbductResult, flight: FlightResult, persist = true, transition?: Transition): void {
     const i = clampLevel(levelIndex);
-    const outcome = applyRun(this._save, LEVELS[i]!.id, abduct, flight);
+    const level = LEVELS[i]!;
+    const outcome = applyDeepRun(this._save, level.id, summaryOfAttempt(level, abduct, flight));
     if (persist) this.setSave(outcome.save);
     const practiceNext = persist && LEVELS[i]?.id === 'level2' && outcome.stars[0] && !outcome.save.fieldCheckSeen;
     const advance = practiceNext ? () => this.toFieldCheck() : undefined;
     const film = persist ? this.filmAfter(LEVELS[i]!.id, outcome.stars[0] === true) : undefined;
     const watch = film ? () => this.playFilm(film, advance ?? (() => this.continueAfter(i))) : undefined;
-    this.scenes.go('report', () => new ReportScene(this, i, tutorialReport(i, abduct, flight, outcome), outcome,
+    this.scenes.go('report', () => new ReportScene(this, i, deepReport(recordOfAttempt(level, i, abduct, flight), outcome), outcome,
       advance, watch, watch && tr().films.watch), false, transition);
   }
 
@@ -629,7 +628,7 @@ export class Game implements Shell {
         this.flight = null;
         this.ctx.tutorial = false;
         let done = false;
-        const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: DEEP_RULES }, (res) => {
+        const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: roomRulesOf(level) }, (res) => {
           if (done) return;
           done = true;
           if (res.delivered && this.ctx.hunt?.kind === 'souvenir' && res.itemsStolen.includes(this.ctx.hunt.itemId)) this.ctx.hunt = undefined;

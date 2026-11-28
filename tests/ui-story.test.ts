@@ -11,8 +11,9 @@ import { RANKS, type RunOutcome } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, LEVEL_IDS } from '../src/levels/save';
 import type { DeepLevelDef } from '../src/levels/types';
-import { deepReport, tutorialReport } from '../src/ui/report';
+import { deepReport } from '../src/ui/report';
 import { wrapWith, type Measure } from '../src/ui/report-layout';
+import { attemptReport } from './levels-attempt-harness';
 
 afterEach(() => setLang('en'));
 
@@ -64,13 +65,13 @@ describe('v4 story copy & hooks', () => {
         expect(wrapWith(measure, line!, bubbleW, 14, 600, true).length, `${lang}:${id}`).toBeLessThanOrEqual(5);
       }
 
-      const firstTut = tutorialReport(0, abduct, flight, makeOutcome(true));
+      const firstTut = attemptReport(0, abduct, flight, makeOutcome(true));
       expect(firstTut.comment).toBe(storyFirstClear('level1'));
 
-      const replayTut = tutorialReport(0, abduct, flight, makeOutcome(false));
+      const replayTut = attemptReport(0, abduct, flight, makeOutcome(false));
       expect(replayTut.comment).not.toBe(storyFirstClear('level1'));
 
-      const failedTut = tutorialReport(0, { ...abduct, delivered: false }, flight, makeOutcome(true));
+      const failedTut = attemptReport(0, { ...abduct, delivered: false }, flight, makeOutcome(true));
       expect(failedTut.comment).not.toBe(storyFirstClear('level1'));
 
       const l3 = LEVELS.find((l) => l.id === 'level3') as DeepLevelDef;

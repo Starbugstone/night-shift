@@ -16,7 +16,7 @@ const crowd = (ax: number, ay: number, bx: number, by: number, speed: number, co
   coneRange, coneHalf: 0.34, sweepAmp: 0, sweepRate: 0,
 });
 
-/** L11 refine: a group on foot walking a path of several stops back and forth; `at` is its start offset in seconds. */
+/** A group on foot walking a path of several stops back and forth; `at` is its start offset in seconds. */
 const walk = (path: readonly { x: number; y: number }[], speed: number, coneRange: number, at: number): StewardHazard => ({
   type: 'steward', skin: 'invasion', path: path.map(p => ({ ...p })), speed, dwell: 1, phase: at * speed,
   coneRange, coneHalf: 0.34, sweepAmp: 0, sweepRate: 0,
@@ -44,8 +44,8 @@ export const LEVEL11: DeepLevelDef = {
   kind: 'deep', id: 'level11', requires: ['level9'], title: copy.title, location: copy.location,
   blurb: copy.blurb, human: copy.human, mugshot: 'human/forester_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
-  // L11 refine (2026-11-28): Night owl at 165 s elapsed (was 174; margin 118 -> 127 s), so the par bites a clean
-  // skilled shift. Dawn stays at 292 s: the pace-1 proof bot needs 284 s for the whole shift (tests/flight-1953).
+  // Night owl at 165 s elapsed (was 174), so the par bites a clean skilled shift. Dawn stays at 292 s:
+  // the pace-1 proof bot needs 284 s for the whole shift (tests/flight-1953).
   hours: [1, 6], budgetSec: 292, parMarginSec: 127,
   map: {
     theme: 'invasion53', w: 1800, h: 2280, start: { x: 1588, y: 1980 }, fuseSec: 0.76,
@@ -92,8 +92,8 @@ export const LEVEL11: DeepLevelDef = {
       crowd(1140, 795, 1120, 600, 82, 165, 0.65),
       { type: 'watcher', name: 'Edna Pruitt', skin: 'spotter53', x: 950, y: 620, range: 650, half: 0.9, angles: [1.44, 1.52], hold: 3.2, sweepAmp: 0.05, sweepRate: 0.7 },
       { type: 'dog', x: 1400, y: 940, rMin: 205, rMax: 230, period: 2.2, phase: 0 },
-      // L11 refine (2026-11-28): the dark perimeter was a free ride (every model flight took the east verge and
-      // Church Lane and met three detectors). Now it is walked: evacuees on foot up the east verge beside the
+      // The dark perimeter was a free ride (every model flight took the east verge and Church Lane and
+      // met three detectors). Now it is walked: evacuees on foot up the east verge beside the
       // cars, a group crossing Church Lane's east end between Sylvie's desk and the church, and a group on the
       // bottom road out to West Farm Road. All three stay clear of the launch screen and the six rings.
       walk([{ x: 1735, y: 960 }, { x: 1735, y: 560 }], 80, 178, 0),

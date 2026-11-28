@@ -1,4 +1,5 @@
-// Retained room art falls back to these small texture painters until the L9 SVGs land.
+// Texture painters for L9 room props and souvenirs when their SVG is missing; the PROCEDURAL_ART keys
+// (src/art-manifest.ts) have no SVG and always use them.
 import { INK } from './views/pieces';
 
 function roundBox(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string, stroke: string): void {

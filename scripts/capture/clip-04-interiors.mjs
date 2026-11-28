@@ -33,7 +33,7 @@ const info = () => cap.eval(() => {
   return { t: d.elapsed, x: d.body.chestX, y: d.body.chestY, idx: d.pilot ? d.pilot.index : 0, delivered: d.delivered, failure: d.failure || null, complete: d.complete, scene: window.__nightShift.scene };
 });
 
-// --- A: by hand (real time). Drag from the lower right of the screen, far from the body.
+// A: by hand (real time). Drag from the lower right of the screen, far from the body.
 const manual = [
   // [frames, dx per frame, dy per frame]
   [30, 0, 0], [60, 0, -2.4], [45, 2.2, -0.4], [50, -2.6, 0.5], [45, 1.6, -0.8], [40, 0, 0],
@@ -54,7 +54,7 @@ for (const [n, dx, dy] of manual) {
 await cap.release();
 await cap.step(2);
 
-// --- B: the pilot takes the route. Real time through the living room, then a labelled 3x
+// B: the pilot takes the route. Real time through the living room, then a labelled 3x
 // time-lapse through the kitchen, back to real time in the utility room.
 let stillB = false;
 let stillC = false;

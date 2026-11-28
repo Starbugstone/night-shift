@@ -1,6 +1,6 @@
 # One engine: merging the tutorial engine into the deep engine
 
-Status: phase 0 (plan and guard), 2026-11-28. No gameplay code has moved yet.
+Status: R1, A1 and R2 done (2026-11-28): one star rule, room rules as level data, one report builder. Next: A2.
 
 > "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
 > elements or gameplay needs something." (user, 2026-11-28)
@@ -226,6 +226,8 @@ unit that removes the old code path.
 
 ### R1. Stars and pay from level data
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** one star rule for every level.
 - **Files:** `src/levels/progress.ts`, `src/levels/types.ts`, `src/levels/levels.ts` (L1/L2 get `secondStar: 'asleep'`,
   `payMult: 1`, `elapsedParSec` = today's `parSec`), `src/levels/run.ts` (`DeepSummary.woke`), `src/ui/star-labels.ts`.
@@ -244,6 +246,8 @@ unit that removes the old code path.
 
 ### A1. Room rules as level data
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** `TUTORIAL_RULES` / `DEEP_RULES` leave `game.ts`.
 - **Files:** `src/levels/types.ts`, `src/levels/levels.ts` (`roomRulesOf(level)`), `src/core/game.ts`,
   `tests/difficulty/evaluate.ts` and `stars.ts` (read `roomRulesOf` instead of `kind`).
@@ -255,6 +259,8 @@ unit that removes the old code path.
 - **Risk:** low.
 
 ### R2. One report builder
+
+**Done (2026-11-28).** See the decision log.
 
 - **Goal:** `tutorialReport` and `applyRun` are gone, and `deepReport` writes every report.
 - **Files:** `src/ui/report.ts`, `src/levels/run.ts`, `src/core/game.ts` (`toReport` calls `applyDeepRun` and
@@ -566,3 +572,6 @@ right before editing.
 | 2026-11-28 | Behaviours as separate level fields, not one `training` switch | Any later level can take one; nothing branches on a level id |
 | 2026-11-28 | Parity first, product convergence by answer | Each unit can ship to preprod without the player noticing; changes the player would see wait for the user |
 | 2026-11-28 | User answered the product questions: "go with your picks" for Q1–Q8 | L1/L2 keep Still asleep and ×1 pay (Q1) and the training report (Q4); they take the deep respawn with re-measured pars (Q2), the deep photo card with a farm witness (Q3), the deep choice card when a room is abandoned (Q4), the deep Zib cadence with tutorial wording (Q5), the lock tick on every level after an mp3 preview (Q6), the deep HUD with ambient decor and animals (Q7), and deep lock and quit with contact-point sparks everywhere (Q8) |
+| 2026-11-28 | **R1 done.** One star rule: `computeStars(level, summary)` replaces `computeStars(parSec, …)` and `computeDeepStars`; `applyDeepRun` pays `level.payMult ?? DEEP_PAY_MULT`. L1/L2 carry `secondStar: 'asleep'`, `payMult: 1` and `elapsedParSec` 42 / 48 (`TutorialLevelDef.parSec` is renamed, and `elapsedParSec` moves to `LevelBase`). `DeepSummary.woke` (optional, default 0) counts delivered specimens that woke, so only the delivering attempt decides Still asleep, as before. `summaryOfAttempt(level, abduct, flight)` turns one L1/L2 attempt into a summary until F6. The star labels come from `secondStar` and the target count; the English `starLabels` copy in progress.ts is gone. `deepPar` takes any level | Parity: 1296 attempts (L1/L2, both rooms, clean/souvenir/messy/woke/failed/aborted, under/on/over par, no/right/wrong pickup, 0/1/3 sightings, fresh and starred save, seeded probe rolls) give a `RunOutcome` deep-equal to the old `applyRun` at 25632f8. Star labels are unchanged on every level, EN and FR. The level8 Ghost exception is kept as it was |
+| 2026-11-28 | **A1 done.** `roomRules` on `LevelBase`; `roomRulesOf(level)` and `DEEP_RULES` live in src/levels/levels.ts; game.ts has no rule table. L1/L2 take `{ wakeFails: false, hard: false }`; the Field Check keeps `FIELD_CHECK_RULES`. The evaluator reads `roomRulesOf` for the room survey and the naive room beeline, and `HARD_RULES` is `DEEP_RULES` | `tests/levels-room-rules.test.ts` walks every level and room: the rules each room had before, and the rule that a Still asleep level runs gentle rooms while a Ghost level fails a room on wake (otherwise one of the two stars means nothing) |
+| 2026-11-28 | **R2 done.** `tutorialReport` and `applyRun` are deleted (`PENDING_ENGINE` 9 → 7). `deepReport(record: ShiftRecord, outcome)` writes every report; `reportForm` picks the form, and L1/L2 keep the training form (`reportForm: 'single'`, Q4). `ShiftRecord` is the read-only part of `DeepRun` (which implements it); `DeepRun` gains `flightSec`, `woke` and `lastRoom`. `recordOfAttempt(level, i, abduct, flight)` builds one for the L1/L2 scenes until F6. The single form reads the room's own counts from `lastRoom` and the times from the record | Parity: the 1080 delivered or failed attempts of the R1 grid give a `ReportModel` deep-equal to the old `tutorialReport`, in EN and FR (2160 models); captures in review/engine-merge/r2/. Surprise: `fmtTime` floors, so "fly" as `elapsed − beam` could lose a second to float round-off; the record carries `flightSec` instead. Not done as planned: humor.ts's `CommentInput` is unchanged (the single form builds it from the record), so the Vrell comment tests did not move. Debug only: `goto('report', n)` on a deep level now files the shift form, every target delivered, instead of the training form |

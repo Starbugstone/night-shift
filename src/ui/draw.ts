@@ -238,5 +238,4 @@ export function clamp(v: number, a: number, b: number): number {
   return v < a ? a : v > b ? b : v;
 }
 
-// Easing lives in core/fx; re-exported here because every screen already imports from this file.
 export { easeOutBack, easeOutCubic } from '../core/fx';
