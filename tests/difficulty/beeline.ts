@@ -1,4 +1,4 @@
-import type { GameContext, RoomId } from '../../src/contracts';
+import type { AidId, GameContext, RoomId } from '../../src/contracts';
 import { ROOMS } from '../../src/abduct/rooms';
 import { AbductSimulation } from '../../src/abduct/simulation';
 import { steerTo } from './birch';
@@ -8,11 +8,16 @@ import { beelineController, runHeadless } from '../flight-deep-harness';
 
 export const BEELINE_DELAYS = [0, 2.5, 5, 8] as const;
 const DT = 1 / 60;
+/**
+ * v0.2 helpers & bay: the aids a run flies with. Every band, the beeline gate and the every-ring matrix use none;
+ * tests/levels-helpers-beeline.test.ts passes every aid of each economy and the beelines must still fail.
+ */
+const NO_AIDS: readonly AidId[] = [];
 
-function cleanTutorialBeeline(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], delay: number): boolean {
+function cleanTutorialBeeline(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], delay: number, aids: readonly AidId[]): boolean {
   const ctx: GameContext = {
     pointer: { down: false, x: 0, y: 0, pressed: false, released: false },
-    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: false,
+    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(aids), tutorial: false, time: 0, reducedMotion: false,
   };
   let delivered = false;
   const scene = new FlightScene({
@@ -58,10 +63,10 @@ export const PENDING_DIRECT: Readonly<Record<string, readonly string[]>> = {};
  * at every tested start delay, ignoring detectors, timing and walls. Each must be spotted or fail
  * to lock within 60 s (AGENTS.md "no straight-line win").
  */
-export function directApproaches(level: DeepLevelDef): DirectApproach[] {
-  const pending = new Set(PENDING_DIRECT[level.id] ?? []);
+export function directApproaches(level: DeepLevelDef, aids: readonly AidId[] = NO_AIDS): DirectApproach[] {
+  const pending = new Set(aids.length === 0 ? PENDING_DIRECT[level.id] ?? [] : []);
   return level.map.targets.flatMap(target => target.entries).flatMap(entry => BEELINE_DELAYS.map(delay => {
-    const run = runHeadless(level.map, [], sim => () => steerTo(sim, entry, true), 60, true, delay);
+    const run = runHeadless(level.map, aids, sim => () => steerTo(sim, entry, true), 60, true, delay);
     const caught = run.legs.length === 0;
     return { roomId: entry.roomId, delay, caught, ...(!caught && pending.has(`${entry.roomId}@${delay}`) ? { pending: true } : {}) };
   }));
@@ -87,24 +92,24 @@ export function directViolations(level: DeepLevelDef, direct: readonly DirectApp
  * shifts: the planner's nearest-ring itinerary and the straight hold at every entry ring
  * (PENDING_DIRECT holds aside, which directViolations ratchets).
  */
-export function beelineFlight(level: LevelDef, direct = level.kind === 'deep' ? directApproaches(level) : []): number {
+export function beelineFlight(level: LevelDef, direct = level.kind === 'deep' ? directApproaches(level) : [], aids: readonly AidId[] = NO_AIDS): number {
   let stopped = 0;
   for (const delay of BEELINE_DELAYS) {
     if (level.kind === 'tutorial') {
-      if (level.map.entries.every(entry => !cleanTutorialBeeline(level, entry, delay))) stopped++;
+      if (level.map.entries.every(entry => !cleanTutorialBeeline(level, entry, delay, aids))) stopped++;
     } else {
-      const route = runHeadless(level.map, [], beelineController, level.clockMode === 'elapsed' ? 60 : level.budgetSec, true, delay);
+      const route = runHeadless(level.map, aids, beelineController, level.clockMode === 'elapsed' ? 60 : level.budgetSec, true, delay);
       if (!route.done && direct.every(run => run.delay !== delay || run.caught || run.pending)) stopped++;
     }
   }
   return stopped;
 }
 
-export function naiveRoomWins(id: RoomId, hard: boolean): number {
+export function naiveRoomWins(id: RoomId, hard: boolean, aids: readonly AidId[] = NO_AIDS): number {
   const room = ROOMS[id];
   let wins = 0;
   for (const delay of BEELINE_DELAYS) {
-    const sim = new AbductSimulation(room, new Set(), { sfx() {} }, () => 0.5, { hard, wakeFails: hard });
+    const sim = new AbductSimulation(room, new Set(aids), { sfx() {} }, () => 0.5, { hard, wakeFails: hard });
     for (let f = 0; f < delay * 60; f++) sim.update(DT);
     for (let f = 0; f < 60 * 45 && !sim.delivered && !sim.failure && !sim.wake.woke; f++) {
       const { beamX, beamY } = sim.body;

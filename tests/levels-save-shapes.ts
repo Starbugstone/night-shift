@@ -40,6 +40,10 @@ export function notSaveShapes(): string[] {
     version: [1, 2, 3, 0],
     levels: [{}, ...[...LEVEL_IDS, 'level99'].flatMap(id => emptyRecords.map(r => ({ [id]: r })))],
     upgrades: [[], [null], ['warp_drive'], [1, {}]],
+    // v0.2 helpers & bay: no known helper on, nothing bought, no readable refund note
+    helpers: [[], [null], ['warp_drive'], [1, {}]],
+    cosmetics: [{}, { owned: [] }, { owned: [null, 3] }, { owned: 'moon_chrome' }, { equipped: { paint: 'moon_chrome' } }],
+    economyNote: [{}, { glorbs: -1, helpers: [] }, { glorbs: 'x', helpers: [] }, { glorbs: 25 }, { glorbs: 25, helpers: [3] }],
     filmsSeen: [[], [null], [1, {}]],
     lang: ['', 'broken', 'EN'],
     trophies: [{}, { 'Not an item': { count: 1, room: 'bedroom' } }, { x: null }],
@@ -105,6 +109,18 @@ export function nestedDamageShapes(): { name: string; value: string; progress: b
   const shelves: [string, Record<string, unknown>][] = [
     ['upgrades with a number', { upgrades: ['hush_drive', 7] }],
     ['upgrades with null', { upgrades: [null, 'beam_dampener'] }],
+    // v0.2 helpers & bay: a broken helper, purchase or refund note beside sound values
+    ['helpers with a number', { helpers: ['hush_drive', 7] }],
+    ['helpers with null', { helpers: [null, 'low_detection'] }],
+    ['cosmetics owned not a list', { cosmetics: { owned: 'moon_chrome', equipped: {} } }],
+    ['cosmetics owned with a number', { cosmetics: { owned: ['moon_chrome', 3], equipped: {} } }],
+    ['cosmetics owned with an empty id', { cosmetics: { owned: ['moon_chrome', ''], equipped: {} } }],
+    ['cosmetics equipped not an object', { cosmetics: { owned: ['moon_chrome'], equipped: ['moon_chrome'] } }],
+    ['cosmetics wearing a number', { cosmetics: { owned: ['moon_chrome'], equipped: { paint: 3 } } }],
+    ['cosmetics wearing what it never bought', { cosmetics: { owned: ['moon_chrome'], equipped: { paint: 'deep_space' } } }],
+    ['cosmetics wearing a paint as a trail', { cosmetics: { owned: ['moon_chrome'], equipped: { trail: 'moon_chrome' } } }],
+    ['economy note with a broken refund', { economyNote: { glorbs: 'x', helpers: ['hush_drive'] } }],
+    ['economy note with a broken list', { economyNote: { glorbs: 35, helpers: 'hush_drive' } }],
     // Season 1 films (2026-11-28): the seen list keeps unique strings, at most 32
     ['films seen with a number', { filmsSeen: ['opening', 7] }],
     ['films seen with a repeat', { filmsSeen: ['opening', 'opening'] }],

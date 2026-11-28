@@ -1,5 +1,5 @@
 // Stars, Glorbs, ranks, unlocks and upgrades. Pure functions over SaveData.
-import type { AbductResult, FlightResult, MapCollectibleId, RoomId, UpgradeId } from '../contracts';
+import type { AbductResult, AidId, FlightResult, MapCollectibleId, RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
 import { LEVELS, isDeep, isRoomId } from './levels';
 import { LEGACY_DISPATCH_IDS, cloneSave, isSpecimenId, type LevelId, type SaveData, type Stars } from './save';
@@ -344,51 +344,10 @@ function applyStars(
   };
 }
 
-export interface UpgradeDef {
-  id: UpgradeId;
-  name: string;
-  desc: string;
-  effect: string;
-  price: number;
-  icon: string;
-}
-
-export const UPGRADES: readonly UpgradeDef[] = [
-  {
-    id: 'beam_dampener',
-    ...en.shop.upgrades.beam_dampener,
-    price: 25,
-    icon: 'ui/upgrade_dampener',
-  },
-  {
-    id: 'hush_drive',
-    ...en.shop.upgrades.hush_drive,
-    price: 35,
-    icon: 'ui/upgrade_hush',
-  },
-  {
-    id: 'snooze_ray',
-    ...en.shop.upgrades.snooze_ray,
-    price: 80,
-    icon: 'ui/upgrade_snooze',
-  },
-];
-
-export function canBuy(save: SaveData, id: UpgradeId): boolean {
-  const u = UPGRADES.find((x) => x.id === id);
-  return !!u && !save.upgrades.includes(id) && save.glorbs >= u.price;
-}
-
-export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData | null {
-  if (!canBuy(save, id)) return null;
-  const u = UPGRADES.find((x) => x.id === id)!;
-  const next = cloneSave(save);
-  next.glorbs -= u.price;
-  next.upgrades.push(id);
-  return next;
-}
+// v0.2 helpers & bay: the upgrade table, prices and purchase path moved to src/levels/economy.ts (the shop economy).
+export { UPGRADES, buyUpgrade, canBuy, type UpgradeDef } from './economy';
 
 /** Hush Drive: wake meters fill this much slower (flight suspicion: see suspicionMultiplier). */
-export function meterMultiplier(upgrades: ReadonlySet<UpgradeId>): number {
+export function meterMultiplier(upgrades: ReadonlySet<AidId>): number {
   return upgrades.has('hush_drive') ? 0.75 : 1;
 }

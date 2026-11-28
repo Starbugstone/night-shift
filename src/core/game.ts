@@ -1,7 +1,7 @@
 import type { HuntTarget } from '../flight/hunt';
 import { SLOWEST_HONEST_PACE } from '../abduct/autopilot';
 import { Container } from 'pixi.js';
-import type { AbductResult, AbductRules, FlightResult, PointerState, RoomId } from '../contracts';
+import type { AbductResult, AbductRules, FlightResult, HelperId, PointerState, RoomId } from '../contracts';
 import { createAbductScene, emitterPoint } from '../abduct';
 import { SynthAudio } from '../audio/sfx';
 import { DeepFlightScene } from '../flight/deep-scene';
@@ -28,6 +28,10 @@ import { TitleScene } from '../ui/title';
 import { TrophiesScene, type TrophyReturnTarget } from '../ui/trophies';
 import type { TrophyRoomTab } from '../ui/trophy-data';
 import { UpgradesScene } from '../ui/upgrades';
+import { BayScene } from '../ui/bay';
+import { OptionsScene } from '../ui/options';
+import { ECONOMIES, ECONOMY, activeAids, setHelper, settleEconomy, type Economy } from '../levels/economy';
+import { lookOf } from '../levels/cosmetics';
 import { WorkOrdersScene } from '../ui/workorders';
 import { AssetLoader } from './assets';
 import { captureFrame, type GraphicsRestore, type RenderHost } from './gfx/host';
@@ -44,6 +48,8 @@ export type SceneName =
   | 'title'
   | 'workorders'
   | 'upgrades'
+  | 'options'
+  | 'bay'
   | 'trophies'
   | 'dispatch-finale'
   | 'memo'
@@ -67,6 +73,8 @@ export interface DebugHook {
   /** Live pointer state in logical px (test scripts). */
   readonly pointer: PointerState;
   readonly save: SaveData;
+  /** v0.2 helpers & bay: the economy this build runs ('helpers' or 'shop'; `?economy=` in dev and e2e builds). */
+  readonly economy: Economy;
   /** The live scene object, for automated test scripts only. */
   readonly active: unknown;
   /** Display language in use ('en' | 'fr'). */
@@ -131,6 +139,8 @@ export class Game implements Shell {
   flight: FlightScene | DeepFlightScene | null = null;
   /** The deep shift in progress (L3+), if any. */
   run: DeepRun | null = null;
+  /** v0.2 helpers & bay: ECONOMY, or `?economy=shop|helpers` in dev and e2e builds (docs/guides/economy-switch.md). */
+  readonly economy: Economy;
 
   /**
    * @param gfx The Pixi renderer (its canvas also takes the pointer input).
@@ -146,13 +156,19 @@ export class Game implements Shell {
     setUnlockEverything(this.preprod);
     this.storage = this.preprod ? preprodStorage(browserStorage()) : browserStorage();
     this.saves = new SaveSession(this.storage);
+    const asked = TEST_FIXTURES ? new URLSearchParams(window.location.search).get('economy') : null;
+    this.economy = ECONOMIES.find((e) => e === asked) ?? ECONOMY;
+    // v0.2 helpers & bay: upgrades bought under the shop economy become helpers, refunded once (src/levels/economy.ts)
+    const settled = settleEconomy(this._save, this.economy);
+    if (settled !== this._save) this.saves.writeSettings(settled);
     backfillSpecimens(this._save); // v4 specimens: older saves get their archive from past deliveries
     this.audio.setMuted(this._save.muted);
     this.ctx = {
       pointer: this.input.state,
       assets: this.assets,
       audio: this.audio,
-      upgrades: new Set(this._save.upgrades),
+      upgrades: activeAids(this._save, this.economy),
+      saucerLook: lookOf(this._save.cosmetics),
       tutorial: false,
       time: 0,
       reducedMotion: watchReducedMotion((r) => (this.ctx.reducedMotion = r)),
@@ -192,8 +208,26 @@ export class Game implements Shell {
   }
 
   private applySave(s: SaveData): void {
-    this.ctx.upgrades = new Set(s.upgrades);
+    this.ctx.upgrades = activeAids(s, this.economy);
+    this.ctx.saucerLook = lookOf(s.cosmetics);
     this.audio.setMuted(s.muted);
+  }
+
+  // v0.2 helpers & bay
+  setHelper(id: HelperId, on: boolean): void {
+    this.setSettings(setHelper(this._save, id, on));
+  }
+
+  setSetting(s: SaveData): void {
+    this.setSettings(s);
+  }
+
+  toOptions(back?: () => void): void {
+    this.scenes.go('options', () => new OptionsScene(this, back ?? (() => this.toWorkOrders())));
+  }
+
+  toBay(from: 'workorders' | 'shop' = 'workorders'): void {
+    this.scenes.go('bay', () => new BayScene(this, from));
   }
 
   toggleMute(): void {
@@ -327,6 +361,8 @@ export class Game implements Shell {
   }
 
   toUpgrades(): void {
+    // v0.2 helpers & bay: the Beam Shop exists only in the shop economy; nothing gameplay is sold otherwise
+    if (this.economy !== 'shop') return this.toBay();
     this.scenes.go('upgrades', () => new UpgradesScene(this));
   }
 
@@ -630,6 +666,8 @@ export class Game implements Shell {
           this.run = null;
           this.toWorkOrders();
         },
+        // v0.2 helpers & bay: Options and straight back to this choice (the shift waits)
+        options: () => this.toOptions(() => this.toDeepChoice(run)),
       }),
     );
   }
@@ -670,6 +708,9 @@ export class Game implements Shell {
       },
       get transitioning() {
         return game.scenes.transitioning;
+      },
+      get economy() {
+        return game.economy;
       },
       get save() {
         return game._save;
@@ -730,6 +771,10 @@ export class Game implements Shell {
             return game.toWorkOrders();
           case 'upgrades':
             return game.toUpgrades();
+          case 'options':
+            return game.toOptions(arg === 'title' ? () => game.toTitle() : undefined);
+          case 'bay':
+            return game.toBay(arg === 'shop' ? 'shop' : 'workorders');
           case 'trophies':
             return game.toTrophies(arg === 'workorders' ? 'workorders' : 'title');
           case 'memo':

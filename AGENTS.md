@@ -148,6 +148,14 @@ without a story film. Films may sit closer when the story needs it; write the re
 and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
 `tests/ui-films.test.ts` counts the gaps (C25).
 
+**Hard rule: Glorbs buy looks, never gameplay (user, 2026-11-28).** In the shipped helpers economy (`ECONOMY` in
+`src/levels/economy.ts`), Beam Dampener, Hush Drive, Snooze Ray and Lower Town Detection are free helper toggles in
+Options, off by default, and Glorbs buy only Saucer Bay cosmetics; a cosmetic never reaches a sim (views read
+`ctx.saucerLook`), never glows and never uses a red or amber tell colour. Every difficulty band and hard-rule guard runs
+with no helpers and no upgrades, helpers never change a detector, and what every helper on opens is pinned in
+`HELPERS_ON_OPEN` (`tests/levels-helpers-beeline.test.ts`). The user may switch back to the priced shop after player
+feedback: to switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS L24, G1–G3).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 

@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import { heldClear, PILL_HOLD_FRAMES, pillReach, pillShown, placePills, refitHeld, type Box, type PillAsk, type PillLine } from './clear-of';
-import type { Assets, RoomId } from '../../contracts';
+import type { Assets, RoomId, SaucerLook } from '../../contracts';
 import { VIEW_H, VIEW_W } from '../../contracts';
 import { easeOutBack } from '../../core/fx';
 import { GLOW, glowTexture, Glow } from '../../core/gfx/glow';
@@ -19,6 +19,8 @@ import { drawDogFallback } from '../props';
 import { FLIGHT_HUD, RING_R, SAUCER, saucerSpeed, type Saucer } from '../sim';
 import { TAU, paintedSprite } from './world';
 import { dashedArc, ProgressArc } from './tells';
+import { hullTexture, LAMP_RING, ornamentTexture } from './saucer-paint';
+import { ORNAMENT_SIZE, STOCK_LOOK, trailOf, type TrailStyle } from '../../levels/cosmetics';
 
 const SIZE = FLIGHT_HUD.saucer;
 const SHIELD_R = SIZE / 2 + 15;
@@ -27,15 +29,29 @@ const RIM_COUNT = 10;
 const DOME_Y = -2;
 const COLLAR_R = DOME_R + 6;
 /** Rim lamps: radius and y offset, matching the art's lamp ring. */
-const LAMP_R = SIZE / 2 * (58.5 / 80);
-const LAMP_Y = -SIZE / 40;
+const LAMP_R = SIZE * LAMP_RING.r;
+const LAMP_Y = SIZE * LAMP_RING.y;
+/** v0.2 helpers & bay: where an ornament sits on the hull (upright, on the rim's top right). */
+const ORNAMENT_AT = { x: SIZE * 0.29, y: -SIZE * 0.3 } as const;
+const TRAIL_STYLES: readonly TrailStyle[] = ['bars', 'dots', 'bubbles'];
 
 export class SaucerView {
   readonly root = new Container();
   readonly shadow = new Glow(glowTexture(GLOW.dark));
   readonly groundGlow = new Glow(glowTexture(GLOW.mint), true);
   private readonly trails = new Container();
-  private readonly bars: Graphics[] = [];
+  /** The rows of the trail style worn (v0.2 helpers & bay: bars, dots or bubbles, each built once). */
+  private bars: Container[] = [];
+  private readonly trailRows = new Map<TrailStyle, Container[]>();
+  private readonly trailSets = new Map<TrailStyle, Container>();
+  /** Dots and bubbles keep their shape when the trail stretches (bars stretch along their length). */
+  private uniformTrail = false;
+  private readonly hullArt = { art: false };
+  private readonly hullSprite = new Sprite();
+  private readonly ornament = new Sprite();
+  private paintWorn = '';
+  private ornamentWorn: string | null | undefined = undefined;
+  private trailWorn = '';
   private readonly aura = new Glow(glowTexture(GLOW.mint), true);
   private readonly charge = new Glow(glowTexture(GLOW.mint), true);
   private readonly core = new Glow(glowTexture(GLOW.white), true);
@@ -56,19 +72,18 @@ export class SaucerView {
   private bonkT = 0;
   private lastStun = 0;
 
-  constructor(assets: Assets) {
-    const art = artSprite(assets, 'flight/saucer_top', SIZE, SIZE);
-    // the art paints its own lamp housings; the painted hull gets small bulbs
-    this.hull.addChild(art ?? paintedSprite('saucer|hull', SIZE, SIZE, paintHull));
+  /** `look`: the equipped cosmetics (v0.2 helpers & bay, views only); `wear` swaps them later (the Saucer Bay). */
+  constructor(private readonly assets: Assets, look: SaucerLook = STOCK_LOOK) {
+    // the art paints its own lamp housings; a painted hull gets small bulbs (see `wear`)
+    this.hullSprite.anchor.set(0.5);
+    this.hull.addChild(this.hullSprite);
     for (let i = 0; i < RIM_COUNT; i++) {
       const a = -Math.PI / 2 + i * TAU / RIM_COUNT;
       const x = Math.cos(a) * LAMP_R;
       const y = Math.sin(a) * LAMP_R + LAMP_Y;
-      if (!art) {
-        const lamp = new Graphics().circle(x, y, 3.1).fill(0xffffff).stroke({ color: C.ink, width: 1.5 });
-        this.lamps.push(lamp);
-        this.hull.addChild(lamp);
-      }
+      const lamp = new Graphics().circle(x, y, 3.1).fill(0xffffff).stroke({ color: C.ink, width: 1.5 });
+      this.lamps.push(lamp);
+      this.hull.addChild(lamp);
       const light = new Glow(glowTexture(i % 2 === 0 ? GLOW.amber : GLOW.mint), true).place(x, y, 11);
       this.rim.push(light);
       this.hull.addChild(light);
@@ -81,18 +96,58 @@ export class SaucerView {
     const glass = paintedSprite('saucer|glass', DOME_R * 2 + 2, DOME_R * 2 + 2, paintGlass);
     cockpit.y = glass.y = this.pilotView.root.y = DOME_Y;
     this.pilotView.root.scale.set(1.12);
-    this.hull.addChild(this.sheen, cockpit, this.pilotView.root, glass, this.bonk);
-    for (let i = -1; i <= 1; i++) {
-      const bar = new Graphics().roundRect(-1, -2, 102, 4, 2).fill(C.mint);
-      bar.position.set(-50, i * 26);
-      this.bars.push(bar);
-      this.trails.addChild(bar);
+    this.ornament.anchor.set(0.5);
+    this.ornament.position.set(ORNAMENT_AT.x, ORNAMENT_AT.y);
+    this.hull.addChild(this.sheen, cockpit, this.pilotView.root, glass, this.ornament, this.bonk);
+    for (const style of TRAIL_STYLES) {
+      const set = new Container();
+      const rows: Container[] = [];
+      for (let i = -1; i <= 1; i++) {
+        const row = trailRow(style, i);
+        row.position.set(-50, i * 26);
+        rows.push(row);
+        set.addChild(row);
+      }
+      this.trailRows.set(style, rows);
+      this.trailSets.set(style, set);
+      this.trails.addChild(set);
     }
     this.squash.addChild(this.hull);
     this.body.addChild(this.squash);
     this.shield.addChild(this.shieldHalo, new Graphics().circle(0, 0, SHIELD_R)
       .fill({ color: C.mint, alpha: 0.14 }).stroke({ color: C.mint, alpha: 0.4, width: 3 }), this.countdown.root);
     this.root.addChild(this.trails, this.aura, this.charge, this.core, this.body, this.shield);
+    this.wear(look);
+  }
+
+  /** v0.2 helpers & bay: put on a look (paint, ornament, trail). Only textures, tints and `visible` change. */
+  wear(look: SaucerLook): void {
+    // each part changes only when the look does (the worn copy is compared field by field)
+    if (this.paintWorn !== look.paint) {
+      this.paintWorn = look.paint;
+      this.hullSprite.texture = hullTexture(this.assets, look.paint, SIZE, this.hullArt);
+      this.hullSprite.width = this.hullSprite.height = SIZE;
+      for (const lamp of this.lamps) lamp.visible = !this.hullArt.art;
+    }
+    if (this.ornamentWorn !== look.ornament) {
+      this.ornamentWorn = look.ornament;
+      const tex = ornamentTexture(this.assets, look.ornament);
+      this.ornament.visible = tex !== null;
+      if (tex) {
+        this.ornament.texture = tex;
+        this.ornament.width = this.ornament.height = ORNAMENT_SIZE;
+      }
+    }
+    if (this.trailWorn !== look.trail) {
+      this.trailWorn = look.trail;
+      const trail = trailOf(look.trail);
+      for (const [style, set] of this.trailSets) {
+        set.visible = style === trail.style;
+        set.tint = trail.color;
+      }
+      this.bars = this.trailRows.get(trail.style)!;
+      this.uniformTrail = trail.style !== 'bars';
+    }
   }
 
   /**
@@ -125,7 +180,9 @@ export class SaucerView {
       for (let i = 0; i < 3; i++) {
         const bar = this.bars[i]!;
         bar.x = 50;
-        bar.scale.x = (40 + speed * 60 - Math.abs(i - 1) * 20) / 100;
+        const k = (40 + speed * 60 - Math.abs(i - 1) * 20) / 100;
+        if (this.uniformTrail) bar.scale.set(k);
+        else bar.scale.x = k;
       }
     }
     // engine halo: a soft mint ring that swells with speed and breathes while hovering
@@ -175,64 +232,20 @@ export class SaucerView {
   }
 }
 
-/** The hull without art: brushed teal metal lit from the top left, seams, a rim band and lamp housings. */
-function paintHull(g: CanvasRenderingContext2D, w: number): void {
-  const r = w / 2 - 2;
-  const metal = g.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r);
-  metal.addColorStop(0, '#9fe6c6');
-  metal.addColorStop(0.45, '#5fae9a');
-  metal.addColorStop(0.85, '#3b7a78');
-  metal.addColorStop(1, '#24525a');
-  g.lineJoin = 'round';
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.fillStyle = metal;
-  g.fill();
-  // the rim band
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.arc(0, 0, r * 0.84, 0, TAU, true);
-  g.fillStyle = 'rgba(20,40,52,0.28)';
-  g.fill();
-  // panel seams and rivets
-  g.strokeStyle = 'rgba(27,20,51,0.35)';
-  g.lineWidth = 1.2;
-  for (let i = 0; i < RIM_COUNT; i++) {
-    const a = -Math.PI / 2 + (i + 0.5) * TAU / RIM_COUNT;
-    g.beginPath();
-    g.moveTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
-    g.lineTo(Math.cos(a) * r * 0.96, Math.sin(a) * r * 0.96);
-    g.stroke();
-    g.fillStyle = 'rgba(216,255,223,0.5)';
-    g.beginPath();
-    g.arc(Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9, 1.1, 0, TAU);
-    g.fill();
+/**
+ * v0.2 helpers & bay: one row of a trail, drawn white (the trail's colour is a tint) from x 0 to 100 at the saucer's
+ * tail: a bar, a row of dots fading in, or bubbles growing out. Built once per style; `sync` only scales rows.
+ */
+function trailRow(style: TrailStyle, row: number): Container {
+  if (style === 'bars') return new Graphics().roundRect(-1, -2, 102, 4, 2).fill(0xffffff);
+  const g = new Graphics();
+  for (let k = 0; k < 6; k++) {
+    const x = 6 + k * 18;
+    const a = 0.25 + 0.75 * ((5 - k) / 5);
+    if (style === 'dots') g.circle(x, (k % 2 ? 2 : -2) * row, 2.6 - k * 0.2).fill({ color: 0xffffff, alpha: a });
+    else g.circle(x, ((k * 7) % 5) - 2, 2.2 + k * 0.7).stroke({ color: 0xffffff, alpha: a, width: 1.6 });
   }
-  g.beginPath();
-  g.arc(0, 0, r * 0.84, 0, TAU);
-  g.strokeStyle = 'rgba(27,20,51,0.45)';
-  g.lineWidth = 1.5;
-  g.stroke();
-  // lamp housings
-  for (let i = 0; i < RIM_COUNT; i++) {
-    const a = -Math.PI / 2 + i * TAU / RIM_COUNT;
-    g.beginPath();
-    g.arc(Math.cos(a) * LAMP_R, Math.sin(a) * LAMP_R + LAMP_Y, 4.6, 0, TAU);
-    g.fillStyle = '#1e3f47';
-    g.fill();
-  }
-  // shade on the bottom right, under the lip
-  g.beginPath();
-  g.arc(0, 0, r, -0.1, Math.PI * 0.95);
-  g.arc(r * 0.06, r * 0.08, r * 0.95, Math.PI * 0.95, -0.1, true);
-  g.closePath();
-  g.fillStyle = 'rgba(12,20,40,0.35)';
-  g.fill();
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.strokeStyle = C.ink;
-  g.lineWidth = 3.5;
-  g.stroke();
+  return g;
 }
 
 /** Additive moonlight along the top-left of the rim, plus a fainter bounce on the far side. */

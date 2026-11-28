@@ -26,6 +26,8 @@ import { ButtonView } from './views/button';
 import { glorbTexture, iconSprite, starTexture } from './views/icons';
 import { highlightedPanel, SunIcon } from './views/menu-decor';
 import { trophyCupTexture } from './views/trophy-art';
+import { gearTexture } from './views/gear';
+import { EconomyNoteCard, EconomyNoteView } from './economy-note';
 
 const LIST_TOP = 262;
 const CARD_X = 32;
@@ -99,12 +101,19 @@ export class WorkOrdersScene implements Scene {
   toastT = 0;
   readonly back = new Button(16, 18, 64, 60, '‹', 'ghost', 40);
   readonly trophies = new Button(VIEW_W - 80, 18, 64, 60, '', 'ghost', 24);
-  readonly upgrades = new Button(UPGRADES_X, 186, 180, 60, tr().workOrders.upgrades, 'amber', 24);
+  // v0.2 helpers & bay: the amber button opens the Saucer Bay (helpers economy) or the Beam Shop (shop economy); the
+  // gear beside it opens Options
+  readonly upgrades = new Button(UPGRADES_X, 186, 116, 60, tr().workOrders.upgrades, 'amber', 21);
+  readonly options = new Button(UPGRADES_X + 124, 186, 56, 60, '', 'ghost', 24);
+  /** The one-time refund note (src/levels/economy.ts settleEconomy), shown over the list until read. */
+  readonly note: EconomyNoteCard | null;
   readonly cards: Card[] = [];
   readonly recommended: number;
   private readonly look = new ViewSlot(() => new WorkOrdersView(this));
 
   constructor(readonly shell: Shell) {
+    if (shell.economy === 'helpers') this.upgrades.label = tr().bay.button;
+    this.note = shell.save.economyNote && shell.economy === 'helpers' ? new EconomyNoteCard(shell, () => shell.toOptions()) : null;
     this.recommended = nextDispatchIndex(shell.save);
     for (let i = 0; i < LEVELS.length; i++) this.cards.push({ kind: 'level', index: i, shake: 0 });
     for (let i = 0; i < tr().missionConcepts.length; i++) this.cards.push({ kind: 'concept', index: i, shake: 0 });
@@ -119,9 +128,12 @@ export class WorkOrdersScene implements Scene {
   update(dt: number): void {
     this.t += dt;
     const p = this.shell.ctx.pointer;
+    // v0.2 helpers & bay: the refund note takes every tap until it is read
+    if (this.note?.open) return this.note.update(p, dt);
     if (this.back.update(p, dt)) return this.shell.toTitle();
     if (this.trophies.update(p, dt)) return this.shell.toTrophies('workorders');
-    if (this.upgrades.update(p, dt)) return this.shell.toUpgrades();
+    if (this.upgrades.update(p, dt)) return this.shell.economy === 'helpers' ? this.shell.toBay('workorders') : this.shell.toUpgrades();
+    if (this.options.update(p, dt)) return this.shell.toOptions();
 
     if (p.pressed && p.y >= LIST_TOP) {
       this.tracking = true;
@@ -202,6 +214,9 @@ class WorkOrdersView implements SceneView {
   private readonly trophies: ButtonView;
   private readonly trophyIcon: Sprite;
   private readonly upgrades: ButtonView;
+  private readonly options: ButtonView;
+  private readonly gear: Sprite;
+  private readonly noteView: EconomyNoteView | null;
   private readonly toast = new Container();
   private readonly toastPanel = new Shape();
   private readonly toastText = new Paragraph(TOAST);
@@ -230,6 +245,9 @@ class WorkOrdersView implements SceneView {
     this.trophyIcon = iconSprite(trophyCupTexture(34, C.amberHi), 34);
     this.trophyIcon.position.set(s.trophies.x + s.trophies.w / 2, s.trophies.y + s.trophies.h / 2);
     this.upgrades = new ButtonView(s.upgrades);
+    this.options = new ButtonView(s.options);
+    this.gear = iconSprite(gearTexture(34), 34);
+    this.gear.position.set(s.options.x + s.options.w / 2, s.options.y + s.options.h / 2);
 
     const stars = totalStars(save);
     const rank = rankCard(save);
@@ -253,7 +271,9 @@ class WorkOrdersView implements SceneView {
     );
     if (nr !== null) this.root.addChild(new Label({ size: 15, color: C.muted, align: 'left', weight: 700 }).set(fmt(strings.nextRank, { n: nr }), 44, 224, colW));
     const flavour = new Label({ size: box.flavour.size(nr === null), color: nr !== null ? 'rgba(169,162,214,0.8)' : C.muted, align: 'left', weight: box.flavour.weight, italic: true });
-    this.root.addChild(flavour.set(rank.flavour, box.flavour.x, nr !== null ? 244 : 232, colW), this.upgrades, this.toast);
+    this.root.addChild(flavour.set(rank.flavour, box.flavour.x, nr !== null ? 244 : 232, colW), this.upgrades, this.options, this.gear, this.toast);
+    this.noteView = s.note ? new EconomyNoteView(s.note, assets) : null;
+    if (this.noteView) this.root.addChild(this.noteView.root);
   }
 
   sync(): void {
@@ -264,6 +284,9 @@ class WorkOrdersView implements SceneView {
     this.trophies.sync();
     this.trophyIcon.y = this.s.trophies.y + this.s.trophies.h / 2 + (this.s.trophies.pressedDown ? 4 : 0);
     this.upgrades.sync();
+    this.options.sync();
+    this.gear.y = this.s.options.y + this.s.options.h / 2 + (this.s.options.pressedDown ? 4 : 0);
+    this.noteView?.sync(t, reduced);
     this.list.y = LIST_TOP - scroll;
     for (let i = 0; i < this.cards.length; i++) {
       const card = this.cards[i]!;
