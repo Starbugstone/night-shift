@@ -19,8 +19,6 @@ const HARD = { wakeFails: true, hard: true };
 const CADENCE = [4, 5, 6, 4, 6, 4, 5, 5];
 const TIMEOUT_MS = 20_000;
 
-// ---------------------------------------------------------------- probe drones
-
 const EMPTY: Building = { rooms: [], walls: [], openings: [], sleepers: [], hazards: [], bounds: { x: 0, y: 0, w: 2000, h: 2000 } };
 const silent = { sfx() {} };
 
@@ -104,8 +102,6 @@ describe('Form 7-B probe drones', () => {
   });
 });
 
-// ---------------------------------------------------------------- the exit stays shut
-
 it('the exit stays shut until Form 7-B is complete: with a drone out of reach the route never delivers', () => {
   for (const id of ['hank_front', 'pemberton_chute'] as const) {
     const base = ROOMS[id];
@@ -129,8 +125,6 @@ it('the exit stays shut until Form 7-B is complete: with a drone out of reach th
     expect(sim.interior!.probes!.done, id).toBe(false);
   }
 }, TIMEOUT_MS);
-
-// ---------------------------------------------------------------- solvability proofs
 
 function sceneFor(id: RoomId) {
   const onDone = vi.fn();

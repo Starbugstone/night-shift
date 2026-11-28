@@ -1,7 +1,7 @@
 // v0.2 (council, Neon 5): a town pickup grabbed on a failed shift is filed in the trophy room, but its
-// Work Orders star needs a delivered shift with the pickup aboard. The trophy room used to show the find
-// and hide "Go get it", so nothing pointed the player back at the open star. Now the find stays filed and
-// the hunt button stays up, worded for the star, until that star is earned. Walks every level in LEVELS.
+// Work Orders star needs a delivered shift with the pickup aboard, so the find stays filed and the hunt
+// button stays up, worded for the star, until that star is earned (hiding "Go get it" left nothing pointing
+// the player back at the open star). Walks every level in LEVELS.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult, MapCollectibleId } from '../src/contracts';
 import type { Shell } from '../src/core/shell';

@@ -41,8 +41,8 @@ function box(b: PropDef): { x0: number; y0: number; x1: number; y1: number } {
   return { x0: b.x - w / 2, y0: b.y - h / 2, x1: b.x + w / 2, y1: b.y + h / 2 };
 }
 
-// Playtest (2026-11-23): L3 spotted players too easily. Smaller lights, fewer of them; the
-// difficulty evaluator (.claude/skills/evaluate-difficulty) holds L3 to its target band.
+// Small porch lights, few of them (L3 spotted players too easily in playtest); the difficulty
+// evaluator (.claude/skills/evaluate-difficulty) holds L3 to its target band.
 const PORCH_TRIGGER = 100;
 const PORCH_LIT = 175;
 
@@ -141,18 +141,15 @@ const L3_HAZARDS: HazardDef[] = [
     sweepAmp: 0.3,
     sweepRate: 1.9,
   },
-  // Gary's own CCTV, on the garage corner, sweeping his drive and roof
-  // Guard the obvious driveway approach. The skylight approach stays above the cone.
-  // v0.2 council round 6 (Neon P2): aimed 0.13 rad further down the drive (base was 0.69). Its cone never left the
-  // garage-door ring centre, so with the 0.9 s fuse the "timed door" could not be timed without Hush Drive (a parked
-  // hover locked at 0/160 start times; now 48/160 at the centre, windows up to 3 s at most 2.5 s apart;
-  // tests/flight-ring-lock-window.test.ts). Not 0.85: that also moved the planner's way north past Barb's yard light
-  // and cost the casual hand 8 Ghosts out of 20 (base 0.80 / 0.82 / 0.85: 18 / 17 / 10).
-  // Entry access (docs/REGRESSIONS.md L23): base 0.82 → 0.9, sweep 0.13 → 0.2 rad. The cone left the ring centre for
-  // 1.0 s per 5 s sweep, too short to lock after a casual reaction; now 2.3 s. Casual first-try entry 43% → 71% of
-  // arrivals (tests/flight-ring-average-entry.test.ts). The wider sweep keeps the cone's south edge where it was, so
-  // the planner's way past Barb's light holds: 20-seed Ghost skilled 20 → 18, casual 15 → 16. Base 0.95 instead broke
-  // the slow honest hand (seed 10 missed the clock); sweep 0.35 at base 0.82 cost Ghost 17 / 13.
+  // Gary's own CCTV, on the garage corner, sweeping his drive and roof. It guards the obvious driveway approach;
+  // the skylight approach stays above the cone.
+  // Base 0.9, sweep 0.2 rad (docs/REGRESSIONS.md L23; tests/flight-ring-average-entry.test.ts and
+  // tests/flight-ring-lock-window.test.ts): the cone leaves the garage-door ring centre for 2.3 s per 5 s sweep, so the
+  // timed door can be timed with the 0.9 s fuse and no Hush Drive (casual first-try entry 43% → 71%). The sweep keeps
+  // the cone's south edge, so the planner's way north past Barb's yard light holds (20-seed Ghost skilled 18, casual 16).
+  // Rejected: base 0.85 (it moved the planner's way north past Barb's light and cost the casual hand 8 Ghosts of 20;
+  // base 0.80 / 0.82 / 0.85: 18 / 17 / 10), base 0.95 (the slow honest hand missed the clock), sweep 0.35 at base
+  // 0.82 (Ghost 17 / 13).
   { type: 'camera', x: 1440, y: 1930, range: 295, half: 0.26, base: 0.9, amp: 0.2, rate: 1.25, phase: 0 },
   // motion-sensor lights on the walls along the way (none on Maple Court itself, the way north)
   // v4 difficulty curve (Neon P4): the SW/SE Birch Lane lights and East St's second light are gone.

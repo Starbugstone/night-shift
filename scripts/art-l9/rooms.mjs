@@ -5,7 +5,7 @@ import { C, E, F, G, INK, R, S, el, lin, path, r1, radial, write } from './lib.m
 const shafts = (o = 0.05) => G(path('M-140 0H33L490 613H309ZM68 0h30l452 603v10h-25Z', { fill: '#fff7e1' }), { opacity: o });
 
 function backdrops() {
-  // ---- clock tower: wet limestone banding, a string course, dark flags underfoot
+  // clock tower: wet limestone banding, a string course, dark flags underfoot
   let defs =
     '<pattern id="ashlar" patternUnits="userSpaceOnUse" width="132" height="96"><path d="M0 0H132M0 48H132M66 0v48M0 48v48" fill="none" stroke="#2c2740" stroke-width="3"/><path d="M8 5h44M74 53h46M8 53h30" fill="none" stroke="#c4a788" stroke-width="1.2"/></pattern>' +
     '<pattern id="flag" patternUnits="userSpaceOnUse" width="150" height="54"><path d="M0 0H150M0 54H150M0 0v27M75 27v27" fill="none" stroke="#1b1433" stroke-width="2.6"/><path d="M0 27H150" fill="none" stroke="#1b1433" stroke-width="2.6"/><path d="M20 10q14 -3 28 0M96 37q14 -3 28 0" fill="none" stroke="#647899" stroke-width="1.3"/></pattern>';
@@ -22,7 +22,7 @@ function backdrops() {
   o += shafts(0.05);
   write('room/bg_tower55', 540, 720, o, defs);
 
-  // ---- café: cream tile over a teal dado, checker lino
+  // café: cream tile over a teal dado, checker lino
   defs =
     '<pattern id="tile" patternUnits="userSpaceOnUse" width="45" height="45"><path d="M0 0H45M0 0V45" fill="none" stroke="#5b5360" stroke-width="2.2"/><path d="M5 5h14" fill="none" stroke="#ffedc9" stroke-width="1.3"/></pattern>' +
     '<pattern id="lino" patternUnits="userSpaceOnUse" width="90" height="54"><path d="M0 0H45V27H0ZM45 27H90V54H45Z" fill="#3a4a58"/></pattern>';
@@ -38,7 +38,7 @@ function backdrops() {
   o += shafts(0.045);
   write('room/bg_cafe55', 540, 720, o, defs);
 
-  // ---- dance lot: gym brick above a wet kerb and asphalt
+  // dance lot: gym brick above a wet kerb and asphalt
   defs =
     '<pattern id="brick" patternUnits="userSpaceOnUse" width="72" height="44"><path d="M0 0H72M0 22H72M36 0v22M0 22v22" fill="none" stroke="#2c2233" stroke-width="2.6"/><path d="M6 4h20M42 26h22" fill="none" stroke="#c98a8c" stroke-width="1.1"/></pattern>';
   o = R(0, 0, 540, 720, 0, '#6a4650', 0);

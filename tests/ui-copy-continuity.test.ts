@@ -51,7 +51,7 @@ afterEach(() => setLang('en'));
 
 const LANGS: Lang[] = ['en', 'fr'];
 
-// ── 1. story tokens ────────────────────────────────────────────────────────────────────────────────
+// 1. story tokens
 
 interface StoryToken {
   en: RegExp;
@@ -177,7 +177,7 @@ describe('1. story tokens respect the order the player meets them in', () => {
   });
 });
 
-// ── 2. deadline words ──────────────────────────────────────────────────────────────────────────────
+// 2. deadline words
 
 const DAWN_WORDS: Record<Lang, RegExp> = {
   en: /\b(?:sunrise|dawn|sun ?up|sun['’]s coming up|daybreak)\b/i,
@@ -379,9 +379,9 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
     expect(wrong).toEqual([]);
   });
 
-  // v0.2 follow-up: both HUD clocks (flight src/flight/views/deep-hud.ts, rooms src/ui/deep-abduct.ts) and the
-  // Work Orders card sun used to pick their look with `level.id === 'level12'` lists that a new level fell
-  // through. They now build it from clockLook (src/ui/deadline.ts), keyed on clockMode.
+  // Both HUD clocks (flight src/flight/views/deep-hud.ts, rooms src/ui/deep-abduct.ts) and the Work Orders card
+  // sun build their look from clockLook (src/ui/deadline.ts), keyed on clockMode, never from a list of level ids
+  // (a `level.id === 'level12'` list let a new level fall through).
   it('the HUD clock looks like its deadline on every level, in both HUDs', () => {
     const wrong: string[] = [];
     for (const lang of LANGS) {
@@ -428,7 +428,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
   });
 });
 
-// ── 3. era years ───────────────────────────────────────────────────────────────────────────────────
+// 3. era years
 
 /** Era levels: deep levels whose English location carries a year (Crest Valley · Nov 12, 1955). */
 function eras(): Map<string, string> {
@@ -483,7 +483,7 @@ describe('3. era levels only name the years of eras they require', () => {
   });
 });
 
-// ── 4. work order numbers ──────────────────────────────────────────────────────────────────────────
+// 4. work order numbers
 
 describe('4. work order numbers print four digits', () => {
   it('no string pads the number itself', () => {

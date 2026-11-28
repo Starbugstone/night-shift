@@ -211,7 +211,7 @@ export function trophySilhouetteTexture(assets: Assets, key: string, w: number, 
   });
 }
 
-// ---------------------------------------------------------------- Room 2 (Field finds) figures & silhouettes
+// Room 2 (Field finds) figures and silhouettes.
 
 /** Contract implemented by `PickupFigure` in `src/flight/views/collectible.ts`. */
 export interface PickupFigureHandle {
@@ -219,11 +219,11 @@ export interface PickupFigureHandle {
   sync(t: number, reducedMotion: boolean): void;
 }
 
-/** Compute uniform scale for a `PickupFigure` to fit cleanly inside `maxW × maxH`. */
 const TIME_CAR_EXHIBIT = 'flight/time_car_display';
 const { w: exhibitW, h: exhibitH } = ART[TIME_CAR_EXHIBIT]!;
 const timeCarFootprint = [exhibitW, exhibitH] as const;
 
+/** Compute uniform scale for a `PickupFigure` to fit cleanly inside `maxW × maxH`. */
 export function townPickupScale(id: MapCollectibleId, maxW: number, maxH: number, maxScale: number): number {
   const [aw, ah] = id === 'time_car' ? timeCarFootprint : PICKUP_SIZE[id];
   return Math.min(maxW / Math.max(1, aw), maxH / Math.max(1, ah), maxScale);

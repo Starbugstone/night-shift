@@ -210,7 +210,6 @@ class MemoView implements SceneView {
       this.paper.addChild(new Label(subject).set(hint, PX + 28, PAPER_Y + 214, PW - 56));
     }
 
-    // Step down the body size when the copy would reach the goals block.
     const bodyOffset = first ? 24 : 0;
     const bodyY = BODY_Y + bodyOffset;
     const { joke, bodySize, bodyLH, body } = memoBodyLayout(lt.body, lt.joke, bodyOffset);

@@ -27,7 +27,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 const parts = [];
 const add = (s) => parts.push(s);
 
-// ---- wheat texture: rows of tufts, as a pattern tile (two staggered tufts per tile)
+// wheat texture: rows of tufts, as a pattern tile (two staggered tufts per tile)
 const tuft = (x, y) =>
   `<path d="M${x} ${y}q-3 -6 -7 -7M${x} ${y}q0 -7 1 -9M${x} ${y}q3 -6 7 -6" fill="none" stroke="${WHEAT_LIGHT}" stroke-width="1.8"/>`;
 const defs = `<defs>
@@ -39,11 +39,11 @@ ${tuft(8, 11)}${tuft(23, 11)}
 <clipPath id="field"><rect x="18" y="18" width="${W - 36}" height="${H - 36}" rx="16"/></clipPath>
 </defs>`;
 
-// ---- ground round the field, fence shadow
+// ground round the field, fence shadow
 add(`<rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="26" fill="#28575c" stroke="${INK}" stroke-width="4"/>`);
 add(`<rect x="18" y="18" width="${W - 36}" height="${H - 36}" rx="16" fill="url(#wheat)" stroke="${INK}" stroke-width="3"/>`);
 
-// ---- the crop circle (flattened crop is pale, swept in rings), clipped to the field
+// the crop circle (flattened crop is pale, swept in rings), clipped to the field
 const cx = 236;
 const cy = 162;
 const circle = [];
@@ -77,7 +77,7 @@ for (const [x, r] of [[372, 15], [404, 10], [428, 6]]) {
 }
 add(`<g clip-path="url(#field)">${circle.join('')}</g>`);
 
-// ---- in the middle: someone's deck chair and cool box, facing the sky
+// in the middle: someone's deck chair and cool box, facing the sky
 add(`<g transform="translate(${cx - 12} ${cy - 3}) rotate(-12)">
 <rect x="-11" y="-15" width="22" height="30" rx="3" fill="${MINT}" stroke="${INK}" stroke-width="2.5"/>
 <path d="M-11 -6H11M-11 3H11" stroke="${FLAT}" stroke-width="3"/>
@@ -88,7 +88,7 @@ add(`<g transform="translate(${cx + 18} ${cy + 10}) rotate(8)">
 <path d="M-8 -1H8" stroke="#ffffff" stroke-width="2"/>
 </g>`);
 
-// ---- three-toed footprints from the circle to the gate (south-east)
+// three-toed footprints from the circle to the gate (south-east)
 const foot = (x, y, rot) =>
   `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(rot)})"><ellipse cx="0" cy="2" rx="3" ry="4" fill="${WHEAT_DARK}"/><path d="M0 -1L-4 -7M0 -1L0 -8M0 -1L4 -7" stroke="${WHEAT_DARK}" stroke-width="2"/></g>`;
 const from = { x: cx + 40, y: cy + 32 };
@@ -104,7 +104,7 @@ for (let i = 0; i < steps; i++) {
   add(foot(from.x + (to.x - from.x) * t + (nx / n) * side, from.y + (to.y - from.y) * t + (ny / n) * side, heading));
 }
 
-// ---- scarecrow in the north-west corner, tinfoil hat on, staring up
+// scarecrow in the north-west corner, tinfoil hat on, staring up
 add(`<g transform="translate(78 76)">
 <path d="M-30 4H30" stroke="${INK}" stroke-width="7"/><path d="M-30 4H30" stroke="${WOOD}" stroke-width="4"/>
 <rect x="-12" y="-6" width="24" height="24" rx="5" fill="${TEAL}" stroke="${INK}" stroke-width="2.5"/>
@@ -115,7 +115,7 @@ add(`<g transform="translate(78 76)">
 <circle cx="0" cy="-2" r="2.5" fill="#ffffff" stroke="${INK}" stroke-width="1.2"/>
 </g>`);
 
-// ---- fence: rails round the field with a gap for the gate, posts, and the gate swung open
+// fence: rails round the field with a gap for the gate, posts, and the gate swung open
 const fenceY0 = 11;
 const fenceY1 = H - 11;
 const fenceX0 = 11;

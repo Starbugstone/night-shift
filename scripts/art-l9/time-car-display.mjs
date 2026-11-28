@@ -149,7 +149,7 @@ function build(view) {
     });
 
   defs.push('<filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="1.6"/></filter>');
-  // ------------------------------------------------------------------ ground shadow
+  // ground shadow
   {
     const foot = [
       [-104, -6, 0], [0, -14, 0], [104, -6, 0], [110, 200, 0], [104, 440, 0], [0, 446, 0], [-104, 440, 0], [-112, 200, 0],
@@ -161,7 +161,7 @@ function build(view) {
     defs.push('<filter id="soft1" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter>');
   }
 
-  // ------------------------------------------------------------------ wheels
+  // wheels
   function wheel(yc, r, x, near) {
     const zc = r;
     const tread = 22;
@@ -215,10 +215,10 @@ function build(view) {
   wheel(CAR.frontAxle, CAR.frontR, 70, false);
   wheel(CAR.rearAxle, CAR.rearR, 68, false);
 
-  // ------------------------------------------------------------------ underbody and far flank
+  // underbody and far flank
   panel([[-88, 6, 19], [88, 6, 19], [90, 424, 19], [-90, 424, 19]], '#11111a', { sil: true, stroke: null });
 
-  // ------------------------------------------------------------------ interior (seen through the open door)
+  // interior (seen through the open door)
   const ap = [
     [-89, 150, 31], [-91, 147, 56], [-87, 144, 80], [-58, 206, 112], [-14, 208, 113.5], [-14, 283, 113.5], [-58, 284, 112], [-88, 286, 83], [-89, 284, 31],
   ];
@@ -285,7 +285,7 @@ function build(view) {
     over.push(el('g', { 'clip-path': cp }, inside.join('')));
   }
 
-  // ------------------------------------------------------------------ left flank
+  // left flank
   const Y_DOOR0 = 147;
   const Y_DOOR1 = 285;
   const upperFill = (y0, y1) => grad(shoulder((y0 + y1) / 2), rub((y0 + y1) / 2), [[0, '#dfe4e4'], [0.18, '#c2cacd'], [1, '#98a3a9']]);
@@ -357,7 +357,7 @@ function build(view) {
     for (const y of [162, 192, 222, 252, 280]) panel([[-96.2, y, 39.5], [-96.2, y + 5, 39.5], [-96.2, y + 5, 32], [-96.2, y, 32]], '#4d5565', { sw: 0.5 });
   }
 
-  // ------------------------------------------------------------------ front fascia
+  // front fascia
   {
     const fx = 76;
     const face = (x0, x1, z0, z1) => [[x0, 1, z0], [x1, 1, z0], [x1, 2.5, z1], [x0, 2.5, z1]];
@@ -393,7 +393,7 @@ function build(view) {
     stroke3(band, INK, 1.4, { dash: '0.7 3.3', opacity: 0.55 });
   }
 
-  // ------------------------------------------------------------------ bonnet and wings
+  // bonnet and wings
   const hood = [[-78, 3, 55.5], [78, 3, 55.5], [80, 138, 79], [-80, 138, 79]];
   {
     // wing tops
@@ -424,7 +424,7 @@ function build(view) {
     stroke3([[4, 143, 80.5], [58, 141, 80.5]], '#454b5a', 0.8);
   }
 
-  // ------------------------------------------------------------------ glasshouse
+  // glasshouse
   const ws = [[-80, 147, 80.5], [80, 147, 80.5], [56, 208, 112.5], [-56, 208, 112.5]];
   {
     panel(ws, grad([0, 147, 80.5], [0, 208, 112.5], [[0, '#131b27'], [0.5, '#25334a'], [1, '#42536e']]), { sil: true, sw: 1.2 });
@@ -468,7 +468,7 @@ function build(view) {
   panel([[-5, 236, 114.5], [7, 236, 114.5], [7, 236, 119], [-5, 236, 119]], '#394050', { sw: 0.6 });
   panel([[-5, 236, 114.5], [-5, 258, 114.5], [-5, 258, 119], [-5, 236, 119]], '#2d313d', { sw: 0.6 });
 
-  // ------------------------------------------------------------------ rear: louvres, buttresses, deck
+  // rear: louvres, buttresses, deck
   {
     // far buttress (its inner face) and the engine bay between
     panel([[52, 297, 110.5], [58, 297, 110.5], [86, 405, 89], [78, 405, 88.5]], '#aeb7bc', { sil: true, sw: 0.7 });
@@ -581,7 +581,7 @@ function build(view) {
     panel([[-58, 284, 112], [-88, 286, 83], [-85, 290, 83.2], [-58, 289, 111.6]], '#cfd6d8', { sw: 0.6 });
   }
 
-  // ------------------------------------------------------------------ the raised driver's door
+  // the raised driver's door
   {
     const th = rad(view.door);
     const S = (p) => swing(p, th);

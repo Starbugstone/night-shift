@@ -1,6 +1,7 @@
 // Deep-level flight hazards: data definitions and a DOM-free runtime.
 //
-// Every hazard except porch lights is a pure function of the hazard clock `t`, so the same
+// Every hazard is a pure function of the hazard clock `t` and, for the triggered ones (porch lights,
+// ambulances, photographers, the L10 rabbit), a trigger state kept in the flight state, so the same
 // field can be sampled at future times (the autopilot looks ahead this way) and the drawn shape
 // is always the hit shape: render code reads the positions/angles sampled here.
 import { COW, CLOP, RABBIT, cycleTime, rabbitStart, inRabbitRun, type GrailHazard } from './grail';
@@ -155,7 +156,7 @@ export interface CameraHazard {
   amp: number;
   rate: number;
   phase: number;
-  /** 'roof' (default): on a building's roof edge. 'pole': a street CCTV pole in a plaza. */
+  /** 'roof' (default): on a building's roof edge. 'pole': a street CCTV pole in a plaza. 'radar': the L7 ship's mast. */
   mount?: 'roof' | 'pole' | 'radar';
   /** L7 cruise code: turn steadily at this many rad/s from `base` instead of sweeping (a radar). */
   spin?: number;
@@ -258,8 +259,6 @@ export const WINDOW_TELL = 0.6;
 /** Flocks and crane bumps stun for this long. */
 export const BUMP_STUN = 0.35;
 
-// ------------------------------------------------------------------ paths
-
 /** A polyline with cumulative lengths, for O(segments) lookups without allocation. */
 export class Route {
   readonly cum: Float64Array;
@@ -325,8 +324,6 @@ export class Route {
   }
 }
 
-// ------------------------------------------------------------------ runtime
-
 /** Reasons the saucer can be detected (for Zib's lines and the spotted caption). */
 export const SPOT_CAUSES = [
   'police', 'patrol', 'traffic', 'porch', 'watcher', 'dog', 'heli', 'camera', 'window',
@@ -389,8 +386,8 @@ function newCar(key: CarKey): CarRT {
 
 /**
  * Runtime for one map's hazards. `sample(t)` positions everything for hazard time t; queries
- * then read those positions. Porch-light state lives outside (in the flight state) so it can be
- * copied for look-ahead.
+ * then read those positions. Trigger state (porch lights, ambulances, photographers, the rabbit)
+ * lives outside, in the flight state, so it can be copied for look-ahead.
  */
 export class HazardField {
   readonly rabbitIndex: number;

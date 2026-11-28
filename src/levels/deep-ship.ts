@@ -33,7 +33,7 @@ const funnel = (x: number, y: number): PropDef => ({ key: 'flight/funnel_top', k
 // ====================================================================== the three hero roofs
 
 const BRIDGE: PropDef = { key: 'flight/ship_bridge_top', kind: 'civic', x: 1080, y: 1060, tint: '#e8e2d4' };
-// v4 openings (2026-11-26): the galley sits on the starboard side and the lido further aft, so a boarder from
+// v4 openings: the galley sits on the starboard side and the lido further aft, so a boarder from
 // the port rail crosses the open deck to reach either.
 const GALLEY: PropDef = { key: 'flight/ship_galley_top', kind: 'civic', x: 1280, y: 1850, tint: '#d9d2c4' };
 const LIDO: PropDef = { key: 'flight/ship_lido_top', kind: 'civic', x: 1260, y: 2820, tint: '#3f8f8a' };
@@ -59,8 +59,6 @@ const L7_TARGETS: [DeepTarget, DeepTarget, DeepTarget] = [
     entries: [entry(LIDO, 'greg_awning', [90, 70], 'above'), entry(LIDO, 'greg_cabin', [300, 206], 'below')],
   },
 ];
-
-// ====================================================================== hazards
 
 /** A deck photographer at (x, y): the fixed frame leaves a short sideways dodge. */
 const photographer = (x: number, y: number, range: number, facing: number): HazardDef =>
@@ -94,7 +92,7 @@ function porthole(side: -1 | 1, y: number, period: number, on: number, phase: nu
 
 const L7_HAZARDS: HazardDef[] = [
   // Doris, Mrs. Pruitt's sister, on her lido lounger with the family binoculars, all night, every night.
-  // v4 openings (2026-11-26): she watches the deck lane from the port rail to Greg's lido, the way on,
+  // v4 openings: she watches the deck lane from the port rail to Greg's lido, the way on,
   // not the arrival (the saucer now comes alongside from the open sea, off the port rail).
   {
     type: 'watcher',
@@ -125,12 +123,11 @@ const L7_HAZARDS: HazardDef[] = [
   // v0.2 council round 2: half-angle 0.28 → 0.25 (skilled Ghost above casual again)
   { type: 'camera', x: 1410, y: 1762, range: 265, half: 0.25, base: 1.65, amp: 0.7, rate: 0.9, phase: 0.6 },
   // Greg's neighbour in the next cabin keeps switching the light on: it lights the porthole ring
-  // Entry access (docs/REGRESSIONS.md L23, user 2026-11-28: "the light comes back on too fast"): lit 2.6 s of every
-  // 5 s (was 4.15 s). The 0.85 s dark gap was 0.6 s of amber flicker, so the ring looked clear for 0.25 s and only a
-  // perfect hand spending the fuse got in; now it looks clear 1.8 s per cycle. Casual first-try entry 0% → 88% of
-  // arrivals (tests/flight-ring-average-entry.test.ts); 20-seed bands unchanged (skilled/casual Ghost 17/12).
+  // Entry access (docs/REGRESSIONS.md L23): lit 2.6 s of every 5 s. At 4.15 s the 0.85 s dark gap was mostly amber
+  // flicker, so the ring looked clear for 0.25 s; now it looks clear 1.8 s per cycle. Casual first-try entry 0% → 88%
+  // of arrivals (tests/flight-ring-average-entry.test.ts); 20-seed bands unchanged (skilled/casual Ghost 17/12).
   { type: 'window', wx: 1412, wy: 2932, x: 1400, y: 2920, r: 95, period: 5.0, on: 2.6, phase: 1.1 },
-  // v4 openings (2026-11-26): the officers of the watch on the port bridge wing and the deck below it look
+  // v4 openings: the officers of the watch on the port bridge wing and the deck below it look
   // aft down the port deck, the way a boarder from the port rail comes to the bridge (the clean way in is
   // up the starboard side or round the bow).
   { type: 'camera', x: 872, y: 1016, range: 400, half: 0.45, base: 1.46, amp: 0, rate: 0, phase: 0 },

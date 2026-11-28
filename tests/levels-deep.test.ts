@@ -22,7 +22,7 @@ function abduct(over: Partial<AbductResult> = {}): AbductResult {
 
 describe('levels and routes', () => {
   it('keeps two training levels and derives the maximum stars from the dispatch list', () => {
-    // v3 (L5-L7) adds deep levels as each lands: every level after the two tutorials is deep
+    // every level after the two tutorials is deep
     expect(LEVELS.map((l) => l.kind)).toEqual(['tutorial', 'tutorial', ...LEVELS.slice(2).map(() => 'deep')]);
     // three stars a level, plus the town pickup star on every level with a map pickup (all but L1)
     expect(MAX_STARS).toBe(LEVELS.length * 3 + LEVELS.filter((l) => l.map.collectible).length);
@@ -250,7 +250,7 @@ describe('deep maps', () => {
     expect(h.filter((d) => d.type === 'wire' && d.kind === 'tram').length).toBeGreaterThanOrEqual(1);
   });
 
-  // v4 openings (2026-11-26): no spawn gate, yet a straight run at any ring is caught on the way.
+  // v4 openings: no spawn gate, yet a straight run at any ring is caught on the way.
   it('L4: a straight run from the west spawn at each of the six rings is spotted beyond the opening, at every tested start time', () => {
     const { map } = LEVEL4;
     const DT = 1 / 60;

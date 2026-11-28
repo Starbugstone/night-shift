@@ -64,7 +64,7 @@ export class TitleScene implements Scene {
   confirmT = 0;
   /** Seconds left on the "file shredded" note after an erase. */
   shreddedT = 0;
-  /** v0.2 council round 5 (Sol P3): the erase did not persist; the note says the shredder jammed instead. */
+  /** The erase did not persist; the note says the shredder jammed instead. */
   shredFailed = false;
   private scrimArmed = false;
   readonly taglineSeed = Math.random();
@@ -134,7 +134,7 @@ export class TitleScene implements Scene {
     const p = this.shell.ctx.pointer;
     this.confirmT = Math.min(1, this.confirmT + dt * 4.5);
     if (this.erase.update(p, dt)) {
-      // v0.2 council round 5 (Sol P3): "shredded" only once the fresh file is stored; a jammed write keeps the file,
+      // "shredded" only once the fresh file is stored; a jammed write keeps the file,
       // its status and the reset button, and the notice comes back once the jammed note has been read
       const persisted = this.shell.resetProgress() !== false;
       this.closeConfirm();
@@ -183,8 +183,6 @@ export class TitleScene implements Scene {
   }
 }
 
-// ---------------------------------------------------------------- view
-
 const BUREAU = { size: 16, color: C.muted, weight: 800 } as const;
 const TAGLINE = { size: 21, color: C.text, weight: 700, outline: C.night } as const;
 const BUILD = { size: 15, color: 'rgba(169,162,214,0.6)', weight: 500, align: 'left' } as const;
@@ -215,7 +213,7 @@ class TitleView implements SceneView {
   private logoFor = -1;
   private readonly bureau = new Label(BUREAU);
   private readonly rules = new Shape();
-  /** Round 4 (Fable F4): the bureau line's half width, measured when its text changes, not every frame. */
+  /** The bureau line's half width, measured when its text changes, not every frame. */
   private bureauText = '';
   private bureauHalf = 0;
   private readonly tagline = new Label(TAGLINE);
@@ -437,7 +435,7 @@ class SaveNoticeView {
 
 const SAVE_STATUSES: readonly SaveStatus[] = ['ok', 'repaired', 'recovered', 'unreadable'];
 
-/** v0.2 council round 4 (Neon 3): the confirmation card's body for what the loader found. */
+/** The confirmation card's body for what the loader found. */
 export function cardBody(status: SaveStatus): string {
   const str = tr().title.reset;
   return status === 'ok' ? str.body : status === 'unreadable' ? str.damagedLostBody : str.damagedBody;
@@ -505,8 +503,6 @@ class ResetConfirmView {
     this.keepBtn.sync();
   }
 }
-
-// ---------------------------------------------------------------- beam
 
 /** One beam pass: a trapezoid filled with the beam's top-to-floor gradient, top width ±26k. */
 function beamTexture(k: number): Texture {
@@ -579,8 +575,6 @@ class TitleBeam extends Container {
   }
 }
 
-// ---------------------------------------------------------------- side saucer
-
 const RIM = 7;
 
 /** Side-on flying saucer: hull, rim lights, glass dome with Zib inside (who blinks). */
@@ -633,8 +627,6 @@ class SideSaucer extends Container {
     }
   }
 }
-
-// ---------------------------------------------------------------- painted pieces
 
 const SLEEPER_W = 70;
 const SLEEPER_H = 112;

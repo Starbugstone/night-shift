@@ -66,12 +66,12 @@ export class ButtonView extends Container {
       panelPath(g, x, y, w, h, { fill, r, stroke, lineW: 4, shadow: b.kind === 'ghost' ? 0 : 6 - push });
       if (b.kind === 'primary' && b.enabled) roundRect(g, x + 10, y + 6, w - 20, h * 0.28, h * 0.14).fill('rgba(255,255,255,0.28)');
     });
-    // squeeze long labels (French runs longer) instead of spilling past the edges
     if (fg !== this.fg || b.size !== this.size) {
       this.fg = fg;
       this.size = b.size;
       this.caption.restyle(lookOf(b.size, fg));
     }
+    // squeeze long labels (French runs longer) instead of spilling past the edges
     this.caption.set(b.label, x + w / 2, y + h / 2 + 1, Math.max(10, w - 20));
     const f = b.flashLevel;
     this.flash.visible = f > 0;

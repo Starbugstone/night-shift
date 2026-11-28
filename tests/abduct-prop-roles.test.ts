@@ -1,6 +1,5 @@
-// A prop is always solid or always decor (2026-11-26 player report, thread "Clarify Abduction Object
-// Collisions": the player could not tell the solid props from the decor, and the shelf and the 1950s
-// counter were decor in some rooms and solid in others).
+// A prop is always solid or always decor (player report, 2026-11-26: the player could not tell the solid
+// props from the decor, and the shelf and the 1950s counter were decor in some rooms and solid in others).
 //
 // 1. One role per art key. Across every room, an art key is drawn either only as a solid prop (it has
 //    colliders: Room.furniture, the cat, the cart, the sign) or only as decor (interior decor, mounts that

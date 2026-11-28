@@ -74,7 +74,6 @@ describe('HARD RULE: every room souvenir belongs in the Trophy Room', () => {
       expect(slot, `missing Trophy Room slot for "${r.itemId}" (from ${r.label})`).toBeDefined();
       expect(ART[r.artKey], `missing ART manifest entry for ${r.artKey} (${r.label})`).toBeDefined();
     }
-    // Every unique souvenir across ROOMS + Field Check is represented once
     const uniqueNames = new Set(allRooms.map((r) => r.itemId));
     expect(slots.length).toBe(uniqueNames.size);
   });
@@ -93,7 +92,6 @@ describe('HARD RULE: every room souvenir belongs in the Trophy Room', () => {
         const lines = wrapWith(measure, desc!, descW, 17, 500, true);
         expect(lines.length, `${lang} description too long for "${slot.itemId}": ${desc}`).toBeLessThanOrEqual(4);
       }
-      // Localized item title works in both languages
       for (const lang of ['en', 'fr'] as Lang[]) {
         setLang(lang);
         expect(itemTitle(slot.itemId).length).toBeGreaterThan(0);
@@ -123,7 +121,6 @@ describe('HARD RULE: every room souvenir belongs in the Trophy Room', () => {
         expect(r.w).toBeGreaterThanOrEqual(100);
         expect(r.h).toBeGreaterThanOrEqual(90);
       }
-      // No two slots overlap
       for (let i = 0; i < rects.length; i++) {
         for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;
@@ -229,7 +226,6 @@ describe('trophy shelf model, Town Finds state & pagination', () => {
     expect(town.foundCount).toBe(0);
     expect(town.totalCount).toBeGreaterThanOrEqual(7);
     expect(town.slots.every((s) => !s.found)).toBe(true);
-    // Levels are monotonically non-decreasing across slots
     for (let i = 1; i < shelf.slots.length; i++) {
       expect(shelf.slots[i]!.slot.levelNum).toBeGreaterThanOrEqual(shelf.slots[i - 1]!.slot.levelNum);
     }
@@ -393,34 +389,27 @@ describe('TrophiesScene headless navigation, room switching & modal interaction'
     const firstRect = s1.currentLayout.sections[0]!.slots[0]!;
     tap(s1, firstRect.x + firstRect.w / 2, s1.listTop + firstRect.y + firstRect.h / 2);
     expect(s1.debug.selectedId).toBe(firstRect.slot.slot.itemId);
-    // Tap Close button -> closes modal
     tap(s1, s1.closeBtn.x + s1.closeBtn.w / 2, s1.closeBtn.y + s1.closeBtn.h / 2);
     expect(s1.debug.selectedId).toBeNull();
 
-    // Switch to Room 2 (Field finds) by tapping tabTown
     tap(s1, s1.tabTown.x + s1.tabTown.w / 2, s1.tabTown.y + s1.tabTown.h / 2);
     expect(s1.debug.room).toBe('town');
     expect(s1.tabTown.kind).toBe('primary');
     expect(s1.tabSouvenirs.kind).toBe('ghost');
 
-    // Tap first town slot (L2 slipper_flyer) -> opens town detail modal
     const firstTown = s1.townLayout.slots[0]!;
     tap(s1, firstTown.x + firstTown.w / 2, s1.listTop + firstTown.y + firstTown.h / 2);
     expect(s1.debug.selectedId).toBe('slipper_flyer');
-    // Close modal -> back to town room
     tap(s1, s1.closeBtn.x + s1.closeBtn.w / 2, s1.closeBtn.y + s1.closeBtn.h / 2);
     expect(s1.debug.selectedId).toBeNull();
     expect(s1.debug.room).toBe('town');
 
-    // Switch back to Souvenirs via tabSouvenirs
     tap(s1, s1.tabSouvenirs.x + s1.tabSouvenirs.w / 2, s1.tabSouvenirs.y + s1.tabSouvenirs.h / 2);
     expect(s1.debug.room).toBe('souvenirs');
 
-    // Tap Back -> returns to workorders
     tap(s1, s1.back.x + s1.back.w / 2, s1.back.y + s1.back.h / 2);
     expect(calls).toEqual(['workorders']);
 
-    // Opened from title -> Back returns to title
     const s2 = new TrophiesScene(makeShell(defaultSave()), 'title');
     tap(s2, s2.back.x + s2.back.w / 2, s2.back.y + s2.back.h / 2);
     expect(calls).toEqual(['workorders', 'title']);

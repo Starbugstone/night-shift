@@ -1,7 +1,7 @@
-// v0.2 sound repeats (council item 5, 2026-11-27): no cue may repeat like an ambient loop. Every room in ROOMS
+// No cue may repeat like an ambient loop (v0.2 council item 5). Every room in ROOMS
 // (an autopilot run and an idle run) and every flight level in LEVELS (parked at the launch, then flown along a
 // route) is played headlessly with a recording audio. Each sfx name is capped per 60 s window.
-// v0.2 council round 2 (Fable item 5): the perfect autopilot rarely wakes anyone, so wake-driven cues (the Geiger
+// The perfect autopilot rarely wakes anyone (v0.2 council round 2, Fable item 5), so wake-driven cues (the Geiger
 // tick, alarms, screams) were never heard by this guard. Every room is also played by the casual human model of
 // the difficulty evaluator (tests/difficulty/human.ts, through the live touch path), under the same cap.
 import { describe, expect, it } from 'vitest';

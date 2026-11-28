@@ -68,7 +68,7 @@ export function steerSaucer(s: Saucer, down: boolean, dx: number, dy: number, dt
 /**
  * Power lines collide as a capsule around the straight pole-to-pole segment. The two drawn
  * wires sit `wireGap` either side of that segment with a gentle `sag`, so the drawing never
- * strays more than `maxDrawOffset()` px from what you actually hit.
+ * strays more than `maxWireOffset()` px from what you actually hit.
  */
 export const POWER_LINE = {
   /** Fraction of SAUCER.radius used for the hit capsule. */

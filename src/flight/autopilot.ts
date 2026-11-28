@@ -387,10 +387,9 @@ export class FlightAutopilot {
   private ring = -1;
   private mode: Mode = 'hold';
   private decideAt = -1;
-  // v0.2 round 6 (docs/REGRESSIONS.md L21): the wait clock runs from the last step along the path, not from the last
-  // mode switch. After REPLAN_AFTER / 2 the relaxed limit let one 0.1 s "go" through, the next decision's strict limit
-  // stopped it and the switch reset the clock, so the re-plan never came: a model hand on L3 waited until sunrise.
-  // A go taken on the relaxed limit now commits to its stop; a wait with no progress re-plans after REPLAN_AFTER.
+  // docs/REGRESSIONS.md L21: the wait clock runs from the last step along the path, not from the last mode switch,
+  // or a relaxed-limit "go" stopped by the next strict limit resets it and the re-plan never comes. A go taken on the
+  // relaxed limit commits to its stop; a wait with no progress re-plans after REPLAN_AFTER.
   private waitFrom = 0;
   private progressPi = 0;
   private commitTo = -1;
@@ -493,7 +492,6 @@ export class FlightAutopilot {
       this.brakeTo(s, anchor, o);
       return;
     }
-    // advance along the path
     while (piRef.pi < stop && Math.hypot(path[piRef.pi]!.x - s.x, path[piRef.pi]!.y - s.y) < 60) piRef.pi++;
     const stopP = path[stop]!;
     const ds = Math.hypot(stopP.x - s.x, stopP.y - s.y);

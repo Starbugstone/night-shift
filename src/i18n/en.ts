@@ -263,7 +263,7 @@ const deepZib = {
   steward: ['A steward with a torch! Act like a seagull. A big, round seagull.', 'Torch beam! Stewards check everything. Even the sky, apparently.'],
 } satisfies Record<DeepZibEvent, Lines>;
 
-/** Keyed by spot cause (police, patrol, traffic, porch, watcher, dog, heli, camera, window). */
+/** Keyed by spot cause (`SpotCause`, src/flight/hazards.ts). */
 const spotCaptions = {
   police: ['Officer Dobbs radios in "a large hubcap, airborne". Dispatch asks if he has eaten.', "The cruiser's dashcam got a clip. It will be shown at the station party. Twice."],
   patrol: ['Patrol car logs "unusual lights". The report will be filed under "Thursday".', 'An officer spills coffee on his own lap in shock. He will blame the Mayor.'],
@@ -357,10 +357,10 @@ export const en = {
       damagedKept: 'Your file got chewed. We kept what we could.',
       damagedLost: 'File chewed to bits. Here’s a fresh one.',
       damagedBody: 'Your file came back damaged and the Bureau patched what it could. Shredding it erases whatever survived. Sound and language settings stay.',
-      // v0.2 damaged save (council round 4): an unreadable file, nothing survived
+      // v0.2 damaged save: an unreadable file, nothing survived
       damagedLostBody: 'Your file came back unreadable, so the Bureau started a fresh one. Shredding clears the damaged file for good. Sound and language settings stay.',
       keepFresh: 'Keep the fresh file',
-      // v0.2 damaged save (council round 5): the erase could not be stored, so the old file is still there
+      // v0.2 damaged save: the erase could not be stored, so the old file is still there
       shredFailed: 'Shredder jammed. Your file is still here.',
     },
   },
@@ -416,7 +416,7 @@ export const en = {
     farm_chimney: 'tight flue, sleeping cat', // v0.2 teaching: the cat on the shelf (room.cat)
     laundry_skylight: 'one slow fan',
     laundry_loading: 'longer, moving cart',
-    // v0.2 pills (council round 5, Fable): pill advice, kept short in French so the pill fits and reads in time
+    // v0.2 pills: pill advice, kept short in French so the pill fits and reads in time
     pete_gallery: 'turning lens',
     band_hatch: 'mic stand & balloons',
   },
@@ -807,7 +807,7 @@ export const en = {
     stars: ["Quota met", "Ghost", "Night owl"],
     ranOut: "ran out: time's up",
     badge: "TIME TRIAL ×5",
-    // 2026-11-26: L8 keeps Echo's in-story dawn; its screens count down like its HUD (src/ui/deadline.ts)
+    // L8 keeps Echo's in-story dawn; its screens count down like its HUD (src/ui/deadline.ts)
     duration: "Time limit: {time}",
     timeLeft: "{time} left",
     warning: "TIME'S ALMOST UP!",

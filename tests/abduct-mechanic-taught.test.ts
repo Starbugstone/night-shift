@@ -1,6 +1,5 @@
-// A new mechanic is taught before it is needed (player report, thread "Explain Knight Steadying
-// Requirement": the Ni! level made the specimen hang still in the exit, `exitSettleSec`, and nothing
-// introduced it. Commit 46ef6be fixed it with a shift-memo line that gives the reason, plus room prompts).
+// A new mechanic is taught before it is needed (player report: the Ni! level made the specimen hang
+// still in the exit, `exitSettleSec`, and nothing introduced it).
 //
 // Rule: every room-level mechanic (a Room field, an interior route field, a building's sleepers or a
 // hazard kind that changes what the player must do) is registered below with the level that introduces

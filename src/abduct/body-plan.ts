@@ -143,8 +143,6 @@ export class BodyPlan {
   }
 }
 
-// ------------------------------------------------------------------ human (v2, unchanged)
-
 /** Human joints: the indices `Joint` in ragdoll.ts names. */
 const H = { Head: 0, Neck: 1, Pelvis: 2, NearElbow: 3, NearHand: 4, FarElbow: 5, FarHand: 6, NearKnee: 7, NearFoot: 8, FarKnee: 9, FarFoot: 10 } as const;
 
@@ -175,7 +173,7 @@ export const HUMAN_PLAN = new BodyPlan({
   ],
   role: [ROLE_HEAD, ROLE_PULL, ROLE_PULL, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB, ROLE_LIMB],
   bias: [0, -280, 180, 0, 0, 0, 0, 0, 0, 0, 0],
-  // torso and head turn with the body, limbs get TURN.limb (0.35) and trail
+  // torso and head turn with the body, limbs get 0.35 and trail
   turnShare: [1, 1, 1, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35],
   damped: [3, 4, 5, 6, 7, 8, 9, 10],
   root: H.Neck,
@@ -196,8 +194,6 @@ export const HUMAN_PLAN = new BodyPlan({
     p.farForearm, p.nearThigh, p.nearShin, p.farThigh, p.farShin,
   ],
 });
-
-// ------------------------------------------------------------------ dolphin (L5 Bubbles)
 
 /** Dolphin joints. Snout sits where a human head is (index 0), chest and belly where neck and pelvis are. */
 export enum Fin {

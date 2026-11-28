@@ -955,7 +955,7 @@ export const ART: Record<string, ArtSpec> = {
   'flight/invasion_field_rows_strip': { w: 210, h: 325 },
   'flight/invasion_field_rows_patch': { w: 230, h: 200 },
 
-  // ---- APPEND: v0.2 the 2199 residents' own limbs (art: Fable). They wore Doc's, Larry's and Buff's until now.
+  // ---- APPEND: v0.2 the 2199 residents' own limbs (art: Fable).
   // Built by scripts/art-2199/limbs.mjs in the residents' own ink (#211e35, 2 px) and torso palettes. A human's
   // parts are always their own: src/abduct/human-parts.ts, tests/abduct-body-art.test.ts.
   'human/artie_upper_arm': { w: 26, h: 60 }, // mauve dressing-gown sleeve

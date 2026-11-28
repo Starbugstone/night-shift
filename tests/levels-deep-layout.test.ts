@@ -103,7 +103,7 @@ for (const lv of [LEVEL3, LEVEL4]) {
             const x = a.x + ((b.x - a.x) * s) / n;
             const y = a.y + ((b.y - a.y) * s) / n;
             expect(onRoad(x, y), `car at (${x},${y})`).toBe(true);
-            // the car body (80 px wide, half-length 75) clears every building
+            // an 80 px square round the car (its body's width) clears every building
             const body: Box = { x0: x - 40, y0: y - 40, x1: x + 40, y1: y + 40 };
             for (const { p, b: bb } of buildings) expect(overlaps(body, bb), `car at (${x},${y}) in ${name(p)}`).toBe(false);
           }

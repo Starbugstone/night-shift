@@ -1,6 +1,5 @@
 // The player's sound rules (2026-11-26: "I hate the clicking noise in the menus… I also hate that our
-// little alien has sound when playing"; "all those ambiant sounds are awful"). Commits 07bc4ef and
-// 863b6a7 took them out; this file keeps them out:
+// little alien has sound when playing"; "all those ambiant sounds are awful"). This file keeps them out:
 // 1. no UI click or tap sound: buttons never get the audio, menu screens play no sound on a tap;
 // 2. Zib never speaks: no `speak(..., 'zib')` anywhere, and no voice at all during flight or abduction
 //    play (only Vrell on the memo, report, abort and deep-choice screens);
@@ -23,7 +22,7 @@ const raw = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default
 const files = Object.entries(raw).map(([p, text]) => ({ path: p.replace(/^\.\.\//, ''), text }));
 const strip = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 
-// ------------------------------------------------------------------ 1. no UI clicks
+// 1. no UI clicks
 
 /** Screens outside play that may play a sound, and the only cues each may play (none is a tap). */
 const SCREEN_SFX: Readonly<Record<string, readonly string[]>> = {
@@ -94,7 +93,7 @@ describe('no UI click or tap sounds', () => {
   });
 });
 
-// ------------------------------------------------------------------ 2. Zib is silent in play
+// 2. Zib is silent in play
 
 /** The screens where Vrell (and only Vrell) still talks. */
 const VOICE_FILES = new Set(['src/ui/memo.ts', 'src/ui/report.ts', 'src/ui/abort.ts', 'src/ui/deep-choice.ts', 'src/audio/sfx.ts', 'src/audio/voice.ts']);
@@ -183,7 +182,7 @@ describe('Zib has no voice in play', () => {
   });
 });
 
-// ------------------------------------------------------------------ 3. no ambient bed
+// 3. no ambient bed
 
 class Param {
   value = 1;
@@ -267,7 +266,7 @@ describe('no ambient bed', () => {
   });
 });
 
-// ------------------------------------------------------------------ 4. every cue honours its volume (v0.2, 2026-11-27)
+// 4. every cue honours its volume
 // A caller that asks for a quieter cue gets one: clock_tick, clapper, porch_light and camera_focus used to play at a
 // fixed level whatever they were asked. tests/audio-repeats.test.ts caps how often each cue repeats.
 

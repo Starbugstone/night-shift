@@ -107,7 +107,7 @@ await cap.define('ro', {
 const TOTAL = 60 * 44;
 const prog = () => cap.frames / TOTAL;
 
-// ---- A. flight autopilot with its exposure map and plan (real time)
+// A. flight autopilot with its exposure map and plan (real time)
 let shotA = false;
 for (let i = 0; i < 60 * 9; i++) {
   await cap.flightPilot();
@@ -117,7 +117,7 @@ for (let i = 0; i < 60 * 9; i++) {
 }
 await cap.release();
 
-// ---- B. beeline from the start: through the gap in the power lines, straight for Dave's patio ring
+// B. beeline from the start: through the gap in the power lines, straight for Dave's patio ring
 await cap.nav('?unlock=1&flight=3', 'flight');
 await cap.step(2);
 const GOAL = [[1080, 2420], [678, 899]];
@@ -140,7 +140,7 @@ for (let i = 0; i < 60 * 15; i++) {
 }
 await cap.release();
 
-// ---- C. Gary's skylight with the pilot's finger arriving 3 frames late (real time to the laser)
+// C. Gary's skylight with the pilot's finger arriving 3 frames late (real time to the laser)
 await cap.nav('?unlock=1&room=gary_skylight', 'abduct');
 await cap.step(2);
 const LAG = 3;
@@ -185,7 +185,7 @@ for (let i = 0; i < 60 * 40; i++) {
 }
 await cap.release();
 
-// ---- D. the abduction beeline: drag straight for the skylight at 9 px a frame (it bonks Gary awake)
+// D. the abduction beeline: drag straight for the skylight at 9 px a frame (it bonks Gary awake)
 await cap.nav('?unlock=1&room=gary_skylight', 'abduct');
 await cap.step(2);
 fx = 270; fy = 700;
@@ -215,7 +215,7 @@ for (let i = 0; i < 60 * 12; i++) {
 }
 await cap.release();
 
-// ---- E. the numbers from the headless proofs
+// E. the numbers from the headless proofs
 const lines = [
   pick(/\[autopilot level3\]/).replace(/ · legs.*· spotted/, ' · spotted').replace(/ · bumps.*/, '').replace('[autopilot level3]', 'L3 flight autopilot:'),
   pick(/\[beeline level3 \+0s\]/).replace(/.*first spot:/, 'L3 beeline: first spot:'),

@@ -1,10 +1,9 @@
-// v0.2 save migration (council item 7, 2026-11-27): the loader recognises a real save before it imports or stores
+// v0.2 save migration (council item 7): the loader recognises a real save before it imports or stores
 // anything, passes over unreadable or empty values to the next older key, and still honours the default record a
 // reset stores under the current key. Older keys are never rewritten; preprod keeps its own key.
-// Round 2 (Sol P2): a parseable record with a mistyped save field ({"version":2,"glorbs":null,"levels":[]},
-// {"muted":"broken"}) used to mask an intact v1 save and import 0 Glorbs; every recognised field is now type-checked.
-// Round 3 (Sol P2): well-typed but empty records ({"version":2}, {"levels":{"level1":null}}) still masked it; a
-// record now loads only if it carries at least one usable progress or setting value.
+// Every recognised field is type-checked, so a mistyped one ({"version":2,"glorbs":null,"levels":[]},
+// {"muted":"broken"}) cannot mask an intact v1 save and import 0 Glorbs (Sol P2), and a record loads only if it
+// carries at least one usable progress or setting value ({"version":2}, {"levels":{"level1":null}} do not).
 import { describe, expect, it } from 'vitest';
 import { PREPROD_SAVE_KEY, preprodStorage } from '../src/core/storage';
 import { LEGACY_SAVE_KEY, LEVEL_IDS, SAVE_FIELD_TYPES, SAVE_KEY, V2_SAVE_KEY, clearSave, defaultSave, loadSave, type KeyValueStore } from '../src/levels/save';

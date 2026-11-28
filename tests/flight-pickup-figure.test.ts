@@ -49,7 +49,7 @@ describe('town pickup art', () => {
       const spec = ART[key];
       expect(spec, `${key} in the manifest`).toBeDefined();
       const svg = file(key);
-      // L9 greybox runs on its primitive until the separate art pack lands.
+      // The L9 greybox ran the time car on its primitive; its art has since landed.
       if (!svg && key === pickupKey('time_car')) continue;
       expect(svg, `public/art/${key}.svg`).toBeDefined();
       expect(svg, `${key} viewBox`).toContain(`viewBox="0 0 ${spec!.w} ${spec!.h}"`);

@@ -5,12 +5,6 @@ import { Graphics, Texture } from 'pixi.js';
 import { C } from '../../ui/theme';
 
 /**
- * A Graphics that redraws only when `key` changes. Build the key from the inputs that change the
- * geometry (rounded to what is visible: 0.5 px, 1°), never from time.
- *
- *   this.bar.draw(Math.round(fillW * 2), (g) => g.roundRect(0, 0, fillW, 18, 9).fill(C.mint));
- */
-/**
  * A `Shape` leaves its batch when it redraws often: three redraws on three frames within
  * SOLO_WINDOW_MS (an arc that fills, a swinging tell). One that settles for QUIET_MS goes back in.
  */
@@ -35,6 +29,12 @@ function untextured(g: Graphics): boolean {
   return true;
 }
 
+/**
+ * A Graphics that redraws only when `key` changes. Build the key from the inputs that change the
+ * geometry (rounded to what is visible: 0.5 px, 1°), never from time.
+ *
+ *   this.bar.draw(Math.round(fillW * 2), (g) => g.roundRect(0, 0, fillW, 18, 9).fill(C.mint));
+ */
 export class Shape extends Graphics {
   /**
    * Set to false for a shape that should stay batched however often it redraws: a rebuild of its
@@ -51,8 +51,8 @@ export class Shape extends Graphics {
 
   /**
    * True when `draw(key, …)` would rebuild; `redraw(build)` then rebuilds for that key. A view that draws every
-   * frame asks first, so its build closure is only made when the geometry changes (v0.2 council R2: no per-frame
-   * closures, tests/shell-hot-alloc.test.ts):
+   * frame asks first, so its build closure is only made when the geometry changes (no per-frame closures:
+   * tests/shell-hot-alloc.test.ts):
    *
    *   if (this.bar.stale(keyOf(fillW))) this.bar.redraw((g) => g.roundRect(0, 0, fillW, 18, 9).fill(C.mint));
    */

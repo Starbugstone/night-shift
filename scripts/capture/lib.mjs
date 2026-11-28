@@ -50,7 +50,7 @@ const VIRTUAL_TIME = `(() => {
 const PAGE_LIB = `(() => {
   const TAU = Math.PI * 2;
   const C = { mint: '#7CFFCB', amber: '#FFC24D', red: '#FF4D6D', white: '#FFFFFF', violet: '#B8A9FF', blue: '#6FC3FF' };
-  // Ragdoll collision volumes, copied from src/abduct/ragdoll.ts (RADII, MIDPOINT_RADII, BONES).
+  // Ragdoll collision volumes, copied from src/abduct/body-plan.ts (HUMAN_PLAN radii, midRadii, bones).
   const RADII = [32, 22, 31, 13, 11, 13, 11, 16, 14, 16, 14];
   const MID = [24, 34, 12, 10, 12, 10, 15, 13, 15, 13];
   const BONES = [[1,0],[1,2],[1,3],[3,4],[1,5],[5,6],[2,7],[7,8],[2,9],[9,10]];
@@ -124,7 +124,7 @@ const PAGE_LIB = `(() => {
   window.__ann = {};
   window.__ro = {};
 
-  // ---- drivers -----------------------------------------------------------------------------
+  // drivers
   // Flight: the scene's own autopilot intent (absolute finger, logical px).
   // Abduct: the in-page per-frame pilot. Its relative drag is integrated into a finger target;
   // the Node side moves the real mouse there before the next frame, so latency is zero.
@@ -396,7 +396,7 @@ export class Capture {
     this.log('still ' + file);
   }
 
-  // ---- real pointer input, logical 540x960 px (the viewport is exactly the logical canvas)
+  // real pointer input, logical 540x960 px (the viewport is exactly the logical canvas)
   async move(x, y) { await this.page.mouse.move(Math.max(1, Math.min(539, x)), Math.max(1, Math.min(959, y))); }
   async press(x, y) { if (x !== undefined) await this.move(x, y); if (!this.down) { await this.page.mouse.down(); this.down = true; } }
   async release() { if (this.down) { await this.page.mouse.up(); this.down = false; } }

@@ -81,14 +81,14 @@ function twinkleTexture(): Texture {
 
 const TINTS = PARTICLE_COLORS.map((c) => parseInt(c.slice(1), 16));
 
-/** Draws a `Particles` pool. Add it where the old `fx.draw(g)` call was, and call `sync()` each frame. */
+/** Draws a `Particles` pool; call `sync()` each frame. */
 export class ParticleView extends Container {
   private readonly sprites: Sprite[] = [];
   private readonly tex: readonly Texture[];
 
   constructor(private readonly pool: Particles) {
     super();
-    // indexed by particle kind
+    // indexed by particle kind (P_STAR..P_TWINKLE)
     this.tex = [starTexture(), discTexture(), sparkTexture(), ringTexture(), twinkleTexture()];
     for (let i = 0; i < pool.cap; i++) {
       const s = new Sprite(this.tex[0]);

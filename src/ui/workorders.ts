@@ -47,8 +47,8 @@ export interface RankCard {
 }
 
 /**
- * v0.2 copy: the rank panel. The 2199 finale gives Zib Bubbles' parking ring, so once L12 is delivered the
- * panel says so at every rank (it used to need exactly Senior Abductor, which no fresh player can hold then).
+ * The rank panel. The 2199 finale gives Zib Bubbles' parking ring, so once L12 is delivered the panel says so
+ * at every rank, not only at Senior Abductor (no fresh player holds that rank by then).
  */
 export function rankCard(save: Shell['save']): RankCard {
   const stars = totalStars(save);
@@ -61,8 +61,8 @@ export function rankCard(save: Shell['save']): RankCard {
   };
 }
 
-// v0.2 follow-up: the rank panel's text boxes, shared with tests/ui-workorders-rank-fit.test.ts so every rank
-// title, flavour and payoff is checked to fit without the Label squeeze, next to a four-digit purse.
+// The rank panel's text boxes, shared with tests/ui-workorders-rank-fit.test.ts so every rank title, flavour
+// and payoff is checked to fit without the Label squeeze, next to a four-digit purse.
 const UPGRADES_X = 336;
 export const RANK_BOX = {
   title: { x: 44, y: 146, w: 322, weight: 800, size: (title: string): number => (title.length > 16 ? 22 : 26) },
@@ -150,7 +150,6 @@ export class WorkOrdersScene implements Scene {
       if (Math.abs(this.vel) < 5) this.vel = 0;
     }
     this.scroll += this.shell.input.wheelDy;
-    // soft clamp
     const max = this.maxScroll;
     if (!this.tracking) {
       if (this.scroll < 0) this.scroll += (0 - this.scroll) * Math.min(1, dt * 12);

@@ -1,7 +1,7 @@
 // Settle exits (the Grail's time window, `exitSettleSec`) take a still passenger, and the room tells the
 // player to let go in the opening. The human-model hand used to keep the thumb down at the exit, and its
 // tremor and drift moved the beam about 70 px/s, so on unlucky seeds the chest never stayed under the
-// settle speed: casual seed 5 sat in the exit zone for 180 s in five Grail rooms (v0.2, 2026-11-27).
+// settle speed: casual seed 5 sat in the exit zone for 180 s in five Grail rooms.
 // Rule: walks every room in ROOMS with a settle exit, both human profiles and every release seed. Each
 // run reaches an outcome before the 180 s room limit (a delivery or a real failure, never a timeout).
 import { describe, expect, it } from 'vitest';

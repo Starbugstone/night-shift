@@ -1,6 +1,6 @@
 /**
  * Which snores are heard, and how loud. Sleepers snore on screen every ~2 s, and voicing each one made the
- * room drone (2026-11-26: "the snoring is even worse", "too frequent", then "too loud and too frequent").
+ * room drone (the user found it "too loud and too frequent").
  * The first snore and every twelfth after it play, about one recorded breath every 25 s, quietly; the rest
  * stay visual (the zZ puff). A snore that marks a hazard (the enchanter's spark charge) always plays.
  */

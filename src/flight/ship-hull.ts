@@ -50,7 +50,7 @@ function sea(g: CanvasRenderingContext2D, assets: Assets, cx: number, cy: number
     const x = speckles[i]!;
     const y = speckles[i + 1]!;
     if (x < cx - 40 || x > cx + viewW + 10 || y < cy - 10 || y > cy + viewH + 10) continue;
-    // Ice wave dashes, drifting slowly
+    // wave dashes
     const r = speckles[i + 2]!;
     g.fillRect(x - 20, y, r * 4, 2);
   }

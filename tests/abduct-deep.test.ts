@@ -16,7 +16,6 @@ const DEEP = [
   'dave_roof', 'dave_patio', 'barb_chimney', 'barb_backdoor', 'gary_skylight', 'gary_garagedoor',
   'nigel_skylight', 'nigel_loading', 'kev_vent', 'kev_fireescape', 'mayor_clocktower', 'mayor_elevator',
 ] as const satisfies readonly RoomId[];
-// v4 L9 1955: the compact cutaways have a shorter bot route than L3/L4.
 const BIRCH = ['mabel_stockroom', 'mabel_vent', 'nora_side', 'nora_loft', 'len_workshop', 'len_skylight'] as const;
 const L9 = ['inventor_balcony', 'inventor_service', 'bully_transom', 'bully_kitchen', 'band_hatch', 'band_canopy'] as const;
 const GRAIL = ['rodney_flap', 'rodney_loft', 'black_knight_arch', 'black_knight_loft', 'tom_stair', 'tom_smoke'] as const;

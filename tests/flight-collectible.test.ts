@@ -97,9 +97,7 @@ describe('optional map collectibles', () => {
     expect(applyRun(defaultSave(), 'level2', delivery, detour).stars).toEqual([true, true, true, true]);
   });
 
-  // HARD RULE (applies automatically to every future level added to LEVELS):
-  // L1 has no map pickup; every level from L2 onward defines one unique map collectible,
-  // and that level's shift memo must hint at it in both English and French.
+  // HARD RULE: walks LEVELS, so every level added later is held to it.
   it('HARD RULE: every level after L1 defines one unique map collectible hinted in its EN & FR shift memo', () => {
     expect(LEVELS[0]!.map.collectible, 'L1 stays pickup-free').toBeUndefined();
     const seen = new Set<MapCollectibleId>();
@@ -242,9 +240,8 @@ describe('optional map collectibles', () => {
           entries: [{ roomId: 'dave_roof', route: 'Pickup', difficulty: 'detour', x: pickup.x, y: pickup.y, labelSide: 'above' }],
         }],
       };
-      // Confirm an A* detour path exists from start to pickup
       expect(findPath(exposureGrid(lv.map), lv.map.start, pickup), `${lv.id} path to pickup`).not.toBeNull();
-      // Drive the live scene through a FlightAutopilot pointed at the pickup (injecting a synthetic ring into a shadow sim isn't needed: swap a temporary ring on a detour pilot)
+      // A detour pilot: the live scene's sim with one temporary ring at the pickup
       const detourSim = {
         ...scene.sim,
         map: detourMap,

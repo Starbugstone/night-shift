@@ -129,7 +129,6 @@ export class ProbeSim {
         }
         continue;
       }
-      // nearest accepted joint
       let best = Infinity;
       for (const j of JOINTS[spec.kind]) {
         const dd = Math.hypot(body.x[j]! - spec.x, body.y[j]! - spec.y);
@@ -145,7 +144,6 @@ export class ProbeSim {
         d.since = 0;
         this.audio.sfx('stamp', 0.5);
         if (spec.kind === 'feather') {
-          // the giggle
           wake += PROBE.giggleWake;
           sink.noise(PROBE.giggleNoise, body.x[d.joint]!, body.y[d.joint]!);
           this.audio.sfx('mumble', 0.8);

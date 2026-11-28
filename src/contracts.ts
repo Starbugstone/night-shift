@@ -119,7 +119,7 @@ export interface GameContext {
   audio: Audio;
   /** Upgrades the player owns (affects tuning). */
   upgrades: ReadonlySet<UpgradeId>;
-  /** True on level 1 to show tutorial prompts. */
+  /** True on level 1 until its first delivery, to show tutorial prompts. */
   tutorial: boolean;
   /** Seconds since the game started; for animation. */
   time: number;
@@ -139,8 +139,6 @@ export interface Scene {
   /** Called once when the scene is removed: destroy the view here. */
   dispose?(): void;
 }
-
-// ---------------------------------------------------------------- abduction
 
 /**
  * Abduction route ids, implemented in src/abduct/rooms/. A route = one building interior
@@ -250,8 +248,6 @@ export type CreateAbductScene = (
   onDone: (result: AbductResult) => void,
 ) => Scene;
 
-// ---------------------------------------------------------------- flight
-
 // v4 map collectibles
 export type MapCollectibleId =
   // v4 Birch Lane
@@ -285,7 +281,7 @@ export interface FlightResult {
 // ---------------------------------------------------------------- v2 autopilots (tests + e2e bot)
 
 /**
- * Test-only. Flight scenes expose `debug.autopilot()`: the finger a competent player would
+ * For tests and the e2e bot. Flight scenes expose `debug.autopilot()`: the finger a competent player would
  * hold this frame, in logical screen coords (steering = finger offset from the saucer).
  */
 export interface FlightAutopilotIntent {
@@ -295,7 +291,7 @@ export interface FlightAutopilotIntent {
 }
 
 /**
- * Test-only. `debug.autopilot()` returns a beam displacement in logical pixels for headless
+ * For tests and the e2e bot. `debug.autopilot()` returns a beam displacement in logical pixels for headless
  * simulations. `{dx:0, dy:0}` holds still. Pointer-driven tests use `debug.autopilotFinger()`
  * for the screen position to hold this frame.
  */

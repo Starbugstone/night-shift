@@ -1,7 +1,6 @@
-// REGRESSIONS A3, drawn: every solid prop in every room wears the shared cream rim (2026-11-28 player report on a
-// phone: "is it me or does the tutorial level not have the outline for the obstacles". The L1 bedroom drew its
-// shelf, bed and nightstand with no rim: the training-room view (src/abduct/draw.ts `AbductView`) drew furniture
-// straight from the art, and only the interior view (`BuildingView`) went through the rim).
+// REGRESSIONS A3, drawn: every solid prop in every room wears the shared cream rim. The L1 bedroom once drew its
+// furniture with no rim: the training-room view (src/abduct/draw.ts `AbductView`) drew it straight from the art, and
+// only the interior view (`BuildingView`) went through the rim.
 //
 // Every room in ROOMS (training rooms, Birch Lane, deep rooms) and the Field Check is built headless
 // (tests/pixi-headless.ts) and run for a second. In the display tree:
