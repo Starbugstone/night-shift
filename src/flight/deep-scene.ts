@@ -5,7 +5,7 @@ import { pointInCone } from './geometry';
 // Everything drawn for a detector reads its shape from the sampled HazardField, so the drawn
 // shape is the hit shape; the tells layered on top (ghost cones, arming arcs, countdown rings,
 // the tether to whoever sees you) are decoration and never move a detector.
-import { huntPickup } from './hunt';
+import { huntMark, huntPickup, type HuntMark } from './hunt';
 import { deepSlot } from '../levels/levels';
 import type { Container } from 'pixi.js';
 import { FRESH_LINE_SECONDS, readSeconds } from '../core/read-time';
@@ -32,7 +32,7 @@ import type { DeepRun } from '../levels/run';
 import type { DeepLevelDef } from '../levels/types';
 import { HUD_ROW } from '../ui/hud';
 import { Button } from '../ui/widgets';
-import { Ambient } from './ambient';
+import { Ambient, catSayFor } from './ambient';
 import { FlightAutopilot } from './autopilot';
 import { DeepFlightSim, SAFE_WINDOW } from './deep-sim';
 import { nearHumOnset } from './monolith';
@@ -71,6 +71,8 @@ type SceneState = 'fly' | 'spotted' | 'locking';
 export class DeepFlightScene implements Scene {
   state: SceneState = 'fly';
   private readonly huntRing: number;
+  /** What the hunt marker shows on this map (the souvenir's badge, or the glints of a town pickup), or null. */
+  readonly huntMark: HuntMark | null;
 
   get huntPosition() {
     if (this.ctx.hunt?.kind === 'souvenir') {
@@ -154,6 +156,7 @@ export class DeepFlightScene implements Scene {
     const hunt = this.ctx.hunt;
     const slot = hunt?.kind === 'souvenir' ? deepSlot(this.level, hunt.room) : null;
     this.huntRing = slot ? this.sim.ringRef.findIndex(ref => ref.target === slot.target && ref.entry === slot.entry) : -1;
+    this.huntMark = huntMark(this.level, hunt);
     const sp = this.run.spawn;
     this.sim.place(sp.x, sp.y, this.run.legs === 0 && this.run.spotted === 0 ? 0.4 : SAFE_WINDOW);
     if (this.practice && this.level.id === 'level12') this.sim.place(GRIMSBY_SET.practice.x, GRIMSBY_SET.practice.y, 0.4); // v4 openings
@@ -162,7 +165,7 @@ export class DeepFlightScene implements Scene {
     this.ambTell = new Uint8Array(n);
     this.photoPrev = new Uint8Array(n);
     const m = this.level.map;
-    this.ambient = new Ambient(m);
+    this.ambient = new Ambient(m, catSayFor(tr().flight.catMrrp)); // F20: decor cats talk in bubbles held for readSeconds()
     let seed = m.theme === 'suburb' ? 13 : 17;
     const rnd = (): number => {
       seed = (seed * 16807) % 2147483647;
@@ -290,7 +293,8 @@ export class DeepFlightScene implements Scene {
     for (let i = 0; i < this.lineFlash.length; i++) this.lineFlash[i] = Math.max(0, this.lineFlash[i]! - dt * 3);
     this.st += dt;
     this.fx.update(dt);
-    this.ambient.update(dt, this.sim.saucer.x, this.sim.saucer.y);
+    // F20: a cat that notices the saucer says "mrrp?" (soft, at most once per CAT_MRRP_GAP), never a tell
+    if (this.ambient.update(dt, this.sim.saucer.x, this.sim.saucer.y) >= 0 && this.state === 'fly') this.ctx.audio.sfx('mrrp', 0.5);
 
     if (this.done) return;
     // the sunrise clock runs through everything, the SPOTTED freeze included (up to SPOT_HOLD)
@@ -500,7 +504,8 @@ export class DeepFlightScene implements Scene {
         if (cause !== 'poetry' || this.zibT <= 0 && this.verseT <= 0) this.say(cause, true, true);
         if (cause === 'police' || cause === 'patrol' || cause === 'heli') audio.sfx('siren', 0.5);
       }
-      if (cause === 'dog' && this.barkT <= 0) {
+      // F20: a dog whose ring holds the saucer barks, even when another detector saw it first
+      if (this.barkT <= 0 && field.barkingDog(s.x, s.y) >= 0) {
         audio.sfx('bark', 0.8);
         this.barkT = 0.9;
       }

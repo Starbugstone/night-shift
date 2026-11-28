@@ -146,9 +146,19 @@ export class SuspicionMeter {
   }
 }
 
-/** Hush Drive stretches the detection fuse from 1.0 s to 1.25 s. */
+/**
+ * v0.2 helpers & bay: the Lower Town Detection helper makes the spotting fuse last `fuse` times as long. Detectors'
+ * geometry, timing and tells never change; only the meter fills slower.
+ */
+export const LOW_DETECTION = { fuse: 1.5 } as const;
+
+/**
+ * How fast the fuse fills for the aids in play (v0.2 helpers & bay, src/levels/economy.ts): the shop economy's Hush
+ * Drive stretches it from 1.0 s to 1.25 s (`hush_flight`); the Lower Town Detection helper makes it last
+ * LOW_DETECTION.fuse times as long. Detectors never change.
+ */
 export function suspicionMultiplier(upgrades: { has(id: string): boolean }): number {
-  return upgrades.has('hush_drive') ? 0.8 : 1;
+  return (upgrades.has('hush_flight') ? 0.8 : 1) / (upgrades.has('low_detection') ? LOW_DETECTION.fuse : 1);
 }
 
 /** Entry ring radius (drawn); lock-on needs the saucer centre within LOCK.insideFrac of it. */

@@ -1,6 +1,6 @@
 // Headless driver for deep-level flight legs: real DeepFlightSim, finger from a controller,
 // abductions stubbed as instant successes. Shared by the autopilot and difficulty tests.
-import type { PointerState, UpgradeId, Vec2 } from '../src/contracts';
+import type { AidId, PointerState, Vec2 } from '../src/contracts';
 import { FlightAutopilot, exposureGrid, findPath, type ExposureGrid } from '../src/flight/autopilot';
 import { DeepFlightSim, SAFE_WINDOW } from '../src/flight/deep-sim';
 import type { DeepMap } from '../src/levels/types';
@@ -33,7 +33,7 @@ export interface HeadlessResult {
 
 export type Controller = ((sim: DeepFlightSim) => { down: boolean; x: number; y: number }) & { note?: () => string };
 
-export function runHeadless(map: DeepMap, upgrades: UpgradeId[], make: (sim: DeepFlightSim) => Controller, limitSec = 400, stopOnSpot = false, t0 = 0): HeadlessResult {
+export function runHeadless(map: DeepMap, upgrades: readonly AidId[], make: (sim: DeepFlightSim) => Controller, limitSec = 400, stopOnSpot = false, t0 = 0): HeadlessResult {
   const sim = new DeepFlightSim(map, new Set(upgrades), t0);
   const ctl = make(sim);
   const p: PointerState = { down: false, x: 0, y: 0, pressed: false, released: false };

@@ -44,6 +44,8 @@ Rebuilding Pixi geometry every frame is several times dearer than Canvas 2D was.
   `wrapLines`, `measure`), `shapes.ts` (`Shape` + `keyOf`: geometry rebuilt only when its key
   changes; `roundRect`, `panelPath`, `ellipseArc`), `particles.ts` (`ParticleView` for a `Particles` pool),
   `scene.ts` (`ViewSlot`, `SceneView`), `host.ts` (renderer, letterbox, `captureFrame`).
+  `sparkle.ts` (`SparkleCrown`, `glintTexture`, `twinkle`: the mint-and-white glint for "this one is special"; the
+  trophy hunt's `HuntMarker` in `src/flight/views/hunt-marker.ts` uses it, REGRESSIONS F19).
 - `src/core/fx.ts` — `Particles` (one fixed-size pool per scene: stars, puffs, sparks, rings,
   twinkles; simulation only), `GLOW` colours, `rgbOf`, easing.
 - `src/ui/views/` — `artSprite` / `artTex` / `artShadow` (manifest art, null when missing),
@@ -147,6 +149,22 @@ never the fuse, the lock or the guard.
 without a story film. Films may sit closer when the story needs it; write the reason by the pair (Prior Art after L7
 and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
 `tests/ui-films.test.ts` counts the gaps (C25).
+
+**Hard rule: one engine (user, 2026-11-28).** "Merge them into one engine and a hard rule to not duplicate engines,
+add to the existing engine if extra elements or gameplay needs something." Every phase of play has one scene, one view,
+one simulation and one report builder: the deep flight (`DeepFlightScene`/`DeepFlightSim`/`DeepFlightView`), the room
+(`createAbductScene`/`AbductSimulation`/`DeepAbductView`), the room choice and the report (`deepReport`/`applyDeepRun`). A
+level that needs new gameplay or new elements adds a level-data field or a module the engine calls, never its own scene,
+view or simulation. `tests/shell-one-engine.test.ts` guards it (`docs/REGRESSIONS.md` E25); its `PENDING_ENGINE` list
+names the tutorial engine still being merged by `docs/ENGINE-MERGE.md` and may only shrink.
+
+**Hard rule: Glorbs buy looks, never gameplay (user, 2026-11-28).** In the shipped helpers economy (`ECONOMY` in
+`src/levels/economy.ts`), Beam Dampener, Hush Drive, Snooze Ray and Lower Town Detection are free helper toggles in
+Options, off by default, and Glorbs buy only Saucer Bay cosmetics; a cosmetic never reaches a sim (views read
+`ctx.saucerLook`), never glows and never uses a red or amber tell colour. Every difficulty band and hard-rule guard runs
+with no helpers and no upgrades, helpers never change a detector, and what every helper on opens is pinned in
+`HELPERS_ON_OPEN` (`tests/levels-helpers-beeline.test.ts`). The user may switch back to the priced shop after player
+feedback: to switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS L24, G1–G3).
 
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.

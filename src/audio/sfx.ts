@@ -4,8 +4,10 @@ import { SoundVoices } from './sfx-voices';
 import { VoiceEngine } from './voice';
 const MASTER_LEVEL = 0.55;
 /** Recorded cues in public/sound/ (credits there). Until a file has loaded, or if it fails, the synth plays. */
-const SAMPLES: Partial<Record<SfxName, { file: string; gain: number }>> = {
+export const SAMPLES: Partial<Record<SfxName, { file: string; gain: number }>> = {
   snore: { file: 'snore.mp3', gain: 1.1 },
+  // a curious town-cat chirp, 6 dB under the flight bark (mrrp at 0.5 vs bark at 0.8, 200 ms loudness window)
+  mrrp: { file: 'mrrp.mp3', gain: 0.32 },
 };
 
 /** SFX synthesized with WebAudio, plus the few recorded cues in SAMPLES. Silent until unlocked by a gesture. */
@@ -168,6 +170,12 @@ export class SynthAudio implements Audio {
         voices.tone('triangle', 365, 592, t, 0.17, 0.105 * v, MEOW_UP);
         voices.tone('triangle', 585, 268, t + 0.12, 0.36, 0.158 * v, MEOW_DOWN);
         voices.tone('sine', 1170, 536, t + 0.12, 0.28, 0.059 * v, SWELL);
+        break;
+      // A town cat's curious "mrrp?": a soft rolled chirp that lifts at the end, quieter than the room cat's yowl (F20).
+      case 'mrrp':
+        voices.tone('triangle', 410, 560, t, 0.1, 0.12 * v, PURR_ROLL);
+        voices.tone('triangle', 520, 760, t + 0.09, 0.13, 0.14 * v, MRRP_LIFT);
+        voices.tone('sine', 1040, 1480, t + 0.1, 0.1, 0.03 * v, MRRP_LIFT);
         break;
       case 'bark':
         voices.tone('triangle', 318, 176, t, 0.10, 0.21 * v, WOOD);
@@ -337,6 +345,8 @@ const SHIVER = { vibrato: 15, depth: 45 };
 const MEOW_UP = { vibrato: 8, depth: 16, cutoff: 1300 };
 const MEOW_DOWN = { vibrato: 7, depth: 22, cutoff: 1350, swell: true };
 const WOOF = { q: 1.0, end: 455 };
+const PURR_ROLL = { vibrato: 26, depth: 38, cutoff: 1200 };
+const MRRP_LIFT = { vibrato: 9, depth: 14, cutoff: 1500, swell: true };
 const MUTED_BRASS = { cutoff: 1160 };
 const WAH = { cutoff: 920, vibrato: 7, depth: 26, swell: true };
 const LAMP = { cutoff: 860, swell: true };

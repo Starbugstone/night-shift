@@ -905,6 +905,21 @@ export class HazardField {
     return first;
   }
 
+  /**
+   * True when hazard i is a dog whose bark ring holds (x, y). It has the saucer too, even when another detector
+   * saw it first (`detect` names only one), so it barks and its ring goes red (docs/REGRESSIONS.md F20).
+   */
+  barks(i: number, x: number, y: number): boolean {
+    const d = this.defs[i]!;
+    return d.type === 'dog' && pointInCircle(x, y, d.x, d.y, this.a[i]!);
+  }
+
+  /** The first dog whose bark ring holds (x, y), or -1. */
+  barkingDog(x: number, y: number): number {
+    for (let i = 0; i < this.defs.length; i++) if (this.barks(i, x, y)) return i;
+    return -1;
+  }
+
   /** What kind of thing hazard i is, for detection captions. */
   spotCause(i: number): SpotCause {
     const d = this.defs[i]!;

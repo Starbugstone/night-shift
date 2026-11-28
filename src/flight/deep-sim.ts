@@ -1,6 +1,6 @@
 // Deep-level flight simulation (L3+): saucer, hazards, suspicion fuse, lock-on on
 // several targets, camera. DOM-free; the scene renders it and the autopilot / tests drive it.
-import type { PointerState, UpgradeId, Vec2 } from '../contracts';
+import type { AidId, PointerState, Vec2 } from '../contracts';
 import { VIEW_H, VIEW_W } from '../contracts';
 import { RoamingApe, troopTallies } from './roam';
 import { MapCollectible } from './collectible';
@@ -187,7 +187,7 @@ export class DeepFlightSim {
 
   constructor(
     readonly map: DeepMap,
-    upgrades: ReadonlySet<UpgradeId>,
+    upgrades: ReadonlySet<AidId>,
     t0 = 0,
     readonly troops = troopTallies(map.targets),
     readonly collectible = map.collectible ? new MapCollectible(map.collectible) : null,

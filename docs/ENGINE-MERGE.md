@@ -1,0 +1,568 @@
+# One engine: merging the tutorial engine into the deep engine
+
+Status: phase 0 (plan and guard), 2026-11-28. No gameplay code has moved yet.
+
+> "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
+> elements or gameplay needs something." (user, 2026-11-28)
+
+The first two work orders, L1 (Farmer Doyle) and L2 (Larry's laundry), run on the day-1 engine. Every other level
+runs on the v2 "deep" engine, including Birch Lane and the Field Check. Fixes keep landing in only one of them:
+
+- the cream rim was missing in the tutorial rooms (REGRESSIONS A3; fixed by sharing `SolidRims`);
+- the route pills in the tutorial flight ignore Zib's bubble (F16, still open);
+- the trophy-hunt marker is drawn in both flight views.
+
+This page maps the two engines, then lays out a sequence of small units. Each unit ships to preprod on its own and
+leaves both tutorials playing the same for the player. Product questions, where merging would change what the
+player sees, are at the end with a recommendation for each.
+
+## The rule and its guard
+
+**One engine per phase.** Each phase of play has one scene, one view, one simulation and one report builder:
+
+| Phase | Scene | View | Simulation | Builders |
+|---|---|---|---|---|
+| flight | `DeepFlightScene` | `DeepFlightView` | `DeepFlightSim` | |
+| room | `createAbductScene` | `DeepAbductView` | `AbductSimulation` | |
+| room choice (after a failed or abandoned room) | `DeepChoiceScene` | `DeepChoiceView` | | |
+| report | `ReportScene` | `ReportView` | | `deepReport`, `applyDeepRun` |
+| level data | | | | `DeepLevelDef` |
+
+A level that needs new gameplay extends that engine with level data or a module the engine calls. It never adds a
+scene, view or simulation of its own.
+
+`tests/shell-one-engine.test.ts` enforces the rule (REGRESSIONS E25). It finds the phases in the code itself:
+
+- the `scenes.go('<name>')` routes, with each name mapped to a phase;
+- the `Scene` classes and `create…Scene` factories each route builds;
+- the `SceneView` classes those scenes build through `ViewSlot`;
+- the `…Sim` / `…Simulation` classes those scenes construct;
+- the exported functions that return a `ReportModel` or a `RunOutcome`;
+- the interfaces that extend `LevelBase`.
+
+A class that no route builds yet is placed by a phase word in its name (Flight, Abduct, Report, Abort/Choice). A
+wrapper is a scene that takes an `inner` scene and runs it: the deep shift clock over a room (`DeepAbductScene`) or
+the Field Check clipboard (`FieldCheckAbduction`). A wrapper dresses the one engine and does not count as a second
+one.
+
+The tutorial modules that still wait are listed in `PENDING_ENGINE`, each with the unit below that removes it. The
+list only shrinks. The guard fails in four cases:
+
+- a listed module is gone but still listed;
+- a module is taken off the list while it still duplicates its phase;
+- any new class, factory, scene name or builder gives a phase a second engine;
+- a scene name has no phase.
+
+Its mutation checks cover:
+
+- a fake second flight scene file, routed or not;
+- an unnamed scene routed to `flight`;
+- a second room simulation built by the room scene (an `InteriorSimulation`-style part built by the simulation
+  itself is allowed);
+- a new scene name, and a second name for a phase;
+- a second report builder;
+- a stale entry and a removed live entry.
+
+## Engine map (2026-11-28, preprod 46dca75)
+
+"Deep equivalent" says whether the deep engine already does the same thing. Unit is where the plan below merges it.
+
+### Flight
+
+| Tutorial behaviour | Where | Deep equivalent | Unit |
+|---|---|---|---|
+| Scene, state machine fly / spotted / locking | `src/flight/scene.ts` `FlightScene` | `DeepFlightScene` + `DeepFlightSim` | F6, F7 |
+| Steering, bounds, camera follow, lock-on (`steerSaucer`, `LockOn`, `ringUnder`, `RING_R`, `LOCK`, `FLIGHT_HUD.camFrac`) | `src/flight/sim.ts` | same functions; deep-sim imports them | none needed |
+| Fuse: any detector fills at one rate, no stacking, `suspicionMultiplier / fuseSec` | `SuspicionMeter` in sim.ts | the same formula inlined in deep-sim | F7 deletes `SuspicionMeter` |
+| Spawn shield | none | `SAFE_WINDOW` 1.6 s, 0.4 s on the first spawn | F3 |
+| Vehicles: `PathFollower`, turn rate capped at 2.6 rad/s, cone from `ART[key].h × 0.45`, reset to path start on respawn | `scene.ts:173-230`, `sim.ts:240-274` | `CarHazard` with the same path, speed, dwell, cone and sweep fields. It turns exactly π over the dwell, blends corners over 60 px, starts the cone from `CAR_LEN 150 × 0.45`, is a pure function of time, and has a police/patrol role (siren, police lines) | F1 |
+| Dogs: pulsing `barkRadius`, bark sfx whenever covered (every 1.0 s) | `scene.ts:351-362` | `DogHazard`, same radius. It barks only when the dog is the first cause (every 0.9 s) | F1 |
+| Neon: on/off `neonOn(hazT)`, steering scramble | `scene.ts:287-297` | `NeonHazard`: same scramble, flicker offset `x × 0.001`, billboard art | F1, F2 |
+| Power lines: capsule bump, 1.7× reflection, 0.4 s stun | `scene.ts:315-342` | `WireHazard{kind:'power'}`, identical physics. Sparks spawn at `s.y-30`, not at the contact point | F1 |
+| Map collectible (slipper flyer, L2) through `pickupCaught` / `PickupLook` | `scene.ts:393-397` | same (F18) | none needed |
+| Hunt marker: `huntEntry` (entry ring by room) / `huntPickup` | `src/flight/hunt.ts` | `deepSlot` → ring index; `huntPickup` is shared. The deep branch of `huntEntry` is dead code | F7 |
+| Easter eggs `EggCues` | scene.ts | same | none needed |
+| SPOTTED: wait for a tap after 0.9 s, then `spotted++` and a full reset to `map.start`. The attempt clock restarts and cars go back to their path starts. The card is `TutorialSpotted` (pyjama witness, generic `spottedCaptions` / `spottedShouts`, "spotted ×n") | `scene.ts:244-251`, `views/tutorial.ts:288-346` | checkpoint respawn. The world and the shift clock keep running and `SPOT_HOLD` 1.35 s is charged. `DeepSpottedView` shows a photo grab, `WitnessView`, and captions and Zib lines keyed by cause. On a one-target shift the checkpoint is the launch | F3 (Q2, Q3) |
+| Attempt clock: counts only while flying (not while locking or spotted). `FlightResult.timeSec` is the last attempt | `scene.ts:281` | `DeepRun.elapsed` runs through locking, the `SPOT_HOLD` part of a sighting, rooms and retries | F3 (Q2) |
+| First-shift lessons: `tutStep` 0-3 (drag, let go, hold over a ring) while `ctx.tutorial` (first L1 play), at `FLIGHT_HUD.tutY` | `scene.ts:416-421`, `views/tutorial.ts:271-280` | `FLIGHT_LESSONS` in `src/flight/views/progression-hint.ts`, triggered by hazards. No step lessons | F4 |
+| Area lessons: L1 `farmVerge` (y 1240-1450, first play) and L2 `wireGap` (y 940-1280), hard-coded y bands keyed by `level2` | `views/tutorial.ts:272` (allowed in `shell-level-branches`) | none (no `wire` lesson, no area trigger) | F4 |
+| Zib: `zibLine` events `start`, `cone`, `bark`, `powerline`, `highSus`, `neon`, `nearRing`, `locked`, `respawn`. Fired on every entry with a cooldown of read time + 0.6 s; `FLAVOUR` {nearRing, locked} | `scene.ts:200-214`, `src/levels/humor.ts:17-33` | `deepZibLine`: one line per cause per scene, panic style, cooldown + 0.4 s. `start`, `cone`, `bark`, `powerline`, `highSus` don't exist; deep never says `neon`; `neon` and `locked` have other text | F4 (Q5) |
+| Sounds: `bonk`, `bark`, `alert`, `spotted`, `lock_on`, `beam_on`, **`lock_progress`** (each quarter of the lock; tutorial only) | `scene.ts` | all but `lock_progress`. Deep adds sirens, `sunrise`, `porch_light`, `stamp`, etc. | F4 (Q6) |
+| Lock animation 0.5 s under reduced motion; quit allowed while locking | `scene.ts:253, 266` | always 0.9 s; quit disabled while locking | F6 (Q8) |
+| Ground: `farm` / `town` themes, 260 speckles (seeds 7/11), `SHADOW_OFF` for farm kinds | `views/tutorial.ts:82-85` | theme switch at `views/deep.ts:358-390`; no farm/town case; 600 speckles | F2 |
+| Vehicle fallback by kind, warm cone `ConeView('255,230,150', 0.28)` | `views/tutorial.ts` `VehicleView` | `carBody` + default cone with a lead ghost | F2 |
+| Dog tells: disc, WOOF, "?" at peak > 0.85, floating "z" | `views/tutorial.ts:209-225` | `BarkTell`: disc, rMax outline, WOOF | F2 |
+| Small neon sign | `NeonView(…, false)` | `NeonView(…, true)` billboard | F2 |
+| Poles: one per shared wire end, none on a streetlight | `scene.ts:131-141` | `SkyWire` draws a pole at both ends of every span | F2 |
+| Route pills `EntryLabels(n, 0)`: rings are the only obstacles (**F16 gap**) | `views/tutorial.ts:112, 233-245` | `EntryLabels` avoid the HUD, Zib's bubble, the collectible and solid lines | F6 closes the gap |
+| HUD: quit, `HudFuse` (x 90, w 330), attempt `HudTimer` at x 430, small `FlightBanner(100,70)` for 2.4 s, off-screen `TargetArrow` | `views/tutorial.ts:247-270` | quit, fuse (x 88, w 300), clock from `run.clockText` (stopwatch when `clockMode: 'elapsed'`), `MiniMap`, target chips, `DeliveredBanner`, `WorldFuse`, `CheckpointView`, `DawnBirds`, 3-line banner for 3 s | F6 (Q7) |
+| Ambient decor (moths, fireflies, a blowing newspaper) and animal reactions | none | `Ambient` (`src/flight/ambient.ts`), deep only | F6 (Q7) |
+| Single ring set: `map.entries: [EntryDef, EntryDef]` around one `map.target` | `FlightMap` in `src/levels/types.ts` | `map.targets: [{ building, entries }]`, 1-3 targets (Birch Bakery and the Field Check already fly one) | F5 |
+
+### Room
+
+The room simulation is already one: `AbductSimulation` runs every room, and a room with `interior` adds an
+`InteriorSimulation` part. The tutorial rooms (`farm_window`, `farm_chimney`, `laundry_skylight`,
+`laundry_loading`) are single-screen rooms (no `interior`). The duplicate is the view, picked in
+`src/abduct/index.ts:51` by `simulation.interior ? DeepAbductView : AbductView`.
+
+| Tutorial behaviour | Where | Deep equivalent | Unit |
+|---|---|---|---|
+| Single-screen stage: one backdrop bitmap, flue, masonry, hanging-plant suspension, furniture with the shared rim, lamp and fireplace glows, exit glow | `src/abduct/draw.ts` `AbductView` constructor | `BuildingView` + `DeepNight` (multi-room building, camera) | A3, A4 |
+| Room-level fixtures: cat (wakes on touch), ceiling fan, moving cart, swinging sign | `Room.cat/fan/cart/sign`, drawn only by `AbductView.hazards()` | interior `Hazard` kinds drawn by `hazardView` | A3 (they stay room data of the one engine) |
+| Beam from a fixed emitter: `TutorialBeam` (FillGradient cone), `RoomSaucer` on the ceiling | draw.ts:394-517 | `DeepBeam` follows the chest | A3, A4 |
+| Exit frame `TutorialExit` | draw.ts:519 | `DeepExit` + exit tag | A3, A4 |
+| Dream bubble and trail, `MUMBLES` sleep talk | draw.ts `sleepEffects` | `SleeperView`, room `mumbles` | A3 |
+| HUD: wake meter (14, w 296), room timer (318), restart; prompt at y 909, size 54 | draw.ts `hud()` | `DeepHud`: wake meter, exposure, lessons at y 756, size 49; room timer hidden when the shift clock is shared (`deepShift.sharedTimer`, Birch) | A4 |
+| "Point the beam" tip while `ctx.tutorial` (first L1 play) until the first drag | `abduct/index.ts:38-50`, draw.ts:943 | none | A2 |
+| Souvenir hint after the first lift (`SOUVENIR_HINT` window); the turn hint waits for it | draw.ts:953, `abduct/index.ts:58` | `RoomLessons` (hazard first encounters) | A2 |
+| Gentle rules `TUTORIAL_RULES {wakeFails:false, hard:false}` | `src/core/game.ts:105` | `DEEP_RULES {wakeFails:true, hard:true}`; `FIELD_CHECK_RULES {hard:true, wakeFails:false}` | A1 |
+| Shift wrapper | none (the room runs bare) | `DeepAbductScene` (shift clock, sunrise) | F6 |
+
+### Report, progress and save
+
+| Tutorial behaviour | Where | Deep equivalent | Unit |
+|---|---|---|---|
+| Stars: delivered; **Still asleep** (never woke; spotting ignored); Night owl = flight + room ≤ `parSec` (L1 42 s, L2 48 s); pickup | `computeStars` in `src/levels/progress.ts:39` | `computeDeepStars`: all delivered; **Ghost** (spotted 0, failed rooms 0); Night owl = `elapsed ≤ elapsedParSec` (Birch Bakery) or a budget margin; pickup | R1 (Q1) |
+| Pay ×1 | `applyRun` | `DEEP_PAY_MULT` ×2 | R1 (Q1) |
+| Best time = flight + room | `applyRun` | `elapsedSec` | R1 |
+| Souvenirs and specimens from `AbductResult` | `applyRun` | `run.trophies`, `run.specimens` | R1 |
+| Report form: subtitle "Form 27-B/6 · Subject · Via: route"; rows total (fly · beam), bonked, dignity, **snores**, items, pickup, spotted; stamp `delivered`/**`failed`**; Vrell's per-room comment (`vrellComment`: woke, bonks, dignity, slow, clean) | `tutorialReport`, `src/ui/report.ts:74-103` | `deepReport`: shift time, delivered n/total, spotted, failed abductions, bonked, average dignity, items; stamps delivered/sunrise/storm/demolition; `deepComment` | R2 (Q4) |
+| Star labels [Delivered, Still asleep, Night owl] | `src/ui/star-labels.ts` | [Delivered, Ghost, Night owl] | R1 |
+| Field Check offer: after L2's first delivery, Next opens the Field Check card | `game.ts:511-513` (`toReport`) | none (Field Check is reached from the Birch Bakery memo) | G1 |
+| Save record | `LevelProgress` (4 stars, delivered, bestTimeSec, attempts, mapCollectible): **the same for every level**; no field records the kind | same | none (see Save format) |
+
+### Routing, choices and UI
+
+| Tutorial behaviour | Where | Deep equivalent | Unit |
+|---|---|---|---|
+| `toFlight` → `FlightScene` → `toAbduct` (iris) → `toReport` | `game.ts:447-517` | `toDeepFlight` → `toDeepAbduct` → `toDeepChoice` / `toDeepReport` | G1 |
+| `ctx.tutorial = i === 0 && !level1.delivered` | `game.ts:455, 492` | forced false | A2, F4, G1 |
+| Abandoned room → `AbortScene`: Retry room, Back to flight (restarts from zero), Work Orders | `src/ui/abort.ts` | `DeepChoiceScene`: Retry, Back to flight (hovering at the ring), Abandon; also handles failed rooms | G1 (Q4) |
+| A failed room files a `failed` report. Under `TUTORIAL_RULES` a single-screen room has no failure source, so in play only abandoning reaches a choice | `game.ts:497-499` | `DeepChoiceScene` | G1 |
+| Memo `tutorialGoals` ("never wakes up"), par-only times row | `src/ui/memo.ts:236-239` | `deepGoals` (Ghost); the elapsed mode also shows the par only | G2 |
+| Work Orders training card (mint stripe, Training tag, L-plate, par label) | `src/ui/workorders.ts:324-401` (`training` flag from the kind) | deadline or par label from `clockMode` | G2 |
+| Trophy-room slots read `lv.map.entries` and `lv.human` | `src/ui/trophy-data.ts:191, 310` | `map.targets[].entries` | G2 |
+| `levelRooms`, `routeName`, `isDeep` / `isTutorial` | `src/levels/levels.ts:240-325` | the same functions on one shape | G2 |
+| Debug hook `workOrders.rings`, `goto('report')` builds a tutorial demo | `game.ts:663-715` | deep rings via `targets` | G1 |
+
+### Tests, e2e and the difficulty evaluator
+
+| Tutorial dependency | Where | After the merge | Unit |
+|---|---|---|---|
+| **L1/L2 40-attempt evaluation**: one attempt per entry per seed (2 rings × 20 seeds), flown in a real `FlightScene` along fixed `APPROACHES` waypoints with human lag and wobble; SPOTTED tapped after 3.4 s; rooms under `TUTORIAL_RULES`; stars from `computeStars(parSec)`; `tutorialObstacle` recorded | `tests/difficulty/stars.ts:65, 178-269` | the same approaches and attempt count, flown in `DeepFlightScene` | F6 |
+| Tier floors `STAR_FLOORS.tutorial`; the tutorial check "casual meets an obstacle on each route" | `tests/difficulty/evaluate.ts:24, 310, 342-349` | tier picked by level data, not `kind` | G2 |
+| Deep-only checks: `BANDS[id]`, casual Ghost cap 0.9, "skilled above casual", peak suspicion ≥ 5%, the every-ring direct matrix, `naiveRoomWins(hard)` | `evaluate.ts:297-353` | still skipped for L1/L2, now through the same data field: same coverage, not narrowed | G2 |
+| Beeline: `cleanTutorialBeeline` steers a real `FlightScene` at each ring at 0, 2.5, 5, 8 s | `tests/difficulty/beeline.ts:12-36, 90-102` | the same delays through `DeepFlightScene` | F6 |
+| e2e: `scripts/tutorial-approaches.cjs` fixtures; `fly()` reads `active.ringPts`, `saucer`, `camX/camY`, `state`; `workOrders` splits on kind | `scripts/e2e-playthrough.cjs:88-124, 540-607`, `tests/shell-e2e-runner.test.ts:45-60` | `active.sim.rings`, `sim.saucer`, `sim.camX/camY`; same fixtures | F6 |
+| `scripts/pixi/check-bubbles.mjs` reads `a.level` (tutorial) or `a.opts.level` (deep); `gl-restore.mjs` has `tutorial` and `tutroom` screens; `verify-night-shift/scripts/verify.mjs` reads `active.ringPts` | scripts | one path | F6, A4 |
+| Tests that drive `FlightScene` for L1/L2: `flight-spotted-tap`, `flight-pickup-look`, `flight-collectible`, `flight-easter-eggs`, `flight-pill-edges`, `ui-trophies-hunt`, `audio-repeats`, `audio-sound-rules`, `shell-gl-restore-scenes`, `flight-sim` | tests/ | drive the scene the route builds | F6 |
+| Tests on `tutorialReport` / `applyRun`: `ui-report-comment-reach`, `ui-report-extras`, `ui-story`, `levels-pickup-star`, `levels-trophies`, `levels-progress*`, `ui-trophies*`, `levels-registries`, `flight-collectible` | tests/ | `deepReport` / `applyDeepRun` | R1, R2 |
+| Deep-only guards that would newly see L1/L2 (they filter `isDeep` today): `flight-autopilot`, `levels-spawn-variety` (spawn gate), `flight-ring-lock-window`, `flight-ring-average-entry`, `flight-spot-causes`, `flight-lesson-route`, `flight-hazard-taught`, `flight-pill-*`, `flight-deep-lifecycle`, `levels-difficulty-clock`, `ui-report-seconds`, `ui-copy-continuity` | tests/ | each covers L1/L2 and passes, or keeps today's exemption through the same data field. Coverage never drops | G2 |
+
+## Target shape
+
+L1 and L2 become ordinary level data: one target with two entry rings, an elapsed clock (the Birch Bakery shape:
+`clockMode: 'elapsed'`, `budgetSec: Infinity`, `elapsedParSec: 42 / 48`) and a few level fields. Each field
+switches on one behaviour in the one engine, so any later level can take any of them. There is no `training: true`
+switch and no level-id branch (`tests/shell-level-branches.test.ts`).
+
+```ts
+// src/levels/types.ts, added to LevelBase (defaults = today's deep behaviour)
+/** Star 2: 'ghost' (no sighting, no failed room) or 'asleep' (no specimen woke). Default 'ghost'. */
+secondStar?: 'ghost' | 'asleep';
+/** Glorbs multiplier on this level's pay. Default DEEP_PAY_MULT. */
+payMult?: number;
+/** Room rules. Default DEEP_RULES. */
+roomRules?: AbductRules;
+/** The report form: 'shift' (deep rows) or 'single' (route subtitle, fly · beam split, snores, Vrell's room comment). */
+reportForm?: 'shift' | 'single';
+/** What a sighting does: 'checkpoint' (default) or 'restart' (back to the launch, attempt clock to 0). Only if Q2 keeps it. */
+onSpotted?: 'checkpoint' | 'restart';
+/** Lessons this level teaches (flight steps, map areas, room tips), shown on first play or always as each lesson says. */
+lessons?: readonly LessonId[];
+/** Work Orders card style. Default from clockMode. */
+card?: 'training';
+/** Practice offered after the first delivery (the L2 → Field Check hand-off). */
+practiceAfter?: 'fieldCheck';
+
+// src/levels/types.ts DeepMap
+theme: … | 'farm' | 'town';
+/** Rectangles that trigger an area lesson (L1 pickup verge, L2 wire gap): replaces the y bands keyed by level id. */
+lessonZones?: readonly { lesson: LessonId; x: number; y: number; w: number; h: number }[];
+
+// src/flight/hazards.ts (defaults keep every deep level as it is)
+CarHazard.role: 'police' | 'patrol' | 'driver';   // 'driver': a plain car, no siren, the cone line and generic captions
+CarHazard.turnRate?: number;   // rad/s cap on the heading (PathFollower's 2.6), instead of the π-over-dwell turn
+CarHazard.noseLen?: number;    // headlight origin ahead of the car centre; default CAR_LEN
+NeonHazard.flicker?: number;   // flicker offset in s; default x × 0.001
+NeonHazard.billboard?: boolean; // false: the small sign
+```
+
+`DeepSummary` gains `woke: number` (finished rooms where the specimen woke), so the Still asleep star comes from
+the summary. `DeepRun.finishAbduct` records it.
+
+## Units
+
+Order: report → room → flight → routing and cleanup, as suggested. The report goes first because it is pure data
+with an oracle. Rooms need no level conversion because the simulation is already shared. The flight is the largest
+change, and splitting it lets its data pieces land behind unchanged defaults before the switch. Routing can only
+collapse once both phases run on the deep path. One change from a strict phase order: A1 (room rules as level data)
+comes before R2 because the report's `reportForm` and the room rules are both new `LevelBase` fields; landing the
+field style once keeps the review small.
+
+Every unit:
+
+- keeps `npm run typecheck` and `npm test` green;
+- runs the guards its rows in `docs/REGRESSIONS.md` name;
+- runs `npm run difficulty:release` for L1 and L2 and gets the **same numbers as the baseline below** (the evaluator
+  is deterministic per seed). If a product answer changes a rule, the numbers must stay inside the tutorial floors
+  and that unit's report gives before and after;
+- takes before and after captures at 375×690 in EN and FR (after the typewriter) of what it touches;
+- takes its modules off `PENDING_ENGINE` in the same commit that deletes them.
+
+"Oracle" below means a copy of the old function kept in that unit's test as the reference. It is deleted in the
+unit that removes the old code path.
+
+### R1. Stars and pay from level data
+
+- **Goal:** one star rule for every level.
+- **Files:** `src/levels/progress.ts`, `src/levels/types.ts`, `src/levels/levels.ts` (L1/L2 get `secondStar: 'asleep'`,
+  `payMult: 1`, `elapsedParSec` = today's `parSec`), `src/levels/run.ts` (`DeepSummary.woke`), `src/ui/star-labels.ts`.
+- **Shape:** `computeStars(level, summary)` replaces `computeStars(parSec, …)` and `computeDeepStars`. Add
+  `summaryOfAttempt(level, abduct, flight): DeepSummary` (delivered 0/1, `elapsedSec = flight.timeSec + abduct.timeSec`,
+  spotted, woke, trophies, specimens, pickup). `applyRun` becomes a two-line adapter over `applyDeepRun`. The star
+  labels come from `secondStar`.
+- **Parity:** an oracle test compares the old `applyRun` with the new path on L1 and L2 over a grid: delivered or
+  not, aborted, woke, time either side of par, pickup or not, spotted. It checks fresh and starred saves with a
+  seeded rng. The `RunOutcome` must deep-equal: stars, Glorbs, best time, trophies, specimens, rank, unlocks. Also
+  run `levels-progress*`, `levels-pickup-star`, `ui-trophies*`, and the L1/L2 difficulty numbers.
+- **Deletes:** the old `computeStars`, `computeDeepStars`, the English `starLabels` duplicate, and the dead `isDeep`
+  branches in `applyRun` / `applyDeepRun`.
+- **Risk:** low. Keep the level8 Ghost exception (`failedAbductions` ignored) exactly as it is; R1 moves no other
+  level's rule.
+
+### A1. Room rules as level data
+
+- **Goal:** `TUTORIAL_RULES` / `DEEP_RULES` leave `game.ts`.
+- **Files:** `src/levels/types.ts`, `src/levels/levels.ts` (`roomRulesOf(level)`), `src/core/game.ts`,
+  `tests/difficulty/evaluate.ts` and `stars.ts` (read `roomRulesOf` instead of `kind`).
+- **Shape:** `roomRules?: AbductRules` (L1/L2 `{ wakeFails: false, hard: false }`). The Field Check keeps
+  `FIELD_CHECK_RULES`.
+- **Parity:** the rule objects are equal per room, checked by a test over every level and room. Also run
+  `abduct-spawn`, `abduct-tutorial-plain` and the difficulty numbers.
+- **Deletes:** both constants in game.ts.
+- **Risk:** low.
+
+### R2. One report builder
+
+- **Goal:** `tutorialReport` and `applyRun` are gone, and `deepReport` writes every report.
+- **Files:** `src/ui/report.ts`, `src/levels/run.ts`, `src/core/game.ts` (`toReport` calls `applyDeepRun` and
+  `deepReport`), `src/levels/humor.ts` (the comment input takes the summary).
+- **Shape:** `deepReport(record: ShiftRecord, outcome)`. `ShiftRecord` is the read-only part of `DeepRun` that the
+  builder uses (level, delivered, order, elapsed, spotted, fails, photo, probe readings, trophies), and `DeepRun`
+  implements it. Until F6, the tutorial path builds one with `recordOfAttempt(level, abduct, flight)`. The
+  `reportForm: 'single'` rows are the training form: route subtitle, fly · beam split (from the record's
+  per-leg times), snores, the `failed` stamp, and the `vrellComment` pool through `commentKey`.
+- **Parity:** the `ReportModel` from the oracle (old `tutorialReport`) and from the new builder deep-equal for L1
+  and L2 over the R1 grid, in EN and FR. Also run `ui-report*`, `ui-story`, `ui-copy-*`, and pixel captures of both
+  reports (delivered and failed) at 375×690, EN and FR.
+- **Deletes:** `tutorialReport`, `applyRun` (off `PENDING_ENGINE`), and the R1 oracle.
+- **Risk:** low.
+
+### A2. Room teaching as lesson data
+
+- **Goal:** the "point the beam" tip and the souvenir hint become `RoomLessons` entries. `ctx.tutorial` no longer
+  reaches the room.
+- **Files:** `src/abduct/room-lessons.ts`, `src/abduct/index.ts`, `src/abduct/draw.ts`, `src/abduct/deep-view.ts`,
+  `src/levels/levels.ts` (L1 `lessons: ['pointBeam']`, which shows on first play; L1/L2 `'souvenirHint'`), and
+  `src/i18n` (existing strings, no new text).
+- **Shape:** `RoomLessons.tip(state)` gets the scene's first-drag and first-lift times. Lessons say whether they
+  show on first play only. The turn hint's wait (`turnHintWait`) asks `RoomLessons` whether a souvenir hint is
+  pending, instead of `simulation.interior`.
+- **Parity:** a frame-by-frame tip timeline (which string shows, every 1/60 s) on each tutorial room's autopilot
+  route, idle for 20 s and under the casual model, for L1 first play and replay. It must match the old code.
+  Also run `abduct-room-lessons`, `abduct-mechanic-taught`, and captures.
+- **Deletes:** the `tutorial` field of `AbductViewInput` and the souvenir-hint method in `AbductView`.
+- **Risk:** low to medium (the turn-hint wait interplay).
+
+### A3. Single-screen stage components
+
+- **Goal:** `AbductView`'s tutorial-only pieces become components that the one room view can hold.
+- **Files:** new `src/abduct/views/single-screen.ts`: `SingleScreenStage` (backdrop, flue, masonry, suspension,
+  furniture with rims, glows), `RoomFixtures` (cat, fan, cart, sign), `EmitterBeam` + `RoomSaucer`, `ExitFrame`,
+  `DreamBubble`. `src/abduct/draw.ts` becomes a thin composition.
+- **Parity:** pixel-identical captures of the four tutorial rooms on a fixed timeline: spawn, 1 s into the lift,
+  first bonk, cat awake, slurp at 0.3. Also run `shell-hot-alloc` (scan the new file), `abduct-solid-rims` (its
+  source check follows `wrap(` to the new file, the same rooms), and `shell-gl-restore*` (the beam's FillGradient
+  restorer moves with it).
+- **Deletes:** nothing yet.
+- **Risk:** low.
+
+### A4. One room view
+
+- **Goal:** `DeepAbductView` draws every room. `AbductView` is deleted and taken off `PENDING_ENGINE`.
+- **Files:** `src/abduct/deep-view.ts`, `src/abduct/index.ts` (the `ViewSlot` ternary goes),
+  `src/abduct/views/single-screen.ts`, `src/abduct/draw.ts` (only `HumanArt`, `RESTART` and the painters stay, or
+  they move to `views/human-art.ts`), `tests/shell-speech-timers.test.ts` (its view list).
+- **Shape:** the view picks a stage from room data. A room with `interior` gets `BuildingView` + `DeepNight` +
+  room-to-room navigation. A room without it gets `SingleScreenStage` + `RoomFixtures` + `EmitterBeam`. The camera
+  is `sim.screenOrigin`, already the origin for a single-screen room. The shared effects take their style
+  (`SpeechBubble(deep)`, `WakeBurst`, `SnoreView`, `Reticle`) from the stage. `DeepHud` takes a layout: single
+  (wake meter + room timer + restart, prompt at 909) or building.
+- **Deliberate non-change:** the four tutorial rooms are **not** turned into one-room `interior` buildings. That
+  would change their physics: walls, the 5 px prop inset, the beam column, the wake noise path and the autopilot
+  checkpoints. It would move the difficulty numbers and the e2e approaches. A single-screen room stays a room
+  layout of the one engine.
+- **Parity:** the A3 timeline captures match the A3 images (anti-aliasing tolerance only). Three interior rooms
+  are pixel-identical before and after. Also run `abduct-*`, `shell-hot-alloc`, `shell-gl-restore-scenes`,
+  `audio-repeats`, the room-only e2e (`ONLY=probe ROOM=farm_window` and the other three), and
+  `scripts/pixi/gl-restore.mjs` (its `tutroom` screen).
+- **Risk:** medium. It is the largest view file, and `DeepAbductView` assumes `sim.interior!` in many places; every
+  one of them goes through the stage.
+
+### F1. Tutorial hazards as hazard data
+
+- **Goal:** the tutorial's vehicles, dogs, neon signs and power lines run in `HazardField`, with the same motion.
+- **Files:** `src/flight/hazards.ts`, `src/flight/deep-sim.ts`, `src/levels/levels.ts` (a converter
+  `hazardsOf(map: FlightMap)`, used only by tests in this unit).
+- **Shape:** `CarHazard.turnRate` and `noseLen`, role `'driver'`, and `NeonHazard.flicker` (see Target shape). The
+  defaults keep every deep level as it is. A dog's bark plays whenever a dog covers the saucer, not only when the dog
+  is the first cause. This is a general fix, checked by `audio-repeats` on every level.
+- **Parity:** an oracle test samples the old `FlightScene` vehicles (position, heading, cone), dog radius and neon
+  state, against `HazardField` built from `hazardsOf`, every frame for 120 s on L1 and L2. They must be equal to
+  1e-9. Run it from a cold start and, if Q2 keeps `restart`, after a sighting. Also check that every deep level's
+  field is unchanged (a frame hash per level for 60 s), and run `flight-hazards`, `flight-spot-causes` (`driver`
+  needs captions in EN and FR: new strings under a `// engine merge` anchor).
+- **Deletes:** nothing yet.
+- **Risk:** medium (the turn-rate maths).
+
+### F2. Farm and town on the deep map
+
+- **Goal:** the deep view can draw the tutorial maps.
+- **Files:** `src/flight/views/deep.ts`, `src/flight/views/hazards.ts`, `src/flight/views/sky.ts`,
+  `src/flight/views/detectors.ts`, `src/levels/types.ts`.
+- **Shape:** `theme: 'farm' | 'town'` with their ground art, shadow offsets and speckle seed and count, in a theme
+  table rather than a switch. The vehicle fallback is drawn by car key. The small neon sign is
+  `billboard: false`. The dog tell gains the "?" and "z" labels as a `BarkTell` option. The pole rule ("one pole
+  per shared end, none on a streetlight") applies to every map. F2 first lists the deep maps with a wire end on a
+  streetlight or a shared end (not checked yet); if there are any, their before/after captures go in the F2 report
+  and the rule waits for the user's OK.
+- **Parity:** static captures of L1 and L2 with hazards frozen at t = 0, 5 and 10 s: the map layers through
+  `DeepFlightView` against `TutorialFlightView`, pixel-identical outside the HUD. Also run `flight-roads` and
+  `shell-hot-alloc`.
+- **Deletes:** nothing yet.
+- **Risk:** low to medium.
+
+### F3. Sightings (waits on Q2 and Q3)
+
+- **If Q2 = keep restart:** `onSpotted: 'restart'` makes `DeepRun.restartAttempt()` respawn at `map.start` with no
+  shield, set the attempt clock to 0 and restart the cars (`HazardField.restartCars(t)` gives each car a path epoch).
+  The `SPOT_HOLD` charge is skipped. The run keeps the attempt time for the report and the Night owl star.
+- **If Q2 = adopt:** nothing to build. On a one-target shift the checkpoint is the launch. L1/L2 pars are measured
+  again so that the casual and skilled Night owl rates stay inside the tutorial floors.
+- **Spotted card (Q3):** keep `TutorialSpotted` as a card style, or adopt `DeepSpottedView` with a farm `driver`
+  witness.
+- **Parity:** `flight-spotted-tap`, the F1 oracle after a sighting, and the difficulty numbers (exactly equal if
+  kept, inside the floors if adopted).
+- **Risk:** medium if kept, low if adopted.
+
+### F4. Flight teaching and voice as data
+
+- **Goal:** the step lessons, the area lessons, Zib's tutorial lines and the lock tick live in the deep engine.
+- **Files:** `src/flight/views/progression-hint.ts` (`FLIGHT_LESSONS`), `src/flight/deep-scene.ts`,
+  `src/levels/humor.ts`, `src/i18n/en.ts` + `fr.ts` (moved strings, same text), `src/levels/levels.ts`
+  (`lessons`, `lessonZones`).
+- **Shape:**
+  - Lessons `drag`, `letGo`, `hold`, shown on the level's first play. They are driven by drag distance, release
+    and lock progress, as `tutStep` is now.
+  - Area lessons `farmVerge` and `wireGap` come from `map.lessonZones` rectangles. This removes the `level2`
+    literal in `views/tutorial.ts` (`shell-level-branches` ALLOWED shrinks by 2).
+  - Zib events `start`, `cone`, `bark`, `powerline`, `highSus`, `neon` and the cadence follow Q5.
+  - The lock tick follows Q6.
+- **Parity:** a per-frame timeline of the prompt and Zib's text along each e2e approach and the casual model, for
+  L1 first play and replay, against the old scene. Also run `shell-speech-timers`, `readSeconds`, `ui-copy-*`,
+  `ui-i18n`, `flight-hazard-taught` and `audio-repeats`.
+- **Risk:** medium (cadence).
+
+### F5. L1 and L2 as deep-map data
+
+- **Goal:** one source of level data. L1 and L2 are written as `DeepMap` data (one target, two entries, hazards,
+  `theme`, `lessonZones`). The old `FlightMap` is derived from it, so both engines fly the same data during the
+  switch.
+- **Files:** `src/levels/levels.ts`, and a derivation `flightMapOf(level)` used only by `FlightScene` until F7.
+- **Shape:** `targets: [{ human, short, building: <the old target prop>, entries: [window, chimney] }]`,
+  `clockMode: 'elapsed'`, `budgetSec: Infinity`, `elapsedParSec`, `hours` (cosmetic, unused by the elapsed clock).
+  The levels keep `kind: 'tutorial'` until G2.
+- **Parity:** `flightMapOf(level)` deep-equals today's `FlightMap` literal, compared with a frozen JSON in the test.
+  Also run `levels-layout`, `flight-sim`, `flight-roads` and `levels-spawn-variety` (zones unchanged).
+- **Risk:** low.
+
+### F6. The switch: L1 and L2 fly the deep engine
+
+- **Goal:** `toFlight` builds a `DeepRun` + `DeepFlightScene` for every level, and L1/L2 rooms run inside
+  `DeepAbductScene`.
+- **Files:** `src/core/game.ts`, `src/flight/deep-scene.ts` (data hooks only), `src/ui/deep-abduct.ts` (the shared
+  shift timer from data, `sharedTimer` from `clockMode`/`reportForm` rather than the Birch ids),
+  `tests/difficulty/stars.ts` and `beeline.ts` (fly `DeepFlightScene` along `APPROACHES`), `scripts/e2e-playthrough.cjs`
+  and the verify skill (read `active.sim.rings`, `sim.saucer`, `sim.camX/camY`), `scripts/pixi/check-bubbles.mjs`,
+  `scripts/pixi/gl-restore.mjs`, and the tests that drive `FlightScene` (map table above).
+- **Effects:**
+  - The route pills in L1/L2 now avoid Zib's bubble, the HUD and solid lines. This closes the F16 gap.
+  - The hunt marker on L1/L2 comes from `deepSlot`.
+  - The HUD and ambient follow Q7.
+  - The lock timing and quit follow Q8.
+- **Parity:**
+  - The L1/L2 `difficulty:release` numbers equal the baseline (or the agreed change).
+  - The full e2e run plays all four tutorial rings and every other order.
+  - Captures at 375×690 in EN and FR: the launch with the banner, mid-flight near each hazard, SPOTTED, the lock,
+    the room and the report, before and after.
+  - Run `flight-pill-*` (now covering L1/L2), `ui-trophies-hunt`, `flight-pickup-look`, `audio-*`, `shell-gl-restore*`
+    and `node scripts/pixi/check-bubbles.mjs <e2e build URL>`.
+- **Risk:** high (this is the user-visible switch). Ship it alone, with the captures in the report.
+
+### F7. Delete the tutorial flight
+
+- **Files:** delete `src/flight/scene.ts` and `src/flight/views/tutorial.ts`. In `src/flight/sim.ts`, keep only the
+  shared primitives (steering, `LockOn`, `ringUnder`, constants) and delete `SuspicionMeter`, `PathFollower` and
+  the tutorial vehicle runtime once no caller is left. Delete `huntEntry` from `src/flight/hunt.ts`, and
+  `flightMapOf` and the F1/F4 oracles.
+- **Effects:** `FlightScene` and `TutorialFlightView` come off `PENDING_ENGINE`; `shell-level-branches` loses the
+  `flight/views/tutorial.ts` entry.
+- **Parity:** the suite, the e2e run, and the F6 captures again.
+- **Risk:** low.
+
+### G1. Routing and the room choice
+
+- **Goal:** one route per phase in `game.ts`.
+- **Files:** `src/core/game.ts`, `src/ui/abort.ts` (deleted), `src/ui/deep-choice.ts`, `src/levels/levels.ts`
+  (`practiceAfter: 'fieldCheck'` on L2).
+- **Shape:**
+  - `toFlight`, `toAbduct`, `toReport` and `toAbortChoice` fold into `toDeepFlight`, `toDeepAbduct`,
+    `toDeepChoice` and `toDeepReport`.
+  - The report's Next on a first delivery of a level with `practiceAfter` opens the Field Check card. Season flow
+    (`continueIndex`) is unchanged.
+  - `ctx.tutorial` becomes `ctx.firstPlay`, set from `!save.levels[id].delivered` for any level with first-play
+    lessons.
+  - The debug hook's `goto('report')` demo and `workOrders.rings` use the deep path.
+  - The scene name `abort` and `AbortScene`/`AbortView` go (Q4).
+- **Parity:**
+  - `levels-season-flow` in every era order.
+  - `shell-e2e-runner`, the full e2e run, and a Field Check hand-off test (L2 first delivery → card → memo).
+  - Captures of the choice card for a tutorial room in EN and FR.
+- **Risk:** medium (season flow and the Field Check hand-off).
+
+### G2. One level shape
+
+- **Goal:** `TutorialLevelDef`, `FlightMap` and the `kind` discriminant go. Every level is a `DeepLevelDef`.
+  `PENDING_ENGINE` is empty.
+- **Files:** `src/levels/types.ts`, `src/levels/levels.ts` (`isDeep`, `isTutorial`, `levelRooms`, `routeName`),
+  `src/ui/memo.ts` (goals from `secondStar`), `src/ui/workorders.ts` (card from `card`), `src/ui/trophy-data.ts`,
+  `src/levels/progress.ts` (`backfillSpecimens`), `tests/difficulty/evaluate.ts` (tier from data), and every test
+  that filters `isDeep`.
+- **Guards that newly see L1/L2:** each one either passes on L1/L2, or keeps today's exemption through a named data
+  field (for example the evaluator's training tier: no `BANDS` entry, no Ghost cap, no peak-suspicion floor, no
+  direct matrix). The level set each guard covers stays the same or grows. A test that needs fewer levels needs the
+  user's OK (REGRESSIONS P1). Expected passes: `flight-ring-*` (the tutorial rings are clear by design),
+  `levels-spawn-variety` (zones already counted), `flight-pill-*` (after F6). Expected work: `flight-autopilot`
+  (one target, two rings: the planner must handle a one-target shift, as Birch Bakery already does),
+  `flight-spot-causes` (`driver`, `dog`), `flight-deep-lifecycle` (an elapsed clock has no deadline warning).
+- **Parity:** the whole suite, `difficulty:release` (every level), the e2e run, and the save-shape tests.
+- **Risk:** medium (breadth). Split it per guard if it grows.
+
+## Save format
+
+None changes. Every level already stores the same `LevelProgress` (4 star slots, `delivered`, `bestTimeSec`,
+`attempts`, `mapCollectible`) under its id, and no field records the engine or the kind
+(`src/levels/save.ts:36-44`). The only level-specific migration (`fieldCheckSeen` from an old dispatch save and
+`level2.delivered`) reads `delivered` only. With the parity answers, star slot 1 still means Still asleep and
+`bestTimeSec` still means flight + room on L1/L2.
+
+If Q1 or Q2 change a rule, existing saves stay valid without a migration. Earned stars are kept (a star is never
+taken away), and a best time only ever improves. The trophy, specimen and Glorbs records do not depend on the
+engine.
+
+## Baseline (parity numbers)
+
+`DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release`, 20 seeds, preprod 46dca75. Each unit compares
+against these.
+
+| Level | Profile | Delivered | Still asleep | Night owl | Spotted attempts | Naive flight stopped | Casual median par used |
+|---|---|---|---|---|---|---|---|
+| L1 | skilled | 40/40 | 40/40 | 40/40 | 0 | 4/4 | 87% |
+| L1 | casual | 40/40 | 40/40 | 40/40 | 0 | | |
+| L2 | skilled | 40/40 | 40/40 | 37/40 | 0 | 4/4 | 83% |
+| L2 | casual | 40/40 | 40/40 | 39/40 | 0 | | |
+
+Souvenirs taken home: 20/20 on every route (`farm_window`, `farm_chimney`, `laundry_skylight`, `laundry_loading`,
+and the Field Check room surveyed with L2). Both levels in band; 147 s wall time.
+
+## Product questions
+
+Each "keep" answer means a parity field is built. Each "adopt" answer means the deep behaviour is used and the field
+is never built. Until the user answers, units build parity.
+
+Q1. **Star 2 and pay on L1/L2.** Keep "Still asleep" and ×1 pay, or adopt Ghost and ×2? *Pick: keep.* The rooms
+teach waking, Ghost before the player has met a checkpoint is harsh, existing saves keep their meaning, and the
+economy (and its reversible shop) stays balanced.
+
+Q2. **After SPOTTED on L1/L2.** Keep the full restart (back to the launch, cars reset, the clock to 0), or adopt
+the deep respawn (the launch is the checkpoint, a 1.6 s shield, the world and clock keep running)? *Pick: adopt.*
+It is one sighting rule for every level, it is kinder (the shield), and it removes the car-epoch code. The cost is
+that a sighting now costs Night owl time, so L1/L2 pars are measured again to keep the star rates in the tutorial
+floors.
+
+Q3. **The spotted card.** Keep the pyjama-witness training card, or adopt the deep photo card with cause captions
+and a farm-driver witness? *Pick: adopt.* It is one card, the photo joke carries over to every later level, and the
+captions are already written per cause.
+
+Q4. **The training report and the room choice.** Keep the single-specimen form (route subtitle, fly · beam,
+snores, Vrell's room comments) and adopt the deep choice card for an abandoned room (Retry, Back to flight at the
+ring, Abandon instead of a restart from zero)? *Pick: keep the form, adopt the choice card.* The form teaches what
+the room counted. The choice card offers the same three choices, and "back to flight" at the ring is kinder.
+
+Q5. **Zib in the tutorial flight.** Keep the tutorial lines and their cadence (every entry, with a cooldown), or
+the deep cadence (one line per cause per scene) with the tutorial wording on those causes? *Pick: the deep cadence
+with the tutorial wording.* Today the tutorial repeats "Headlights!" on every brush with a cone. The first
+encounter is what teaches.
+
+Q6. **The lock tick (`lock_progress`).** Today only L1/L2 tick as the lock fills. Play it on every level, or drop
+it? *Pick: every level.* It pairs with the segmented mint lock ring of the one pickup presentation. An mp3
+preview goes to the user before it ships (sound preferences).
+
+Q7. **The flight HUD and decor.** Keep the bare training HUD (fuse, timer, small banner, an arrow to the target),
+or adopt the deep HUD exactly as Birch Bakery ships it for one target and an elapsed clock (its stopwatch, minimap,
+target chip and dispatch banner), plus ambient decor and animal reactions? *Pick: adopt.* Birch Bakery is the accepted
+one-target look, decor stays vivid, and the F16 pill fix comes with it. Captures of the L1 launch before and after
+go to the user with the F6 report.
+
+Q8. **Small feel differences.**
+- Under reduced motion, the lock takes 0.5 s on L1/L2 and 0.9 s elsewhere.
+- Quit works while locking on L1/L2.
+- On L1/L2, bump sparks spawn at the contact point.
+*Pick: adopt the deep behaviour, but keep the contact-point sparks, as a fix for every level.*
+
+## Work running in parallel (2026-11-28)
+
+These agents are expected to land on preprod before implementation starts. Each unit re-reads the files it touches
+right before editing.
+
+- **Fable's trophy-hunt marker** (`src/flight/hunt.ts`, `views/deep.ts`, `views/tutorial.ts`). F6 checks that L1/L2
+  show the deep copy (`ui-trophies-hunt` drives the routed scene), and F7 deletes the tutorial copy.
+- **Ambient animal reactions** (`src/flight/ambient.ts`, `views/ambient.ts`). Under Q7 = adopt, F6 inherits them on
+  L1/L2. Under keep, `ambient: false` becomes a map field.
+- **Options and helpers, Saucer Bay cosmetics** (`src/ui/upgrades.ts`, `src/flight/views/craft.ts`,
+  `src/levels/save.ts`). The saucer view is shared by both flight views, so there is no conflict. No unit here
+  edits `save.ts`.
+
+## Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-11-28 | One engine per phase, guarded by `tests/shell-one-engine.test.ts` with `PENDING_ENGINE` | User's hard rule. The guard reads the routes, scenes, views and simulations from the code, so a new duplicate fails without anyone updating a list |
+| 2026-11-28 | Wrappers (`DeepAbductScene`, `FieldCheckAbduction`) are not engines | They compose the one room engine (a shift clock, the clipboard) and run its `update` |
+| 2026-11-28 | The room simulation is already one; the merge is the view (A3-A4) | `AbductSimulation` runs every room; a single-screen room is room data |
+| 2026-11-28 | Tutorial rooms stay single-screen, not one-room buildings | Converting them changes physics, difficulty numbers and e2e approaches |
+| 2026-11-28 | Behaviours as separate level fields, not one `training` switch | Any later level can take one; nothing branches on a level id |
+| 2026-11-28 | Parity first, product convergence by answer | Each unit can ship to preprod without the player noticing; changes the player would see wait for the user |
+| 2026-11-28 | User answered the product questions: "go with your picks" for Q1–Q8 | L1/L2 keep Still asleep and ×1 pay (Q1) and the training report (Q4); they take the deep respawn with re-measured pars (Q2), the deep photo card with a farm witness (Q3), the deep choice card when a room is abandoned (Q4), the deep Zib cadence with tutorial wording (Q5), the lock tick on every level after an mp3 preview (Q6), the deep HUD with ambient decor and animals (Q7), and deep lock and quit with contact-point sparks everywhere (Q8) |

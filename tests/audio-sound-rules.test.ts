@@ -28,6 +28,8 @@ const strip = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '').re
 const SCREEN_SFX: Readonly<Record<string, readonly string[]>> = {
   // the purchase jingle when an upgrade is installed
   'src/ui/upgrades.ts': ['success'],
+  // v0.2 helpers & bay: the same jingle when a Saucer Bay look is bought
+  'src/ui/bay.ts': ['success'],
   // the report's stamps, star and outcome cues, timed by its reveal animation
   'src/ui/report.ts': ['stamp', 'fail', 'lock_on', 'success'],
   'src/ui/dispatch-finale.ts': ['stamp'],

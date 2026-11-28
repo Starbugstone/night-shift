@@ -1,5 +1,6 @@
 // Save data: load, validate, migrate. DOM-free (storage is injected).
-import type { MapCollectibleId, RoomId, UpgradeId } from '../contracts';
+import type { HelperId, MapCollectibleId, RoomId, UpgradeId } from '../contracts';
+import { COSMETIC_SLOTS, isCosmeticId, type CosmeticSlot } from './cosmetics';
 import { isRoomId } from './levels';
 import { isLangPref, type LangPref } from '../i18n';
 import { en } from '../i18n/en';
@@ -24,6 +25,23 @@ export const UPGRADE_IDS: readonly UpgradeId[] = ['beam_dampener', 'hush_drive',
  */
 const RETIRED_UPGRADES: Readonly<Record<string, number>> = { afterburner: 60 };
 
+// v0.2 helpers & bay (docs/GDD-15-helpers-and-saucer-bay.md)
+export const HELPER_IDS: readonly HelperId[] = ['beam_dampener', 'hush_drive', 'snooze_ray', 'low_detection'];
+const isHelperId = (v: unknown): v is HelperId => typeof v === 'string' && HELPER_IDS.includes(v as HelperId);
+
+/** Saucer Bay purchases: ids bought (unknown ids from a newer build are kept) and the id worn in each slot. */
+export interface CosmeticsSave {
+  owned: string[];
+  /** A missing slot wears the stock look. */
+  equipped: Partial<Record<CosmeticSlot, string>>;
+}
+
+/** The one-time note after the shop economy's upgrades became helpers: Glorbs refunded, upgrades switched on. */
+export interface EconomyNote {
+  glorbs: number;
+  helpers: UpgradeId[];
+}
+
 /** Tutorials: [Delivered, Still asleep, Night owl]. Deep levels: [Delivered all 3, Ghost, Night owl]. */
 /**
  * Delivered, Still asleep / Ghost, Night owl, and (v4) the town pickup star: the level's map
@@ -47,7 +65,14 @@ export interface SaveData {
   version: typeof SAVE_VERSION;
   glorbs: number;
   levels: Record<LevelId, LevelProgress> & Partial<Record<string, LevelProgress<string>>>;
+  /** Upgrades bought for Glorbs (shop economy). Empty in the helpers economy once settleEconomy refunded them. */
   upgrades: UpgradeId[];
+  /** v0.2 helpers & bay: helpers switched on (a setting; a progress reset switches them off). */
+  helpers: HelperId[];
+  /** v0.2 helpers & bay: Saucer Bay purchases (progress). */
+  cosmetics: CosmeticsSave;
+  /** v0.2 helpers & bay: a refund note the player has not read yet (src/levels/economy.ts). */
+  economyNote?: EconomyNote;
   muted: boolean;
   /** Debug/cheat flag: every level playable. */
   allUnlocked: boolean;
@@ -110,6 +135,8 @@ export function defaultSave(): SaveData {
     glorbs: 0,
     levels: Object.fromEntries(LEVEL_IDS.map(id => [id, defaultLevel()])) as SaveData['levels'],
     upgrades: [],
+    helpers: [],
+    cosmetics: { owned: [], equipped: {} },
     muted: false,
     allUnlocked: false,
     legacyDispatch: false,
@@ -237,6 +264,57 @@ function readFilmsSeen(raw: unknown, damage?: string[]): string[] {
   return [...seen];
 }
 
+// v0.2 helpers & bay
+/** Helpers switched on: known ids, once each. A non-string entry is damage; an unknown id (a newer build's) is not. */
+function readHelpers(raw: unknown, damage?: string[]): HelperId[] {
+  if (!Array.isArray(raw)) return [];
+  const set = new Set<HelperId>();
+  for (const [i, h] of raw.entries()) {
+    if (typeof h !== 'string') damage?.push(`helpers[${i}]`);
+    else if (isHelperId(h)) set.add(h);
+  }
+  return [...set];
+}
+
+/**
+ * Saucer Bay purchases. Owned ids are unique strings (an id this build does not know is kept, it was paid for); a
+ * slot wears an owned id of that slot, else the stock look. Anything else malformed is damage.
+ */
+function readCosmetics(raw: unknown, damage?: string[]): CosmeticsSave {
+  const out: CosmeticsSave = { owned: [], equipped: {} };
+  if (!isObj(raw)) return out;
+  if (raw.owned !== undefined && !Array.isArray(raw.owned)) damage?.push('cosmetics.owned');
+  const owned = new Set<string>();
+  if (Array.isArray(raw.owned)) {
+    for (const [i, id] of raw.owned.entries()) {
+      if (typeof id !== 'string' || id.length === 0 || id.length > 64) damage?.push(`cosmetics.owned[${i}]`);
+      else owned.add(id);
+    }
+  }
+  out.owned = [...owned];
+  if (raw.equipped !== undefined && !isObj(raw.equipped)) damage?.push('cosmetics.equipped');
+  if (isObj(raw.equipped)) {
+    for (const slot of COSMETIC_SLOTS) {
+      const id = raw.equipped[slot];
+      if (id === undefined) continue;
+      if (typeof id === 'string' && owned.has(id) && isCosmeticId(id, slot)) out.equipped[slot] = id;
+      else if (typeof id !== 'string' || isCosmeticId(id)) damage?.push(`cosmetics.equipped.${slot}`);
+    }
+  }
+  return out;
+}
+
+function readEconomyNote(raw: unknown, damage?: string[]): EconomyNote | undefined {
+  if (!isObj(raw)) return undefined;
+  const glorbs = raw.glorbs;
+  const helpers = raw.helpers;
+  if (!(isFiniteNumber(glorbs) && (glorbs as number) >= 0) || !Array.isArray(helpers) || !helpers.every(h => typeof h === 'string')) {
+    damage?.push('economyNote');
+    return undefined;
+  }
+  return { glorbs: Math.floor(Math.min(999999, glorbs as number)), helpers: helpers.filter((h): h is UpgradeId => UPGRADE_IDS.includes(h as UpgradeId)) };
+}
+
 function isMapCollectibleId(value: unknown): value is MapCollectibleId {
   return typeof value === 'string' && Object.hasOwn(en.mapCollectibles.items, value);
 }
@@ -284,6 +362,11 @@ export function validateSave(raw: unknown, levelIds: readonly string[] = LEVEL_I
     }
     out.upgrades = [...set];
   }
+  // v0.2 helpers & bay
+  out.helpers = readHelpers(raw.helpers, damage);
+  out.cosmetics = readCosmetics(raw.cosmetics, damage);
+  const note = readEconomyNote(raw.economyNote, damage);
+  if (note) out.economyNote = note;
   out.muted = raw.muted === true;
   out.allUnlocked = raw.allUnlocked === true;
   out.reports = Math.floor(finiteNonNeg(raw.reports, 0));
@@ -323,6 +406,9 @@ export const SAVE_FIELD_TYPES: Readonly<Record<string, (value: unknown) => boole
   glorbs: isFiniteNumber,
   levels: isObj,
   upgrades: Array.isArray,
+  helpers: Array.isArray, // v0.2 helpers & bay
+  cosmetics: isObj,
+  economyNote: isObj,
   muted: isBool,
   allUnlocked: isBool,
   reports: isFiniteNumber,
@@ -361,6 +447,10 @@ const SAVE_FIELD_USABLE: Readonly<Record<string, (value: unknown) => boolean>> =
   glorbs: v => typeof v === 'number' && Number.isFinite(v) && v >= 0,
   levels: v => isObj(v) && Object.entries(v).some(([id, record]) => !Object.hasOwn(Object.prototype, id) && isUsableLevel(record)),
   upgrades: v => Array.isArray(v) && v.some(u => typeof u === 'string' && (UPGRADE_IDS.includes(u as UpgradeId) || Object.hasOwn(RETIRED_UPGRADES, u))),
+  // v0.2 helpers & bay: a helper switched on, a cosmetic bought, a refund note still to read
+  helpers: v => Array.isArray(v) && v.some(isHelperId),
+  cosmetics: v => readCosmetics(v).owned.length > 0,
+  economyNote: v => readEconomyNote(v) !== undefined,
   muted: isBool,
   allUnlocked: isBool,
   reports: v => typeof v === 'number' && Number.isFinite(v) && v >= 0,

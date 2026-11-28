@@ -68,6 +68,16 @@ are actually taking.
 - Ticking clocks, bell clappers and cows only make noise when it actually concerns you.
 - Stretched props were redrawn at their real shapes.
 
+## Helpers and the Saucer Bay
+
+- The shop no longer sells gameplay upgrades. Beam Dampener, Hush Drive and Snooze Ray are free
+  **helpers** in the new **Options** screen (the gear on the title and on Work Orders), with a new
+  one for flight, Lower Town Detection. Every shift is still balanced to be beaten without them,
+  and stars and Ghost still count.
+- If you bought upgrades in v0.1, your Glorbs are refunded and those helpers start switched on.
+- Glorbs now buy looks in the **Saucer Bay**: hull paints, a small ornament on the rim and a
+  trail. Looks only: the saucer flies exactly the same.
+
 ## Saves
 
 Your v0.1 progress carries over. A damaged or empty save no longer looks like a fresh start: the

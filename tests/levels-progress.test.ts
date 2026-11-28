@@ -126,13 +126,14 @@ describe('unlocks', () => {
 });
 
 describe('upgrades', () => {
-  it('buys when affordable, once', () => {
+  // v0.2 helpers & bay: the Beam Shop sells only in the shop economy (src/levels/economy.ts)
+  it('buys when affordable, once (shop economy)', () => {
     const s = { ...defaultSave(), glorbs: 30 };
-    expect(canBuy(s, 'hush_drive')).toBe(false);
-    const after = buyUpgrade(s, 'beam_dampener');
+    expect(canBuy(s, 'hush_drive', 'shop')).toBe(false);
+    const after = buyUpgrade(s, 'beam_dampener', 'shop');
     expect(after?.glorbs).toBe(5);
     expect(after?.upgrades).toEqual(['beam_dampener']);
-    expect(buyUpgrade(after!, 'beam_dampener')).toBeNull();
+    expect(buyUpgrade(after!, 'beam_dampener', 'shop')).toBeNull();
     expect(meterMultiplier(new Set(['hush_drive']))).toBe(0.75);
     expect(meterMultiplier(new Set())).toBe(1);
   });

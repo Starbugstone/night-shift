@@ -15,11 +15,13 @@ import { Button } from './widgets';
 import { artSprite } from './views/art';
 import { NightSky, Skyline } from './views/backdrop';
 import { ButtonView } from './views/button';
-import { SpeakerIcon } from './views/icons';
+import { SpeakerIcon, iconSprite } from './views/icons';
+import { gearTexture } from './views/gear';
 import { highlightedPanel } from './views/menu-decor';
 import { fmt, getLang, langVersion, localArt, tr, type Lang } from '../i18n';
 import type { SaveStatus } from '../levels/save';
 import { trophyProgress } from './trophy-data';
+import { STOCK_PAINT, paintOf, type HullPalette } from '../levels/cosmetics';
 
 /** Moon, top-left; the logo box spans y 130..330 and its built-in saucer sits top-right. */
 export const MOON = { x: 92, y: 84, r: 40 };
@@ -46,6 +48,8 @@ export class TitleScene implements Scene {
   readonly start = new Button(110, 640, 320, 92, '', 'primary', 36);
   readonly trophies = new Button(135, 748, 270, 58, '', 'secondary', 21);
   readonly mute = new Button(VIEW_W - 92, VIEW_H - 92, 68, 68, '', 'ghost');
+  /** v0.2 helpers & bay: Options (sound, language, helpers), top right. */
+  readonly options = new Button(VIEW_W - 84, 18, 64, 60, '', 'ghost', 24);
   /** Language toggle, bottom right beside the speaker: the active language is lit. */
   readonly langs: ReadonlyArray<{ lang: Lang; b: Button }> = [
     { lang: 'en', b: new Button(VIEW_W - 92 - 14 - 68 - 8 - 68, VIEW_H - 92, 68, 68, 'EN', 'ghost', 22) },
@@ -95,6 +99,7 @@ export class TitleScene implements Scene {
       this.notice.visible = this.saveStatus !== 'ok';
     }
     if (this.confirming) return this.updateConfirm(dt);
+    if (this.options.update(p, dt)) return this.shell.toOptions(() => this.shell.toTitle());
     if (this.mute.update(p, dt)) this.shell.toggleMute();
     for (const { lang, b } of this.langs) if (b.update(p, dt) && lang !== getLang()) this.shell.setLanguage(lang);
     this.relabel();
@@ -208,7 +213,7 @@ class TitleView implements SceneView {
   private readonly beam = new TitleBeam();
   private readonly sleeper = new Container();
   private readonly zz: Container;
-  private readonly saucer = new SideSaucer();
+  private readonly saucer: SideSaucer;
   private readonly logo = new Container();
   private logoFor = -1;
   private readonly bureau = new Label(BUREAU);
@@ -223,6 +228,8 @@ class TitleView implements SceneView {
   private readonly trophiesBtn: ButtonView;
   private readonly vignette = ScreenTint.vignette();
   private readonly muteBtn: ButtonView;
+  private readonly optionsBtn: ButtonView;
+  private readonly gear: Sprite;
   private readonly speaker = new SpeakerIcon(C.text);
   private readonly langBtns: ButtonView[];
   private readonly build = new Label(BUILD);
@@ -234,6 +241,8 @@ class TitleView implements SceneView {
   constructor(private readonly s: TitleScene) {
     const r = this.root;
     r.addChild(this.sky);
+    // v0.2 helpers & bay: the side-view saucer wears the equipped paint
+    this.saucer = new SideSaucer(paintOf(s.shell.ctx.saucerLook?.paint ?? STOCK_PAINT));
 
     // moon with a halo: top-left, clear of the logo's own saucer (top-right of the logo art)
     r.addChild(new Glow(glowTexture('246,237,201'), true).place(MOON.x, MOON.y, 150, 150, 0.3));
@@ -274,11 +283,14 @@ class TitleView implements SceneView {
 
     this.trophiesBtn = new ButtonView(s.trophies);
     this.muteBtn = new ButtonView(s.mute);
+    this.optionsBtn = new ButtonView(s.options);
+    this.gear = iconSprite(gearTexture(34), 34);
+    this.gear.position.set(s.options.x + s.options.w / 2, s.options.y + s.options.h / 2);
     this.langBtns = s.langs.map(({ b: lb }) => new ButtonView(lb));
     this.resetBtn = new ButtonView(s.reset);
     this.notice = new SaveNoticeView(s);
     this.confirm = new ResetConfirmView(s);
-    r.addChild(this.vignette, this.trophiesBtn, this.muteBtn, this.speaker, ...this.langBtns, this.build, this.resetBtn, this.shredded, this.notice.root, this.confirm.root);
+    r.addChild(this.vignette, this.trophiesBtn, this.optionsBtn, this.gear, this.muteBtn, this.speaker, ...this.langBtns, this.build, this.resetBtn, this.shredded, this.notice.root, this.confirm.root);
     this.vignette.strength = 0.7;
   }
 
@@ -377,6 +389,8 @@ class TitleView implements SceneView {
     this.trophiesBtn.alpha = fade;
     this.trophiesBtn.sync();
     this.muteBtn.sync();
+    this.optionsBtn.sync();
+    this.gear.y = s.options.y + s.options.h / 2 + (s.options.pressedDown ? 4 : 0);
     this.speaker.set(s.mute.x + 30, s.mute.y + 34, s.shell.save.muted);
     for (const v of this.langBtns) v.sync();
     // v4 reset: the build label drops under the reset button while it shows
@@ -584,7 +598,8 @@ class SideSaucer extends Container {
   private readonly lights: Graphics[] = [];
   private readonly glows: Glow[] = [];
 
-  constructor() {
+  /** `paint`: a Saucer Bay hull palette (v0.2 helpers & bay), or null for the stock blue-grey hull. */
+  constructor(paint: HullPalette | null = null) {
     super();
     // dome glass behind Zib
     const dome = new Graphics();
@@ -597,8 +612,9 @@ class SideSaucer extends Container {
     ellipseArc(glass, 0, -14, 36, 34, Math.PI, 0).stroke({ color: C.ink, width: 4, join: 'round' });
     const hull = new Graphics()
       .ellipse(0, 0, 86, 24)
-      .fill('#9fb3d6');
-    ellipseArc(hull, 0, 8, 70, 13, 0, Math.PI).closePath().fill('#7b8db3');
+      .fill(paint?.mid ?? '#9fb3d6');
+    ellipseArc(hull, 0, 8, 70, 13, 0, Math.PI).closePath().fill(paint?.dark ?? '#7b8db3');
+    if (paint && paint.pattern === 'stripes') hull.rect(-14, -23, 9, 46).rect(8, -23, 9, 46).fill({ color: paint.patternColor, alpha: 0.85 });
     hull.ellipse(-8, -11, 56, 6).fill('rgba(255,255,255,0.3)').ellipse(0, 0, 86, 24).stroke({ color: C.ink, width: 4 });
     this.addChild(dome, zib, this.eyesOpen, this.eyesShut, glass, hull);
     for (let i = 0; i < RIM; i++) {

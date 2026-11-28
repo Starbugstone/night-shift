@@ -1,4 +1,3 @@
-import { ItemSparkle } from '../../abduct/views/item-sparkle';
 import { Container, Graphics } from 'pixi.js';
 import { formatOrderNumber, workOrderNumber } from '../../levels/levels';
 import type { PropKind } from '../../levels/types';
@@ -22,6 +21,7 @@ import { FLIGHT_HUD, POWER_LINE, SUSPICION, barkRadius, neonOn, suspicionMultipl
 import { DETECTOR_TELLS, DogView, EntryLabels, EntryRingView, RING_CLEAR, ROUTE_PILLS, SaucerView } from './craft';
 import { MapCollectibleToast, MapCollectibleView } from './collectible';
 import { EggView } from './eggs'; // v4 easter eggs
+import { HuntMarker } from './hunt-marker';
 import { FLIGHT_BUBBLES, FlightBanner, abovePlayer, FlightTintView, NeonView, TargetArrow, WireView, ZibBubble, woof } from './overlays';
 import { ConeView, DiscTell, lamp } from './tells';
 import { CameraView, GroundView, PropLayer, ShadowsView, TargetBuilding, VehicleView, basicGround, mapLamp, paintedSprite, plate } from './world';
@@ -41,7 +41,7 @@ const RETRY = { size: 26, color: C.mint, weight: 900 } as const;
 const SHOUT = { size: 30, color: C.red, weight: 900 } as const;
 
 export class TutorialFlightView implements SceneView {
-  private readonly huntSparkle = new ItemSparkle();
+  private readonly hunt: HuntMarker;
   readonly root = new Container();
   private readonly camera = new CameraView();
   private readonly hud = new Container();
@@ -90,7 +90,7 @@ export class TutorialFlightView implements SceneView {
     this.collectible = s.collectible ? new MapCollectibleView(assets, s.collectible) : null;
     this.pickupToast = s.collectible ? new MapCollectibleToast(s.collectible.def.id) : null;
     this.target = new TargetBuilding(assets, m.target);
-    this.saucer = new SaucerView(assets);
+    this.saucer = new SaucerView(assets, s.ctx.saucerLook); // v0.2 helpers & bay: the equipped cosmetics
     this.fx = new ParticleView(s.fx);
     this.cars = m.vehicles.map((d) => ({
       body: new VehicleView(assets, d.key, 1, (g, w, h) => drawVehicleFallback(g, d.kind, w, h), 0.34),
@@ -109,7 +109,9 @@ export class TutorialFlightView implements SceneView {
     const poles = new Graphics();
     for (const [x, y] of s.poles) poles.circle(x, y, POWER_LINE.poleR).fill('#6b4a2e').stroke({ color: C.ink, width: 3 });
     this.rings = m.entries.map((e) => new EntryRingView(assets, e));
-    this.labels = new EntryLabels(this.rings.length, 0);
+    // one more obstacle than rings: the hunt badge
+    this.labels = new EntryLabels(this.rings.length, 1);
+    this.hunt = new HuntMarker(assets, s.huntMark);
     this.lights = m.lamps.map((l) => mapLamp(l.x, l.y));
 
     const world = this.camera.world;
@@ -134,12 +136,13 @@ export class TutorialFlightView implements SceneView {
     upperTells.label = DETECTOR_TELLS;
     for (const n of this.neon) upperTells.addChild(n.root);
     for (const d of this.dogs) upperTells.addChild(d.ring.root);
-    this.upperWorld.addChild(pills, tells, this.saucer.groundGlow, upperTells);
+    // the hunt badge sits with the pills, under the tells: a cone's edge draws over it
+    this.upperWorld.addChild(pills, this.hunt.under, tells, this.saucer.groundGlow, upperTells);
     for (const l of this.wires) this.upperWorld.addChild(l.root);
     this.upperWorld.addChild(poles);
     for (const r of this.rings) this.upperWorld.addChild(r.root);
     if (this.collectible) this.upperWorld.addChild(this.collectible.root);
-    this.upperWorld.addChild(this.huntSparkle.root);
+    this.upperWorld.addChild(this.hunt.over);
     // speech bubbles above every map object, under the saucer
     const bubbles = new Container();
     bubbles.label = FLIGHT_BUBBLES;
@@ -171,8 +174,6 @@ export class TutorialFlightView implements SceneView {
 
   sync(): void {
     const s = this.s;
-    const hunt = s.huntPosition;
-    this.huntSparkle.sync(!!hunt, hunt?.x ?? 0, hunt?.y ?? 0, 112, 112, s.ctx.time, s.ctx.reducedMotion, true);
     const { time: t, reducedMotion: rm } = s.ctx;
     const m = s.level.map;
     const cam = this.camera;
@@ -180,6 +181,7 @@ export class TutorialFlightView implements SceneView {
     const lock = locking ? Math.min(1, s.st / LOCK_ANIM) : 0;
     cam.sync(s.camX, s.camY, s.saucer.x, s.saucer.y, s.shake, lock, t, rm);
     this.tints.placeWorldWash(cam.world);
+    this.hunt.sync(s.huntPosition, cam, t, rm);
     this.ground.sync(cam);
     this.groundProps.sync(cam);
     this.props.sync(cam);
@@ -230,7 +232,8 @@ export class TutorialFlightView implements SceneView {
       if (n.root.visible) n.sync(on, s.hazT, rm);
     }
     for (let i = 0; i < this.wires.length; i++) this.wires[i]!.sync(s.lineFlash[i]!, t, rm);
-    let ringCount = 0;
+    // a route pill keeps off the hunt badge, as off every ring
+    let ringCount = this.hunt.avoid(this.labels.obstacles[0]!, cam.x, cam.y) ? 1 : 0;
     for (let i = 0; i < this.rings.length; i++) {
       const ring = this.rings[i]!;
       ring.show(cam.sees(ring.root.x, ring.root.y, 180));

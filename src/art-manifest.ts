@@ -303,6 +303,14 @@ export const ART: Record<string, ArtSpec> = {
   'flight/garden_gnome_top': { w: 30, h: 30 }, // L3 joke: Gary's tripwire posts; a garden gnome seen from above (red hat), drawn at both ends of a red laser line
   'flight/crop_field_top': { w: 480, h: 340 }, // L3 outskirts: fenced wheat field with a crop circle (scripts/art-crop-field.mjs)
 
+  // ---- APPEND: v0.2 helpers & bay (docs/GDD-15-helpers-and-saucer-bay.md) — Saucer Bay ornaments, seen from above on
+  // the saucer's rim at 34 px (and 56 px on the bay's cards). Placeholder art by the bay code; src/flight/views/saucer-paint.ts
+  // paints each one's fallback. Tell-safe: nothing glows, no large red or amber areas.
+  'flight/ornament_duck': { w: 34, h: 34 }, // a yellow rubber duck facing left, small orange beak
+  'flight/ornament_slipper': { w: 34, h: 34 }, // one fluffy pink slipper with a white pom
+  'flight/ornament_toaster': { w: 34, h: 34 }, // chrome two-slot toaster with two slices popping up
+  'flight/ornament_monolith': { w: 34, h: 34 }, // a tiny black slab standing upright, faint lavender edge light
+
   // =====================================================================
   // v3 "New Shifts" (docs/GDD-3-new-shifts.md), L5–L7. Listed by the coordinator.
   // Same style rules as v2 (docs/ART_BRIEF.md). Humans use the doyle/larry rig and sizes.

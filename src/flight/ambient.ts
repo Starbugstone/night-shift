@@ -4,6 +4,7 @@
 // draws an edged pool of light on the ground, so decor can never be read as something that sees
 // you. Everything is laid out once from the map (typed arrays, no per-frame allocation) and
 // culled to the view when drawn.
+import { FRESH_LINE_SECONDS, readSeconds } from '../core/read-time';
 import type { DeepMap, PropDef } from '../levels/types';
 import { ROAD_W } from './draw-common';
 import { propSize } from './props';
@@ -11,8 +12,24 @@ import { propSize } from './props';
 const TAU = Math.PI * 2;
 export const CAT_COATS = ['#e09a62', '#a9adc4', '#f0e9dc', '#c9a27a'] as const;
 const CAT_SPEED = 40;
-/** A cat stops and stares when the saucer is this close. */
-const CAT_NOTICE = 170;
+/** A cat stops, stares and says "mrrp?" when the saucer is this close. */
+export const CAT_NOTICE = 170;
+/** It only notices again (a new bubble, a new mrrp) once the saucer has been this far away. */
+export const CAT_REARM = 240;
+/** Hover right over a staring cat and it bolts round its building, tail puffed. */
+export const CAT_SPOOK = 60;
+/** Seconds a spooked cat runs. */
+export const CAT_BOLT = 1.3;
+/**
+ * At most one mrrp this often across the whole town, so the cue never repeats like a loop
+ * (docs/REGRESSIONS.md E11). The bubble still shows for every cat that notices.
+ */
+export const CAT_MRRP_GAP = 6;
+
+/** Seconds a cat's bubble stays up: long enough to read the longest of its lines. */
+export function catSayFor(lines: readonly string[]): number {
+  return lines.reduce((s, l) => Math.max(s, readSeconds(l)), FRESH_LINE_SECONDS);
+}
 
 function hash(n: number): number {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -37,11 +54,25 @@ export class Ambient {
   /** Cats: loop centre x, y, half-width, half-height, distance along the loop, stare (0..1), coat. */
   readonly cats: Float32Array;
   readonly catCount: number;
+  /**
+   * Cats are decor (docs/REGRESSIONS.md F20): their reaction is a speech bubble and a soft mrrp,
+   * never a ring, a tell colour or suspicion. Seconds each cat's bubble has left on screen: it stays up while the
+   * cat stares, then for a whole read time after the saucer leaves.
+   */
+  readonly catSay: Float32Array;
+  /** Seconds since each cat's bubble popped up (for the pop-in). */
+  readonly catSaid: Float32Array;
+  /** Seconds each cat has left of a bolt (0 when it isn't running). */
+  readonly catBolt: Float32Array;
+  /** 1 while a cat may notice the saucer again. */
+  private readonly catArmed: Uint8Array;
+  private mrrpCd = 0;
   /** A sheet of newspaper blowing along the first long road: x0, y, length. */
   readonly paper: Float32Array;
   readonly suburb: boolean;
 
-  constructor(map: DeepMap) {
+  /** @param sayFor seconds a cat's bubble stays up: `readSeconds()` of its longest line. */
+  constructor(map: DeepMap, readonly sayFor = FRESH_LINE_SECONDS) {
     this.suburb = map.theme === 'suburb';
     const modern = map.theme !== 'storm55' && map.theme !== 'invasion53';
     const targets = new Set<PropDef>(map.targets.map((t) => t.building));
@@ -130,25 +161,53 @@ export class Ambient {
     }
     this.cats = new Float32Array(cats);
     this.catCount = want;
+    this.catSay = new Float32Array(want);
+    this.catSaid = new Float32Array(want);
+    this.catBolt = new Float32Array(want);
+    this.catArmed = new Uint8Array(want).fill(1);
 
     const road = map.roads.find((r) => r.dir === 'h' && r.to - r.from > 1200) ?? map.roads[0];
     this.paper = new Float32Array(road ? [road.from, road.at + 30, road.to - road.from] : [0, 0, 0]);
   }
 
-  /** Cats walk their loop, and stop to stare when the saucer drifts over. */
-  update(dt: number, sx: number, sy: number): void {
+  /**
+   * Cats walk their loop, and stop to stare (with a "mrrp?" bubble) when the saucer drifts over; hover
+   * right over one and it bolts. Returns the cat that should mrrp aloud this frame, or -1.
+   */
+  update(dt: number, sx: number, sy: number): number {
     const c = this.cats;
+    let mrrp = -1;
+    this.mrrpCd = Math.max(0, this.mrrpCd - dt);
     for (let i = 0; i < this.catCount; i++) {
       const o = i * 7;
       const hw = c[o + 2]!;
       const hh = c[o + 3]!;
       const per = 4 * (hw + hh);
       catPos(c[o]!, c[o + 1]!, hw, hh, c[o + 4]!, POS);
-      const near = Math.hypot(sx - POS.x, sy - POS.y) < CAT_NOTICE;
+      const dist = Math.hypot(sx - POS.x, sy - POS.y);
+      this.catSay[i] = Math.max(0, this.catSay[i]! - dt);
+      this.catSaid[i] = this.catSaid[i]! + dt;
+      const bolt = this.catBolt[i] = Math.max(0, this.catBolt[i]! - dt);
+      if (dist > CAT_REARM) this.catArmed[i] = 1;
+      const near = dist < CAT_NOTICE && bolt <= 0;
+      if (near && this.catArmed[i]) {
+        this.catArmed[i] = 0;
+        if (this.mrrpCd <= 0) {
+          mrrp = i;
+          this.mrrpCd = CAT_MRRP_GAP;
+        }
+      }
+      if (near) {
+        if (this.catSay[i]! <= 0) this.catSaid[i] = 0;
+        this.catSay[i] = this.sayFor;
+      }
+      if (dist < CAT_SPOOK && c[o + 5]! > 0.6 && bolt <= 0) this.catBolt[i] = CAT_BOLT;
       const stare = c[o + 5]! + ((near ? 1 : 0) - c[o + 5]!) * Math.min(1, dt * 6);
       c[o + 5] = stare;
-      c[o + 4] = (c[o + 4]! + CAT_SPEED * dt * (1 - stare)) % per;
+      const speed = bolt > 0 ? CAT_SPEED * (1 + 5 * bolt / CAT_BOLT) : CAT_SPEED * (1 - stare);
+      c[o + 4] = (c[o + 4]! + speed * dt) % per;
     }
+    return mrrp;
   }
 
 }
