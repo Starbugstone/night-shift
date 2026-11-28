@@ -173,6 +173,13 @@ interface LevelBase {
   zib?: Readonly<Partial<Record<FlightCue, ZibEvent>>>;
   /** The lock ticks as it fills (`lock_progress`, once per quarter). Default: `LOCK_TICK_EVERYWHERE` in src/flight/deep-scene.ts. */
   lockTick?: boolean;
+  /**
+   * Practice the report's Next offers after this level's first delivery, before the season flow goes on (the L2 →
+   * Field Check hand-off). Played or skipped once (`fieldCheckSeen`).
+   */
+  practiceAfter?: 'fieldCheck';
+  /** Lessons this level teaches (`LESSONS` in src/abduct/room-lessons.ts says when each one shows). Default none. */
+  lessons?: readonly LessonId[];
 }
 
 /** The steering steps a first shift teaches, in order. */
@@ -190,6 +197,12 @@ export interface LessonZone {
   /** Only on the level's first play. Default: every time. */
   firstPlay?: boolean;
 }
+
+/**
+ * A lesson a level can teach: 'pointBeam' (the room's first drag, on the level's first play) and 'souvenirHint'
+ * (the loose item, just after the first lift).
+ */
+export type LessonId = 'pointBeam' | 'souvenirHint';
 
 /** L1, L2: one target, one flight, one room. */
 export interface TutorialLevelDef extends LevelBase {

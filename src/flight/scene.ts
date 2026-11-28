@@ -54,6 +54,11 @@ export interface FlightOptions {
   level: TutorialLevelDef;
   /** Times already spotted this level attempt (carried across restarts). */
   spotted: number;
+  /**
+   * Back to flight from the room choice (docs/ENGINE-MERGE.md G1, Q4): hover at this attempt's ring with its flight
+   * clock and town pickup kept. A sighting still restarts from the launch.
+   */
+  resume?: FlightResult;
   onLocked(result: FlightResult): void;
   onQuit(): void;
 }
@@ -156,6 +161,20 @@ export class FlightScene implements Scene {
       this.speckles[i * 3 + 2] = 2 + rnd() * 5;
     }
     this.reset(false);
+    if (opts.resume) this.resumeAt(opts.resume);
+  }
+
+  private resumeAt(from: FlightResult): void {
+    const ring = this.ringPts[this.level.map.entries.findIndex((e) => e.roomId === from.roomId)];
+    if (ring) {
+      this.saucer.x = ring.x;
+      this.saucer.y = ring.y;
+    }
+    this.time = from.timeSec;
+    if (from.mapCollectible && this.collectible) this.collectible.collected = true;
+    this.tutStep = 3; // the lessons up to the lock are learnt
+    this.saidNearRing = true;
+    this.snapCamera();
   }
 
   get suspicion(): number {

@@ -842,17 +842,6 @@ export const en = {
     upgrades,
   },
 
-  abort: {
-    title: 'SHIFT PAUSED',
-    lines: [
-      'Abduction abandoned. I have been notified. I am always notified.',
-      'Walking away is allowed. Once. I am writing it down.',
-      'You gave up. The specimen, blissfully, did not notice.',
-    ],
-    pick: 'Pick an option. Any option. Quickly.',
-    retryRoom: 'Retry room',
-  },
-
   deepChoice: {
     titles: { woke: 'SPECIMEN AWAKE', sleeper: 'SOMEONE WOKE UP', alarm: 'ALARM!', aborted: 'SHIFT PAUSED' },
     failed: 'FAILED',

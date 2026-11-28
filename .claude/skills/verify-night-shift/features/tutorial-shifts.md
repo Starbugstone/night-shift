@@ -7,13 +7,13 @@ The player steers a saucer to one of two rings on the target building, hovers to
 - `tutorial-flight` steers, brakes on release and locks on at a ring.
 - `tutorial-detection` shows suspicion and restarts flight when spotted.
 - `tutorial-abduct` floats Doyle or Larry to the chosen exit.
-- `tutorial-restart` offers room retry, return to flight, or Work Orders.
+- `tutorial-restart`: a failed or abandoned room opens the room-choice card every level uses (`choice`): Retry the room, Back to flight at that ring, or Abandon shift (Work Orders).
 
 ## How to get to it (user POV)
 
 - Clock in, select Farmer Doyle or unlocked Laundromat Larry (Larry unlocks after Doyle's delivery), then choose **Start shift** on the memo.
 - Hover the saucer in **Window** or **Chimney** at the farm, or **Skylight** or **Loading door** at the laundromat.
-- A report's **Retry** and the abort screen's **Back to flight** return to flight. The abort screen's **Retry room** reopens that room.
+- A report's **Retry** starts a new flight from the launch. The room choice's **Back to flight** hovers at the ring that was entered, with the attempt's flight clock, sightings and pickup kept; its **Retry (name)** reopens that room.
 - Use `?flight=1` or `?flight=2` for a flight fixture, or a room fixture to drive only the abduction. L2 has a town pickup (the slipper flyer at (616, 496)); L1 has none.
 
 ## Driving it with Playwright
@@ -28,7 +28,7 @@ Preconditions:
 - **Standalone commands.** Run `verify.mjs 5297 chimney-01 farm_chimney --from-orders` using the helper path in the skill. For each isolated room run, omit `--from-orders` and give the room ID and a fresh run ID.
 - **Steer and get spotted.** Run `await game.open('/?flight=1', 'flight')` or use L2. Use `game.down(x, y)` and `game.move(x, y, frames)` to steer the saucer into the visible pickup or van headlight cone. Read `active.saucer`, `active.camX`, `active.camY`, and `active.suspicion` through `game.observe` to follow the moving cone. Capture the rising meter and the `spotted` state, release with `await game.up()`, and observe the saucer returning to its start and suspicion clearing. For L1, cover the porch dog's bark radius separately. For L2, steer into and out of the diner neon and fly into a power line to observe briefly scrambled steering and the physical stop, respectively.
 - **The SPOTTED card.** It waits for a tap: release, then tap anywhere after 0.9 s. A held pointer never closes it.
-- **Restart choices.** From an active room, run `await game.tap(474, 47); await game.expectScene('abort')`. Capture the choices. Tap **Retry room** at `(270, 562)` and check the same room restarts. Repeat with **Back to flight** at `(270, 662)` and **Work orders** at `(270, 754)`, checking `flight` and `workorders` respectively.
+- **Restart choices.** From an active room, run `await game.tap(474, 47); await game.expectScene('choice')` (or `game.goto('choice', '<roomId>', 'choice')`). Capture the card. Tap **Retry** at `(270, 598)` and check the same room restarts. Repeat with **Back to flight** at `(270, 714)`, checking `flight` with `active.saucer` on that ring and `active.time` kept, and **Abandon shift** at `(270, 802)`, checking `workorders`. **Options** at `(270, 880)` comes back to the card.
 
 ## Gotchas
 

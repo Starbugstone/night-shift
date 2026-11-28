@@ -8,8 +8,8 @@
 // level data or a module the engine calls; it never gets a scene, view or simulation of its own.
 //
 // How the phases are found, from the code itself:
-// - phase names: every `scenes.go('<name>', …)` in src/ maps to a phase in PHASE_OF ('abort' and 'choice' are the
-//   same phase: what happens after a room fails or is abandoned);
+// - phase names: every `scenes.go('<name>', …)` in src/ maps to a phase in PHASE_OF ('choice' is what happens after a
+//   room fails or is abandoned; the retired 'abort' stays listed in that phase, so routing it again is a second name);
 // - scenes: the `Scene` classes and `create…Scene` factories each `scenes.go` builds, or, when no route builds them,
 //   a phase word in the name (a second flight scene that nobody routes yet still counts);
 // - views: the `SceneView` classes a phase scene builds through its `ViewSlot`, or a phase word in the name;
@@ -36,7 +36,9 @@ const PHASE_OF: Readonly<Record<string, Phase>> = {
   bay: 'bay', options: 'options',
   memo: 'memo', film: 'film', 'field-check': 'field-check',
   flight: 'flight', abduct: 'room', report: 'report',
-  choice: 'room-choice', abort: 'room-choice',
+  choice: 'room-choice',
+  // retired by docs/ENGINE-MERGE.md G1 (the training rooms' own choice screen): a route to it is a second name
+  abort: 'room-choice',
 };
 
 /** Unrouted classes are placed by a phase word in their name. */
@@ -80,12 +82,8 @@ interface Pending {
  * Only shrinks: an entry whose module is gone fails until it is taken off; nothing new may be added.
  */
 const PENDING_ENGINE: readonly Pending[] = [
-  { phase: 'room', role: 'view', name: 'AbductView', file: 'abduct/draw.ts', unit: 'A4' },
   { phase: 'flight', role: 'scene', name: 'FlightScene', file: 'flight/scene.ts', unit: 'F7' },
   { phase: 'flight', role: 'view', name: 'TutorialFlightView', file: 'flight/views/tutorial.ts', unit: 'F7' },
-  { phase: 'room-choice', role: 'scene-name', name: 'abort', file: '', unit: 'G1' },
-  { phase: 'room-choice', role: 'scene', name: 'AbortScene', file: 'ui/abort.ts', unit: 'G1' },
-  { phase: 'room-choice', role: 'view', name: 'AbortView', file: 'ui/abort.ts', unit: 'G1' },
   { phase: 'level', role: 'shape', name: 'TutorialLevelDef', file: 'levels/types.ts', unit: 'G2' },
 ];
 
@@ -289,7 +287,7 @@ describe('one engine per phase (E25)', () => {
       expect(p.unit, p.name).toMatch(/^[RAFG]\d$/);
       expect(Object.values(ENGINE), p.name).not.toContain(p.name);
     }
-    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(7);
+    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(3);
   });
 
   describe('mutation checks', () => {
@@ -326,8 +324,18 @@ describe('one engine per phase (E25)', () => {
       const game = RAW['../src/core/game.ts']!;
       const unknown = problems({ ...RAW, '../src/core/game.ts': `${game}\nfunction x(this: Game) { this.scenes.go('flight2', () => new TitleScene(this)); }\n` });
       expect(unknown.some(p => p.includes("'flight2' has no phase"))).toBe(true);
-      const alias = problems(RAW, PENDING_ENGINE.filter(p => p.role !== 'scene-name'));
+      const alias = problems({ ...RAW, '../src/core/game.ts': `${game}\nfunction y(this: Game) { this.scenes.go('abort', () => new TitleScene(this)); }\n` });
       expect(alias.some(p => p.startsWith('room-choice/scene-name:') && p.includes('abort'))).toBe(true);
+    });
+
+    it('a second room-choice screen fails, routed or not (G1 merged the training one)', () => {
+      const fake = 'import type { Scene } from "../contracts";\nimport { ViewSlot } from "../core/gfx/scene";\n' +
+        'export class AbortScene implements Scene {\n  private readonly look = new ViewSlot(() => new AbortView(this));\n' +
+        '  update(dt: number): void {}\n  get view() { return this.look.get().root; }\n  render(): void {}\n}\n' +
+        'class AbortView implements SceneView {\n  readonly root = null;\n  sync(): void {}\n}\n';
+      const bad = problems({ ...RAW, '../src/ui/abort.ts': fake });
+      expect(bad.some(p => p.startsWith('room-choice/scene:') && p.includes('AbortScene'))).toBe(true);
+      expect(bad.some(p => p.startsWith('room-choice/view:') && p.includes('AbortView'))).toBe(true);
     });
 
     it('a second report builder fails', () => {
@@ -337,11 +345,11 @@ describe('one engine per phase (E25)', () => {
     });
 
     it('a pending module that is gone but still listed fails (the list only shrinks)', () => {
-      const draw = RAW['../src/abduct/draw.ts']!;
-      const merged = draw.replace(/export class AbductView implements SceneView/, 'export class RetiredRoomPainter');
-      expect(merged).not.toBe(draw);
-      const bad = problems({ ...RAW, '../src/abduct/draw.ts': merged });
-      expect(bad).toContain('PENDING_ENGINE: AbductView (room/view, abduct/draw.ts) is gone: take it off the list');
+      const view = RAW['../src/flight/views/tutorial.ts']!;
+      const merged = view.replace(/export class TutorialFlightView implements SceneView/, 'export class RetiredMapPainter');
+      expect(merged).not.toBe(view);
+      const bad = problems({ ...RAW, '../src/flight/views/tutorial.ts': merged });
+      expect(bad).toContain('PENDING_ENGINE: TutorialFlightView (flight/view, flight/views/tutorial.ts) is gone: take it off the list');
     });
 
     it('taking a live duplicate off the list fails', () => {

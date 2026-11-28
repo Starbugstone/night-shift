@@ -1,11 +1,12 @@
-// After a failed (or abandoned) abduction in a deep shift: one big "Retry" and a way out.
+// After a failed (or abandoned) abduction, on every level (docs/ENGINE-MERGE.md G1): one big "Retry" and a way out.
 import { Container, Graphics } from 'pixi.js';
 import { apeFallback } from '../abduct/monolith-art';
 import type { Scene } from '../contracts';
 import { VIEW_W } from '../contracts';
 import type { Shell } from '../core/shell';
 import { abductFailLine } from '../levels/humor';
-import { endsAtSunrise, type DeepRun } from '../levels/run';
+import { endsAtSunrise, type ChoiceRecord } from '../levels/run';
+import { isDeep, shiftTargets } from '../levels/levels';
 import { easeOutBack } from '../core/fx';
 import { GLOW, ScreenTint } from '../core/gfx/glow';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
@@ -51,7 +52,7 @@ export class DeepChoiceScene implements Scene {
 
   constructor(
     readonly shell: Shell,
-    readonly run: DeepRun,
+    readonly run: ChoiceRecord,
     private readonly actions: DeepChoiceActions,
   ) {
     const f = run.lastFail!;
@@ -59,17 +60,23 @@ export class DeepChoiceScene implements Scene {
     const d = tr().deepChoice;
     this.title = (d.titles as Record<string, string>)[reason] ?? d.failed;
     this.line = abductFailLine(f.reason, f.by, f.roomId, rotation++ + run.failedAbductions);
-    const tg = run.level.map.targets[f.target]!;
-    const entry = tg.entries[f.entry]!;
-    this.building = fmt(d.building, { name: gt(tg.short), route: tr().routes[entry.roomId].route });
+    const tg = shiftTargets(run.level)[f.target]!;
+    this.building = fmt(d.building, { name: gt(tg.short), route: tr().routes[f.roomId].route });
     this.retry = new Button(50, 540, VIEW_W - 100, 116, fmt(d.retry, { name: gt(tg.short) }), 'primary', 36);
     const left = run.remaining;
     const m = Math.floor(left / 60);
     const sec = Math.floor(left % 60);
-    this.status = run.level.clockMode === 'elapsed'
-      ? fmt(tr().birch.timeAgainstPar, { used: run.clockText(), par: fmtTime(deepPar(run.level)) })
-      : deadlineLabel(run.level, `${m}:${sec < 10 ? '0' : ''}${sec}`, 'retry');
-    this.sunIcon = endsAtSunrise(run.level);
+    const level = run.level;
+    // a deadline clock shows the time left; a stopwatch (an elapsed level, a training shift) the time against par
+    this.status = isDeep(level) && level.clockMode !== 'elapsed'
+      ? deadlineLabel(level, `${m}:${sec < 10 ? '0' : ''}${sec}`, 'retry')
+      : fmt(tr().birch.timeAgainstPar, { used: run.clockText(), par: fmtTime(deepPar(level)) });
+    this.sunIcon = isDeep(level) && endsAtSunrise(level);
+  }
+
+  /** The deadline bar is drawn (a stopwatch shows its status line only). */
+  get deadlineBar(): boolean {
+    return isDeep(this.run.level) && this.run.level.clockMode !== 'elapsed';
   }
 
   update(dt: number): void {
@@ -139,7 +146,7 @@ class DeepChoiceView implements SceneView {
   private buildShiftStrip(): Container | Graphics | null {
     const { shell, run, status } = this.s;
     let failedFace: Container | Graphics | null = null;
-    for (const [i, target] of run.level.map.targets.entries()) {
+    for (const [i, target] of shiftTargets(run.level).entries()) {
       const x = 82 + i * 50;
       const done = run.delivered[i]!;
       const failed = run.lastFail?.target === i;
@@ -165,7 +172,7 @@ class DeepChoiceView implements SceneView {
 
     const x = 228;
     const w = VIEW_W - 120 - 168 - 26;
-    if (run.level.clockMode === 'elapsed') {
+    if (!this.s.deadlineBar) {
       this.root.addChild(new Label({ size: 15, color: C.muted, weight: 800, align: 'left' }).set(status, x, 426, w + 18));
       return failedFace;
     }

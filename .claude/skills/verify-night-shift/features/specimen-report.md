@@ -27,7 +27,7 @@ best time when you return or reload.
 - **Check the save.** Compare `await game.stored()` with `await game.save()`. Check that `reports` and the level's `attempts` each went up by one, and the Glorb change matches the pay rule above.
 - **Reload.** Run `await game.open(); await game.tap(270, 686); await game.expectScene('workorders')`, then compare the level record and capture the card's stars and best time. `pilotRoom` and the e2e runner do this themselves.
 - **Navigation.** After the reveal, tap Retry and expect `flight` (a new attempt of the same shift); in another run, tap Next and expect the next memo or `workorders`.
-- **Abort side effects.** Record `await game.stored()`, tap a room's Restart at (474, 47), and check the abort screen leaves storage unchanged.
+- **Abort side effects.** Record `await game.stored()`, tap a room's Restart at (474, 47), and check the room-choice card (`choice`) leaves storage unchanged.
 
 ## Gotchas
 

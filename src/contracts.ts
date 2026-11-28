@@ -142,7 +142,7 @@ export interface GameContext {
   upgrades: ReadonlySet<AidId>;
   /** The equipped saucer cosmetics; views read it, sims never do. Absent: the stock look. */
   saucerLook?: SaucerLook;
-  /** True on level 1 until its first delivery, to show tutorial prompts. */
+  /** True on level 1 until its first delivery, to show the first-flight prompts (a room reads `AbductStart.firstPlay`). */
   tutorial: boolean;
   /** Seconds since the game started; for animation. */
   time: number;
@@ -227,6 +227,8 @@ export interface AbductStart {
   roomId: RoomId;
   /** Optional for back-compat; missing = tutorial rules. */
   rules?: AbductRules;
+  /** The level has never been delivered: lessons that show on a first play only show (`LevelBase.lessons`). */
+  firstPlay?: boolean;
 }
 
 export type AbductFailReason =

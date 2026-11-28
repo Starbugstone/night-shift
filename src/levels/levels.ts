@@ -133,6 +133,14 @@ export function targetCount(l: LevelDef): number {
   return isDeep(l) ? l.map.targets.length : 1;
 }
 
+/**
+ * The specimens a level asks for, as the shift screens show them: the map's targets, or the one specimen of a training
+ * map (until docs/ENGINE-MERGE.md F5 gives it `map.targets`).
+ */
+export function shiftTargets(l: LevelDef): readonly { readonly short: string; readonly head?: string }[] {
+  return isDeep(l) ? l.map.targets : [{ short: l.human, head: l.mugshot }];
+}
+
 /** Active interior routes. Outdoor pickups have no room entry. */
 export function levelRooms(l: LevelDef): RoomId[] {
   return isDeep(l) ? l.map.targets.flatMap((t) => t.entries.map((e) => e.roomId)) : l.map.entries.map((e) => e.roomId);

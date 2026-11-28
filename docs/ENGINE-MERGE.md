@@ -1,8 +1,9 @@
 # One engine: merging the tutorial engine into the deep engine
 
-Status: R1, A1 and R2 done (2026-11-28): one star rule, room rules as level data, one report builder. F1–F5 done
-(2026-11-28): the tutorial flight's hazards, themes, sightings, lessons, voice and maps are deep-engine data, and L1/L2
-still play the tutorial flight. Next: A2–A4 (room view), then F6 (the switch; see "What F6 flips").
+Status: R1, A1, R2, A2, A3, A4, G1 and F1–F5 done (2026-11-28): one star rule, room rules as level data, one report
+builder, room tips as lesson data, one room view, one room choice, and the tutorial flight's hazards, themes,
+sightings, lessons, voice and maps as deep-engine data (L1/L2 still fly the tutorial flight). F6 parity harness ready.
+Next: F6 (the switch; see "What F6 flips"), then F7 and G2.
 
 > "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
 > elements or gameplay needs something." (user, 2026-11-28)
@@ -106,7 +107,9 @@ Its mutation checks cover:
 The room simulation is already one: `AbductSimulation` runs every room, and a room with `interior` adds an
 `InteriorSimulation` part. The tutorial rooms (`farm_window`, `farm_chimney`, `laundry_skylight`,
 `laundry_loading`) are single-screen rooms (no `interior`). The duplicate is the view, picked in
-`src/abduct/index.ts:51` by `simulation.interior ? DeepAbductView : AbductView`.
+`src/abduct/index.ts:51` by `simulation.interior ? DeepAbductView : AbductView`. Merged in A2-A4 (2026-11-28): the
+room scene builds `DeepAbductView` for every room, and the view picks the building or the single-screen stage from
+`Room.interior`. The "Where" column below is the code before the merge.
 
 | Tutorial behaviour | Where | Deep equivalent | Unit |
 |---|---|---|---|
@@ -280,6 +283,8 @@ unit that removes the old code path.
 
 ### A2. Room teaching as lesson data
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** the "point the beam" tip and the souvenir hint become `RoomLessons` entries. `ctx.tutorial` no longer
   reaches the room.
 - **Files:** `src/abduct/room-lessons.ts`, `src/abduct/index.ts`, `src/abduct/draw.ts`, `src/abduct/deep-view.ts`,
@@ -296,6 +301,8 @@ unit that removes the old code path.
 
 ### A3. Single-screen stage components
 
+**Done (2026-11-28).** See the decision log.
+
 - **Goal:** `AbductView`'s tutorial-only pieces become components that the one room view can hold.
 - **Files:** new `src/abduct/views/single-screen.ts`: `SingleScreenStage` (backdrop, flue, masonry, suspension,
   furniture with rims, glows), `RoomFixtures` (cat, fan, cart, sign), `EmitterBeam` + `RoomSaucer`, `ExitFrame`,
@@ -308,6 +315,8 @@ unit that removes the old code path.
 - **Risk:** low.
 
 ### A4. One room view
+
+**Done (2026-11-28).** See the decision log.
 
 - **Goal:** `DeepAbductView` draws every room. `AbductView` is deleted and taken off `PENDING_ENGINE`.
 - **Files:** `src/abduct/deep-view.ts`, `src/abduct/index.ts` (the `ViewSlot` ternary goes),
@@ -480,6 +489,61 @@ Everything below is ready and tested headless; F6 is the routing, the evaluator 
    minimap, target chip, three-line dispatch banner with the specimen's name), ambient decor, the deep night wash
    (0.30 instead of 0.26), the deep cone look with its amber lead edge, Zib's opener after the banner instead of at
    0.6 s, the photo card with the driver or dog witness, and a respawn under the spawn shield instead of a restart.
+#### How to run the F6 parity check
+
+The harness is `tests/flight-tutorial-parity.ts`. Its test is `tests/flight-tutorial-parity.test.ts`. The golden is
+`tests/fixtures/flight-tutorial-parity.json.gz`, recorded from `FlightScene` at preprod 4dd9bcc.
+
+**What it records.** The harness flies fixed pointer scripts on L1 and L2 at 60 fps through a `ParityEngine`
+adapter. For each level it records:
+
+- the launch, the rings, the pickup, and the hunt marker for each hunted thing;
+- every car (position, heading, cone origin, angle, half-angle, range), dog radius and neon state, every 0.25 s
+  for 60 s from a cold start;
+- these scripts:
+  - a straight hold at each ring at 0, 2.5, 5 and 8 s;
+  - three thumb-held straight lines;
+  - each e2e approach, on a repeat play, on L1's first play and under reduced motion;
+  - a sighting on the dog, then the tap and the route;
+  - quit while locking;
+  - the L2 pickup detour;
+  - a hunt run for each ring and for the town pickup.
+
+  For each script it records:
+  - the saucer and fuse every 0.25 s;
+  - each sighting and bump, with the centre of the fresh bump stars;
+  - the frame the pickup is caught;
+  - the lock timing: the first frame over the ring, the frame the lock fills, and the frame `onLocked` fires;
+  - the flight time and every sound;
+  - the lesson prompt and Zib's line on screen each frame. The real view is synced headless and its text is read
+    back as i18n keys. The text scripts run again in French.
+
+**The allowed differences** are `ALLOWED_DIFFS` in the harness: one entry per pick with its scope, rule and reason
+(Q2 after a sighting, Q2 attempt clock, Q3 card, Q5 Zib cadence, Q6 lock tick, Q7 HUD, Q8 reduced-motion lock, Q8
+quit while locking). Everything else fails. The tolerance is half a pixel, 0.01 fuse and one frame; it covers
+rounding and update order, not behaviour. Adding an entry needs the user's OK, as narrowing a guard does.
+
+**F6 steps:**
+
+1. Write a `ParityEngine` for `DeepRun` + `DeepFlightScene` next to `LEGACY_ENGINE`, and point `PARITY_ENGINE` at it.
+   The adapter maps the deep state onto `ParityFlight`. It must read the hazards from the same objects the deep
+   detectors use, not recompute them.
+2. Run `npx vitest run tests/flight-tutorial-parity.test.ts`. Each line of a failure names the level, the script, the
+   frame and the before → after value. Fix the engine or the level data. Never record the golden again to make it
+   pass. `PARITY_RECORD=1` refuses to record from any engine but `LEGACY_ENGINE`.
+3. Fly the browser baseline again on the F6 build:
+   `REPO=$PWD BASE=<build URL> OUT=review/engine-merge/f6-after node review/engine-merge/f6-baseline/trace-captures.cjs`.
+   The script reads `active.sim` when the tutorial fields are gone. Put its captures beside
+   `review/engine-merge/f6-baseline/captures/` in the F6 report.
+4. Run `BASE=<build URL> ONLY=tutorial node scripts/e2e-playthrough.cjs` and
+   `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release`. Compare them with `f6-baseline/e2e/` and
+   `f6-baseline/difficulty/summary.md`. Under Q2 the Night owl rates may move, but they must stay inside the tutorial
+   floors.
+5. F7 deletes `LEGACY_ENGINE` with `FlightScene`. The golden and the deep adapter stay until G2.
+
+Proof that it catches a change (2026-11-28): L1's window ring moved by 10 px fails with 26 violations (the ring, the hunt mark,
+every window sighting, lock and trace). L1's dog period changed from 3.2 to 3.25 s fails with 201 (every dog sample from 0.5 s, and every sighting, trace and sound that follows from them). Logs are in
+`review/engine-merge/f6-baseline/mutation/`.
 
 ### F7. Delete the tutorial flight
 
@@ -511,6 +575,18 @@ Everything below is ready and tested headless; F6 is the routing, the evaluator 
   - `shell-e2e-runner`, the full e2e run, and a Field Check hand-off test (L2 first delivery → card → memo).
   - Captures of the choice card for a tutorial room in EN and FR.
 - **Risk:** medium (season flow and the Field Check hand-off).
+- **Done (2026-11-28).** `AbortScene`, `AbortView`, src/ui/abort.ts, the `abort` scene name and the `abort` strings are
+  gone (`PENDING_ENGINE` 7 → 4). A failed or abandoned L1/L2 room opens `DeepChoiceScene` through the one `toChoice`
+  route that `toDeepChoice` also takes. The card reads a `ChoiceRecord`, the read-only part of `DeepRun`;
+  `choiceOfAttempt(level, abduct, flight)` builds one for the L1/L2 scenes until F6, and `shiftTargets(level)` names the
+  one training specimen until F5. Retry runs the room again on the same flight. Back to flight builds `FlightScene`
+  with `resume`: hovering at that ring, the attempt's flight clock, sightings and town pickup kept (a sighting still
+  restarts from the launch until F6). Abandon goes to Work Orders. Nothing is saved, as before. `practiceAfter:
+  'fieldCheck'` on L2 replaces the `level2` check in `toReport`; `toDeepReport` reads the same field, so any level can
+  offer the practice. Debug: `goto('choice', <level or room>)` replaces `goto('abort')`.
+  - Not done here, waiting on F6: `toFlight`, `toAbduct` and `toReport` still route the L1/L2 scenes (they fly outside
+    a `DeepRun`), `ctx.tutorial` keeps its name (A2 and F4 own its readers), and the debug hook's `workOrders.rings`
+    and `goto('report')` demo still read the tutorial map.
 
 ### G2. One level shape
 
@@ -650,4 +726,8 @@ right before editing.
 | 2026-11-28 | **F3 done** (Q2, Q3 = adopt). Nothing new in the engine for the respawn: on a one-target shift the checkpoint is the launch. The `driver` cause has its photo label, captions, shouts, Zib excuse, lens (a windscreen with fluffy dice) and witness (a neighbour in a checked shirt and a peaked cap); the dog already had its own. `trainingShiftAttempt` (tests/difficulty/stars.ts) scores a training shift on the one engine | tests/flight-training-sighting.test.ts: the card shows the cause's own text in EN and FR, waits for a tap, charges at most `SPOT_HOLD`, respawns at the launch under the shield with one clock for hazards and shift, and the shift still delivers with Still asleep intact. Pars re-measured (table above): in the floors unchanged. No deep level reads any of it |
 | 2026-11-28 | **F4 done** (Q5, Q6). Level data: `flightLessons` (the steering steps of a first play), `DeepMap.lessonZones` (area lessons; `firstPlay` per zone), `zib` (the level's own wording per moment: `flightZibLine`), `lockTick`. `DeepFlightScene` reads them: steps follow the hand (`stepLessons`), 'start' and 'highSus' and 'neon' are spoken only where a level words them, the lock ticks each quarter. The banner of a one-target stopwatch shift names the specimen | Parity (tests/flight-training-lessons.test.ts): the prompt is the same every frame as the tutorial flight's on all four approaches, first play and replay, steady and human hands, EN and FR; the lock tick lands on the same frames with the same pitch. Zib is not the same by design (Q5): one line per cause, the opener after the banner. Field named `flightLessons`, not `lessons`: A2 adds room lessons to the same levels in parallel, and two edits of one new field would collide; G2 can merge the names. No level that already flew the deep engine sets any new field, and each of its lines is picked as before |
 | 2026-11-28 | **F5 done.** L1 and L2 are `DeepLevelDef` data in src/levels/training.ts (`TRAINING_FARM`, `TRAINING_TOWN`): one target, two rings, hazards, theme, lesson zones, `clockMode: 'elapsed'`. `flightMapOf` derives the tutorial `FlightMap`; `trainingLevel` wraps both forms (`map` and `shift`) into the `kind: 'tutorial'` level `LEVELS` lists; `shiftOf(level)` is what F6 hands to `DeepRun` | `flightMapOf` deep-equals the literals `LEVELS` held at 4dd9bcc (tests/fixtures/training-flight-maps.json) and throws on anything the tutorial flight cannot fly. Kept additive, as two forms on one level, so no reader of `level.map` changed while A2–A4 edit the same files |
+| 2026-11-28 | **G1 done.** One room choice: L1/L2 failed or abandoned rooms open `DeepChoiceScene` (Q4); `AbortScene`, `AbortView` and the `abort` name are deleted (`PENDING_ENGINE` 7 → 4). The card reads `ChoiceRecord` (`DeepRun` implements it; `choiceOfAttempt` builds one for an L1/L2 attempt until F6). Back to flight on L1/L2 resumes the attempt at its ring (`FlightScene` `resume`), keeping its flight clock, sightings and pickup so the hover start is not a free reset; the abandoned room's own time stays uncharged, as before. A failed training room (no failure source in play under `TRAINING_RULES`) now opens the card instead of filing a failed report, as on every level. `practiceAfter` is level data read by both report routes | `tests/shell-room-choice-routing.test.ts` drives the real `Game` routes headlessly for all four training rooms: abandon and fail → card, Retry (same room, report time = first flight + room), Back to flight (at the ring, clock and sightings kept, locks again), Abandon (Work Orders, storage untouched), Options and back, the trophy hunt kept through Retry and Back and cleared by Abandon, the Field Check offer (film → card → skip → the `continueIndex` memo; Start flies it), no offer once seen and none on L1, and the deep choice unchanged. Captures before and after in review/engine-merge/g1/. `shell-one-engine` gains a mutation check: a second room-choice screen fails, and routing `abort` again is a second name |
 | 2026-11-28 | **R2 done.** `tutorialReport` and `applyRun` are deleted (`PENDING_ENGINE` 9 → 7). `deepReport(record: ShiftRecord, outcome)` writes every report; `reportForm` picks the form, and L1/L2 keep the training form (`reportForm: 'single'`, Q4). `ShiftRecord` is the read-only part of `DeepRun` (which implements it); `DeepRun` gains `flightSec`, `woke` and `lastRoom`. `recordOfAttempt(level, i, abduct, flight)` builds one for the L1/L2 scenes until F6. The single form reads the room's own counts from `lastRoom` and the times from the record | Parity: the 1080 delivered or failed attempts of the R1 grid give a `ReportModel` deep-equal to the old `tutorialReport`, in EN and FR (2160 models); captures in review/engine-merge/r2/. Surprise: `fmtTime` floors, so "fly" as `elapsed − beam` could lose a second to float round-off; the record carries `flightSec` instead. Not done as planned: humor.ts's `CommentInput` is unchanged (the single form builds it from the record), so the Vrell comment tests did not move. Debug only: `goto('report', n)` on a deep level now files the shift form, every target delivered, instead of the training form |
+| 2026-11-28 | **A2 done.** The room tips are lesson data: `LevelBase.lessons` (L1 `['pointBeam', 'souvenirHint']`, L2 `['souvenirHint']`) and `LESSONS` in src/abduct/room-lessons.ts, which says whether each shows on a first play only. `AbductStart.firstPlay` (`!save.levels[id].delivered`, set by `toAbduct` and `toDeepAbduct`) replaces `ctx.tutorial` in the room; `ctx.tutorial` now only reaches the flight. One `RoomLessons` per room attempt is built by the scene (`RoomLessons.forStart`) and handed to the view in `AbductViewInput.lessons`: it holds the hazard prompts and the room tips, the scene tells it the first drag (`drag()`) and steps it after each room update (`step()`, the first-lift time), and the turn-hint wait asks it (`turnHintWait`) instead of `simulation.interior` | Parity: a headless recorder plays the four tutorial rooms through the real scene and view (update + render each frame) idle for 20 s, on the scene's autopilot finger (mouse, with and without reduced motion), and on the casual and skilled models (3 seeds in EN, 1 in FR, one seed on the souvenir detour), for L1 first play and replay, EN and FR: 78 runs. Every frame's simulation state, visible text with screen position, and a hash of every visible leaf (global transform, alpha, tint, texture size, text, graphics bounds) match the old code at e9db09e: 0 differences in 119,796 frames. New guard `tests/abduct-room-tips.test.ts` walks every level in LEVELS and every room it plays, first play and replay, and reads the tip the view shows. Not as planned: the first-lift time is taken after the room step in the scene instead of in the view's render; identical while one update runs per render, as in the game |
+| 2026-11-28 | **A3 done.** src/abduct/views/single-screen.ts holds `SingleScreenStage` (backdrop, floor shadow, flue, masonry, exit and `ExitFrame`, furniture through the shared `SolidRims`, the glows), `RoomFixtures` (cart, cat with its wake burst, fan, sign), `EmitterBeam` (with its FillGradient restorer) + `RoomSaucer`, and `DreamBubble`; src/abduct/views/room-art.ts holds the room art painters (`art`, `prop`, the painted fallbacks, `roundBox`, `ellipse`) that draw.ts's `HumanArt` also uses | Parity: the recorder above, 0 differences; browser captures (below) of the A3 build pixel-identical to the before build: 32 frames, 0 px. `abduct-solid-rims` follows `this.rims.wrap(` to single-screen.ts; `shell-hot-alloc` scans it (it is under src/abduct/views/) and `shell-gl-restore*` pass |
+| 2026-11-28 | **A4 done.** `AbductView` is deleted (`PENDING_ENGINE` 7 → 6); `createAbductScene` builds `DeepAbductView` for every room. The view builds the pieces every room shares (specimen, item and sparkle, speech, wake burst, snore, reticle, turn tell, delivery, particles and their events, souvenir marker and pop, snooze, vignette, failure card, HUD) and a `RoomStage` (src/abduct/views/stage.ts) picked from `Room.interior`: `BuildingStage` in deep-view.ts (the night sky, building, decor, hazards, sleepers, exit and tag, beam, wet and paperwork layers, the way to the exit, the camera fuse, dawn; every `sim.interior!` read is in it) or `SingleScreenStage`. The stage lays the layers out back to front and owns its own item placement, extras and events. The small look differences of the shared pieces are one table, `LOOKS` (shake, bonk squash and star life, shrink into the exit, turn-tell radius, vignette, breath after delivery, wake-burst restart), so neither stage changed look. `DeepHud` has two layouts: single-screen (wake meter with "holding on", room timer always shown, restart, turn, the prompt at y 909 with the grip / room tip / turn hint) and building. draw.ts keeps `HumanArt`, `SpecimenArt` and `RESTART`. The tutorial rooms stay single-screen rooms, not one-room buildings | Parity: the recorder, now with four interior rooms too (mabel_stockroom, dave_roof, bubbles_roof, hank_front: idle, autopilot, casual), 90 runs, 0 differences in 143,416 frames. Browser captures (deterministic: seeded `Math.random`, frames stepped by hand at 1/60 s, the room's autopilot finger on a held mouse; 375×690, DPR 2) of the four tutorial rooms in EN and FR at spawn, 1 s into the lift, mid-route and the exit slurp at 0.3: in 26 of 32 frames no pixel is more than 1 level off, and the 6 lift frames each have one pixel off by 5 to 22 levels (the single-screen world is now a render group, as the building's always was, and one beam mote rounds differently); three interior rooms at the same moments: 12 of 12 identical. Captures and diff images: review/engine-merge/a4/ (`before`, `a3`, `after`, `before-interior`, `after-interior`, `diff`). `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release` equals the baseline above. Unified without a look change: the particle events now run item pop, then bonk, then the stage's (the cat), then wake (the old single-screen view ran the bonk first; no run differed); a failure freezes the particles in every room (single-screen rooms cannot fail under their rules); the room scene passes `firstPlay` to deep rooms too (no deep level has room tips) |

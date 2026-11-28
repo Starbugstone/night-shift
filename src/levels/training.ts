@@ -39,6 +39,8 @@ export const TRAINING_FARM: DeepLevelDef = {
   payMult: 1,
   roomRules: TRAINING_RULES,
   reportForm: 'single',
+  // its room tips are lessons (A2)
+  lessons: ['pointBeam', 'souvenirHint'],
   // the first shift teaches the stick: drag, let go, hold over a ring (first play only)
   flightLessons: ['drag', 'letGo', 'hold'],
   // Q5: the engine's cadence (one line per cause per flight), in the training wording
@@ -137,6 +139,9 @@ export const TRAINING_TOWN: DeepLevelDef = {
   payMult: 1,
   roomRules: TRAINING_RULES,
   reportForm: 'single',
+  // the Field Check card opens from this report's Next on the first delivery (docs/ENGINE-MERGE.md G1)
+  practiceAfter: 'fieldCheck',
+  lessons: ['souvenirHint'],
   zib: {
     start: 'start', driver: 'cone', dog: 'bark', neon: 'neon', wire: 'powerline', highSus: 'highSus',
     nearRing: 'nearRing', locked: 'locked', respawn: 'respawn',

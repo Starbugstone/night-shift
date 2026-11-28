@@ -372,7 +372,6 @@ describe('TrophiesScene headless navigation, room switching & modal interaction'
       toFlight() {},
       toAbduct() {},
       toReport() {},
-      toAbortChoice() {},
     }) as unknown as import('../src/core/shell').Shell;
 
     const tap = (scene: InstanceType<typeof TrophiesScene>, x: number, y: number) => {

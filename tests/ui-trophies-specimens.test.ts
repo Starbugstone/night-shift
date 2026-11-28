@@ -450,7 +450,6 @@ describe('specimen save round-trip, validation, probe accumulation & cosmetic in
       toFlight() {},
       toAbduct() {},
       toReport() {},
-      toAbortChoice() {},
     } as unknown as import('../src/core/shell').Shell;
 
     const tap = (scene: InstanceType<typeof TrophiesScene>, x: number, y: number) => {

@@ -56,7 +56,7 @@ run at the end of this page.
 
 | Problem | Rule | Guard | Command |
 |---|---|---|---|
-| Speech or a card gone before you read it | Every speech, toast or card lifetime comes from `readSeconds()`; every lifetime set from `readSeconds()` is registered; the view that shows the line reads its timer, in flight, abduction rooms (both room views) and UI scenes. | `tests/shell-speech-timers.test.ts`, `tests/flight-2199-verse.test.ts` | `npm test` |
+| Speech or a card gone before you read it | Every speech, toast or card lifetime comes from `readSeconds()`; every lifetime set from `readSeconds()` is registered; the view that shows the line reads its timer, in flight, abduction rooms (the one room view) and UI scenes. | `tests/shell-speech-timers.test.ts`, `tests/flight-2199-verse.test.ts` | `npm test` |
 | A failure card that closes itself | SPOTTED cards wait for a tap. | `tests/flight-spotted-tap.test.ts` | `npm test` |
 
 ## Art
