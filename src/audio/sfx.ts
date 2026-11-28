@@ -8,6 +8,18 @@ export const SAMPLES: Partial<Record<SfxName, { file: string; gain: number }>> =
   snore: { file: 'snore.mp3', gain: 1.1 },
   // a curious town-cat chirp, 6 dB under the flight bark (mrrp at 0.5 vs bark at 0.8, 200 ms loudness window)
   mrrp: { file: 'mrrp.mp3', gain: 0.32 },
+  // v0.3 real sounds (2026-11-28): each gain puts the recording where its synth sat in game (loudest 400 ms, R128
+  // momentary, at the call's usual volume), a dB or two softer where a longer real sound would otherwise stand out.
+  bark: { file: 'bark.mp3', gain: 0.27 },
+  moo: { file: 'moo.mp3', gain: 0.35 },
+  yowl: { file: 'yowl.mp3', gain: 0.36 },
+  sunrise: { file: 'sunrise.mp3', gain: 0.39 },
+  creak: { file: 'creak.mp3', gain: 0.42 },
+  crash: { file: 'crash.mp3', gain: 0.42 },
+  clop: { file: 'clop.mp3', gain: 0.52 },
+  siren: { file: 'siren.mp3', gain: 0.43 },
+  wake: { file: 'wake.mp3', gain: 0.28 },
+  scream: { file: 'scream.mp3', gain: 0.36 },
 };
 
 /** SFX synthesized with WebAudio, plus the few recorded cues in SAMPLES. Silent until unlocked by a gesture. */
