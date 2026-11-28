@@ -404,7 +404,7 @@ export class DeepFlightView implements SceneView {
     this.ambient = new AmbientView(s.ambient);
     this.hazards = new HazardViews(s);
     this.driveIn = m.theme === 'invasion53' ? new DriveInScenery(assets) : null;
-    this.saucer = new SaucerView(assets);
+    this.saucer = new SaucerView(assets, s.ctx.saucerLook); // v0.2 helpers & bay: the equipped cosmetics
     this.fx = new ParticleView(s.fx);
     this.lights = m.lamps.map((l) => mapLamp(l.x, l.y));
     this.rings = s.sim.ringRef.map((r) => r.ape ? new RoamView(assets, r.ape, m.targets[r.target]!.short, m.targets[r.target]!.troop?.fur === 'light') : new EntryRingView(assets, m.targets[r.target]!.entries[r.entry]!));

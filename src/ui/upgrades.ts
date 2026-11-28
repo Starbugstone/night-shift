@@ -31,6 +31,8 @@ const WHERE: Record<UpgradeId, { label: 'whereRoom' | 'whereBoth' | 'whereFlight
 export class UpgradesScene implements Scene {
   t = 0;
   readonly back = new Button(16, 18, 64, 60, '‹', 'ghost', 40);
+  /** v0.2 helpers & bay: the Saucer Bay stays open in the shop economy, from here. */
+  readonly bay = new Button(VIEW_W / 2 - 140, 776, 280, 60, tr().bay.fromShop, 'secondary', 22);
   readonly buys: Button[] = [];
   bought = -1;
   boughtT = 0;
@@ -60,16 +62,17 @@ export class UpgradesScene implements Scene {
     }
     const p = this.shell.ctx.pointer;
     if (this.back.update(p, dt)) return this.shell.toWorkOrders();
+    if (this.bay.update(p, dt)) return this.shell.toBay('shop');
     for (let i = 0; i < UPGRADES.length; i++) {
       const u = UPGRADES[i]!;
       const b = this.buys[i]!;
       const owned = this.shell.save.upgrades.includes(u.id);
       b.visible = !owned;
-      b.enabled = canBuy(this.shell.save, u.id);
+      b.enabled = canBuy(this.shell.save, u.id, this.shell.economy);
       const labels = this.buyLabels[i]!;
       b.label = b.enabled ? labels.buy : labels.need;
       if (b.update(p, dt)) {
-        const next = buyUpgrade(this.shell.save, u.id);
+        const next = buyUpgrade(this.shell.save, u.id, this.shell.economy);
         if (next) {
           this.shell.setSave(next);
           this.shell.audio.sfx('success');
@@ -110,6 +113,7 @@ class UpgradesView implements SceneView {
   readonly root = new Container();
   private readonly sky = new NightSky();
   private readonly back: ButtonView;
+  private readonly bay: ButtonView;
   private readonly cards: UpgradeCard[];
   private readonly balance = new Label(BALANCE);
   private readonly units = new Label({ size: 18, color: C.muted, align: 'left', weight: 700 });
@@ -121,6 +125,7 @@ class UpgradesView implements SceneView {
     const shop = tr().shop;
     const { assets } = s.shell;
     this.back = new ButtonView(s.back);
+    this.bay = new ButtonView(s.bay);
     const glorb = iconSprite(glorbTexture(assets, 42), 42);
     glorb.position.set(VIEW_W / 2 - 74, 144);
     this.root.addChild(
@@ -136,6 +141,7 @@ class UpgradesView implements SceneView {
     this.particles = new ParticleView(s.fx);
     this.root.addChild(
       new Label({ size: 15, color: 'rgba(169,162,214,0.7)', italic: true }).set(shop.salesFinal, VIEW_W / 2, 940, VIEW_W - 40),
+      this.bay,
       this.particles,
     );
   }
@@ -146,6 +152,7 @@ class UpgradesView implements SceneView {
     const save = s.shell.save;
     this.sky.sync(s.t, reduced);
     this.back.sync();
+    this.bay.sync();
     this.balance.restyle(s.shown === save.glorbs ? BALANCE : COUNTING);
     if (this.shownFor !== s.shown) {
       this.shownFor = s.shown;
@@ -182,7 +189,7 @@ class UpgradeCard {
     const size = wrapLines(ut.desc, descW, 14, 500, true).length <= 3 ? 14 : 12.5;
     const desc = new Paragraph({ size, color: C.muted, align: 'left', weight: 500, italic: true, lineHeight: size === 14 ? 19 : 16 });
     desc.setBlock(ut.desc, 42, 108, descW);
-    this.icon = artSprite(assets, u.icon, 76, 76) ?? fallbackIcon(u.id);
+    this.icon = artSprite(assets, u.icon, 76, 76) ?? upgradeFallbackIcon(u.id);
     this.icon.x = 82;
     this.redrawFrame();
 
@@ -228,7 +235,8 @@ class UpgradeCard {
   }
 }
 
-function fallbackIcon(id: UpgradeId): Container {
+/** The upgrade's primitive icon (its art is missing); v0.2 helpers & bay: the Options helpers reuse it. */
+export function upgradeFallbackIcon(id: UpgradeId): Container {
   const icon = new Container();
   const g = new Graphics();
   icon.addChild(g);

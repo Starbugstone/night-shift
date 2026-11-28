@@ -1,5 +1,5 @@
 import { ART } from '../art-manifest';
-import { VIEW_H, VIEW_W, type AbductAutopilotIntent, type AbductResult, type AbductRules, type Audio, type UpgradeId } from '../contracts';
+import { VIEW_H, VIEW_W, type AbductAutopilotIntent, type AbductResult, type AbductRules, type Audio, type AidId } from '../contracts';
 import { AbductPilot } from './autopilot';
 import { bodyPlanFor } from './body-plan';
 import { WitnessReactions } from './invasion1953';
@@ -184,7 +184,7 @@ export class AbductSimulation {
 
   constructor(
     readonly room: Room,
-    upgrades: ReadonlySet<UpgradeId>,
+    upgrades: ReadonlySet<AidId>,
     private readonly audio: Audio,
     private readonly random: () => number = Math.random,
     readonly rules: AbductRules = QUIET_RULES,

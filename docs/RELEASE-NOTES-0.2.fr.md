@@ -77,6 +77,18 @@ pour être lues, et celles des pièces s’affichent sur le chemin que vous pren
   vous concerne.
 - Les accessoires étirés ont été redessinés à leur vraie forme.
 
+## Aides et Hangar à soucoupe
+
+- La boutique ne vend plus d'améliorations de jeu. L'Amortisseur de rayon, le Moteur Feutré et le
+  Rayon Dodo deviennent des **aides** gratuites dans le nouvel écran **Réglages** (l'engrenage du
+  titre et des Ordres de mission), avec une nouvelle aide en vol, Ville moins vigilante. Chaque
+  service reste équilibré pour être réussi sans elles, et les étoiles et le Fantôme comptent
+  toujours.
+- Si vous aviez acheté des améliorations en v0.1, vos Glorbs sont remboursés et ces aides sont
+  activées d'office.
+- Les Glorbs servent désormais au **Hangar à soucoupe** : peintures de coque, une petite déco sur le
+  rebord et une traînée. Purement esthétique : la soucoupe vole exactement pareil.
+
 ## Sauvegardes
 
 Votre progression de la v0.1 est conservée. Une sauvegarde abîmée ou vide ne passe plus pour une

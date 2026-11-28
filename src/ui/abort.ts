@@ -21,6 +21,8 @@ export class AbortScene implements Scene {
   readonly retryRoom = new Button(70, 520, VIEW_W - 140, 84, tr().abort.retryRoom, 'primary', 30);
   readonly backFlight = new Button(70, 624, VIEW_W - 140, 76, tr().common.backToFlight, 'secondary', 26);
   readonly orders = new Button(70, 720, VIEW_W - 140, 68, tr().common.workOrders, 'ghost', 24);
+  /** v0.2 helpers & bay: the player who just gave up is the one looking for a helper. */
+  readonly options = new Button(70, 808, VIEW_W - 140, 60, tr().options.button, 'ghost', 22);
 
   private readonly look = new ViewSlot(() => new AbortView(this));
 
@@ -41,6 +43,7 @@ export class AbortScene implements Scene {
     if (this.retryRoom.update(p, dt)) return this.shell.toAbduct(this.levelIndex, this.room, this.flight);
     if (this.backFlight.update(p, dt)) return this.shell.toFlight(this.levelIndex, 0, this.shell.ctx.hunt);
     if (this.orders.update(p, dt)) return this.shell.toWorkOrders();
+    if (this.options.update(p, dt)) return this.shell.toOptions(() => this.shell.toAbortChoice(this.levelIndex, this.room, this.flight));
   }
 
   get view(): Container {
@@ -66,7 +69,7 @@ class AbortView implements SceneView {
   constructor(private readonly s: AbortScene) {
     const strings = tr().abort;
     this.portrait = new VrellPortrait(s.shell.assets, 120, 310, 120);
-    this.buttons = [s.retryRoom, s.backFlight, s.orders].map((button) => new ButtonView(button));
+    this.buttons = [s.retryRoom, s.backFlight, s.orders, s.options].map((button) => new ButtonView(button));
     const title = new Label({ size: 46, color: C.amberHi, weight: 900, outline: C.ink });
     const line = new Paragraph({ size: 20, color: C.text, weight: 600, lineHeight: 27, align: 'left', italic: true });
     const pick = new Paragraph({ size: 17, color: C.muted, weight: 600, lineHeight: 22 });

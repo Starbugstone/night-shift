@@ -1,3 +1,4 @@
+import { activeAids } from '../src/levels/economy';
 import { describe, expect, it } from 'vitest';
 import { circleSegment, pointInCircle, pointInCone, wrapAngle } from '../src/flight/geometry';
 import { LOCK, LockOn, PathFollower, SAUCER, SUSPICION, SuspicionMeter, barkRadius,  ringUnder, steerSaucer, suspicionMultiplier } from '../src/flight/sim';
@@ -47,14 +48,26 @@ describe('suspicion', () => {
     expect(m.full).toBe(true);
   });
 
-  it('Hush Drive stretches the fuse to 1.25 s', () => {
-    const mult = suspicionMultiplier(new Set(['hush_drive']));
+  // v0.2 helpers & bay: the old Hush Drive's flight part is the shop economy's `hush_flight`; in the helpers economy
+  // Hush Drive works in rooms only and Lower Town Detection is the flight helper (src/levels/economy.ts)
+  it('the shop economy\'s Hush Drive stretches the fuse to 1.25 s', () => {
+    const mult = suspicionMultiplier(activeAids({ helpers: [], upgrades: ['hush_drive'] }, 'shop'));
     const m = new SuspicionMeter();
     step(74, (dt) => m.update(dt, SUSPICION.rate, mult));
     expect(m.full).toBe(false);
     step(2, (dt) => m.update(dt, SUSPICION.rate, mult));
     expect(m.full).toBe(true);
     expect(suspicionMultiplier(new Set())).toBe(1);
+  });
+
+  it('the Hush Drive helper leaves the flight fuse alone; Lower Town Detection makes it last 1.5 s', () => {
+    expect(suspicionMultiplier(activeAids({ helpers: ['hush_drive'], upgrades: [] }, 'helpers'))).toBe(1);
+    const mult = suspicionMultiplier(activeAids({ helpers: ['low_detection'], upgrades: [] }, 'helpers'));
+    const m = new SuspicionMeter();
+    step(89, (dt) => m.update(dt, SUSPICION.rate, mult));
+    expect(m.full).toBe(false);
+    step(2, (dt) => m.update(dt, SUSPICION.rate, mult));
+    expect(m.full).toBe(true);
   });
 
   it('after a 0.25 s grace it empties at 1.5 per second', () => {

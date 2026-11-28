@@ -1,14 +1,15 @@
 import type { HuntTarget } from '../flight/hunt';
 import type { TrophyRoomTab } from '../ui/trophy-data';
-import type { AbductResult, FlightResult, GameContext, RoomId, UpgradeId } from '../contracts';
+import type { AbductResult, AidId, FlightResult, GameContext, HelperId, RoomId } from '../contracts';
 import type { SaveData, SaveStatus } from '../levels/save';
+import type { Economy } from '../levels/economy';
 import type { Lang } from '../i18n';
 import type { SynthAudio } from '../audio/sfx';
 import type { PointerInput } from './input';
 import type { AssetLoader } from './assets';
 
 export interface MutableContext extends GameContext {
-  upgrades: Set<UpgradeId>;
+  upgrades: Set<AidId>;
 }
 
 /** What UI / flight scenes may use from the game shell. */
@@ -32,8 +33,21 @@ export interface Shell {
   /** v0.2 damaged save: the player read the notice; hidden for this session, nothing written (council round 4, Sol P2). */
   dismissSaveNotice(): void;
 
+  // v0.2 helpers & bay (docs/GDD-15-helpers-and-saucer-bay.md)
+  /** Which economy runs (`ECONOMY`, src/levels/economy.ts): helpers in Options, or the old Beam Shop. */
+  readonly economy: Economy;
+  /** Switch a helper on or off (a setting, stored like sound and language). */
+  setHelper(id: HelperId, on: boolean): void;
+  /** Store a setting-like change (a cosmetic equipped, the refund note read) without touching the damaged-file status. */
+  setSetting(s: SaveData): void;
+  /** Options (sound, language, helpers); `back` returns where it was opened from (Work Orders by default). */
+  toOptions(back?: () => void): void;
+  /** The Saucer Bay; `from` picks where its back button goes. */
+  toBay(from?: 'workorders' | 'shop'): void;
+
   toTitle(): void;
   toWorkOrders(): void;
+  /** The Beam Shop (shop economy only). */
   toUpgrades(): void;
   /** `view`: preprod's preview of every exhibit, and the room to open on. */
   toTrophies(from?: 'title' | 'workorders', view?: { preview: boolean; room: TrophyRoomTab }): void;

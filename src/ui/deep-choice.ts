@@ -30,6 +30,8 @@ export interface DeepChoiceActions {
   retry(): void;
   backToFlight(): void;
   quit(): void;
+  /** v0.2 helpers & bay: open Options, coming back to this choice. */
+  options?(): void;
 }
 
 export class DeepChoiceScene implements Scene {
@@ -43,6 +45,7 @@ export class DeepChoiceScene implements Scene {
   readonly retry: Button;
   readonly back = new Button(70, 676, VIEW_W - 140, 76, tr().common.backToFlight, 'secondary', 26);
   readonly quit = new Button(70, 772, VIEW_W - 140, 60, tr().deepChoice.abandon, 'ghost', 22);
+  readonly options = new Button(70, 852, VIEW_W - 140, 56, tr().options.button, 'ghost', 20);
 
   private readonly look = new ViewSlot(() => new DeepChoiceView(this));
 
@@ -78,9 +81,12 @@ export class DeepChoiceScene implements Scene {
     this.retry.enabled = ready;
     this.back.enabled = ready;
     this.quit.enabled = ready;
+    this.options.enabled = ready;
+    this.options.visible = this.actions.options !== undefined;
     if (this.retry.update(p, dt)) return this.actions.retry();
     if (this.back.update(p, dt)) return this.actions.backToFlight();
     if (this.quit.update(p, dt)) return this.actions.quit();
+    if (this.options.update(p, dt)) return this.actions.options?.();
   }
 
   get view(): Container {
@@ -116,7 +122,7 @@ class DeepChoiceView implements SceneView {
     this.portrait = new VrellPortrait(s.shell.assets, 116, 290, 112, true);
     const line = new Paragraph({ size: 19, color: C.text, weight: 600, lineHeight: 25, align: 'left', italic: true });
     line.setBlock(s.line, 190, 236, VIEW_W - 250);
-    this.buttons = [s.retry, s.back, s.quit].map((button) => new ButtonView(button));
+    this.buttons = [s.retry, s.back, s.quit, s.options].map((button) => new ButtonView(button));
     this.root.addChild(
       this.sky, this.title,
       new Label({ size: 18, color: C.muted, weight: 800 }).set(s.building, VIEW_W / 2, 178, VIEW_W - 60),

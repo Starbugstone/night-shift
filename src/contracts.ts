@@ -112,13 +112,34 @@ export type UpgradeId =
   /** v2, abduction: double-tap once per building to calm every wake meter (owned by abduct code). */
   | 'snooze_ray';
 
+// v0.2 helpers & bay (docs/GDD-15-helpers-and-saucer-bay.md)
+/** A free helper toggle in Options (helpers economy): the three old upgrades plus Lower Town Detection (flight). */
+export type HelperId = UpgradeId | 'low_detection';
+/**
+ * A gameplay aid in effect, as the sims read it: a helper that is on, or (shop economy) an upgrade owned.
+ * `hush_flight` is the old Hush Drive's flight part, which only the shop economy keeps (src/levels/economy.ts).
+ */
+export type AidId = HelperId | 'hush_flight';
+
+/** v0.2 helpers & bay: the saucer's equipped cosmetics (src/levels/cosmetics.ts ids). Views only; no sim reads it. */
+export interface SaucerLook {
+  paint: string;
+  ornament: string | null;
+  trail: string;
+}
+
 export interface GameContext {
   hunt?: import('./flight/hunt').HuntTarget;
   pointer: PointerState;
   assets: Assets;
   audio: Audio;
-  /** Upgrades the player owns (affects tuning). */
-  upgrades: ReadonlySet<UpgradeId>;
+  /**
+   * Gameplay aids in effect (affects tuning): helpers switched on, or in the shop economy the upgrades owned
+   * (`activeAids` in src/levels/economy.ts). The name predates helpers.
+   */
+  upgrades: ReadonlySet<AidId>;
+  /** v0.2 helpers & bay: the equipped saucer cosmetics; views read it, sims never do. Absent: the stock look. */
+  saucerLook?: SaucerLook;
   /** True on level 1 to show tutorial prompts. */
   tutorial: boolean;
   /** Seconds since the game started; for animation. */

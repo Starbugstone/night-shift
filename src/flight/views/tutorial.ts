@@ -90,7 +90,7 @@ export class TutorialFlightView implements SceneView {
     this.collectible = s.collectible ? new MapCollectibleView(assets, s.collectible) : null;
     this.pickupToast = s.collectible ? new MapCollectibleToast(s.collectible.def.id) : null;
     this.target = new TargetBuilding(assets, m.target);
-    this.saucer = new SaucerView(assets);
+    this.saucer = new SaucerView(assets, s.ctx.saucerLook); // v0.2 helpers & bay: the equipped cosmetics
     this.fx = new ParticleView(s.fx);
     this.cars = m.vehicles.map((d) => ({
       body: new VehicleView(assets, d.key, 1, (g, w, h) => drawVehicleFallback(g, d.kind, w, h), 0.34),
