@@ -148,6 +148,14 @@ without a story film. Films may sit closer when the story needs it; write the re
 and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
 `tests/ui-films.test.ts` counts the gaps (C25).
 
+**Hard rule: one engine (user, 2026-11-28).** "Merge them into one engine and a hard rule to not duplicate engines,
+add to the existing engine if extra elements or gameplay needs something." Every phase of play has one scene, one view,
+one simulation and one report builder: the deep flight (`DeepFlightScene`/`DeepFlightSim`/`DeepFlightView`), the room
+(`createAbductScene`/`AbductSimulation`/`DeepAbductView`), the room choice and the report (`deepReport`/`applyDeepRun`). A
+level that needs new gameplay or new elements adds a level-data field or a module the engine calls, never its own scene,
+view or simulation. `tests/shell-one-engine.test.ts` guards it (`docs/REGRESSIONS.md` E25); its `PENDING_ENGINE` list
+names the tutorial engine still being merged by `docs/ENGINE-MERGE.md` and may only shrink.
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 
