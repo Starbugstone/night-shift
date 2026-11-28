@@ -15,7 +15,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';
 import type { Area, Furniture, Room, Sprite } from '../src/abduct/rooms/layout';
-import { distanceTo, overlap, ROOM_ENTRIES } from './abduct-guard-helpers';
+import { isSolidFurniture } from '../src/abduct/solid-props';
+import { distanceTo, ROOM_ENTRIES } from './abduct-guard-helpers';
 
 /** Art keys that are still solid in some rooms and decor in others. */
 const PENDING_ROLE = new Set<string>();
@@ -26,12 +27,10 @@ const MAX_OFF_ART = 0.1;
 
 type Role = 'solid' | 'decor';
 
-/** Furniture with no shapes (`colliders: []`) counts as solid when another collider covers half of it. */
+/** Furniture with no shapes (`colliders: []`) counts as solid when another collider covers half of it. The views
+ * use the same rule to give the rim (src/abduct/solid-props.ts; tests/abduct-solid-rims.test.ts checks the drawing). */
 function furnitureRole(f: Furniture, all: readonly Furniture[]): Role {
-  if (!f.colliders || f.colliders.length > 0) return 'solid';
-  const s = f.sprite;
-  const covered = all.flatMap(o => o.colliders ?? []).reduce((sum, c) => sum + overlap(s, c), 0);
-  return covered >= 0.5 * s.w * s.h ? 'solid' : 'decor';
+  return isSolidFurniture(f, all) ? 'solid' : 'decor';
 }
 
 function isExit(room: Room, s: Sprite): boolean {

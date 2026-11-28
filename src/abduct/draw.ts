@@ -21,6 +21,8 @@ import { paintSouvenir } from './souvenir-art';
 import { DeliveryView, ExitChevrons, Reticle, SnoozeView, SnoreView, SpeechBubble, WakeBurst, roundedZone, type AbductViewInput } from './views/effects';
 import { FailureView } from './views/failure';
 import { ItemSparkle } from './views/item-sparkle'; // v4 items
+import { SolidRims } from './views/solid-rim';
+import { isSolidFurniture, rimAreas } from './solid-props';
 import { INK, MINT, Segment, bitmap, box } from './views/pieces';
 
 export const RESTART = { x: 422, y: HUD_ROW.y, w: 104, h: HUD_ROW.h };
@@ -635,6 +637,7 @@ export class AbductView implements SceneView {
   private readonly sign: Container | undefined;
   private readonly chains: Segment[] = [];
   private readonly exit: TutorialExit;
+  private readonly rims = new SolidRims();
   private readonly beam: TutorialBeam;
   private readonly saucer: RoomSaucer;
   private readonly item: Container;
@@ -705,14 +708,16 @@ export class AbductView implements SceneView {
       loose.addChild(bitmap(`masonry|${w}|${h}`, x - 2, y - 2, w + 4, h + 4, g => masonry(g, 2, 2, w, h)));
     }
     loose.addChild(prop(ctx, room.exit), this.exit.root);
-    for (const { sprite: s } of room.furniture) {
+    for (const f of room.furniture) {
+      const s = f.sprite;
       if (s.key === 'room/hanging_plant' || s.key === 'room/pot_rack') {
         loose.addChild(bitmap(`suspension|${s.key}|${s.y}`, s.x, CEILING, s.w, s.y + 10 - CEILING, g => {
           g.translate(-s.x, -CEILING);
           suspension(g, s);
         }));
       }
-      loose.addChild(prop(ctx, s));
+      // Solid props wear the shared cream rim, as in every interior room (REGRESSIONS A3); decor does not.
+      loose.addChild(isSolidFurniture(f, room.furniture) ? this.rims.wrap(prop(ctx, s), s, rimAreas(f)) : prop(ctx, s));
       if (s.key === 'room/lamp') this.light(s.x + s.w / 2, s.y + 26, 190, true, false);
       if (s.key === 'room/fireplace' || s.key === 'room/fireplace_narrow') this.light(s.x + s.w / 2, s.y + s.h - 50, 170, true, true);
     }
@@ -786,6 +791,7 @@ export class AbductView implements SceneView {
     const height = clamp((FLOOR - body.chestY) / 560, 0, 1);
     this.floorShadow.place(body.chestX, FLOOR - 3, 96 - height * 40, 13 - height * 5, delivered ? 0 : 0.62 * (1 - height * 0.7));
     this.exit.sync(rm);
+    this.rims.scan(body.x, body.y);
     this.hazards();
     for (const { glow, flicker } of this.lights) {
       glow.alpha = flicker && !rm ? 0.82 + 0.18 * Math.sin(elapsed * 9) * Math.sin(elapsed * 5.3) : 1;
