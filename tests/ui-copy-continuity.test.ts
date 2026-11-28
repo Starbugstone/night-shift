@@ -96,6 +96,11 @@ const TOKENS: Readonly<Record<string, StoryToken>> = {
     en: /know where (?:your|his|her|my) towel|where['’]s my towel/i, fr: /toujours où est (?:sa|votre|ma) serviette|où est ma serviette/i,
     kind: 'notBefore', level: 'level12', when: 'during', why: 'decisions D1: the towel swan stays a towel joke without the quote',
   },
+  // v0.2 1953 story (user pick E): the unfiled census is why Krix can sell Grimsby as vacant in 2199
+  vacant: {
+    en: /\bvacant\b/i, fr: /grimsby[^.]*\bvide\b|zone déclarée inhabitée/i, kind: 'notBefore', level: 'level11', when: 'during',
+    why: '1953 leaves Grimsby uncounted ("on paper, still vacant"); 2199 requires 1953, so Krix selling it as vacant pays that off',
+  },
   Bubbles: {
     en: /\bbubbles\b/i, fr: /\bbubulle\b/i, kind: 'notBefore', level: 'level5', when: 'during',
     why: 'Bubbles is met at Barnacle Bay; earlier copy must work cold',

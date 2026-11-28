@@ -308,7 +308,8 @@ describe('report scene', () => {
       else if (lv.id === 'level12') expect(model.cover).toBe(tr().dispatch2199.cover);
       else expect(model.cover).toMatch(/3/);
       const { layout } = reportContent(model, outcome(), measure);
-      expect(layout.cover.lines.some((t) => model.cover.startsWith(t)), lv.id).toBe(true);
+      // the whole cover fits, never cut (v0.2 1953 census review, Neon P3: only L1–L7 were checked in full)
+      expect(layout.cover.lines.join(' '), lv.id).toBe(model.cover);
       // v0.2 copy: a repeat L12 delivery that was seen files one of its own causes
       if (lv.id === 'level12') {
         const again = deepReport(run, { ...outcome(), newStarFlags: [false, false, false, false] });

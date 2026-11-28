@@ -262,7 +262,7 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Ramenez trois témoins avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé : il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film : ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé : il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
       joke: "J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
@@ -495,7 +495,7 @@ export const fr: Strings = {
   // v4 1953
   invasion1953: {
     archive: "ARCHIVES DE 1953",
-    firstCover: "Le relevé est devenu le formulaire 7-B. La Conformité a mis la méthode sous scellés.",
+    firstCover: "Recensement jamais déposé : sur le papier, Grimsby reste vide. Le relevé de fièvre est devenu le formulaire 7-B.", // v0.2 1953 story (user pick E, Fable): the census nobody filed sets up 2199’s ’sold as vacant’
     legCover: "Le poulailler perd un pied dans la nuit. Le fermier accuse un renard très grand.",
     bless: "À vos souhaits !",
     inhale: "A… a…",

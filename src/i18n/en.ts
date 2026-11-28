@@ -565,7 +565,7 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Bring in three witnesses by dawn. In the west farmyard, a tripod leg props up the coop. One tripod has a cold: it glows amber, then sneezes. Cross after the sneeze.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film: bring them in by dawn. In the west farmyard, a tripod leg props up the coop. One tripod has a cold: it glows amber, then sneezes. Cross after the sneeze.", // v0.2 follow-up: teaches the sneezing tripod
       joke: "I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },
@@ -725,7 +725,7 @@ export const en = {
   // v4 1953
   invasion1953: {
     archive: "1953 ARCHIVE",
-    firstCover: "The fever log became Form 7-B. Compliance classified the method.",
+    firstCover: "Census never filed: on paper, Grimsby is still vacant. The fever log became Form 7-B.", // v0.2 1953 story (user pick E, Fable): the census nobody filed sets up 2199's 'sold as vacant'
     legCover: "Coop loses a leg overnight. Farmer blames a very tall fox.",
     bless: "Bless you!",
     inhale: "Ah… ah…",
