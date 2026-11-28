@@ -10,7 +10,7 @@ import { levelRooms } from '../src/levels/levels';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { RoamingApe, TroopTally } from '../src/flight/roam';
 import { evaluateStars } from './difficulty/stars';
-import { RING_R } from '../src/flight/sim';
+import { LOCK, RING_R } from '../src/flight/sim';
 import { moveBone } from '../src/abduct/monolith';
 import type { Rect } from '../src/abduct/ragdoll';
 import { HazardField } from '../src/flight/hazards';
@@ -82,18 +82,22 @@ describe('Prior Contact', () => {
     }
   });
 
-  it.each(['ape', 'cave'])('cancels a pending %s lock when the saucer teleports', kind => {
-    const run = new DeepRun(LEVEL8, workOrderNumber(LEVEL8.id) - 1);
-    const onLocked = vi.fn();
-    const scene = new DeepFlightScene({
+  function level8Scene(run: DeepRun, onLocked = vi.fn(), sfx: (name: string) => void = () => {}, reducedMotion = true): DeepFlightScene {
+    return new DeepFlightScene({
       run, level: LEVEL8, onLocked, onSunrise: vi.fn(), onQuit: vi.fn(),
       ctx: {
         pointer: { x: 0, y: 0, down: false, pressed: false, released: false },
-        assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(),
-        reducedMotion: true, tutorial: false, time: 0,
+        assets: { get: () => undefined }, audio: { sfx } as never, upgrades: new Set(),
+        reducedMotion, tutorial: false, time: 0,
       },
     });
-    const index = scene.sim.ringRef.findIndex(r => Boolean(r.ape) === (kind === 'ape'));
+  }
+
+  it('cancels a pending cave lock when the saucer teleports', () => {
+    const run = new DeepRun(LEVEL8, workOrderNumber(LEVEL8.id) - 1);
+    const onLocked = vi.fn();
+    const scene = level8Scene(run, onLocked);
+    const index = scene.sim.ringRef.findIndex(r => !r.ape);
     const ring = scene.sim.rings[index]!;
     scene.debug.sim.place(ring.x, ring.y);
     for (let i = 0; i < 120 && scene.state === 'fly'; i++) scene.update(1 / 60);
@@ -105,6 +109,44 @@ describe('Prior Contact', () => {
     expect(scene.state).toBe('fly');
     expect(run.specimenCount).toBe(0);
     expect(onLocked).not.toHaveBeenCalled();
+  });
+
+  it('cancels a half-filled ape hover when the saucer teleports', () => {
+    const run = new DeepRun(LEVEL8, workOrderNumber(LEVEL8.id) - 1);
+    const scene = level8Scene(run);
+    const index = scene.sim.ringRef.findIndex(r => r.ape);
+    const ring = scene.sim.rings[index]!;
+    scene.debug.sim.place(ring.x, ring.y);
+    for (let i = 0; i < 30; i++) scene.update(1 / 60);
+    expect(scene.sim.lock.ring).toBe(index);
+    expect(scene.sim.lock.fraction).toBeGreaterThan(0.3);
+    const start = LEVEL8.map.start;
+    scene.debug.sim.place(start.x, start.y);
+    for (let i = 0; i < 90; i++) scene.update(1 / 60);
+    expect(run.specimenCount).toBe(0);
+  });
+
+  // docs/REGRESSIONS.md F18: an ape is a town pickup, caught the frame its 1 s hover fills, with the
+  // shared pickup cue, and no lock pause, lift or beam (the user: "what is this hovering slide up?")
+  it('catches an ape the frame its hover lock fills, like every town pickup', () => {
+    const run = new DeepRun(LEVEL8, workOrderNumber(LEVEL8.id) - 1);
+    const sounds: string[] = [];
+    const scene = level8Scene(run, vi.fn(), (name) => sounds.push(name), false);
+    const index = scene.sim.ringRef.findIndex(r => r.ape);
+    const ring = scene.sim.rings[index]!;
+    scene.debug.sim.place(ring.x, ring.y);
+    let frames = 0;
+    for (; frames < 120 && run.specimenCount === 0; frames++) {
+      scene.update(1 / 60);
+      expect(scene.state).toBe('fly');
+    }
+    expect(run.specimenCount).toBe(1);
+    expect(frames).toBeLessThanOrEqual(Math.ceil(LOCK.time * 60) + 1);
+    expect(sounds).toContain('pickup');
+    expect(sounds).not.toContain('beam_on');
+    expect(sounds).not.toContain('lock_on');
+    expect(scene.caughtIdx).toBe(scene.sim.ringRef[index]!.target);
+    expect(scene.catchT).toBeGreaterThan(0);
   });
 
   it('breaks a struck practice bone and clears its flight path for the rest of the room', () => {
@@ -184,8 +226,6 @@ describe('Prior Contact', () => {
       });
       const ring = scene.sim.ringRef.findIndex(r => r.ape && r.target === 1 && r.entry === 1);
       scene.sim.place(scene.sim.rings[ring]!.x, scene.sim.rings[ring]!.y);
-      for (let i = 0; i < 120 && scene.state === 'fly'; i++) scene.update(1 / 60);
-      expect(scene.state).toBe('locking');
       run.elapsed = 74.25;
       for (let i = 0; i < 120 && run.phase === 'flight'; i++) scene.update(1 / 60);
       expect(run.specimenCount).toBe(5);
