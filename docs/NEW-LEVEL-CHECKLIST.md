@@ -47,6 +47,7 @@ run at the end of this page.
 
 | Problem | Rule | Guard | Command |
 |---|---|---|---|
+| An animal that reacts with no payoff, or decor that reads as a detector | Decor critters react harmlessly (a paper speech pill held for `readSeconds()`, EN/FR, a soft cue rate-limited for E11) and never touch suspicion, a ring or a tell colour; detector animals always show their ring and play their bark or moo whenever they have the saucer, even when another detector saw it first; flocks bump and never see you. | `tests/flight-critters.test.ts` (F19) | `npm test` |
 | A cue repeating like an ambient loop | No sfx more than 16 times in any minute of a room's autopilot, idle or casual human-model run, or of a flight parked or flown; timed cues play only when they matter; the camera `alert` plays only while a camera watches; every cue honours its volume argument. | `tests/audio-repeats.test.ts`, `tests/audio-sound-rules.test.ts` | `npm test` |
 | Beam whoosh and snore all through a room | The beam sounds once after a rest; only the first and every twelfth snore is heard, quietly. | `tests/abduct-beam-cue.test.ts` | `npm test` |
 

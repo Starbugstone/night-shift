@@ -972,6 +972,8 @@ export const en = {
   flight: {
     woof: 'WOOF!',
     woofQ: 'woof?',
+    // v4 critters: a town cat that notices the saucer (decor, F19); one line per cat
+    catMrrp: ['mrrp?', 'mrow?', 'prrt?'],
     specimen: 'specimen',
     orderNo: 'WORK ORDER #{num}',
     collect: 'Collect: {name}',
