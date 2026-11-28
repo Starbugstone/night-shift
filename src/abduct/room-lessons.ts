@@ -3,9 +3,12 @@
 // order with that kind in one of its rooms), while the chest is near one of those hazards. It is
 // worked out from the level and room data, so a moved hazard or a reordered level carries its prompt.
 // tests/abduct-room-lessons.test.ts plays each of those rooms on its autopilot route.
+// A level's own room tips (`LevelBase.lessons`: point the beam, the souvenir hint) live here too (engine merge A2).
 import { tr } from '../i18n';
 import { LEVELS, levelRooms } from '../levels/levels';
+import type { LessonId } from '../levels/types';
 import { ROOMS } from './rooms/index';
+import { SOUVENIR_HINT } from './souvenir';
 import type { Hazard } from './rooms/interior';
 import type { Area, Room } from './rooms/layout';
 
@@ -115,13 +118,80 @@ export function roomHazardLesson(room: Room, x: number, y: number, pad: number, 
   return kind ? ROOM_HAZARD_LESSONS[kind]!() : '';
 }
 
+/**
+ * The lessons a level teaches in its rooms (`LevelBase.lessons`), and when each shows. `firstPlay`: only until the
+ * level's first delivery. A room tip outranks the turn hint, and a held grip outranks both.
+ */
+export const LESSONS: Readonly<Record<LessonId, { text: () => string; firstPlay: boolean }>> = {
+  // until the first drag moves the beam
+  pointBeam: { text: () => tr().abduct.pointBeam, firstPlay: true },
+  // the loose item, from SOUVENIR_HINT.delay after the first lift for SOUVENIR_HINT.seconds, or until it is grabbed
+  souvenirHint: { text: () => tr().abduct.souvenirHint, firstPlay: false },
+};
+
+/** What a room tip reads from the room simulation (`AbductSimulation` has it). */
+export interface TipState {
+  readonly elapsed: number;
+  readonly moved: boolean;
+  readonly delivered: boolean;
+  readonly failure: unknown;
+  readonly item: { readonly captured: boolean };
+  readonly body: { readonly gripActive: boolean };
+}
+
 /** One room attempt's prompts, remembering which kinds have shown so each gets its turn. */
 export class RoomLessons {
   private readonly shown = new Set<Kind>();
   /** The prompt on screen: it stays until the chest leaves its zone, then counts as shown (no one-frame flips). */
   private active: Kind | null = null;
+  private readonly pointBeam: boolean;
+  private readonly souvenir: boolean;
+  private dragged = false;
+  /** Room time of the first lift, -1 before it. */
+  private liftAt = -1;
 
-  constructor(private readonly room: Room) {}
+  /**
+   * @param lessons The level's lessons (`LevelBase.lessons`).
+   * @param firstPlay The level has never been delivered.
+   */
+  constructor(private readonly room: Room, lessons: readonly LessonId[] = [], firstPlay = false) {
+    const on = (id: LessonId): boolean => lessons.includes(id) && (firstPlay || !LESSONS[id].firstPlay);
+    this.pointBeam = on('pointBeam');
+    this.souvenir = on('souvenirHint');
+  }
+
+  /** The lessons of the level a room scene plays (`AbductStart`): none for a level id that isn't in LEVELS. */
+  static forStart(room: Room, start: { readonly levelId: string; readonly firstPlay?: boolean }): RoomLessons {
+    return new RoomLessons(room, LEVELS.find(l => l.id === start.levelId)?.lessons, start.firstPlay);
+  }
+
+  /** The scene calls this when a drag first moves the beam. */
+  drag(): void {
+    this.dragged = true;
+  }
+
+  /** The scene calls this after every room step. */
+  step(sim: TipState): void {
+    if (this.liftAt < 0 && sim.moved) this.liftAt = sim.elapsed;
+  }
+
+  /** Seconds the turn hint waits after the first drag: it gets its full time after the souvenir hint. */
+  get turnHintWait(): number {
+    return this.souvenir ? SOUVENIR_HINT.delay + SOUVENIR_HINT.seconds : 0;
+  }
+
+  /** The room tip on screen this frame, or null. */
+  roomTip(sim: TipState): LessonId | null {
+    if (this.pointBeam && !this.dragged && !sim.delivered) return 'pointBeam';
+    return this.souvenirShows(sim) ? 'souvenirHint' : null;
+  }
+
+  /** The souvenir hint shows (its marker over the item too). */
+  souvenirShows(sim: TipState): boolean {
+    if (!this.souvenir || this.liftAt < 0 || sim.item.captured || sim.delivered || sim.failure || sim.body.gripActive) return false;
+    const since = sim.elapsed - this.liftAt;
+    return since >= SOUVENIR_HINT.delay && since < SOUVENIR_HINT.delay + SOUVENIR_HINT.seconds;
+  }
 
   /** This frame's prompt for a chest at (x, y), or ''. */
   tip(x: number, y: number, pad: number): string {

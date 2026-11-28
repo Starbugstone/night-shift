@@ -523,9 +523,9 @@ export class Game implements Shell {
       'abduct',
       () => {
         this.flight = null;
-        this.ctx.tutorial = i === 0 && !this._save.levels.level1.delivered;
         let done = false;
-        return createAbductScene(this.ctx, { levelId: level.id, roomId: room, rules: roomRulesOf(level) }, (res) => {
+        const firstPlay = !this._save.levels[level.id].delivered;
+        return createAbductScene(this.ctx, { levelId: level.id, roomId: room, rules: roomRulesOf(level), firstPlay }, (res) => {
           if (done) return;
           done = true;
           // a failed or abandoned room: the room choice, as on every level (docs/ENGINE-MERGE.md G1, Q4)
@@ -658,7 +658,7 @@ export class Game implements Shell {
         this.flight = null;
         this.ctx.tutorial = false;
         let done = false;
-        const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: roomRulesOf(level) }, (res) => {
+        const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: roomRulesOf(level), firstPlay: !this._save.levels[level.id].delivered }, (res) => {
           if (done) return;
           done = true;
           if (res.delivered && this.ctx.hunt?.kind === 'souvenir' && res.itemsStolen.includes(this.ctx.hunt.itemId)) this.ctx.hunt = undefined;

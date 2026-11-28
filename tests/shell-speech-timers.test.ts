@@ -144,9 +144,9 @@ function literalTimers(): Map<string, string[]> {
 // 6. rooms and UI scenes
 
 const FLIGHT_SCENES = ['src/flight/scene.ts', 'src/flight/deep-scene.ts'];
-/** Views that must each read a scene's speech timers (`file:Class`): both room views show the mumble. */
+/** Views that must each read a scene's speech timers (`file:Class`): the one room view shows the mumble. */
 const VIEWS_OF: Readonly<Record<string, readonly string[]>> = {
-  'src/abduct/simulation.ts': ['src/abduct/draw.ts:AbductView', 'src/abduct/deep-view.ts:DeepAbductView'],
+  'src/abduct/simulation.ts': ['src/abduct/deep-view.ts:DeepAbductView'],
   'src/ui/title.ts': ['src/ui/title.ts:TitleView'],
   'src/ui/workorders.ts': ['src/ui/workorders.ts:WorkOrdersView'],
 };

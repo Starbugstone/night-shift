@@ -1,4 +1,5 @@
-// Camera, foreground layers, and HUD of the multi-room abduction scene.
+// The one room view (engine merge A4, docs/ENGINE-MERGE.md): the building stage (camera, building, hazards, sleepers,
+// the exit tag), the HUD in its two layouts, and the view every room draws through, single-screen rooms included.
 import { EnchanterStaffView, GrailReactionView } from './views/grail';
 import { Container, Graphics, type Sprite } from 'pixi.js';
 import { VIEW_H, VIEW_W, type GameContext } from '../contracts';
@@ -18,7 +19,7 @@ import { ProbePaperwork } from './probe-draw';
 import { clamp, Joint } from './ragdoll';
 import type { Building, InteriorRoom, Opening } from './rooms/interior';
 import { SwellView } from './swell-draw';
-import { POP_SECONDS, SouvenirPop, souvenirLabel } from './souvenir';
+import { POP_SECONDS, SouvenirMarker, SouvenirPop, souvenirLabel } from './souvenir';
 import type { AbductSimulation } from './simulation';
 import { TurnButtonsView, TurnTell } from './turn-draw';
 import { WetView } from './wet-view';
@@ -32,7 +33,10 @@ import { hazardView } from './views/hazards';
 import { BiscuitDrops } from './views/invasion1953';
 import { AMBER, DashedLine, DashedRect, INK, LIGHT, MINT, RED, TAU, box, circleInView, intersects } from './views/pieces';
 import { SleeperView } from './views/sleeper';
-import { RoomLessons } from './room-lessons'; // v0.2 teaching
+import { art } from './views/room-art';
+import { SingleScreenStage } from './views/single-screen';
+import type { RoomLook, RoomPieces, RoomStage } from './views/stage';
+import { LESSONS, type RoomLessons } from './room-lessons'; // v0.2 teaching
 
 /** Sunrise clock, between the sleeper meter and the camera fuse on row two. */
 export const DEEP_HUD_SUNRISE_SLOT = { x: 202, y: 86, w: 132, h: 64 } as const;
@@ -94,7 +98,6 @@ function tickMeter(view: HudMeter, state: MeterState, value: number, alarm: bool
 }
 
 class DeepHud {
-  readonly root = new Container();
   private readonly wake = new HudMeter();
   private readonly wakeMeter = meter(tr().abduct.wake);
   private readonly camera = new HudMeter();
@@ -118,10 +121,22 @@ class DeepHud {
   private lessonActive = false;
   private second = -1;
 
-  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, paperwork: ProbePaperwork | undefined) {
-    this.roomLessons = new RoomLessons(sim.room);
+  /**
+   * @param building The building stage, or null for the single-screen layout: the wake meter, the room timer, restart
+   * and turn, and the prompt over the floor.
+   * @param root Where the HUD draws (the stage has placed it).
+   */
+  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, lessons: RoomLessons,
+    private readonly building: BuildingStage | null, readonly root: Container) {
+    this.roomLessons = lessons;
     this.restart.sync(RESTART, tr().common.restart, false);
     this.root.addChild(this.wake, this.timer, this.restart, this.turns.root);
+    if (!building) {
+      this.sleepers = [];
+      this.root.addChild(this.lesson);
+      return;
+    }
+    const paperwork = building.paperwork;
     this.sleepers = sim.interior!.sleepers.map(s => ({
       meter: meter(gt(s.spec.name).toLocaleUpperCase()),
       view: new HudMeter(),
@@ -148,7 +163,42 @@ class DeepHud {
     this.root.addChild(this.snooze, this.lesson);
   }
 
-  sync(room: InteriorRoom, input: AbductViewInput, flash: number, sleepers: readonly SleeperView[]): void {
+  sync(input: AbductViewInput, flash: number): void {
+    const { building } = this;
+    if (building) this.syncBuilding(building.currentRoom, input, flash, building.sleepers);
+    else this.syncSingle(input, flash);
+  }
+
+  /** The single-screen layout. */
+  private syncSingle(input: AbductViewInput, flash: number): void {
+    const { sim, ctx } = this;
+    const { wake, elapsed, body, delivered } = sim;
+    const second = Math.floor(elapsed);
+    if (second !== this.second) {
+      this.second = second;
+      const clock = Math.floor(second / 60) + ':' + String(second % 60).padStart(2, '0');
+      this.timer.sync(318, HUD_ROW.y, 96, HUD_ROW.h, clock);
+    }
+    const m = this.wakeMeter;
+    const ab = tr().abduct;
+    m.label = body.gripActive ? ab.holdingOn : wake.awake > 0 ? ab.awake : ab.wake;
+    m.value = wake.value / 100;
+    m.alarm = wake.awake > 0;
+    m.flash = flash;
+    m.t = ctx.time;
+    m.reduced = ctx.reducedMotion;
+    this.wake.sync(14, HUD_ROW.y, 296, HUD_ROW.h, m);
+    this.turns.sync(input.turn, !delivered);
+    // a held grip outranks the level's room tips, which outrank the turn hint
+    const lesson = body.gripActive ? null : this.roomLessons.roomTip(sim);
+    const tip = body.gripActive ? ab.shakeGrip : lesson ? LESSONS[lesson].text() : input.hint;
+    this.lesson.visible = !!tip;
+    if (tip) this.lesson.sync(VIEW_W / 2, 909, 54, tip, body.gripActive || lesson === 'souvenirHint' ? 20 : 21,
+      body.gripActive ? 'shake' : 'drag', ctx.time, ctx.reducedMotion, 480);
+  }
+
+  /** The building layout. */
+  private syncBuilding(room: InteriorRoom, input: AbductViewInput, flash: number, sleepers: readonly SleeperView[]): void {
     const { sim, ctx } = this;
     const { elapsed, wet } = sim;
     const rm = ctx.reducedMotion;
@@ -380,78 +430,51 @@ class ExposureView {
   }
 }
 
-export class DeepAbductView implements SceneView {
-  readonly root = new Container();
-  private readonly world = new Container({ isRenderGroup: true });
-  private readonly specimen: SpecimenArt;
-  private readonly subject = new Container();
-  private readonly item: Container;
-  private readonly sparkle = new ItemSparkle(); // v4 items
-  private readonly wet?: WetView;
-  private readonly paperwork?: ProbePaperwork;
+/**
+ * The building stage: a room with `interior`, seen through a camera that follows the chest. The night sky, the
+ * building with its hazards and sleepers, the exit with its tag, the beam from above the view, the way to the exit,
+ * the camera fuse and the level's own decor.
+ */
+class BuildingStage implements RoomStage {
+  readonly aim = { x: 0, y: 0, hot: false };
+  readonly paperwork?: ProbePaperwork;
+  readonly sleepers: SleeperView[];
+  currentRoom: InteriorRoom;
   private readonly night: DeepNight;
   private readonly building: BuildingView;
   private readonly birch?: BirchRoomDecor;
   private readonly staff?: EnchanterStaffView;
   private readonly grail?: GrailReactionView;
   private readonly crestValley?: CrestValleyRoomDecor;
+  private readonly wet?: WetView;
   private readonly exit: DeepExit;
   private readonly swell: SwellView;
   private readonly hazards: NonNullable<ReturnType<typeof hazardView>>[] = [];
-  private readonly sleepers: SleeperView[];
   private readonly beam = new DeepBeam();
-  private readonly turn = new TurnTell(18);
-  private readonly reticle = new Reticle(true);
-  private readonly delivery = new DeliveryView();
   private readonly exposure = new ExposureView();
+  private readonly biscuits: BiscuitDrops | null;
   private readonly thumb?: Graphics;
   private thumbUntil = -1;
-  private readonly speech = new SpeechBubble(true);
-  private readonly bang = new WakeBurst(true);
-  private readonly snore: SnoreView;
   private readonly twitch = new Label({ size: 24, weight: 900, color: RED }, '. . .');
-  private readonly fx = new Particles(96);
-  private readonly particles = new ParticleView(this.fx);
-  private readonly popup = new SouvenirPop();
-  private readonly snooze = new SnoozeView();
   private readonly direction = new Direction();
   private readonly dawn = ScreenTint.wash(GLOW.dawn, 0.05, 1, 0.95, 0);
-  private readonly vignette = ScreenTint.vignette();
   private readonly alarm = ScreenTint.edge(ALERT_RGB);
-  private readonly failure: FailureView;
-  private readonly hud: DeepHud;
   private readonly roomPaths: Map<InteriorRoom, Navigation>;
-  private currentRoom: InteriorRoom;
-  private lastTime = 0;
-  private lastBonk = 0;
-  private lastItem = 0;
-  private popAge = 0;
-  private popX = 0;
-  private popY = 0;
-  private popLabel = '';
-  private lastWake = 0;
-  private wasDelivered = false;
-  private squash = 0;
-  private meterFlash = 0;
-  private wakeAge = 0;
-  private sweat = 0;
 
-  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, private readonly input: AbductViewInput) {
+  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, private readonly p: RoomPieces) {
     const interior = sim.interior!;
     const { building, hazards, sleepers, probes } = interior;
     const { assets } = ctx;
     this.currentRoom = building.rooms[0]!;
     this.roomPaths = navigation(building, sim.exitX, sim.exitY);
-    this.specimen = sim.body.plan.kind === 'dolphin' ? new DolphinArt(ctx, sim.wet) : new HumanArt(sim.room.human, ctx);
-    this.item = prop(assets, sim.room.item.sprite);
     if (sim.room.human === 'penny') {
       this.thumb = new Graphics().moveTo(-6, 5).lineTo(-6, -3).lineTo(-1, -4).lineTo(2, -15)
         .quadraticCurveTo(8, -17, 7, -7).lineTo(7, -3).quadraticCurveTo(13, -3, 12, 2)
         .lineTo(9, 7).closePath().fill('#c78e70').stroke({ color: INK, width: 2 });
       this.thumb.visible = false;
     }
-    this.subject.addChild(this.specimen.root);
-    if (this.thumb) this.subject.addChild(this.thumb);
+    p.subject.addChild(p.specimen.root);
+    if (this.thumb) p.subject.addChild(this.thumb);
     if (sim.wet) this.wet = new WetView(sim.wet);
     if (probes) this.paperwork = new ProbePaperwork(probes, assets, sim.room.exitZone);
     this.night = new DeepNight(building.bounds.y + building.bounds.h - 14);
@@ -460,14 +483,9 @@ export class DeepAbductView implements SceneView {
     if (sim.room.human === 'mabel' || sim.room.human === 'nora' || sim.room.human === 'len') this.birch = new BirchRoomDecor(sim, assets);
     this.exit = new DeepExit(sim, ctx, this.paperwork);
     this.swell = new SwellView(building, assets);
-    this.snore = new SnoreView(ctx, true);
-    this.failure = new FailureView(sim, assets);
-    this.hud = new DeepHud(sim, ctx, this.paperwork);
-    this.hud.root.label = 'hud'; // v4 council: the Field Check clipboard goes just under it
-    this.vignette.strength = 0.85;
     this.sleepers = sleepers.map((s, i) => new SleeperView(s, assets, i));
 
-    const world = this.world;
+    const world = p.world;
     world.addChild(this.building.root, this.exit.root);
     if (sim.room.item.sprite.key === `room/${COMPLAINT_STAMP_ART}`) world.addChild(new Label({ size: 13, color: '#ffe3bb', weight: 700 })
       .set(tr().dispatch2199.tray, 473, 460, 210));
@@ -486,7 +504,7 @@ export class DeepAbductView implements SceneView {
     for (const view of this.sleepers) world.addChild(view.root);
     world.addChild(this.beam.root);
     if (this.wet) world.addChild(this.wet.back);
-    world.addChild(this.sparkle.root, this.item, this.subject);
+    world.addChild(p.sparkle.root, p.item, p.subject);
     if (sim.interior?.staffSpark) {
       this.staff = new EnchanterStaffView();
       world.addChild(this.staff.root);
@@ -496,25 +514,19 @@ export class DeepAbductView implements SceneView {
       world.addChild(this.grail.root);
     }
     if (this.crestValley) world.addChild(this.crestValley.front);
-    world.addChild(this.snore.root, this.twitch, this.speech.root, this.bang.root);
+    world.addChild(p.snore.root, this.twitch, p.speech.root, p.bang.root);
     if (this.paperwork) world.addChild(this.paperwork.world);
     if (this.wet) world.addChild(this.wet.front);
-    world.addChild(this.turn.root, this.reticle.root, this.exposure.root, this.delivery.world, this.particles, this.popup.root, this.snooze.root);
-    this.root.addChild(this.night.root, world, this.dawn, this.vignette, this.direction.root, this.alarm, this.delivery.flash, this.hud.root,
-      this.swell.dial, this.failure.root);
+    world.addChild(p.turn.root, p.reticle.root, this.exposure.root, p.delivery.world, p.particles, p.souvenir.root, p.popup.root, p.snooze.root);
+    p.root.addChild(this.night.root, world, this.dawn, p.vignette, this.direction.root, this.alarm, p.delivery.flash, p.hud,
+      this.swell.dial, p.failure.root);
   }
 
-  private readonly biscuits: BiscuitDrops | null;
-
-  sync(): void {
-    const { sim, ctx, input } = this;
-    const { body, elapsed: t, delivered } = sim;
+  sync(dt: number, cx: number, cy: number, input: AbductViewInput): void {
+    const { sim, ctx } = this;
+    const { body, elapsed: t } = sim;
     const { building, exposure, strain } = sim.interior!;
     const rm = ctx.reducedMotion;
-    const dt = this.lastTime === 0 ? 0 : clamp(ctx.time - this.lastTime, 0, 0.05);
-    this.lastTime = ctx.time;
-    this.moments(dt);
-    const { x: cx, y: cy } = sim.camera;
     const { chestX, chestY } = body;
     if (!inside(this.currentRoom, chestX, chestY)) {
       for (const room of building.rooms) {
@@ -524,8 +536,6 @@ export class DeepAbductView implements SceneView {
         }
       }
     }
-    const shake = rm ? 0 : sim.shake;
-    this.world.position.set(-cx + Math.sin(t * 94) * shake * 4, -cy + Math.cos(t * 116) * shake * 2.5);
     this.night.sync(cx, cy, deepShift.dawn);
     this.building.sync(cx, cy, t, rm, deepShift.dawn);
     this.building.scan(body.x, body.y);
@@ -538,53 +548,37 @@ export class DeepAbductView implements SceneView {
     this.swell.sync(t, rm, cx, cy, VIEW_W, VIEW_H);
     for (const view of this.sleepers) view.sync(t, dt, rm, cx, cy);
     const { beamX, beamY } = body;
-    const x = clamp(beamX, cx + 27, cx + VIEW_W - 27);
-    const y = clamp(beamY, cy + 102, cy + VIEW_H - 93);
-    this.beam.sync(sim, x, y, cy, input.dragging, rm);
+    const aim = this.aim;
+    aim.x = clamp(beamX, cx + 27, cx + VIEW_W - 27);
+    aim.y = clamp(beamY, cy + 102, cy + VIEW_H - 93);
+    aim.hot = strain > 0.24;
+    this.beam.sync(sim, aim.x, aim.y, cy, input.dragging, rm);
     this.wet?.sync(cx, cy, t, rm);
     this.biscuits?.sync(t, sim.bonkSeq, chestX, chestY, rm);
-    this.syncSpecimen(cx, cy);
     this.paperwork?.sync(body, t, rm, cx, cy);
-    this.reticle.root.visible = !delivered;
-    if (delivered) this.turn.root.visible = false;
-    else {
-      this.turn.sync(x, y, input.dragging, input.turn, body.tilt, rm);
-      this.reticle.sync(x, y, beamX, beamY, input.dragging, strain > 0.24, rm ? 0 : t * 1.4);
-    }
     this.exposure.sync(sim, rm);
-    this.delivery.sync(sim, rm);
-    this.particles.visible = this.fx.active > 0;
-    if (this.particles.visible) this.particles.sync();
-    this.popup.sync(this.popX, this.popY, this.popAge, this.popLabel, rm);
-    this.snooze.sync(sim, rm);
     this.dawn.strength = deepShift.dawn * 0.4;
     this.syncDirection(cx, cy, rm);
     this.alarm.strength = exposure * 0.63;
-    this.hud.sync(this.currentRoom, input, this.meterFlash, this.sleepers);
-    this.failure.sync(sim, rm);
   }
 
-  private syncSpecimen(cx: number, cy: number): void {
+  placeItem(p: number, cx: number, cy: number): boolean {
     const { sim } = this;
-    const { item, body, wake, delivered, slurp, snoreFx, mumbleFx, elapsed } = sim;
+    const { item, delivered } = sim;
     const { sprite } = sim.room.item;
-    const rm = this.ctx.reducedMotion;
-    const p = slurp * slurp;
-    const { chestX, chestY } = body;
-    this.item.visible = circleInView(item.x, item.y, sprite.w, cx, cy, VIEW_W, VIEW_H) && (!delivered || item.stolen);
-    if (this.item.visible) this.item.position.set(
+    const view = this.p.item;
+    view.visible = circleInView(item.x, item.y, sprite.w, cx, cy, VIEW_W, VIEW_H) && (!delivered || item.stolen);
+    if (view.visible) view.position.set(
       item.x + (sim.exitX - item.x) * p - sprite.w / 2,
       item.y + (sim.exitY - item.y) * p - sprite.h / 2,
     );
-    this.sparkle.sync(this.item.visible && !item.captured && !delivered, item.x, item.y, sprite.w, sprite.h, elapsed, rm, this.ctx.hunt?.kind === 'souvenir' && this.ctx.hunt.itemId === sim.room.item.name); // v4 items
-    this.subject.pivot.set(chestX, chestY);
-    this.subject.position.set(chestX + (sim.exitX - chestX) * p, chestY + (sim.exitY - chestY) * p);
-    const q = rm ? 0 : this.squash * 0.1;
-    this.subject.scale.set(delivered ? 1 - p * 0.87 : 1 + q, delivered ? 1 - p * 0.87 : 1 - q);
-    this.subject.alpha = 1 - p;
-    const awake = wake.awake > 0;
-    const breath = rm ? 0 : awake ? 0.5 + 0.5 * Math.sin(elapsed * 15)
-      : snoreFx > 0 ? Math.sin(Math.PI * clamp((1.1 - snoreFx) / 1.1, 0, 1)) : 0;
+    return view.visible;
+  }
+
+  syncSpecimen(_dt: number, _cx: number, _cy: number, sleeping: boolean): void {
+    const { sim } = this;
+    const { body, wake, delivered, elapsed } = sim;
+    const rm = this.ctx.reducedMotion;
     if (this.thumb) {
       if (this.thumbUntil < 0 && sim.moved && wake.value >= 55) this.thumbUntil = elapsed + 0.5;
       this.thumb.visible = this.thumbUntil > elapsed && !delivered;
@@ -594,19 +588,16 @@ export class DeepAbductView implements SceneView {
         this.thumb.rotation = Math.atan2(sim.exitY - hy, sim.exitX - hx) + Math.PI / 2;
       }
     }
-    this.specimen.sync(body, awake, breath);
-    const x = body.x[Joint.Head]!;
-    const y = body.y[Joint.Head]!;
-    this.bang.sync(!delivered && awake, x, y, this.wakeAge, rm);
-    this.speech.sync(sim.mumble, !delivered && !awake ? mumbleFx : 0, x, y, cx, cy, rm, sim.mumbleFor);
-    const sleeping = !delivered && !awake && mumbleFx <= 0;
-    this.snore.sync(sleeping ? snoreFx : 0, x, y, rm);
     this.twitch.visible = sleeping && wake.value >= 73;
     if (this.twitch.visible) {
-      this.twitch.position.set(x - 30, y - 52);
+      this.twitch.position.set(body.x[Joint.Head]! - 30, body.y[Joint.Head]! - 52);
       this.twitch.alpha = rm ? 1 : 0.6 + 0.4 * Math.sin(elapsed * 14);
     }
   }
+
+  burst(): void {}
+
+  dispose(): void {}
 
   private syncDirection(cx: number, cy: number, rm: boolean): void {
     const { sim } = this;
@@ -621,16 +612,160 @@ export class DeepAbductView implements SceneView {
     const y = gap ? gap.axis === 'vertical' ? center : gap.at : sim.exitY;
     this.direction.sync(x - cx, y - cy, !gap, sim.elapsed, rm);
   }
+}
+
+/** The look of the shared pieces on each stage (`RoomLook`). */
+const LOOKS: Readonly<Record<'building' | 'single', RoomLook>> = {
+  building: {
+    deep: true, shakeX: 4, shakeY: 2.5, squash: 0.1, shrink: 0.87, turnRadius: 18, starLife: 0.6, vignette: 0.85,
+    restsOnDelivery: false, wakeRestartsBurst: false,
+  },
+  single: {
+    deep: false, shakeX: 5, shakeY: 3, squash: 0.11, shrink: 0.83, turnRadius: 19, starLife: 0.62, vignette: 1,
+    restsOnDelivery: true, wakeRestartsBurst: true,
+  },
+};
+
+/**
+ * The one room view (one engine, docs/ENGINE-MERGE.md A4): every room draws through it. The stage comes from the room
+ * data: a room with a building (`Room.interior`) gets the building stage above; a single-screen room (L1, L2) gets
+ * `SingleScreenStage` (src/abduct/views/single-screen.ts). The specimen, its item, the effects every room shares, the
+ * particles and the HUD are drawn here, in the stage's look.
+ */
+export class DeepAbductView implements SceneView {
+  readonly root = new Container();
+  private readonly world = new Container({ isRenderGroup: true });
+  private readonly look: RoomLook;
+  private readonly stage: RoomStage;
+  private readonly specimen: SpecimenArt;
+  private readonly subject = new Container();
+  private readonly item: Container;
+  private readonly sparkle = new ItemSparkle(); // v4 items
+  private readonly turn: TurnTell;
+  private readonly reticle: Reticle;
+  private readonly delivery = new DeliveryView();
+  private readonly speech: SpeechBubble;
+  private readonly bang: WakeBurst;
+  private readonly snore: SnoreView;
+  private readonly fx = new Particles(96);
+  private readonly particles = new ParticleView(this.fx);
+  private readonly souvenir = new SouvenirMarker();
+  private readonly popup = new SouvenirPop();
+  private readonly snooze = new SnoozeView();
+  private readonly vignette = ScreenTint.vignette();
+  private readonly failure: FailureView;
+  private readonly hud: DeepHud;
+  private lastTime = -1;
+  private lastBonk = 0;
+  private lastItem = 0;
+  private popAge = 0;
+  private popX = 0;
+  private popY = 0;
+  private popLabel = '';
+  private lastWake = 0;
+  private wasDelivered = false;
+  private squash = 0;
+  private meterFlash = 0;
+  private wakeAge = 0;
+  private sweat = 0;
+
+  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, private readonly input: AbductViewInput) {
+    const { assets } = ctx;
+    const look = this.look = sim.interior ? LOOKS.building : LOOKS.single;
+    this.specimen = sim.body.plan.kind === 'dolphin' ? new DolphinArt(ctx, sim.wet) : new HumanArt(sim.room.human, ctx);
+    this.item = sim.interior ? prop(assets, sim.room.item.sprite) : art(ctx, sim.room.item.sprite.key, 0, 0, sim.room.item.sprite.w, sim.room.item.sprite.h);
+    this.turn = new TurnTell(look.turnRadius);
+    this.reticle = new Reticle(look.deep);
+    this.speech = new SpeechBubble(look.deep);
+    this.bang = new WakeBurst(look.deep);
+    this.snore = new SnoreView(ctx, look.deep);
+    this.failure = new FailureView(sim, assets);
+    this.vignette.strength = look.vignette;
+    // the souvenir marker only shows with a level's souvenir hint
+    this.souvenir.root.visible = false;
+    // v4 council: the Field Check clipboard goes just under the HUD
+    const hud = new Container({ label: 'hud' });
+    const pieces: RoomPieces = {
+      root: this.root, world: this.world, subject: this.subject, specimen: this.specimen, item: this.item, sparkle: this.sparkle,
+      speech: this.speech, bang: this.bang, snore: this.snore, turn: this.turn, reticle: this.reticle, delivery: this.delivery,
+      particles: this.particles, souvenir: this.souvenir, popup: this.popup, snooze: this.snooze, vignette: this.vignette,
+      hud, failure: this.failure,
+    };
+    const building = sim.interior ? new BuildingStage(sim, ctx, pieces) : null;
+    this.stage = building ?? new SingleScreenStage(sim, ctx, pieces);
+    this.hud = new DeepHud(sim, ctx, input.lessons, building, hud);
+  }
+
+  sync(): void {
+    const { sim, ctx, input, look } = this;
+    const { body, elapsed: t, delivered } = sim;
+    const rm = ctx.reducedMotion;
+    const dt = this.lastTime < 0 ? 0 : clamp(ctx.time - this.lastTime, 0, 0.05);
+    this.lastTime = ctx.time;
+    this.moments(dt);
+    const { x: cx, y: cy } = sim.screenOrigin;
+    const shake = rm ? 0 : sim.shake;
+    this.world.position.set(-cx + Math.sin(t * 94) * shake * look.shakeX, -cy + Math.cos(t * 116) * shake * look.shakeY);
+    this.stage.sync(dt, cx, cy, input);
+    this.syncSpecimen(dt, cx, cy);
+    const { aim } = this.stage;
+    this.reticle.root.visible = !delivered;
+    if (delivered) this.turn.root.visible = false;
+    else {
+      this.turn.sync(aim.x, aim.y, input.dragging, input.turn, body.tilt, rm);
+      this.reticle.sync(aim.x, aim.y, body.beamX, body.beamY, input.dragging, aim.hot, rm ? 0 : t * 1.4);
+    }
+    this.delivery.sync(sim, rm);
+    this.particles.visible = this.fx.active > 0;
+    if (this.particles.visible) this.particles.sync();
+    const item = sim.room.item.sprite;
+    this.souvenir.sync(input.lessons.souvenirShows(sim), sim.item.x, sim.item.y, sim.item.y - item.h / 2, ctx.time, rm);
+    this.popup.sync(this.popX, this.popY, this.popAge, this.popLabel, rm);
+    this.snooze.sync(sim, rm);
+    this.hud.sync(input, this.meterFlash);
+    this.failure.sync(sim, rm);
+  }
+
+  dispose(): void {
+    this.stage.dispose();
+  }
+
+  private syncSpecimen(dt: number, cx: number, cy: number): void {
+    const { sim, look } = this;
+    const { item, body, wake, delivered, slurp, snoreFx, mumbleFx, elapsed } = sim;
+    const { sprite } = sim.room.item;
+    const rm = this.ctx.reducedMotion;
+    const p = slurp * slurp;
+    const { chestX, chestY } = body;
+    const shown = this.stage.placeItem(p, cx, cy);
+    this.sparkle.sync(shown && !item.captured && !delivered, item.x, item.y, sprite.w, sprite.h, elapsed, rm, this.ctx.hunt?.kind === 'souvenir' && this.ctx.hunt.itemId === sim.room.item.name); // v4 items
+    this.subject.pivot.set(chestX, chestY);
+    this.subject.position.set(chestX + (sim.exitX - chestX) * p, chestY + (sim.exitY - chestY) * p);
+    const q = rm ? 0 : this.squash * look.squash;
+    this.subject.scale.set(delivered ? 1 - p * look.shrink : 1 + q, delivered ? 1 - p * look.shrink : 1 - q);
+    this.subject.alpha = 1 - p;
+    const awake = wake.awake > 0;
+    const breath = rm || (delivered && look.restsOnDelivery) ? 0 : awake ? 0.5 + 0.5 * Math.sin(elapsed * 15)
+      : snoreFx > 0 ? Math.sin(Math.PI * clamp((1.1 - snoreFx) / 1.1, 0, 1)) : 0;
+    this.specimen.sync(body, awake, breath);
+    const x = body.x[Joint.Head]!;
+    const y = body.y[Joint.Head]!;
+    this.bang.sync(!delivered && awake, x, y, this.wakeAge, rm);
+    this.speech.sync(sim.mumble, !delivered && !awake ? mumbleFx : 0, x, y, cx, cy, rm, sim.mumbleFor);
+    const sleeping = !delivered && !awake && mumbleFx <= 0;
+    this.snore.sync(sleeping ? snoreFx : 0, x, y, rm);
+    this.stage.syncSpecimen(dt, cx, cy, sleeping);
+  }
 
   /** Turn simulation events into particles and short timers. */
   private moments(dt: number): void {
-    const { sim, ctx, fx } = this;
+    const { sim, ctx, fx, look } = this;
     const rm = ctx.reducedMotion;
     const { body } = sim;
     this.squash = Math.max(0, this.squash - dt * 5);
     this.meterFlash = Math.max(0, this.meterFlash - dt * 3);
     const awake = sim.wake.awake > 0 && !sim.delivered;
-    this.wakeAge = awake ? this.wakeAge + (dt > 0 ? dt : 1 / 60) : 0;
+    this.wakeAge = awake ? this.wakeAge + (dt > 0 || look.wakeRestartsBurst ? dt : 1 / 60) : 0;
     // a souvenir joins the trip: "+1 slipper" and a mint pop where it was grabbed
     if (this.popAge > 0) this.popAge = this.popAge + dt < POP_SECONDS ? this.popAge + dt : 0;
     if (this.lastItem !== sim.itemSeq) {
@@ -646,7 +781,7 @@ export class DeepAbductView implements SceneView {
       this.lastBonk = sim.bonkSeq;
       const { bonkX: x, bonkY: y, bonkPower: power } = sim;
       this.meterFlash = Math.max(this.meterFlash, 0.35 + power * 0.4);
-      fx.burst(P_STAR, x, y, rm ? 2 : 2 + Math.round(power * 3), 110, 200 + power * 110, 0.6, 9 + power * 4, PC.amber, 300, 1.4, -Math.PI / 2, Math.PI * 1.3);
+      fx.burst(P_STAR, x, y, rm ? 2 : 2 + Math.round(power * 3), 110, 200 + power * 110, look.starLife, 9 + power * 4, PC.amber, 300, 1.4, -Math.PI / 2, Math.PI * 1.3);
       fx.spawn(P_RING, x, y, 0, 0, 0.3, 24 + power * 30, PC.white);
       if (!rm) {
         this.squash = power;
@@ -654,9 +789,11 @@ export class DeepAbductView implements SceneView {
         fx.burst(P_SPARK, x, y, 4, 170, 320, 0.24, 3, PC.white, 0, 3);
       }
     }
+    this.stage.burst(fx, rm);
     if (this.lastWake !== sim.wakeSeq) {
       this.lastWake = sim.wakeSeq;
       this.meterFlash = 1;
+      if (look.wakeRestartsBurst) this.wakeAge = 0.0001;
       const hx = body.x[Joint.Head]!;
       const hy = body.y[Joint.Head]!;
       fx.spawn(P_RING, hx, hy, 0, 0, 0.45, 100, PC.red);
@@ -690,5 +827,4 @@ export class DeepAbductView implements SceneView {
     // a failure freezes the room: the stars hang where they were
     if (!sim.failure) fx.update(dt);
   }
-
 }
