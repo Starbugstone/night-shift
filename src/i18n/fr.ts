@@ -754,6 +754,8 @@ export const fr: Strings = {
   flight: {
     woof: 'OUAF !',
     woofQ: 'ouaf ?',
+    // v4 critters: a town cat that notices the saucer (decor, F20); one line per cat
+    catMrrp: ['mrrou ?', 'miaou ?', 'prrr ?'],
     specimen: 'spécimen',
     orderNo: 'ORDRE N°{num}',
     collect: 'À récupérer : {name}',

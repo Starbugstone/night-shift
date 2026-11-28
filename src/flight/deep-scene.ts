@@ -32,7 +32,7 @@ import type { DeepRun } from '../levels/run';
 import type { DeepLevelDef } from '../levels/types';
 import { HUD_ROW } from '../ui/hud';
 import { Button } from '../ui/widgets';
-import { Ambient } from './ambient';
+import { Ambient, catSayFor } from './ambient';
 import { FlightAutopilot } from './autopilot';
 import { DeepFlightSim, SAFE_WINDOW } from './deep-sim';
 import { nearHumOnset } from './monolith';
@@ -165,7 +165,7 @@ export class DeepFlightScene implements Scene {
     this.ambTell = new Uint8Array(n);
     this.photoPrev = new Uint8Array(n);
     const m = this.level.map;
-    this.ambient = new Ambient(m);
+    this.ambient = new Ambient(m, catSayFor(tr().flight.catMrrp)); // F20: decor cats talk in bubbles held for readSeconds()
     let seed = m.theme === 'suburb' ? 13 : 17;
     const rnd = (): number => {
       seed = (seed * 16807) % 2147483647;
@@ -293,7 +293,8 @@ export class DeepFlightScene implements Scene {
     for (let i = 0; i < this.lineFlash.length; i++) this.lineFlash[i] = Math.max(0, this.lineFlash[i]! - dt * 3);
     this.st += dt;
     this.fx.update(dt);
-    this.ambient.update(dt, this.sim.saucer.x, this.sim.saucer.y);
+    // F20: a cat that notices the saucer says "mrrp?" (soft, at most once per CAT_MRRP_GAP), never a tell
+    if (this.ambient.update(dt, this.sim.saucer.x, this.sim.saucer.y) >= 0 && this.state === 'fly') this.ctx.audio.sfx('mrrp', 0.5);
 
     if (this.done) return;
     // the sunrise clock runs through everything, the SPOTTED freeze included (up to SPOT_HOLD)
@@ -503,7 +504,8 @@ export class DeepFlightScene implements Scene {
         if (cause !== 'poetry' || this.zibT <= 0 && this.verseT <= 0) this.say(cause, true, true);
         if (cause === 'police' || cause === 'patrol' || cause === 'heli') audio.sfx('siren', 0.5);
       }
-      if (cause === 'dog' && this.barkT <= 0) {
+      // F20: a dog whose ring holds the saucer barks, even when another detector saw it first
+      if (this.barkT <= 0 && field.barkingDog(s.x, s.y) >= 0) {
         audio.sfx('bark', 0.8);
         this.barkT = 0.9;
       }

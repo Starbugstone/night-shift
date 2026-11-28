@@ -128,7 +128,9 @@ export class HazardViews {
         this.prevSpot[o] = x;
         this.prevSpot[o + 1] = y;
       }
-      view(cam, t, rm, cause === i ? pulse : 0);
+      // F20: a dog whose ring holds the saucer has it too, so its ring goes red with the one that saw it first
+      const saucer = this.s.sim.saucer;
+      view(cam, t, rm, cause === i || cause >= 0 && f.barks(i, saucer.x, saucer.y) ? pulse : 0);
     }
   }
 
@@ -253,7 +255,7 @@ export class HazardViews {
         this.detectors.addChild(bark.root);
         this.bubbles.addChild(bark.shout);
         return (cam, t, rm, hot) => {
-          const seen = s.sim.st.cause === i;
+          const seen = hot > 0; // F20: in its ring while the fuse burns, whoever saw the saucer first
           body.root.visible = cam.sees(d.x, d.y, 80);
           if (body.root.visible) body.sync(t, rm, seen);
           bark.root.visible = cam.sees(d.x, d.y, d.rMax + 20);

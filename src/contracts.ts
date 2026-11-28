@@ -58,6 +58,8 @@ export type SfxName =
   | 'mumble'
   | 'wake'
   | 'yowl'
+  /** A town cat's soft, curious trill when the saucer drifts over it (flight decor, F20). */
+  | 'mrrp'
   | 'bark'
   | 'spotted'
   | 'lock_on'

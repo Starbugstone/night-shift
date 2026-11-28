@@ -1,11 +1,44 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { GLOW, Glow, glowTexture } from '../../core/gfx/glow';
-import { Label } from '../../core/gfx/text';
+import { panelPath } from '../../core/gfx/shapes';
+import { Label, measure } from '../../core/gfx/text';
+import { tr } from '../../i18n';
 import { C } from '../../ui/theme';
-import { CAT_COATS, catPos, type Ambient } from '../ambient';
+import { CAT_BOLT, CAT_COATS, catPos, type Ambient } from '../ambient';
 import type { CameraView } from './world';
 
-const QUESTION = { size: 20, color: C.text, weight: 900, outline: C.ink } as const;
+/**
+ * A cat's "mrrp?": the paper speech pill the houses' quips use (decor talking), never a detector's
+ * amber, red or mint, and never a ring (docs/REGRESSIONS.md F20).
+ */
+export const CAT_SAY = { size: 15, color: C.paperInk, weight: 800, italic: true } as const;
+/** Labels of a cat's body and of its bubble, for tests. */
+export const CAT_CRITTER = 'cat';
+export const CAT_BUBBLE = 'cat-bubble';
+
+/** One line per cat, so the town's cats don't all say the same thing. */
+export function catLine(i: number): string {
+  const lines = tr().flight.catMrrp;
+  return lines[i % lines.length]!;
+}
+
+class CatBubble {
+  readonly root = new Container();
+
+  constructor(words: string) {
+    const w = measure(words, CAT_SAY.size, CAT_SAY.weight, true) + 22;
+    this.root.label = CAT_BUBBLE;
+    this.root.addChild(panelPath(new Graphics(), -w / 2, -15, w, 30, { fill: C.paper, r: 15, lineW: 2.5, shadow: 3 })
+      .poly([-6, 14, 0, 24, 6, 14]).fill(C.paper), new Label(CAT_SAY).set(words, 0, 1, w - 14));
+    this.root.visible = false;
+  }
+
+  sync(x: number, y: number, age: number, rm: boolean): void {
+    this.root.position.set(x, y - 40);
+    // a quick pop in; it then holds still for the whole read time
+    this.root.scale.set(rm ? 1 : 0.6 + 0.4 * Math.min(1, age / 0.14));
+  }
+}
 
 class CatView {
   readonly root = new Container();
@@ -14,9 +47,9 @@ class CatView {
   private readonly eyes = new Graphics().circle(4.5, -3, 2.2).circle(4.5, 3, 2.2).fill('#eaffd0');
   private readonly tail = new Container();
   private readonly paws: Graphics[] = [];
-  private readonly question = new Label(QUESTION, '?');
 
   constructor(coat: string) {
+    this.root.label = CAT_CRITTER;
     this.tail.position.set(-12, 0);
     this.tail.addChild(new Graphics().moveTo(0, 0).quadraticCurveTo(-10, 1.5, -15, 4.5)
       .stroke({ color: C.ink, width: 6.5, cap: 'round' }).moveTo(0, 0).quadraticCurveTo(-10, 1.5, -15, 4.5)
@@ -34,21 +67,20 @@ class CatView {
       .stroke({ color: C.ink, width: 2.6, join: 'round' })
       .circle(1, 0, 7).fill(coat).stroke({ color: C.ink, width: 2.6 }), this.eyes);
     this.body.addChild(new Graphics().ellipse(-1, 0, 14, 8).fill(coat).stroke({ color: C.ink, width: 2.6 }), this.head);
-    this.root.addChild(this.body, this.question);
+    this.root.addChild(this.body);
   }
 
-  sync(x: number, y: number, angle: number, look: number, t: number, stare: number, rm: boolean): void {
-    const walk = rm ? 0 : Math.sin(t * 9) * (1 - stare);
+  /** `bolt` 0..1: how much of a spooked run is left (the tail puffs, the paws blur). */
+  sync(x: number, y: number, angle: number, look: number, t: number, stare: number, bolt: number, rm: boolean): void {
+    const walk = rm ? 0 : Math.sin(t * (bolt > 0 ? 24 : 9)) * Math.max(1 - stare, bolt);
     this.root.position.set(x, y);
     this.body.rotation = angle;
-    this.tail.rotation = rm ? 0 : Math.sin(t * (2.4 + stare * 6)) * (0.5 + stare * 0.5) * 0.72;
+    this.tail.rotation = rm || bolt > 0 ? 0 : Math.sin(t * (2.4 + stare * 6)) * (0.5 + stare * 0.5) * 0.72;
+    this.tail.scale.set(1, 1 + bolt * 0.9);
     for (let k = 0; k < 4; k++) this.paws[k]!.x = (k < 2 ? 8 : -8) + walk * (k % 2 === 0 ? 1 : -1) * 3.5;
     const delta = look - angle;
     this.head.rotation = Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(delta), Math.cos(delta)))) * stare;
-    this.eyes.visible = stare > 0.4;
-    this.question.visible = stare > 0.6;
-    this.question.position.set(4, -26 - (rm ? 0 : Math.sin(t * 5) * 2));
-    this.question.alpha = (stare - 0.6) / 0.4;
+    this.eyes.visible = stare > 0.4 || bolt > 0;
   }
 }
 
@@ -62,6 +94,9 @@ export class AmbientView {
   readonly steam = new Container();
   readonly lights = new Container();
   readonly critters = new Container();
+  /** The cats' "mrrp?" bubbles: the owner adds this to the flight's bubble layer (FLIGHT_BUBBLES). */
+  readonly bubbles = new Container();
+  private readonly says: CatBubble[] = [];
   private readonly glints: Graphics[] = [];
   private readonly paper = new Graphics().rect(-9, -7, 18, 14).fill('#d8d2c4').stroke({ color: C.ink, width: 1.6 })
     .rect(-6, -4, 12, 1.6).rect(-6, -1, 9, 1.6).rect(-6, 2, 11, 1.6).fill('#8f8aa0');
@@ -88,6 +123,9 @@ export class AmbientView {
       const cat = new CatView(CAT_COATS[a.cats[i * 7 + 6]!]!);
       this.cats.push(cat);
       this.critters.addChild(cat.root);
+      const say = new CatBubble(catLine(i));
+      this.says.push(say);
+      this.bubbles.addChild(say.root);
     }
     this.chimneyPuffs = this.makeVapor(a.smoke, 4, '#b9b4cf', this.critters);
     this.gratePuffs = this.makeVapor(a.vents, 3, '#c9cfe6', this.steam, true);
@@ -165,7 +203,11 @@ export class AmbientView {
       catPos(c[o]!, c[o + 1]!, c[o + 2]!, c[o + 3]!, c[o + 4]!, p);
       const cat = this.cats[i]!;
       cat.root.visible = cam.sees(p.x, p.y, 60);
-      if (cat.root.visible) cat.sync(p.x, p.y, p.a, Math.atan2(sy - p.y, sx - p.x), t + i * 1.7, c[o + 5]!, rm);
+      if (cat.root.visible) cat.sync(p.x, p.y, p.a, Math.atan2(sy - p.y, sx - p.x), t + i * 1.7, c[o + 5]!, a.catBolt[i]! / CAT_BOLT, rm);
+      const say = this.says[i]!;
+      const left = a.catSay[i]!;
+      say.root.visible = left > 0 && cam.sees(p.x, p.y, 120);
+      if (say.root.visible) say.sync(p.x, p.y, a.catSaid[i]!, rm);
     }
     this.syncVapor(this.chimneyPuffs, a.smoke, cam, t, rm, false);
     this.syncVapor(this.gratePuffs, a.vents, cam, t, rm, true);

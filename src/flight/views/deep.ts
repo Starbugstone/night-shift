@@ -454,6 +454,7 @@ export class DeepFlightView implements SceneView {
     if (this.grail) bubbles.addChild(this.grail.root);
     for (const target of this.targets) bubbles.addChild(target.bubble);
     bubbles.addChild(this.hazards.bubbles);
+    bubbles.addChild(this.ambient.bubbles); // cats' "mrrp?" (F20)
     if (this.driveIn) bubbles.addChild(this.driveIn.bubbles);
     if (this.collectible) bubbles.addChild(this.collectible.bubbles);
     for (const tag of apeTags) bubbles.addChild(tag);
