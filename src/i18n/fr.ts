@@ -262,7 +262,7 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Ramenez trois témoins avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé : il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film : ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé : il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
       joke: "J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
@@ -495,7 +495,7 @@ export const fr: Strings = {
   // v4 1953
   invasion1953: {
     archive: "ARCHIVES DE 1953",
-    firstCover: "Le relevé est devenu le formulaire 7-B. La Conformité a mis la méthode sous scellés.",
+    firstCover: "Recensement jamais déposé : sur le papier, Grimsby reste vide. Le relevé de fièvre est devenu le formulaire 7-B.", // v0.2 1953 story (user pick E, Fable): the census nobody filed sets up 2199’s ’sold as vacant’
     legCover: "Le poulailler perd un pied dans la nuit. Le fermier accuse un renard très grand.",
     bless: "À vos souhaits !",
     inhale: "A… a…",
@@ -1319,13 +1319,13 @@ export const fr: Strings = {
       level12: "Trois habitants. Grimsby reste. Votre mère a appelé, Zib. Je lui ai dit : correct.", // v0.2 season review (Neon): Vrell's word in French is « correct »
       level9: "Trois témoins de 1955 classés et la chronologie tient bon. En prime, le juridique d'OBELISK™ ne pourra pas breveter le temps. Pourquoi deux autres dates clignotent sur le cadran ?",
       level1: 'Ni mort, ni viré, et Doyle est en soute. Prenez la route 9 vers la ville : le veilleur de Spin City vous attend.',
-      level2: "Larry est recensé et la compta a suivi quarante chaussettes jusqu’à votre soucoupe. Badge provisoire dans le bac — passez au bureau.",
+      level2: "Larry est recensé. La compta a retrouvé quarante chaussettes dans votre soucoupe. Votre badge provisoire est dans le bac. Passez me voir.",
       level3: 'Banlieue bouclée, mais Gary a porté plainte et Mme Pruitt a envoyé votre photo à la mairie. Direction le centre-ville.',
-      level4: "Maire livré, presque intact. Le registre de Nigel note une pierre noire vendue à un « cabinet de conseil offshore », et le bureau du maire a suivi sa caisse jusqu'à Barnacle Bay. Suivez la côte.",
+      level4: "Maire livré, presque intact. La Gazette a quand même publié la photo. Apportez-moi le registre de Nigel, Zib. J'aimerais lire autre chose que nous.",
       level5: "Bubulle a laissé un mot poli — qui apprend à écrire à un dauphin ? — et le registre de Pete a déclenché un audit. Sortez le thermomètre en laiton.",
       level6: 'Formulaire 7-B validé, dignité quasi intacte. Attendez : un dossier nomme le paquebot qui transporte la pierre noire. On embarque.',
-      level7: 'Commandant, chef et Greg en soute. Attendez — il y a un manifeste plié dans la veste de Sterling. Au débriefing, Zib.',
-      level8: 'Cinq singes livrés avant l’aube et Écho tient encore son tampon. Attendez-moi au bureau, Zib. Apportez votre badge.',
+      level7: 'Commandant, chef et Greg recensés. Il y a un manifeste plié dans la veste de Sterling. Dans mon bureau, Zib.',
+      level8: 'Cinq singes recensés avant l\'aube. Écho tient toujours son tampon. Attendez-moi au bureau, Zib. Apportez votre badge.',
     },
   },
 
@@ -3210,11 +3210,11 @@ export const fr: Strings = {
       title: 'L’ouverture',
       sub: 'Saison 1 · Route 9, cette nuit',
       lines: {
-        incident: 'Rapport d’incident : le stagiaire d’avant. Routine. Les yeux sur sa montre.',
+        incident: 'Le stagiaire du trimestre dernier. Mission de routine. Il regardait sa montre.',
         zap: 'Les lignes électriques étaient solides. Le pain était grillé. Lui aussi.',
         fired: 'Vrell l’a viré. Quelqu’un d’autre l’a récupéré avant que l’encre sèche.',
-        arrives: 'La relève : Zib. Non payé. Seule référence : sa maman.',
-        keys: 'Voici les clés. Ce pansement est porteur. N’y touchez pas.',
+        arrives: 'Voici Zib. Travaille bénévolement. Sa mère a écrit la lettre de recommandation.',
+        keys: 'Les clés. C\'est ce pansement qui tient la soucoupe. Ne l\'enlevez pas.',
         launch: 'Route 9. Un fermier qui dort. Évitez les lignes électriques, Zib.',
       },
     },
@@ -3222,24 +3222,36 @@ export const fr: Strings = {
       title: 'Fin de période d’essai',
       sub: 'Saison 1 · Chemin des Bouleaux',
       lines: {
-        hold: 'Deuxième nuit. Un veilleur de laverie, livré endormi. Et quarante chaussettes.',
+        hold: 'Deuxième nuit. Un veilleur endormi. Et quarante chaussettes orphelines.',
         nothing_to_stamp: 'Ni bleus, ni procès. Dire que je vous avais préparé une vitrine.',
-        tube: 'Le siège a lu le rapport. Il veut maintenant trois dormeurs en une nuit.',
-        lanyard: 'Un vrai badge ! C’est normal, PROVISOIRE écrit des deux côtés ?',
-        two_calls_first: 'La banlieue attendra. D’abord deux missions : une boulangère, un garage.', // v0.2 council round 7 (Neon F2): « appels » are phone calls
-        birch_lane: 'Chemin des Bouleaux. Les lampes mordent. Faites l’exercice. Ou pas.',
+        tube: 'Le siège a lu le rapport. Il veut trois dormeurs pour ce soir.',
+        lanyard: 'Un vrai badge ! Pourquoi il y a écrit PROVISOIRE des deux côtés ?',
+        two_calls_first: 'La banlieue attendra. D\'abord deux missions : la boulangerie, le garage.', // v0.2 council round 7 (Neon F2): « appels » are phone calls
+        birch_lane: 'Chemin des Bouleaux. Les lampes mordent. Faites l\'exercice. Ou pas.',
+      },
+    },
+    missing_exhibit: {
+      title: 'La pièce manquante',
+      sub: 'Saison 1 · Barnacle Bay',
+      lines: {
+        front_page: 'Ce matin, la photo de Mme Pruitt fait la une. Elle a acheté tout le tirage.',
+        signature_line: 'Six missions à Grimsby. J\'ai signé tous les rapports. Ma paupière tremble.',
+        except_one: 'J\'ai vérifié le registre de Nigel ! Tout est coché, sauf cette pièce.',
+        out_the_back: 'Un « cabinet offshore » a acheté la pierre noire. Nigel a signé en dormant.',
+        no_permit: 'On vient travailler dans ma ville. Sans permis. Suivez cette caisse.',
+        barnacle_bay: 'La mairie a repéré la caisse à Barnacle Bay. Restez dans l\'ombre.',
       },
     },
     prior_art: {
       title: 'Antériorité',
       sub: 'Saison 1 · Vallée des brevets, très tôt',
       lines: {
-        jacket: 'Débriefing. Le commandant a dormi tout du long. Sa veste, elle, a parlé.',
-        signature: 'La pierre noire du musée. Achetée par OBELISK™. Signé… Krix.',
-        racket: 'Sa dalle a remonté trois millions d’années. Les singes ont breveté notre rayon.',
-        royalties: 'Des droits sur chaque rayon tiré. Rétroactifs jusqu’à l’âge de pierre.',
+        jacket: 'Le commandant a dormi pendant tout le débriefing. Sa veste en avait plus à dire.',
+        signature: 'La pierre noire du musée. Acheteur : OBELISK™. Signature : Krix.',
+        racket: 'Krix a renvoyé sa dalle à la préhistoire. Les singes ont breveté notre rayon.',
+        royalties: 'Des droits sur chaque tir de rayon. Depuis l\'âge de pierre.',
         basement: 'Le Dispatch temporel. Scellé depuis 1985. Le siège ne doit jamais le savoir.',
-        three_million_years: 'Montez, Zib. Trois millions d’années aller-retour. Mon café refroidit.',
+        three_million_years: 'Montez, Zib. Trois millions d\'années aller-retour. Mon café doit rester chaud.',
       },
     },
     adequate: {
@@ -3247,9 +3259,9 @@ export const fr: Strings = {
       sub: 'Saison 1 · Dispatch temporel',
       lines: {
         witnesses: 'Témoins clés, vieux de trois millions d’années. Un biscuit chacun.',
-        void: 'La greffière a rayé le brevet elle-même. Le deuxième biscuit a aidé.',
+        void: 'La greffière a rejeté la demande elle-même. Le deuxième biscuit a aidé.',
         bone_bill: 'OBELISK™ a payé les frais. Puis ses avocats ont facturé l’os à Krix.',
-        hand_it_over: 'Rendez le badge, Zib. Il n’a jamais été que provisoire.',
+        hand_it_over: 'Rendez le badge, Zib. Il y a bien écrit PROVISOIRE dessus.',
         hired: 'Vous voilà salarié. Le siège a dit : génial. Moi, j’ai dit : correct.',
         dial: 'Euh, Vrell ? Le cadran s’est mis à ronronner. Il affiche 1955.',
       },
@@ -3258,10 +3270,10 @@ export const fr: Strings = {
       title: 'L’anneau',
       sub: 'Saison 1 · Fin',
       lines: {
-        order_void: 'Déviation hyperspatiale : annulée. Zib a signé en premier. Vrell a contresigné.',
-        bill: 'Tout ça pour une petite ville vendue ? … Vous prenez les tartines ?',
-        vested: 'Retraite acquise pour Vrell, cette nuit-là. Formulaire rempli depuis 1953.',
-        later: 'Je le classe à Plus tard. Il faut bien quelqu’un pour signer vos formulaires.',
+        order_void: 'La déviation hyperspatiale est annulée. Zib a signé, puis Vrell a contresigné.',
+        bill: 'Tout ça pour avoir vendu une petite ville ? Vous acceptez les tartines ?',
+        vested: 'Vrell a eu droit à sa retraite ce soir-là. Il avait rempli le formulaire en 1953.',
+        later: 'Je le range dans Plus tard. Quelqu\'un doit bien signer vos formulaires.',
       },
     },
   },

@@ -2,6 +2,11 @@
 // (gradients, glows, particle shapes) and soft silhouettes. Each is painted once into a canvas and
 // handed to Pixi; the art ones are re-painted in place (same Texture object) when the backing
 // store's scale changes, so display objects never need to swap textures on resize.
+//
+// Every texture made here is also re-painted after a context loss (`repaintTextures`): Android
+// Chrome can drop the GPU when the app goes to the background, and the canvases these textures are
+// uploaded from come back blank. A new texture factory goes through `create`, which registers it;
+// `tests/shell-gl-restore.test.ts` fails on an exported factory it does not know.
 import { CanvasSource, Texture } from 'pixi.js';
 
 /** Paints into a 2D context already scaled so that 1 unit = 1 logical px. */
@@ -20,6 +25,14 @@ let scale = 2;
 const MAX_PX = 3_000_000;
 /** Scale-following textures, re-painted when the scale changes. Textures are caches: they live for the session. */
 const following = new Set<Painted>();
+/**
+ * Every live texture painted here, in creation order (a painter that reads another painted canvas,
+ * like a prop's rim, comes after it). Re-painted after a context loss; a destroyed one leaves.
+ */
+const live = new Set<Painted>();
+/** Called when a painted canvas gets its 2D context back (set by the host). */
+let canvasRestored: (() => void) | null = null;
+const onCanvasRestored = (): void => canvasRestored?.();
 
 function clampScale(k: number): number {
   return Math.max(0.5, Math.min(3, k));
@@ -47,7 +60,50 @@ function create(w: number, h: number, paint: Painter, resolution: number, follow
   const p: Painted = { source, w, h, paint };
   repaint(p);
   if (follow) following.add(p);
+  live.add(p);
+  // a GPU-backed 2D canvas can lose its pixels (Chrome fires these on the canvas itself)
+  (source.resource as HTMLCanvasElement).addEventListener?.('contextrestored', onCanvasRestored);
+  source.once('destroy', () => {
+    live.delete(p);
+    following.delete(p);
+    (source.resource as HTMLCanvasElement | null)?.removeEventListener?.('contextrestored', onCanvasRestored);
+  });
   return new Texture({ source });
+}
+
+/**
+ * Re-paints every live texture made here and re-uploads it (after a WebGL or 2D context loss, see
+ * `restoreGraphics` in host.ts). Returns how many it painted.
+ */
+export function repaintTextures(): number {
+  for (const p of live) {
+    try {
+      repaint(p);
+    } catch {
+      // an image that stopped decoding: leave the texture as it is
+    }
+  }
+  return live.size;
+}
+
+/** True while a painted canvas has lost its 2D context and not got it back yet. */
+export function paintedCanvasLost(): boolean {
+  for (const p of live) {
+    const g = p.source.context2D as CanvasRenderingContext2D & { isContextLost?: () => boolean };
+    if (g.isContextLost?.()) return true;
+  }
+  return false;
+}
+
+/** True when `source` is a live texture made here (a restore paints it again). */
+export function isPaintedSource(source: unknown): boolean {
+  for (const p of live) if (p.source === source) return true;
+  return false;
+}
+
+/** The host's hook for a painted canvas whose 2D context came back (blank). */
+export function setCanvasRestoreListener(fn: (() => void) | null): void {
+  canvasRestored = fn;
 }
 
 /** Device px per logical px of the scale-following textures. */

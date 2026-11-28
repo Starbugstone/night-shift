@@ -7,7 +7,8 @@ import 'pixi.js/prepare';
 import { VIEW_H, VIEW_W } from '../../contracts';
 import { LETTERBOX_COLOR, bitmapScaleOf, type Viewport } from '../viewport';
 import { applyPixiFixes } from './pixi-fixes';
-import { setTextureScale } from './textures';
+import { paintedCanvasLost, repaintTextures, setCanvasRestoreListener, setTextureScale } from './textures';
+import { runRestorers } from './restore';
 import { tickShapeClock } from './shapes';
 
 export interface RenderHost {
@@ -26,6 +27,55 @@ export interface RenderHost {
    * `visible` each frame makes this every frame. Counted only in dev and e2e builds (0 elsewhere).
    */
   readonly rebuilds: number;
+  /**
+   * True while nothing can be drawn: the WebGL context is lost, or a painted canvas waits for its 2D
+   * context after a loss. The loop holds the game while this is true (src/core/loop.ts).
+   */
+  readonly lost: boolean;
+  /** Re-make every texture a context loss can blank (see `restoreGraphics`). Runs on its own after a loss. */
+  restore(): GraphicsRestore;
+  /** Restores run so far (debug and browser checks). */
+  readonly restores: number;
+}
+
+/** What a restore re-made. */
+export interface GraphicsRestore {
+  /** Textures re-painted from their painters (`textures.ts`). */
+  readonly textures: number;
+  /** Registered restorers run (`restore.ts`). */
+  readonly restorers: number;
+  /** Whether Pixi's text pipe was asked to re-rasterise every Text. */
+  readonly texts: boolean;
+  readonly ms: number;
+}
+
+/** Longest wait for painted canvases to get their 2D context back before painting anyway. */
+const CANVAS_WAIT_MS = 2000;
+
+interface TextPipeLike {
+  /** Pixi 8.22: unloads every managed Text so it is rasterised again on the next render. */
+  contextChange?(): void;
+}
+
+/**
+ * After a context loss, re-make what Pixi cannot. Pixi re-creates buffers, shaders and GL textures
+ * from their sources on `webglcontextrestored`, but a source is only as good as its canvas: Android
+ * Chrome can also blank the GPU-backed 2D canvases our textures are painted in, and Pixi's text
+ * canvases are pooled and reused right after upload. So: reset Pixi's cached GL state, paint every
+ * texture again, then make every Text rasterise again, then run the restorers (GPU-only snapshots,
+ * which render the two above).
+ */
+function restoreGraphics(renderer: Renderer): GraphicsRestore {
+  const t0 = performance.now();
+  // Pixi 8.22's restore rebinds texture units 0–15 only; a batch on a GPU with more units then samples
+  // an empty unit (black squares on the report and in rooms). Forget every cached binding first.
+  renderer.resetState();
+  const textures = repaintTextures();
+  const pipe = (renderer.renderPipes as unknown as { text?: TextPipeLike }).text;
+  const texts = typeof pipe?.contextChange === 'function';
+  if (texts) pipe.contextChange!();
+  const restorers = runRestorers();
+  return { textures, restorers, texts, ms: performance.now() - t0 };
 }
 
 /** Same gate as the game's test fixtures: production builds don't patch Pixi just to count. */
@@ -87,6 +137,39 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
     });
     return true;
   };
+  // Context loss (Android backgrounding, a GPU reset). Pixi's own listeners were added first, so on
+  // restore it has already re-made its GPU objects when ours runs; ours repaints at the next render.
+  const gl = (renderer as unknown as { context?: { readonly isLost?: boolean } }).context;
+  let glLost = false;
+  let pending = false;
+  /** When the pending restore started waiting for painted canvases. */
+  let waitFrom = 0;
+  let restores = 0;
+  const ask = (): void => {
+    if (!pending) waitFrom = performance.now();
+    pending = true;
+  };
+  canvas.addEventListener('webglcontextlost', () => {
+    glLost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    glLost = false;
+    ask();
+  });
+  setCanvasRestoreListener(ask);
+  // Chrome may blank a background tab's canvases without telling the page: repaint on every return.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) ask();
+  });
+  /** A restore is due and its painted canvases are back (or waited for long enough). */
+  const waiting = (): boolean =>
+    pending && paintedCanvasLost() && performance.now() - waitFrom < CANVAS_WAIT_MS;
+  const restore = (): GraphicsRestore => {
+    pending = false;
+    restores++;
+    return restoreGraphics(renderer);
+  };
+
   const host: RenderHost = {
     renderer,
     canvas,
@@ -99,6 +182,11 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
       setTextureScale(bitmapScaleOf(v));
     },
     render() {
+      if (glLost || gl?.isLost) return;
+      if (pending) {
+        if (waiting()) return;
+        restore();
+      }
       tickShapeClock(performance.now());
       flagged = false;
       // the root render group exists from the first render on
@@ -109,6 +197,13 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
     },
     get rebuilds() {
       return rebuilds;
+    },
+    get lost() {
+      return glLost || gl?.isLost === true || waiting();
+    },
+    restore,
+    get restores() {
+      return restores;
     },
   };
   host.resize(viewport);

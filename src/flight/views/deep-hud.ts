@@ -303,8 +303,9 @@ export class DeepFlightHud {
     for (let i = 0; i < targets.length; i++) {
       const target = targets[i]!;
       const done = sim.delivered[i]!;
-      const pop = s.deliverT > 0 && !rm && i === s.deliveredIdx ?
-        1 + 0.22 * Math.max(0, Math.sin((2.6 - s.deliverT) * 7)) * Math.min(1, s.deliverT) : 1;
+      // a delivery, or a town pickup this chip counts (a roaming ape), pops the chip
+      const popT = i === s.deliveredIdx ? s.deliverT : i === s.caughtIdx ? s.catchT : 0;
+      const pop = popT > 0 && !rm ? 1 + 0.22 * Math.max(0, Math.sin((2.6 - popT) * 7)) * Math.min(1, popT) : 1;
 
       const ape = target.troop && sim.nearestApe(i);
       const visible = ape ? overlaps(ape.x, ape.y, 12, 12, sim.camX, sim.camY) : targetOnScreen(target, sim.camX, sim.camY);

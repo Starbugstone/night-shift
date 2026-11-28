@@ -14,7 +14,7 @@ The brass thermometer is a single reveal in the first-clear report. Rookie Vrell
 
 > **Work Order #0013 · The War of the Colds**
 >
-> Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Bring in three witnesses by dawn. In the west farmyard, a tripod leg props up the coop.
+> Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film: bring them in by dawn. In the west farmyard, a tripod leg props up the coop.
 >
 > I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.
 >
@@ -22,7 +22,7 @@ The brass thermometer is a single reveal in the first-clear report. Rookie Vrell
 
 > **Ordre n°0013 · La Guerre des rhumes**
 >
-> Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Ramenez trois témoins avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler.
+> Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film : ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler.
 >
 > J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.
 >
@@ -153,7 +153,7 @@ One slot per souvenir in the [trophy room](GDD-9-trophy-room.md). Use each Engli
 | Pickup, collected on a repeat | “The leg goes in the cabinet. The Division asked if we could lend it a broom handle.” | « La patte va en vitrine. La division demande si on peut lui prêter un manche à balai. » |
 | Pickup, missed rotation | “Leave the leg, then. Without it, every egg rolls into the crater.” | « Laissez la patte, alors. Sans elle, tous les œufs roulent dans le cratère. » |
 
-In the first clear’s cover-story row, add “The fever log became Form 7-B. Compliance classified the method.” / « Le relevé est devenu le formulaire 7-B. La Conformité a mis la méthode sous scellés. » The first-clear comment uses 120 characters in EN and 127 in FR, against a budget of 135 per locale. Check wrapping in both locales. Use the archive-clipping masthead in the Gazette and keep its two-sighting priority. After the first clear, use the tall-fox cover story only on deliveries where Zib picked up the tripod leg during that run. Use the ordinary cover story for other outcomes after the first clear. Present-day Vrell stays at Dispatch.
+In the first clear’s cover-story row, add “Census never filed: on paper, Grimsby is still vacant. The fever log became Form 7-B.” / « Recensement jamais déposé : sur le papier, Grimsby reste vide. Le relevé de fièvre est devenu le formulaire 7-B. » (2026-11-28, the user's pick of Fable's idea E: the tripods were here to count Grimsby, the cold stopped the count, so on paper Grimsby stayed vacant, which is why Krix can sell it as vacant in 2199. 2199 requires 1953, so the setup always lands first; continuity token `vacant`.) The first-clear comment uses 120 characters in EN and 127 in FR, against a budget of 135 per locale. Check wrapping in both locales. Use the archive-clipping masthead in the Gazette and keep its two-sighting priority. After the first clear, use the tall-fox cover story only on deliveries where Zib picked up the tripod leg during that run. Use the ordinary cover story for other outcomes after the first clear. Present-day Vrell stays at Dispatch.
 
 ## Clock, stars and proof
 

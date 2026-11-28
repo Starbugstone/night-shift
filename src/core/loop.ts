@@ -8,10 +8,13 @@ export interface LoopHandle {
 /**
  * requestAnimationFrame loop with a clamped variable dt (scenes may sub-step
  * internally). Stops while the tab is hidden and resumes without a dt spike.
+ * `held` holds the game the same way while it returns true (the GPU context is lost:
+ * nothing can be drawn, so the run must not go on unseen).
  */
 export function startLoop(
   frame: (dt: number) => void,
   onVisibility?: (visible: boolean) => void,
+  held?: () => boolean,
 ): LoopHandle {
   let last: number | null = null;
   let raf = 0;
@@ -19,6 +22,10 @@ export function startLoop(
 
   const tick = (now: number): void => {
     raf = requestAnimationFrame(tick);
+    if (held?.()) {
+      last = null;
+      return;
+    }
     const dt = last === null ? 1 / 60 : Math.min(MAX_DT, Math.max(0, (now - last) / 1000));
     last = now;
     frame(dt);

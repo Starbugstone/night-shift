@@ -11,17 +11,11 @@ import { mapPickupToastText, type MapCollectible } from '../collectible';
 import { figurePose, figureSeed, newFigurePose } from '../pickup-pose';
 import { PERSON_RIGS, PICKUP_SIZE, pickupKey, type PartMove, type PersonRig, type RigPart } from '../pickup-rig';
 import type { Box } from './clear-of';
-import { arc } from './tells';
+import { PickupLook } from './pickup-look';
 import type { CameraView } from './world';
 import { timeCarWedge } from './time-car';
 
 const TOAST = { size: 20, color: C.mint, weight: 800 } as const;
-const SEGMENTS = 12;
-
-function sparkle(r: number): Graphics {
-  return new Graphics().poly([0, -r, r * 0.28, -r * 0.28, r, 0, r * 0.28, r * 0.28,
-    0, r, -r * 0.28, r * 0.28, -r, 0, -r * 0.28, -r * 0.28]).fill(C.mint);
-}
 
 // ---------------------------------------------------------------- primitive fallbacks
 // Drawn when the art is missing: small top-down sketches in their own px (about 48 across, centre
@@ -490,63 +484,6 @@ export class PickupFigure {
 
 // ---------------------------------------------------------------- on the map
 
-const TAG = { size: 14, color: C.paperInk, weight: 800, align: 'left' } as const;
-const TAG_H = 26;
-/** The name tag shows within this distance of the saucer, fading in over the last `TAG_FADE` px. */
-const TAG_NEAR = 260;
-const TAG_FADE = 40;
-
-/**
- * What a pickup is called: a small paper tag under it while the saucer is near. The flight view
- * puts it in its FLIGHT_BUBBLES layer (above the map, under the saucer).
- */
-class NameTag {
-  readonly root = new Container();
-  readonly w: number;
-  readonly h = TAG_H + 8;
-  /** The pill and its words: slid sideways when the pickup is near the edge of the screen. */
-  private readonly plate = new Container();
-
-  constructor(private readonly x: number, y: number, name: string) {
-    const text = Math.min(190, measure(name, TAG.size, TAG.weight));
-    const w = this.w = text + 40;
-    this.root.position.set(x, y);
-    this.plate.addChild(
-      panelPath(batched(new Graphics()), -w / 2, 8, w, TAG_H, { fill: C.paper, r: TAG_H / 2, lineW: 2.5, shadow: 3 })
-        // the mint diamond of the minimap mark
-        .poly([-w / 2 + 16, 14.5, -w / 2 + 22.5, 21, -w / 2 + 16, 27.5, -w / 2 + 9.5, 21]).fill(C.mintDeep).stroke({ color: C.ink, width: 1.5 }),
-      new Label(TAG).set(name, -w / 2 + 28, 8 + TAG_H / 2, text),
-    );
-    // a notch pointing up at the pickup
-    this.root.addChild(this.plate, batched(new Graphics()).poly([-6, 9.5, 0, 1, 6, 9.5]).fill(C.paper));
-    this.root.alpha = 0;
-    this.root.visible = false;
-  }
-
-  /** How far the pill is slid from under the pickup. */
-  get shift(): number {
-    return this.plate.x;
-  }
-
-  /**
-   * `d` is how far the saucer is; `lock` the hover progress (the tag gives way to the lock ring);
-   * `camX` the left edge of the view, so the pill stays on screen.
-   */
-  sync(present: boolean, d: number, lock: number, reduced: boolean, camX: number): void {
-    const near = reduced ? Number(d < TAG_NEAR - TAG_FADE / 2) : clamp01((TAG_NEAR - d) / TAG_FADE);
-    const a = present ? near * clamp01(1 - lock * 4) : 0;
-    const on = a > 0.01;
-    // shown or not is a real state change; the fade is alpha
-    if (this.root.visible !== on) this.root.visible = on;
-    if (!on) return;
-    this.root.alpha = a;
-    const half = this.w / 2 + 6;
-    const free = this.w / 2 - 16; // the notch stays on the pill
-    const want = Math.max(camX + half, Math.min(camX + VIEW_W - half, this.x)) - this.x;
-    this.plate.x = Math.max(-free, Math.min(free, want));
-  }
-}
-
 const SHOUT = { size: 16, color: C.paperInk, weight: 900, italic: true } as const;
 
 /**
@@ -584,48 +521,31 @@ class PickupShout {
 }
 
 export class MapCollectibleView {
-  readonly root = new Container();
+  /** The shared pickup look (`PickupLook`), with the figure in its body. */
+  readonly look: PickupLook;
   /** The window shout (see PickupShout) and the name tag, for the flight's bubble layer. */
   readonly bubbles = new Container();
   private readonly figure: PickupFigure;
   private readonly shouter: PickupShout | null;
-  private readonly tag: NameTag;
-  private readonly glint = sparkle(15);
   private readonly steam: Graphics | null;
-  private readonly lock = new Container();
-  private readonly progress: Graphics[] = [];
-  /** How far the prop, its lock ring and its tag reach from the pickup's centre (culling). */
-  private readonly reach: number;
 
   constructor(assets: Assets, private readonly pickup: MapCollectible) {
-    const { id, x, y } = pickup.def;
+    const { id } = pickup.def;
     const words = tr().mapCollectibles.items[id];
     const line = (words as { shout?: string }).shout;
     this.shouter = pickup.def.shout && line ? new PickupShout(pickup.def.shout, line) : null;
     this.figure = new PickupFigure(assets, id);
-    const { w, h } = this.figure;
-    this.tag = new NameTag(x, y + h / 2 + 2, words.name);
+    this.look = new PickupLook(this.figure.w, this.figure.h, words.name);
+    this.look.body.addChild(this.figure.root);
     if (this.shouter) this.bubbles.addChild(this.shouter.root);
-    this.bubbles.addChild(this.tag.root);
-    // the lock ring goes round the whole prop
-    const ringR = Math.max(56, Math.max(w, h) / 2 + 8);
-    this.reach = Math.max(ringR + 8, h / 2 + 2 + this.tag.h, this.tag.w / 2);
-    this.root.position.set(x, y);
-    this.glint.position.set(w / 2 - 6, -h / 2 + 8);
+    this.bubbles.addChild(this.look.bubbles);
     this.steam = id === 'cherry_pie' ? new Graphics().moveTo(12, -21).bezierCurveTo(0, -36, 26, -45, 22, -60)
       .bezierCurveTo(20, -69, 8, -65, 9, -57).stroke({ color: '#e6e3d6', alpha: 0.46, width: 3.5, cap: 'round' }) : null;
-    this.root.addChild(this.figure.root, this.glint, this.lock);
-    if (this.steam) this.root.addChild(this.steam);
-    for (let i = 0; i < SEGMENTS; i++) {
-      const angle = -Math.PI / 2 + i * Math.PI * 2 / SEGMENTS;
-      const end = angle + 0.39;
-      const slot = arc(batched(new Graphics()), ringR, angle, end)
-        .stroke({ color: C.ink, width: 8, cap: 'round' });
-      const fill = arc(batched(new Graphics()), ringR, angle, end)
-        .stroke({ color: C.mint, width: 4, cap: 'round' });
-      this.progress.push(fill);
-      this.lock.addChild(slot, fill);
-    }
+    if (this.steam) this.look.root.addChild(this.steam);
+  }
+
+  get root(): Container {
+    return this.look.root;
   }
 
   /** `sx`, `sy`: where the saucer is (the name tag shows when it is near). */
@@ -633,21 +553,13 @@ export class MapCollectibleView {
     const { x, y } = this.pickup.def;
     const present = !this.pickup.collected;
     this.shouter?.sync(cam, t, reduced, present);
-    // collected or off-screen is a real state change: `visible` (alpha 0 would still batch and draw)
-    const show = present && cam.sees(x, y, this.reach);
-    if (this.root.visible !== show) this.root.visible = show;
-    this.tag.sync(show, Math.hypot(sx - x, sy - y), this.pickup.progress, reduced, cam.x);
+    const show = present && cam.sees(x, y, this.look.reach);
+    this.look.sync(show, x, y, this.pickup.progress, false, t, reduced, Math.hypot(sx - x, sy - y), cam.x);
     if (!show) return;
     this.figure.sync(t, reduced);
     if (this.steam) {
       this.steam.rotation = reduced ? 0 : Math.sin(t * 2) * 0.11;
       this.steam.alpha = reduced ? 0.82 : 0.72 + Math.sin(t * 1.4) * 0.22;
-    }
-    this.glint.alpha = reduced ? 0.85 : 0.72 + 0.22 * Math.sin(t * 4);
-    const filled = this.pickup.progress * SEGMENTS;
-    this.lock.alpha = Math.min(1, filled);
-    for (let i = 0; i < SEGMENTS; i++) {
-      this.progress[i]!.alpha = 0.25 + 0.75 * Math.max(0, Math.min(1, filled - i));
     }
   }
 
@@ -656,21 +568,7 @@ export class MapCollectibleView {
    * the pickup is not on screen.
    */
   avoid(b: Box, camX: number, camY: number): boolean {
-    if (!this.root.visible) return false;
-    const { w, h } = this.figure;
-    b.x = this.root.x - camX - w / 2 - 8;
-    b.y = this.root.y - camY - h / 2 - 8;
-    b.w = w + 16;
-    b.h = h + 16;
-    if (this.tag.root.visible) {
-      // widen to the pill, wherever it slid
-      const left = Math.min(b.x, this.root.x + this.tag.shift - camX - this.tag.w / 2 - 4);
-      const right = Math.max(b.x + b.w, this.root.x + this.tag.shift - camX + this.tag.w / 2 + 4);
-      b.x = left;
-      b.w = right - left;
-      b.h += this.tag.h;
-    }
-    return true;
+    return this.look.avoid(b, camX, camY);
   }
 }
 

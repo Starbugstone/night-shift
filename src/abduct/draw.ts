@@ -2,6 +2,7 @@ import { ApeLimbProjection, apeFallback } from './monolith-art';
 import { Container, FillGradient, Graphics, Sprite } from 'pixi.js';
 import { ART, type ArtSpec } from '../art-manifest';
 import { VIEW_H, VIEW_W, type Assets, type GameContext } from '../contracts';
+import { onGraphicsRestore, repaintGradient } from '../core/gfx/restore';
 import { GLOW, PC, P_PUFF, P_RING, P_SPARK, P_STAR, P_TWINKLE, Particles, clamp01, easeOutBack } from '../core/fx';
 import { Glow, ScreenTint, glowTexture, lightTexture } from '../core/gfx/glow';
 import { ParticleView } from '../core/gfx/particles';
@@ -404,6 +405,8 @@ class TutorialBeam {
       { offset: 1, color: 'rgba(124,255,203,0.1)' },
     ],
   });
+  /** Its canvas comes back blank after a context loss (core/gfx/restore.ts). */
+  private readonly unrestore = onGraphicsRestore(() => repaintGradient(this.gradient));
   private x = 0;
   private y = 0;
   private pull = 0;
@@ -460,6 +463,7 @@ class TutorialBeam {
   }
 
   dispose(): void {
+    this.unrestore();
     this.gradient.destroy();
   }
 }

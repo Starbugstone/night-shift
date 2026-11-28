@@ -1,48 +1,43 @@
 # Storytelling rules
 
-These rules apply to every place the game tells its story: memos, reports, Zib's bubbles, sleepers' mumbles,
-Gazette headlines, loading tips, trophy text, and the films and interludes between shifts. They gather rules
-that were spread across the GDDs, the story decisions and the user's feedback. Where a rule has a test, the test
-is named; [REGRESSIONS.md](../REGRESSIONS.md) lists them all.
+Use these rules for memos, reports, Zib's bubbles, sleepers' mumbles, Gazette headlines, loading tips,
+trophy text, films and interludes. [REGRESSIONS.md](../REGRESSIONS.md) lists the tests.
 
-Read first: the story bible in [GDD-6 §1](../GDD-6-story.md#1-story-bible), the [story decisions](decisions.md) and
-the [continuity review](continuity-review.md). They are canon.
+Follow the canon in the [story bible](../GDD-6-story.md#1-story-bible), [story decisions](decisions.md)
+and [continuity review](continuity-review.md).
 
 ## 1. Canon and continuity
 
-- Characters act as the bible says. Zib is keen, polite and a magpie. Vrell is tired, dry and secretly cares.
-  Krix is the toaster intern who went to OBELISK™. A scene that needs someone to act out of character is the
-  wrong scene.
+- Follow the character descriptions in the story bible. Zib is keen, polite and a magpie. Vrell is tired, dry and secretly cares.
+  Krix is the toaster intern who went to OBELISK™. Rewrite any scene that depends on a character acting out of character.
 - Facts only change in the order the season sets them. A lore term (OBELISK™, Temporal Dispatch, Form 88-MPH,
   the parking ring, Bubbles…) never appears before the level that sets it up, and no screen spoils a later
-  payoff. Guards: `tests/ui-copy-continuity.test.ts` (C8, C11).
+  payoff. Guards. `tests/ui-copy-continuity.test.ts` (C8, C11).
 - Every new lore term, payoff or deadline word gets a token in `tests/ui-copy-continuity.test.ts`.
 
 ## 2. Cause and effect
 
-- Each beat follows from the one before it: "because of that…", "but then…", never "and also…". If two beats
-  can swap places without anyone noticing, one of them is not doing a job.
-- Each beat changes something: who knows what, who has what, who is in trouble. Write down what changes.
-- A level's story comes in through its memo, pays off in its report and hands the player to the next level.
+- Each beat follows from the one before it. If two beats can swap places without changing the story, revise or cut one.
+- Write down what changes in each beat. For example, a character learns something or gets into trouble.
+- Set up the level's story in the memo. Resolve it in the report and lead into the next order.
   The arrival on the map is tied to the story (`AGENTS.md`, varied openings).
 
 ## 3. Readable by everyone
 
-- **It works cold.** A player who skipped every memo still follows the picture: the Three-Depth Rule in
-  [GDD-6 §3](../GDD-6-story.md#the-three-depth-rule-respecting-text-skippers). The picture carries the beat;
-  the words add the joke.
+- Show what happens so a player who skips every memo can follow the story. Use the words for the joke.
+  See the [Three-Depth Rule](../GDD-6-story.md#the-three-depth-rule-respecting-text-skippers).
 - **Text stays up long enough to read.** Anything that leaves the screen on its own stays up for
-  `readSeconds()` (`src/core/read-time.ts`), never a fixed duration. Failure cards wait for a tap. Guards:
+  `readSeconds()` (`src/core/read-time.ts`), never a fixed duration. Failure cards wait for a tap. Guards.
   `tests/shell-speech-timers.test.ts` (C5), `tests/flight-spotted-tap.test.ts` (F6).
-- **Text fits at phone size**, in English and French, at 1×. Guard: C4.
+- **Text fits at phone size**, in English and French, at 1×. Guard. C4.
 
 ## 4. Humour
 
-- Tone: PG-13, leaning 16. Innuendo, butt and probe jokes, mild swearing. Nothing sexually explicit, no slurs,
+- Keep the tone PG-13, leaning 16. Innuendo, butt and probe jokes, mild swearing. Nothing sexually explicit, no slurs,
   nobody real mocked.
 - References are instantly obvious and known worldwide. One reference per line, quoted right. French may use
-  the French dub's wording of the same reference, never a France-only one. Guards: C7, C10, C12.
-- Vary the jokes: mix personal gags with film nods; don't repeat a phrase or template a joke. Guard: C6.
+  the French dub's wording of the same reference, never a France-only one. Guards. C7, C10, C12.
+- Mix personal gags with film references. Vary the wording and setup. Guard. C6.
 - At most 2–3 running jokes in any level or screen. Set a running joke up plainly before paying it off.
   Retired gags stay retired ([GDD-6 §6](../GDD-6-story.md#6-running-jokes)).
 - Grimsby levels stay generic with at most one-line references. Era levels are built on one film, with at most one
@@ -58,17 +53,19 @@ the [continuity review](continuity-review.md). They are canon.
   (`tests/abduct-mechanic-taught.test.ts`).
 - **Season flow (hard rule, user, 2026-11-28).** A delivered shift goes straight on: report, then its story film if one
   follows it, then the next order's memo. Never back to Work Orders in the middle of the season. The next order is the
-  next one still to deliver (the eras go on in season order, and the one left behind comes next); only the end of the
-  season returns to Work Orders. Every route goes through `continueIndex` (`src/levels/progress.ts`), and
+  next one still to deliver. Follow season order in the eras and play the skipped era next. Return to Work Orders
+  when the season ends. Every route goes through `continueIndex` (`src/levels/progress.ts`), and
   `tests/levels-season-flow.test.ts` walks the whole season in both era orders (C24).
+- **Film cadence (hard rule, user, 2026-11-28).** A story film every 2 to 4 levels: counted in season order, never more
+  than 4 shifts without a film. Closer films are fine when the story needs them; write the reason by the pair (Prior Art
+  and Hired, Act III's setup and payoff, sit one shift apart). `tests/ui-films.test.ts` counts the gaps (C25).
 
 ## 6. Films and interludes
 
-The first intro cut (2026-11-27) was rejected because it had no storyboard: shots with no link between them, UI
-pieces collaged together and rough rendering. The redo was approved once it had real illustrated keyframes and one
-story told shot by shot. These rules keep it that way.
+The first intro cut (2026-11-27) had no storyboard. It used UI pieces as rough art and the shots did
+not follow from one another. The approved cut tells one story with illustrated keyframes.
 
-### Storyboard before anything is rendered
+### Storyboard before rendering
 
 Write the storyboard as a table before making any picture or code. One row per shot:
 
@@ -81,7 +78,7 @@ Write the storyboard as a table before making any picture or code. One row per s
 | Line (EN / FR) | At most one caption: who speaks, and the words. |
 | Camera and sound | The move and the cut into the next shot, plus any sound cue. |
 
-The storyboard is reviewed before rendering, and the film follows it.
+Review the storyboard before rendering. Follow the approved table.
 
 ### Structure
 
@@ -95,8 +92,8 @@ The storyboard is reviewed before rendering, and the film follows it.
   placeholder shapes.
 - The cast looks the same in every film and in the game: Zib small, green and wide-eyed; Vrell a tired purple blob
   with glasses and a clipboard; the patched saucer with its bandage. Places match the map (Route 9, Doyle's farm).
-- The camera moves with purpose: drift to reveal, push in for emphasis, and cut on the action. Use the same
-  easing and the same look throughout, and keep the frame filled with no image edge in view.
+- Drift to reveal what's off screen, push in on a detail and cut on the action. Use consistent easing
+  and keep the image edges outside the frame.
 
 ### Captions and reading time
 
@@ -106,16 +103,16 @@ The storyboard is reviewed before rendering, and the film follows it.
   Shorter is better: the picture tells the beat. An end-card title is never squeezed; a long one gets a smaller
   size (down to 34 px).
 - **A caption is fully visible for at least `readSeconds()` of its longer language (EN or FR).** Fade-in and
-  fade-out don't count toward that time. The formula is the game's: about 15 characters a second plus a beat,
-  2.4–7 s.
+  fade-out don't count toward that time. The game gives a line one second plus one second per 15 characters, with a minimum of 2.4 s and
+  a maximum of 7 s.
 - A caption never crosses a cut and never overlaps the next one. If a line needs more time than the action, slow
   the calm end of the shot so the camera keeps creeping. Don't cut the line short or speed up the reading.
 - In the game, a film plays its captions for their full reading time. A tap jumps to the next shot only once
   the line has been fully visible for its reading time or 2.4 s (`FRESH_LINE_SECONDS`), whichever is shorter.
   The end card waits for a tap. Skip is always there. Each film plays once by itself and can be replayed from
   its level's memo.
-- The engine is `src/ui/film.ts` (timing in `src/core/film-time.ts`), the films and their triggers are in
-  `src/ui/films.ts`, and the storyboards are in [films.md](films.md). Keyframes are 896×1200 webp files in
+- Playback lives in `src/ui/film.ts` and timing in `src/core/film-time.ts`. See `src/ui/films.ts` for
+  film definitions and triggers, and [films.md](films.md) for the storyboards. Keyframes are 896×1200 webp files in
   `public/film/<film>/<shot>.webp`, loaded on demand rather than through the art manifest.
   `?film=<id>` plays one film.
 
