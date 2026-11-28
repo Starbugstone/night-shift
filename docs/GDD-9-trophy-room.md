@@ -262,3 +262,6 @@ target, and the flight map marks where the thing is (`HuntMarker`, `src/flight/v
 
 Evidence recipe: `HUNTS='item:<item id>@<dx>,<dy>[#strip][!rm];town:<pickup id>' .claude/skills/verify-night-shift/scripts/verify.mjs <port> <run id> ./scripts/capture/hunt-marker.mjs`
 (the journey taps "Go get it" in the trophy room, starts the shift and parks the saucer beside the marked spot).
+
+Decision (user, 2026-11-28): no off-screen pointer for a hunt. When the hunted ring starts off screen, the player finds
+it on the map; no minimap twinkle or edge chip.

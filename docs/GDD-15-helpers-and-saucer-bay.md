@@ -109,3 +109,10 @@ season buys about half the catalogue, a perfect first pass about 78%, and delive
 
 The ornament SVGs (`flight/ornament_*`) are placeholder art drawn by the bay code; an art pass may replace them at
 the same keys and sizes. The rank badge is earned and never sold.
+
+## Decisions (user, 2026-11-28)
+
+- Helpers make the game easier by design: with every helper on, straight lines win on many levels, and that is accepted.
+  Bands and hard rules are always measured with helpers off; `HELPERS_ON_OPEN` pins what every helper on opens, so any
+  change shows up in review.
+- No pause menu in flight: Quit, then Options from Work Orders, is enough.
