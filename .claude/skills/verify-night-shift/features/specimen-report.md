@@ -7,10 +7,10 @@ best time when you return or reload.
 ## Sub-features
 
 - `report-stamp`: `delivered`, `failed`, or the deadline that ran out (`sunrise`, `storm` for 1955, `demolition` for 2199). The model is `active.model` while the scene is `report`.
-- `report-stars`: four stars, scored by `computeStars` (tutorials) and `computeDeepStars` (deep shifts) in `src/levels/progress.ts`, in this order:
+- `report-stars`: four stars, scored by `computeStars(level, summary)` in `src/levels/progress.ts` (a tutorial attempt goes through `summaryOfAttempt`), in this order:
   1. **Delivered** (deep: every specimen delivered before the deadline; L8: quota met).
-  2. **Still asleep** (tutorial: nobody woke) or **Ghost** (deep: no sighting and no failed room; L8 counts sightings only).
-  3. **Night owl**: within par (tutorial, bakery) or with at least `parMarginSec` left on the clock.
+  2. **Still asleep** (`secondStar: 'asleep'`, L1/L2: the delivered specimen never woke) or **Ghost** (the default: no sighting and no failed room; L8 counts sightings only).
+  3. **Night owl**: within `elapsedParSec` (L1/L2, Birch Bakery) or with at least `parMarginSec` left on the clock.
   4. The town pickup star, named after the pickup (L1 has none): the pickup taken on a delivered run.
 - `report-pay`: no Glorbs without delivery; otherwise delivery pay plus new-star pay, and a smaller repeat pay per star already owned.
 - `report-save`: one more `reports` and level `attempts`; `delivered`, the best time and the union of stars; the souvenirs, town find and specimens go to the trophy room.

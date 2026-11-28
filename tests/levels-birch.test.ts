@@ -4,7 +4,7 @@ import { FIELD_CHECK_INDEX } from '../src/levels/field-check';
 import { BIRCH_BAKERY } from '../src/levels/deep-birch-bakery';
 import { BIRCH_NEIGHBOURS } from '../src/levels/deep-birch-neighbours';
 import { LEVELS, workOrderNumber } from '../src/levels/levels';
-import { applyDeepRun, computeDeepStars, isLevelUnlocked, levelStarCount, nextDispatchIndex } from '../src/levels/progress';
+import { applyDeepRun, computeStars, isLevelUnlocked, levelStarCount, nextDispatchIndex } from '../src/levels/progress';
 import { loadingTips } from '../src/levels/humor';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, validateSave } from '../src/levels/save';
@@ -76,15 +76,15 @@ describe('Birch Lane shift rules', () => {
     expect(run.tick(220)).toBe(false);
     expect(run.clockText()).toBe('3:40');
     expect(run.dawn).toBe(0);
-    expect(computeDeepStars(Infinity, 0, base, 'birch_bakery')).toEqual([true, true, true, false]);
+    expect(computeStars(BIRCH_BAKERY, base)).toEqual([true, true, true, false]);
     const late = { ...base, elapsedSec: 56.01, spotted: 1, mapCollectible: 'cherry_pie' as const };
     expect(applyDeepRun(defaultSave(), 'birch_bakery', late).stars).toEqual([true, false, false, true]);
   });
 
   it('scores both neighbours at 100 seconds and keeps a filed pickup after sunrise', () => {
-    expect(computeDeepStars(210, 110, base, 'birch_neighbours')).toEqual([false, false, false, false]);
+    expect(computeStars(BIRCH_NEIGHBOURS, base)).toEqual([false, false, false, false]);
     const full = { ...base, delivered: 2, elapsedSec: 100, mapCollectible: 'garden_gnome' as const };
-    expect(computeDeepStars(210, 110, full, 'birch_neighbours')).toEqual([true, true, true, true]);
+    expect(computeStars(BIRCH_NEIGHBOURS, full)).toEqual([true, true, true, true]);
     const expired = applyDeepRun(defaultSave(), 'birch_neighbours', { ...full, elapsedSec: 210, sunrise: true });
     expect(expired.stars).toEqual([false, false, false, false]);
     expect(expired.save.levels.birch_neighbours.mapCollectible).toBe('garden_gnome');

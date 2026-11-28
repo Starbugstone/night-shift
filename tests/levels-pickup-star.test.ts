@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
 import { LEVELS } from '../src/levels/levels';
-import { MAX_STARS, applyDeepRun, applyRun, countStars, levelStarCount, starLabels, totalStars } from '../src/levels/progress';
+import { MAX_STARS, applyDeepRun, countStars, levelStarCount, totalStars } from '../src/levels/progress';
 import { defaultSave, validateSave } from '../src/levels/save';
+import { shownStarLabels } from '../src/ui/star-labels';
+import { applyAttempt } from './levels-attempt-harness';
 
 const abduct = (o: Partial<AbductResult> = {}): AbductResult => ({
   delivered: true, woke: false, timeSec: 20, bonks: 0, dignity: 100, snores: 3, itemsStolen: [], aborted: false, ...o,
@@ -15,16 +17,16 @@ describe('town pickup star', () => {
     expect(levelStarCount(LEVELS[0]!)).toBe(3);
     for (const l of LEVELS.slice(1)) {
       expect(levelStarCount(l), l.id).toBe(4);
-      expect(starLabels(l), l.id).toHaveLength(4);
+      expect(shownStarLabels(l), l.id).toHaveLength(4);
     }
     expect(MAX_STARS).toBe(LEVELS.reduce((n, l) => n + levelStarCount(l), 0));
   });
 
   it('is earned by taking the pickup on a delivered run, not by a failed one or another id', () => {
-    expect(applyRun(defaultSave(), 'level2', abduct(), flight({ mapCollectible: 'slipper_flyer' })).stars[3]).toBe(true);
-    expect(applyRun(defaultSave(), 'level2', abduct(), flight()).stars[3]).toBe(false);
-    expect(applyRun(defaultSave(), 'level2', abduct({ delivered: false }), flight({ mapCollectible: 'slipper_flyer' })).stars[3]).toBe(false);
-    expect(applyRun(defaultSave(), 'level2', abduct(), flight({ mapCollectible: 'shrimp_tower' })).stars[3]).toBe(false);
+    expect(applyAttempt(defaultSave(), 'level2', abduct(), flight({ mapCollectible: 'slipper_flyer' })).stars[3]).toBe(true);
+    expect(applyAttempt(defaultSave(), 'level2', abduct(), flight()).stars[3]).toBe(false);
+    expect(applyAttempt(defaultSave(), 'level2', abduct({ delivered: false }), flight({ mapCollectible: 'slipper_flyer' })).stars[3]).toBe(false);
+    expect(applyAttempt(defaultSave(), 'level2', abduct(), flight({ mapCollectible: 'shrimp_tower' })).stars[3]).toBe(false);
   });
 
   it('on a deep shift needs all three delivered before sunrise, and stays earned once won', () => {

@@ -421,7 +421,7 @@ class LevelCard {
       }
     } else {
       this.root.addChild(new Label({ size: 16, color: C.muted, align: 'right', weight: 700 })
-        .set(fmt(strings.par, { time: fmtTime(lv.kind === 'deep' ? deepPar(lv) : lv.parSec) }), CARD_W - 24, CARD_H - 44));
+        .set(fmt(strings.par, { time: fmtTime(deepPar(lv)) }), CARD_W - 24, CARD_H - 44));
     }
     this.root.addChild(new Label({ size: 15, color: C.amberHi, align: 'right', weight: 600 })
       .set(prog.bestTimeSec === null ? strings.notAttempted : fmt(strings.best, { time: fmtTime(prog.bestTimeSec) }), CARD_W - 24, CARD_H - 22));

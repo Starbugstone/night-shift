@@ -16,7 +16,7 @@ import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { FIELD_CHECK_ROOM } from '../src/levels/field-check';
 import { LEVELS, isDeep } from '../src/levels/levels';
-import { applyDeepRun, applyRun, backfillSpecimens, recordSpecimens } from '../src/levels/progress';
+import { applyDeepRun, backfillSpecimens, recordSpecimens } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, validateSave, type SaveData } from '../src/levels/save';
 import {
@@ -36,6 +36,7 @@ import {
   type SpecimenSlotState,
 } from '../src/ui/trophy-data';
 import { wrapWith, type Measure } from '../src/ui/report-layout';
+import { applyAttempt } from './levels-attempt-harness';
 
 afterEach(() => setLang('en'));
 
@@ -267,7 +268,7 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
 
 describe('specimen save round-trip, validation, probe accumulation & cosmetic invariance', () => {
   it('survives a save round-trip, migrates old saves without probes, and drops unknown ids and malformed shapes', () => {
-    const saved = applyRun(defaultSave(), 'level1', abductOk(), flightOk('farm_window'), () => 0.1).save;
+    const saved = applyAttempt(defaultSave(), 'level1', abductOk(), flightOk('farm_window'), () => 0.1).save;
     expect(saved.specimens.doyle).toEqual({ count: 1, room: 'farm_window', first: 0, probed: true, probes: 1 });
     expect(validateSave(JSON.parse(JSON.stringify(saved))).specimens).toEqual(saved.specimens);
 
@@ -309,38 +310,38 @@ describe('specimen save round-trip, validation, probe accumulation & cosmetic in
 
   it('rolls probes on every delivery, accumulates probes, never reverts probed, and keeps room/first fixed', () => {
     // First delivery rolls probed = true (0.2 < 0.5) -> probes: 1
-    const firstTrue = applyRun(defaultSave(), 'level1', abductOk(), flightOk('farm_window'), () => 0.2).save;
+    const firstTrue = applyAttempt(defaultSave(), 'level1', abductOk(), flightOk('farm_window'), () => 0.2).save;
     expect(firstTrue.specimens.doyle).toEqual({ count: 1, room: 'farm_window', first: 0, probed: true, probes: 1 });
 
     // Second delivery misses probe (0.99 >= 0.5) on a different route -> probed stays true, probes stays 1, room/first fixed
-    const secondMiss = applyRun(firstTrue, 'level1', abductOk(), flightOk('farm_chimney'), () => 0.99).save;
+    const secondMiss = applyAttempt(firstTrue, 'level1', abductOk(), flightOk('farm_chimney'), () => 0.99).save;
     expect(secondMiss.specimens.doyle).toEqual({ count: 2, room: 'farm_window', first: 0, probed: true, probes: 1 });
 
     // Third delivery hits probe (0.1 < 0.5) -> probes increments to 2
-    const thirdHit = applyRun(secondMiss, 'level1', abductOk(), flightOk('farm_chimney'), () => 0.1).save;
+    const thirdHit = applyAttempt(secondMiss, 'level1', abductOk(), flightOk('farm_chimney'), () => 0.1).save;
     expect(thirdHit.specimens.doyle).toEqual({ count: 3, room: 'farm_window', first: 0, probed: true, probes: 2 });
 
     // First delivery rolls unprobed (0.8 >= 0.5) -> probes: 0
-    const firstFalse = applyRun(defaultSave(), 'level2', abductOk(), flightOk('laundry_skylight'), () => 0.8).save;
+    const firstFalse = applyAttempt(defaultSave(), 'level2', abductOk(), flightOk('laundry_skylight'), () => 0.8).save;
     expect(firstFalse.specimens.larry).toEqual({ count: 1, room: 'laundry_skylight', first: 0, probed: false, probes: 0 });
 
     // Second delivery hits probe (0.01 < 0.5) -> UNPROBED transitions to PROBED (probes: 1)
-    const secondNowProbed = applyRun(firstFalse, 'level2', abductOk(), flightOk('laundry_loading'), () => 0.01).save;
+    const secondNowProbed = applyAttempt(firstFalse, 'level2', abductOk(), flightOk('laundry_loading'), () => 0.01).save;
     expect(secondNowProbed.specimens.larry).toEqual({ count: 2, room: 'laundry_skylight', first: 0, probed: true, probes: 1 });
 
     // Third delivery misses probe (0.9 >= 0.5) -> NEVER reverts to unprobed!
-    const thirdStaysProbed = applyRun(secondNowProbed, 'level2', abductOk(), flightOk('laundry_loading'), () => 0.9).save;
+    const thirdStaysProbed = applyAttempt(secondNowProbed, 'level2', abductOk(), flightOk('laundry_loading'), () => 0.9).save;
     expect(thirdStaysProbed.specimens.larry).toEqual({ count: 3, room: 'laundry_skylight', first: 0, probed: true, probes: 1 });
   });
 
   it('records nothing on failed or aborted runs', () => {
-    expect(applyRun(defaultSave(), 'level1', abductOk({ aborted: true }), flightOk()).save.specimens).toEqual({});
-    expect(applyRun(defaultSave(), 'level1', abductOk({ delivered: false }), flightOk()).save.specimens).toEqual({});
+    expect(applyAttempt(defaultSave(), 'level1', abductOk({ aborted: true }), flightOk()).save.specimens).toEqual({});
+    expect(applyAttempt(defaultSave(), 'level1', abductOk({ delivered: false }), flightOk()).save.specimens).toEqual({});
   });
 
   it('leaves stars, glorbs, rank and unlocks identical whether the probe roll is true or false', () => {
-    const tutProbed = applyRun(defaultSave(), 'level1', abductOk({ itemsStolen: ['slipper'] }), flightOk('farm_window'), () => 0.1);
-    const tutUnprobed = applyRun(defaultSave(), 'level1', abductOk({ itemsStolen: ['slipper'] }), flightOk('farm_window'), () => 0.9);
+    const tutProbed = applyAttempt(defaultSave(), 'level1', abductOk({ itemsStolen: ['slipper'] }), flightOk('farm_window'), () => 0.1);
+    const tutUnprobed = applyAttempt(defaultSave(), 'level1', abductOk({ itemsStolen: ['slipper'] }), flightOk('farm_window'), () => 0.9);
     expect(tutProbed.save.specimens.doyle?.probed).toBe(true);
     expect(tutUnprobed.save.specimens.doyle?.probed).toBe(false);
     expect(tutProbed.stars).toEqual(tutUnprobed.stars);

@@ -80,8 +80,6 @@ interface Pending {
  * Only shrinks: an entry whose module is gone fails until it is taken off; nothing new may be added.
  */
 const PENDING_ENGINE: readonly Pending[] = [
-  { phase: 'report', role: 'model', name: 'tutorialReport', file: 'ui/report.ts', unit: 'R2' },
-  { phase: 'report', role: 'outcome', name: 'applyRun', file: 'levels/progress.ts', unit: 'R2' },
   { phase: 'room', role: 'view', name: 'AbductView', file: 'abduct/draw.ts', unit: 'A4' },
   { phase: 'flight', role: 'scene', name: 'FlightScene', file: 'flight/scene.ts', unit: 'F7' },
   { phase: 'flight', role: 'view', name: 'TutorialFlightView', file: 'flight/views/tutorial.ts', unit: 'F7' },
@@ -291,7 +289,7 @@ describe('one engine per phase (E25)', () => {
       expect(p.unit, p.name).toMatch(/^[RAFG]\d$/);
       expect(Object.values(ENGINE), p.name).not.toContain(p.name);
     }
-    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(9);
+    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(7);
   });
 
   describe('mutation checks', () => {

@@ -15,7 +15,7 @@ import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { FIELD_CHECK_ROOM } from '../src/levels/field-check';
 import { LEVELS } from '../src/levels/levels';
-import { applyDeepRun, applyRun } from '../src/levels/progress';
+import { applyDeepRun } from '../src/levels/progress';
 import { defaultSave, type SaveData } from '../src/levels/save';
 import {
   ROOM_CAPACITY,
@@ -41,6 +41,7 @@ import {
   type TrophySlot,
 } from '../src/ui/trophy-data';
 import { wrapWith, type Measure } from '../src/ui/report-layout';
+import { applyAttempt } from './levels-attempt-harness';
 
 afterEach(() => setLang('en'));
 
@@ -251,19 +252,19 @@ describe('trophy shelf model, Town Finds state & pagination', () => {
 
   it('tracks found vs unfound, repeat haul counts, provenance, and town pickups from SaveData', () => {
     let save: SaveData = defaultSave();
-    save = applyRun(
+    save = applyAttempt(
       save,
       'level1',
       { delivered: true, woke: false, timeSec: 20, bonks: 0, dignity: 100, snores: 3, itemsStolen: ['slipper'], aborted: false },
       { roomId: 'farm_window', timeSec: 12, spotted: 0 },
     ).save;
-    save = applyRun(
+    save = applyAttempt(
       save,
       'level1',
       { delivered: true, woke: false, timeSec: 18, bonks: 0, dignity: 100, snores: 2, itemsStolen: ['slipper'], aborted: false },
       { roomId: 'farm_window', timeSec: 10, spotted: 0 },
     ).save;
-    save = applyRun(
+    save = applyAttempt(
       save,
       'level2',
       { delivered: true, woke: false, timeSec: 22, bonks: 0, dignity: 100, snores: 1, itemsStolen: [], aborted: false },
@@ -290,7 +291,7 @@ describe('trophy shelf model, Town Finds state & pagination', () => {
 
     const spec = buildSpecimenShelfState(save);
     expect(trophyProgress(save)).toEqual({
-      found: 6, // 2 souvenirs + 2 town pickups + 2 specimens (doyle & larry from applyRun)
+      found: 6, // 2 souvenirs + 2 town pickups + 2 specimens (doyle & larry from their attempts)
       total: shelf.totalCount + town.totalCount + spec.totalCount,
       souvenirsFound: 2,
       souvenirsTotal: shelf.totalCount,

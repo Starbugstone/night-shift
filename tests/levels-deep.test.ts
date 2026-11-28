@@ -8,7 +8,7 @@ import { LOCK, POWER_LINE, RING_R, SAUCER } from '../src/flight/sim';
 import { abductFailLine, deepComment, DEEP_ZIB, SPOT_CAPTIONS, sunriseMemo } from '../src/levels/humor';
 import { LEVEL3, LEVEL4 } from '../src/levels/deep-levels';
 import { LEVELS, ROOM_IDS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms } from '../src/levels/levels';
-import { DEEP_PAY_MULT, MAX_STARS, UPGRADES, applyDeepRun, computeDeepStars, isLevelUnlocked, totalStars } from '../src/levels/progress';
+import { DEEP_PAY_MULT, MAX_STARS, UPGRADES, applyDeepRun, computeStars, isLevelUnlocked, totalStars } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { BEELINE_DELAYS } from './difficulty/beeline';
@@ -52,12 +52,14 @@ describe('progression', () => {
 
   it('deep stars: all three, ghost, night owl', () => {
     const base = { delivered: 3, elapsedSec: 200, spotted: 0, failedAbductions: 0, sunrise: false };
-    expect(computeDeepStars(300, 45, base)).toEqual([true, true, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, spotted: 1 })).toEqual([true, false, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, failedAbductions: 1 })).toEqual([true, false, true, false]);
-    expect(computeDeepStars(300, 45, { ...base, elapsedSec: 270 })).toEqual([true, true, false, false]);
-    expect(computeDeepStars(300, 45, { ...base, delivered: 2 })).toEqual([false, false, false, false]);
-    expect(computeDeepStars(300, 45, { ...base, sunrise: true })).toEqual([false, false, false, false]);
+    // a three-specimen shift with a 300 s deadline and a 45 s Night owl margin
+    const shift = { ...LEVEL3, budgetSec: 300, parMarginSec: 45 };
+    expect(computeStars(shift, base)).toEqual([true, true, true, false]);
+    expect(computeStars(shift, { ...base, spotted: 1 })).toEqual([true, false, true, false]);
+    expect(computeStars(shift, { ...base, failedAbductions: 1 })).toEqual([true, false, true, false]);
+    expect(computeStars(shift, { ...base, elapsedSec: 270 })).toEqual([true, true, false, false]);
+    expect(computeStars(shift, { ...base, delivered: 2 })).toEqual([false, false, false, false]);
+    expect(computeStars(shift, { ...base, sunrise: true })).toEqual([false, false, false, false]);
   });
 
   it('deep levels pay about twice per star, sunrise pays nothing', () => {

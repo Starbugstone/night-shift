@@ -236,7 +236,7 @@ class MemoView implements SceneView {
     const lines = [...(lv.kind === 'deep' ? deepGoals : m.tutorialGoals), lv.id === 'level9' ? words.carGoal : m.pickupGoal];
     const times = lv.kind === 'deep' && lv.clockMode !== 'elapsed'
       ? [fmtTime(lv.budgetSec), '', fmtTime(lv.parMarginSec), '']
-      : ['', '', fmtTime(lv.kind === 'deep' ? deepPar(lv) : lv.parSec), ''];
+      : ['', '', fmtTime(deepPar(lv)), ''];
     const best = save.levels[lv.id].stars;
     const goalLook = { size: goals > 3 ? 16 : 17, color: C.paperInk, align: 'left', weight: 700 } as const;
     const starPx = goals > 3 ? 26 : 30;

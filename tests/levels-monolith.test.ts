@@ -16,7 +16,7 @@ import type { Rect } from '../src/abduct/ragdoll';
 import { HazardField } from '../src/flight/hazards';
 import { nearHumOnset, type HumSlab } from '../src/flight/monolith';
 import { LEVEL8 } from '../src/levels/deep-monolith';
-import { applyDeepRun, computeDeepStars, isLevelUnlocked } from '../src/levels/progress';
+import { applyDeepRun, computeStars, isLevelUnlocked } from '../src/levels/progress';
 import { validateSave } from '../src/levels/save';
 import { autopilotController, beelineController, runHeadless } from './flight-deep-harness';
 import { BEELINE_DELAYS } from './difficulty/beeline';
@@ -230,7 +230,7 @@ describe('Prior Contact', () => {
       for (let i = 0; i < 120 && run.phase === 'flight'; i++) scene.update(1 / 60);
       expect(run.specimenCount).toBe(5);
       expect(run.phase).toBe('done');
-      return { time: run.elapsed, stars: computeDeepStars(run.budget, LEVEL8.parMarginSec, run.summary(), LEVEL8.id) };
+      return { time: run.elapsed, stars: computeStars(LEVEL8, run.summary()) };
     });
     expect(results[1]).toEqual(results[0]);
   });
@@ -239,7 +239,7 @@ describe('Prior Contact', () => {
     const run = new DeepRun(LEVEL8, workOrderNumber(LEVEL8.id) - 1);
     run.delivered.fill(true);
     run.failedAbductions++;
-    const score = () => computeDeepStars(run.budget, LEVEL8.parMarginSec, run.summary(), LEVEL8.id);
+    const score = () => computeStars(LEVEL8, run.summary());
     run.tick(run.budget - LEVEL8.parMarginSec);
     expect(score()).toEqual([true, true, true, false]);
     run.tick(0.01);

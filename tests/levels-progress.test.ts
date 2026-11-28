@@ -5,11 +5,11 @@ import {
   DELIVERY_PAY,
   NEW_STAR_PAY,
   REPEAT_STAR_PAY,
-  applyRun,
   applyDeepRun,
   buyUpgrade,
   canBuy,
   computeStars,
+  summaryOfAttempt,
   isLevelUnlocked,
   meterMultiplier,
   nextRank,
@@ -20,6 +20,7 @@ import {
 } from '../src/levels/progress';
 import { defaultSave } from '../src/levels/save';
 import { commentKey, itemsPhrase, vrellComment, VRELL_COMMENTS } from '../src/levels/humor';
+import { applyAttempt } from './levels-attempt-harness';
 
 const abduct = (o: Partial<AbductResult> = {}): AbductResult => ({
   delivered: true,
@@ -36,11 +37,16 @@ const flight = (o: Partial<FlightResult> = {}): FlightResult => ({ roomId: 'farm
 
 describe('stars', () => {
   it('awards delivered / asleep / night owl', () => {
-    expect(computeStars(50, abduct(), flight())).toEqual([true, true, true, false]);
-    expect(computeStars(30, abduct(), flight())).toEqual([true, true, false, false]);
-    expect(computeStars(50, abduct({ woke: true }), flight())).toEqual([true, false, true, false]);
-    expect(computeStars(50, abduct({ delivered: false }), flight())).toEqual([false, false, false, false]);
-    expect(computeStars(35, abduct(), flight())).toEqual([true, true, true, false]); // exactly par counts
+    // L1 (secondStar 'asleep') with its elapsed par set to `par`, scoring one attempt
+    const stars = (par: number, a: AbductResult, f: FlightResult) => {
+      const level = { ...LEVELS[0]!, elapsedParSec: par };
+      return computeStars(level, summaryOfAttempt(level, a, f));
+    };
+    expect(stars(50, abduct(), flight())).toEqual([true, true, true, false]);
+    expect(stars(30, abduct(), flight())).toEqual([true, true, false, false]);
+    expect(stars(50, abduct({ woke: true }), flight())).toEqual([true, false, true, false]);
+    expect(stars(50, abduct({ delivered: false }), flight())).toEqual([false, false, false, false]);
+    expect(stars(35, abduct(), flight())).toEqual([true, true, true, false]); // exactly par counts
   });
 });
 
@@ -77,14 +83,14 @@ describe('glorbs and ranks', () => {
     expect(nextRank(50)).toBeNull();
   });
 
-  it('applyRun merges best stars, pays, and never mutates the input', () => {
+  it('an L1 attempt merges best stars, pays, and never mutates the input', () => {
     const s0 = defaultSave();
-    const r1 = applyRun(s0, 'level1', abduct({ woke: true }), flight());
+    const r1 = applyAttempt(s0, 'level1', abduct({ woke: true }), flight());
     expect(s0.glorbs).toBe(0);
     expect(r1.save.levels.level1.stars).toEqual([true, false, true, false]);
     expect(r1.glorbs).toBe(DELIVERY_PAY + 2 * NEW_STAR_PAY);
     expect(r1.unlockedNext).toBe(true);
-    const r2 = applyRun(r1.save, 'level1', abduct(), flight({ timeSec: 500 }));
+    const r2 = applyAttempt(r1.save, 'level1', abduct(), flight({ timeSec: 500 }));
     expect(r2.save.levels.level1.stars).toEqual([true, true, true, false]);
     expect(r2.newStarFlags).toEqual([false, true, false, false]);
     expect(totalStars(r2.save)).toBe(3);
@@ -103,7 +109,7 @@ describe('unlocks', () => {
       expect(nextDispatchIndex(save)).toBe(index);
       expect(LEVELS.map((_, i) => isLevelUnlocked(save, i))).toEqual(LEVELS.map((lv, i) => lv.requires ? lv.requires.every(id => save.levels[id]?.delivered) : i <= index));
       const outcome = level.kind === 'tutorial'
-        ? applyRun(save, level.id, abduct({ woke: true, timeSec: 999 }), flight())
+        ? applyAttempt(save, level.id, abduct({ woke: true, timeSec: 999 }), flight())
         : applyDeepRun(save, level.id, { delivered: 3, spotted: 1, failedAbductions: 1, elapsedSec: level.budgetSec - 1, sunrise: false });
       expect(outcome.stars).toEqual([true, false, false, false]);
       expect(outcome.unlockedNext).toBe(LEVELS.some((_, i) => !isLevelUnlocked(save, i) && isLevelUnlocked(outcome.save, i)));
@@ -116,9 +122,9 @@ describe('unlocks', () => {
     const s = defaultSave();
     expect(isLevelUnlocked(s, 0)).toBe(true);
     expect(isLevelUnlocked(s, 1)).toBe(false);
-    const failed = applyRun(s, 'level1', abduct({ delivered: false }), flight()).save;
+    const failed = applyAttempt(s, 'level1', abduct({ delivered: false }), flight()).save;
     expect(isLevelUnlocked(failed, 1)).toBe(false);
-    const ok = applyRun(s, 'level1', abduct({ woke: true, timeSec: 999 }), flight()).save;
+    const ok = applyAttempt(s, 'level1', abduct({ woke: true, timeSec: 999 }), flight()).save;
     expect(isLevelUnlocked(ok, 1)).toBe(true);
     expect(isLevelUnlocked(ok, LEVELS.length)).toBe(false);
     expect(isLevelUnlocked({ ...s, allUnlocked: true }, 1)).toBe(true);

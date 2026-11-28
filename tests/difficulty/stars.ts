@@ -3,8 +3,8 @@ import type { FlightAutopilotIntent, FlightResult, GameContext, PointerState, Ro
 import { FlightAutopilot } from '../../src/flight/autopilot';
 import { DeepFlightScene, SPOT_HOLD } from '../../src/flight/deep-scene';
 import { FlightScene } from '../../src/flight/scene';
-import { computeDeepStars, computeStars } from '../../src/levels/progress';
-import { LEVELS } from '../../src/levels/levels';
+import { computeStars, summaryOfAttempt } from '../../src/levels/progress';
+import { LEVELS, roomRulesOf } from '../../src/levels/levels';
 import { DeepRun } from '../../src/levels/run';
 import type { Stars } from '../../src/levels/save';
 import type { DeepLevelDef, LevelDef, TutorialLevelDef } from '../../src/levels/types';
@@ -17,7 +17,6 @@ import { humanFlightController, humanSteering, playAbduction, rng, type AbductRu
 import { ParkWatch, type Park } from './park';
 
 const DT = 1 / 60;
-const TUTORIAL_RULES = { wakeFails: false, hard: false };
 
 interface Sighting {
   leg: number;
@@ -156,7 +155,7 @@ function deepShift(level: DeepLevelDef, profile: HumanProfile, seed: number, fir
   }
   return {
     seed,
-    stars: computeDeepStars(level.budgetSec, level.parMarginSec, shift.summary(), level.id),
+    stars: computeStars(level, shift.summary()),
     seconds: shift.elapsed,
     rooms,
     sightings,
@@ -229,10 +228,10 @@ function tutorialAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']
     peakSuspicion = Math.max(peakSuspicion, scene.suspicion);
   }
   const flight = completed[0];
-  const room = flight && playAbduction(flight.roomId, profile, seed, TUTORIAL_RULES);
+  const room = flight && playAbduction(flight.roomId, profile, seed, roomRulesOf(level));
   return {
     seed,
-    stars: room && flight ? computeStars(level.parSec, room.result, flight, level.map.collectible?.id) : [false, false, false, false],
+    stars: room && flight ? computeStars(level, summaryOfAttempt(level, room.result, flight)) : [false, false, false, false],
     seconds: flight ? flight.timeSec + (room ? room.result.timeSec : 0) : t,
     rooms: flight ? [flight.roomId] : [],
     sightings: [],

@@ -1,31 +1,17 @@
 // Stars, Glorbs, ranks, unlocks and upgrades. Pure functions over SaveData.
 import type { AbductResult, AidId, FlightResult, MapCollectibleId, RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
-import { LEVELS, isDeep, isRoomId } from './levels';
+import { LEVELS, isDeep, isRoomId, targetCount } from './levels';
 import { LEGACY_DISPATCH_IDS, cloneSave, isSpecimenId, type LevelId, type SaveData, type Stars } from './save';
 import type { DeepTarget, EntryDef, LevelDef } from './types';
 import { en } from '../i18n/en';
-
-/** English labels (the shown ones come from src/i18n: starLabels). */
-export const STAR_LABELS: readonly string[] = en.starLabels.tutorial;
-export const DEEP_STAR_LABELS: readonly string[] = en.starLabels.deep;
-
-/** English star labels of a level, the town pickup star (named after the pickup) included when it has one. */
-export function starLabels(l: LevelDef): readonly string[] {
-  const base = l.id === 'level8' ? en.timeTrial.stars
-    : isDeep(l) && l.map.targets.length < 3 ? ['Delivered', DEEP_STAR_LABELS[1]!, DEEP_STAR_LABELS[2]!]
-    : isDeep(l) ? DEEP_STAR_LABELS : STAR_LABELS;
-  const id = l.map.collectible?.id;
-  if (id === 'bypass_towel') return [...base, en.dispatch2199.towel];
-  return id ? [...base, en.mapCollectibles.items[id].name] : base;
-}
 
 /** Stars a level can award: three, plus the town pickup star where the map has a pickup. */
 export function levelStarCount(l: LevelDef): number {
   return l.map.collectible ? 4 : 3;
 }
 
-/** Deep levels pay this many times the tutorial rates. */
+/** Pay multiplier of a level without its own `payMult` (the training shifts pay ×1). */
 export const DEEP_PAY_MULT = 2;
 
 /** Glorbs paid for a delivered run, before stars. */
@@ -35,12 +21,6 @@ export const NEW_STAR_PAY = 10;
 /** Paid for re-earning a star you already had. */
 export const REPEAT_STAR_PAY = 2;
 
-/** `pickup`: the level's town pickup; its star needs it taken on a delivered run. */
-export function computeStars(parSec: number, abduct: AbductResult, flight: FlightResult, pickup?: MapCollectibleId): Stars {
-  const delivered = abduct.delivered && !abduct.aborted;
-  return [delivered, delivered && !abduct.woke, delivered && flight.timeSec + abduct.timeSec <= parSec,
-    delivered && pickup !== undefined && flight.mapCollectible === pickup];
-}
 
 export function countStars(s: Stars): number {
   return s.reduce((n, on) => n + (on ? 1 : 0), 0);
@@ -102,6 +82,8 @@ export interface DeepSummary {
   elapsedSec: number;
   spotted: number;
   failedAbductions: number;
+  /** Delivered specimens that woke on the way out (the Still asleep star). Default 0. */
+  woke?: number;
   sunrise: boolean;
   mapCollectible?: MapCollectibleId;
   /** v4 trophy room: souvenirs taken home this shift. */
@@ -122,14 +104,39 @@ export interface SpecimenFind {
   room?: RoomId;
 }
 
-export function computeDeepStars(budgetSec: number, parMarginSec: number, r: DeepSummary, levelId?: LevelId): Stars {
-  const level = LEVELS.find(l => l.id === levelId);
-  const deep = level && isDeep(level) ? level : undefined;
-  const all = r.delivered >= (deep?.map.targets.length ?? 3) && !r.sunrise;
-  const pickup = deep?.map.collectible?.id;
-  const nightOwl = deep?.elapsedParSec === undefined ? budgetSec - r.elapsedSec >= parMarginSec : r.elapsedSec <= deep.elapsedParSec;
-  return [all, all && r.spotted === 0 && (levelId === 'level8' || r.failedAbductions === 0), all && nightOwl,
-    all && pickup !== undefined && r.mapCollectible === pickup];
+/**
+ * The one star rule (docs/ENGINE-MERGE.md R1): every specimen delivered before the deadline; star 2 from the level's
+ * `secondStar`; Night owl inside the elapsed par, or with the level's margin left before the deadline; the town
+ * pickup taken on a delivered shift.
+ */
+export function computeStars(level: LevelDef, r: DeepSummary): Stars {
+  const all = r.delivered >= targetCount(level) && !r.sunrise;
+  const pickup = level.map.collectible?.id;
+  const second = level.secondStar === 'asleep' ? (r.woke ?? 0) === 0
+    : r.spotted === 0 && (level.id === 'level8' || r.failedAbductions === 0);
+  const nightOwl = level.elapsedParSec !== undefined ? r.elapsedSec <= level.elapsedParSec
+    : isDeep(level) && level.budgetSec - r.elapsedSec >= level.parMarginSec;
+  return [all, all && second, all && nightOwl, all && pickup !== undefined && r.mapCollectible === pickup];
+}
+
+/**
+ * A single flight and room attempt (the L1/L2 scenes until docs/ENGINE-MERGE.md F6) as a shift summary: one specimen,
+ * delivered or not, in flight + room seconds.
+ */
+export function summaryOfAttempt(level: LevelDef, abduct: AbductResult, flight: FlightResult): DeepSummary {
+  const ok = abduct.delivered && !abduct.aborted;
+  const human = ok ? ROOMS[flight.roomId]?.human : undefined;
+  return {
+    delivered: ok ? targetCount(level) : 0,
+    elapsedSec: flight.timeSec + abduct.timeSec,
+    spotted: flight.spotted,
+    failedAbductions: ok || abduct.aborted ? 0 : 1,
+    woke: ok && abduct.woke ? 1 : 0,
+    sunrise: false,
+    ...(flight.mapCollectible ? { mapCollectible: flight.mapCollectible } : {}),
+    trophies: ok ? abduct.itemsStolen.map(item => ({ item, room: flight.roomId })) : [],
+    specimens: human ? [{ id: human, room: flight.roomId }] : [],
+  };
 }
 
 /** v4 trophy room: put this run's souvenirs on the shelf (first find keeps its route and report number). */
@@ -286,23 +293,10 @@ export interface RunOutcome {
   unlockedNext: boolean;
 }
 
-/** Apply a finished (non-aborted) tutorial attempt to a copy of the save. */
-export function applyRun(save: SaveData, levelId: LevelId, abduct: AbductResult, flight: FlightResult, rng: () => number = Math.random): RunOutcome {
-  const level = LEVELS.find((l) => l.id === levelId)!;
-  const par = isDeep(level) ? level.budgetSec : level.parSec;
-  const ok = abduct.delivered && !abduct.aborted;
-  const finds = ok ? abduct.itemsStolen.map(item => ({ item, room: flight.roomId })) : [];
-  const human = ok ? ROOMS[flight.roomId]?.human : undefined;
-  const specimens: SpecimenFind[] = human ? [{ id: human, room: flight.roomId }] : [];
-  return applyStars(save, levelId, computeStars(par, abduct, flight, level.map.collectible?.id), flight.timeSec + abduct.timeSec, 1, flight.mapCollectible, finds, specimens, rng);
-}
-
-/** Apply a finished deep shift (delivered all, or sunrise) to a copy of the save. */
+/** Apply a finished shift (delivered, sunrise, or a single attempt through `summaryOfAttempt`) to a copy of the save. */
 export function applyDeepRun(save: SaveData, levelId: LevelId, r: DeepSummary, rng: () => number = Math.random): RunOutcome {
   const level = LEVELS.find((l) => l.id === levelId)!;
-  const budget = isDeep(level) ? level.budgetSec : 300;
-  const margin = isDeep(level) ? level.parMarginSec : 0;
-  return applyStars(save, levelId, computeDeepStars(budget, margin, r, levelId), r.elapsedSec, DEEP_PAY_MULT, r.mapCollectible, r.trophies ?? [], r.specimens ?? [], rng);
+  return applyStars(save, levelId, computeStars(level, r), r.elapsedSec, level.payMult ?? DEEP_PAY_MULT, r.mapCollectible, r.trophies ?? [], r.specimens ?? [], rng);
 }
 
 function applyStars(

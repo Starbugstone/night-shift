@@ -1,5 +1,5 @@
 // v0.2 follow-up: every line Vrell can say on a report is reachable. Walks every level in LEVELS, in
-// English and French, through the real report builders (tutorialReport / deepReport) over a grid of
+// English and French, through the real report builder (deepReport, both forms) over a grid of
 // report states and rotations, and checks that each line of every deep comment pool, every first-clear
 // line, every sunrise memo and each level's town-pickup lines comes out at least once. A pool that
 // another line always beats (the pickup comment on Birch Lane used to) fails here.
@@ -12,7 +12,8 @@ import { RANKS, type RunOutcome } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave } from '../src/levels/save';
 import type { DeepLevelDef, TutorialLevelDef } from '../src/levels/types';
-import { deepReport, tutorialReport } from '../src/ui/report';
+import { deepReport } from '../src/ui/report';
+import { attemptReport } from './levels-attempt-harness';
 
 const LANGS: Lang[] = ['en', 'fr'];
 /** Enough reports for every rotation split (pickup 1/2 × souvenir 1/3 × pools of up to 4). */
@@ -111,7 +112,7 @@ function* tutorialComments(lv: TutorialLevelDef): Generator<string> {
             roomId: entry.roomId, timeSec: 20, spotted: 0,
             ...(collected && lv.map.collectible ? { mapCollectible: lv.map.collectible.id } : {}),
           };
-          for (let r = 0; r < ROTATIONS; r++) yield tutorialReport(idx, abduct, flight, outcome(r, false, first)).comment;
+          for (let r = 0; r < ROTATIONS; r++) yield attemptReport(idx, abduct, flight, outcome(r, false, first)).comment;
         }
 }
 

@@ -6,11 +6,11 @@ import type { RoomId } from '../../src/contracts';
 import { deepPar, type LevelDef } from '../../src/levels/types';
 import { FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../../src/levels/field-check';
 import { ROOMS } from '../../src/abduct/rooms';
-import { workOrderNumber } from '../../src/levels/levels';
-import { starLabels } from '../../src/levels/progress';
+import { roomRulesOf, workOrderNumber } from '../../src/levels/levels';
+import { shownStarLabels } from '../../src/ui/star-labels';
 import { isBirch } from './birch';
 import { BEELINE_DELAYS, beelineFlight, directApproaches, directViolations, naiveRoomWins, type DirectApproach } from './beeline';
-import { HARD_RULES, OBSTACLE_NEAR_PX, PROFILES, playAbduction, playFlight, type AbductRun, type HumanProfile } from './human';
+import { OBSTACLE_NEAR_PX, PROFILES, playAbduction, playFlight, type AbductRun, type HumanProfile } from './human';
 import { evaluateBirchDetours, evaluateShrubbery, evaluateCarFirst, evaluateTowelFirst, evaluateTripodFirst, evaluateStars, type CarReport, type StarReport, type StarRun, type TripodReport } from './stars';
 import { PARK_LIMIT_SEC } from './park';
 import { checkDispatchFinale, starKey } from './dispatch2199';
@@ -263,9 +263,9 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
   const skilledStars = stars.find((row) => row.profile === 'skilled');
   const casualStars = stars.find((row) => row.profile === 'casual');
   const casualRuns = casualStars?.runs ?? [];
-  const par = level.kind === 'tutorial' ? level.parSec : deepPar(level);
+  const par = deepPar(level);
   const entries = level.kind === 'tutorial' ? level.map.entries : level.map.targets.flatMap(target => target.entries);
-  const roomRules = level.kind === 'tutorial' ? { hard: false, wakeFails: false } : HARD_RULES;
+  const roomRules = roomRulesOf(level);
   const survey = entries.map(entry => ({
     id: entry.roomId as RoomId | 'field_check', room: ROOMS[entry.roomId], rules: roomRules,
   }));
@@ -289,12 +289,12 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
     levelId: level.id,
     title: level.title,
     seeds,
-    starLabels: starLabels(level),
+    starLabels: shownStarLabels(level),
     stars,
     souvenirs,
     beelineCaught: beelineFlight(level, direct),
     directApproaches: direct,
-    roomBeelines: entries.map(entry => ({ roomId: entry.roomId, clean: naiveRoomWins(entry.roomId, level.kind === 'deep') })),
+    roomBeelines: entries.map(entry => ({ roomId: entry.roomId, clean: naiveRoomWins(entry.roomId, roomRules.hard) })),
     casualMedianParShare: median(casualRuns.filter(run => run.stars[0]).map(run => run.seconds / par)),
     casualMedianPeakSuspicion: median(casualRuns.map(run => run.peakSuspicion)),
     rates: [],
