@@ -1,4 +1,4 @@
-// Rate bands judged by sample size (user decision 2026-11-27: "6-seed sanity + 20-seed release").
+// Rate bands judged by sample size (user decision: 6-seed sanity, 20-seed release).
 //
 // A rate band (a floor or a ceiling on k successes out of n attempts) is exact from EXACT_FROM attempts:
 // k/n must sit inside the band. Below that, the default six-seed sweep is a sanity check: a cell fails
@@ -12,8 +12,8 @@
 /** Attempts from which a rate band is judged exactly. */
 export const EXACT_FROM = 20;
 /**
- * Fewest counts out of EXACT_FROM that the bands on one count may admit together (user decision
- * 2026-11-27, once Pages gated on the sweep): a band that admits one or two counts at 20 seeds (33–38%
+ * Fewest counts out of EXACT_FROM that the bands on one count may admit together (user decision,
+ * since Pages gates on the sweep): a band that admits one or two counts at 20 seeds (33–38%
  * = only 7/20) turns seed luck into a red build. Widen such a band about its centre in whole counts
  * (`widenBand`); every band on a count (a tier floor and a design band on the same star) counts.
  */

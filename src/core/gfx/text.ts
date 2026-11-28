@@ -112,8 +112,6 @@ export class Label extends Text {
   }
 }
 
-// ---------------------------------------------------------------- measuring
-
 let measurer: CanvasRenderingContext2D | null = null;
 
 function ctx(): CanvasRenderingContext2D | null {

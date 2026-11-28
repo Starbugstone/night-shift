@@ -111,7 +111,6 @@ await cap.define('ro', {
   },
 });
 
-// ---------------------------------------------------------------- helpers
 const TOTAL = 60 * 46;
 let fx = 270, fy = 520;
 const sim = () => cap.eval(() => { const d = window.__nightShift.active.debug; const s = d.sim.saucer; return { t: d.sim.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cx: d.sim.camX, cy: d.sim.camY, state: d.state, cause: d.sim.st.cause, bump: d.sim.st.bump }; });

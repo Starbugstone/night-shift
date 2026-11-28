@@ -1,6 +1,6 @@
-// v0.2 follow-up: an interior room's exit tag never runs off the screen. On Dave's roof route the French
-// "TRAPPE DU TOIT" tag, centred on a hatch near the attic's left wall, hung off the left edge while the
-// camera followed the specimen up the ladder. For every room in ROOMS, in English and French, the tag box
+// An interior room's exit tag never runs off the screen. On Dave's roof route the French "TRAPPE DU TOIT"
+// tag, centred on a hatch near the attic's left wall, hung off the left edge while the camera followed the
+// specimen up the ladder. For every room in ROOMS, in English and French, the tag box
 // (exitTagBox, which the room view draws with) lies inside the 540×960 view at the room's spawn camera and
 // at every camera position from which the exit can be seen, clear of the top HUD row and the bottom bar.
 import { afterEach, describe, expect, it } from 'vitest';

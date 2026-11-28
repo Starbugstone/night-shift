@@ -1,4 +1,4 @@
-// A flight hazard is taught where the player first meets it (council v0.2, item 3 follow-up: the flight lessons
+// A flight hazard is taught where the player first meets it (the flight lessons
 // in src/flight/views/progression-hint.ts are keyed by level id, so a new level that brings a new hazard kind,
 // or that moves ahead of the level that used to teach one, could ship with nothing that explains it). This is
 // the flight-side twin of tests/abduct-mechanic-taught.test.ts.

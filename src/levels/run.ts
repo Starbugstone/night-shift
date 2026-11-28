@@ -247,7 +247,7 @@ export class DeepRun implements ShiftRecord {
     return { x: e.x, y: e.y };
   }
 
-  /** The flight sim has added this witness to the shared troop tally. */
+  /** Called once the flight sim has added an outdoor pickup to its target's troop: checkpoint here, deliver a full troop. */
   finishPickup(target: number, pos: Vec2): void {
     if (this.phase !== 'flight') return;
     this.checkpoint = { ...pos };

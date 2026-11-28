@@ -72,8 +72,6 @@ function tremor(random: () => number, amplitude: number, hz = 1): (t: number) =>
   };
 }
 
-// ------------------------------------------------------------------ abduction
-
 export interface AbductRun {
   result: AbductResult;
   delivered: boolean;
@@ -285,8 +283,6 @@ export function playAbduction(
     stall: { checkpoint: pilot.checkpoint, x: Math.round(sim.body.chestX), y: Math.round(sim.body.chestY) },
   };
 }
-
-// ------------------------------------------------------------------ flight
 
 /** Continuous steering lag: people track their own saucer smoothly, a beat behind. */
 const MOTOR_LAG = 0.08;

@@ -5,7 +5,7 @@ import { paintedTexture } from '../../core/gfx/textures';
 import { C } from '../theme';
 import { artTex } from './art';
 
-/** Speaker icon (muted or not) in `color`, centred on its sprite (a 48×36 box around the old draw origin). */
+/** Speaker icon (muted or not) in `color`, in a 48×36 box whose drawing origin is (18, 18). */
 export function speakerTexture(muted: boolean, color: string): Texture {
   return paintedTexture(`icon|speaker|${muted ? 1 : 0}|${color}`, 48, 36, (g) => {
     const cx = 18;
@@ -38,7 +38,7 @@ export function speakerTexture(muted: boolean, color: string): Texture {
   });
 }
 
-/** A speaker sprite; `set` places it where the old `drawSpeaker(g, cx, cy, ...)` was drawn. */
+/** A speaker sprite; `set` puts its drawing origin at (cx, cy). */
 export class SpeakerIcon extends Sprite {
   private readonly texOn: Texture;
   private readonly texOff: Texture;
@@ -48,7 +48,6 @@ export class SpeakerIcon extends Sprite {
     super(on);
     this.texOn = on;
     this.texOff = speakerTexture(true, color);
-    // the texture's (18, 18) is the old drawing origin
     this.anchor.set(18 / 48, 0.5);
   }
 

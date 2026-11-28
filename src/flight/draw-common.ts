@@ -30,7 +30,6 @@ export function drawRoad(g: CanvasRenderingContext2D, assets: Assets, r: RoadDef
   g.rect(x, y, w, h);
   g.clip();
   if (img) {
-    // only the tiles in view
     if (r.dir === 'h') {
       const x0 = x + Math.max(0, Math.floor((camX - x) / 540)) * 540;
       for (let xx = x0; xx < Math.min(x + w, camX + viewW); xx += 540) drawSprite(g, img, xx, y, 540.5, W);
@@ -55,15 +54,15 @@ const ART_ASPHALT = '#343756';
 const ART_EDGE = { color: '#222440', w: 8 };
 const ART_KERB = { color: '#495374', at: 9, w: 3 };
 
+/** The road art's asphalt colour (junction surface when the art is loaded). */
+export const JUNCTION_ART_SURFACE = ART_ASPHALT;
+
 /**
  * Paint each road crossing / T-junction / L-corner as plain surface so curbs and markings don't
  * run through it. Where no road carries on past a side of the square (the outside of an L-corner,
  * the closed side of a T), that side gets the road's outer edge and kerb line, so the corner does
  * not read as a bare patch. With the road art loaded the surface is the art's asphalt colour.
  */
-/** The road art's asphalt colour (junction surface when the art is loaded). */
-export const JUNCTION_ART_SURFACE = ART_ASPHALT;
-
 export function drawJunctions(g: CanvasRenderingContext2D, roads: readonly RoadDef[], theme: GroundTheme, art = false): void {
   const kerbs = art && theme !== 'farm';
   const surface = kerbs ? ART_ASPHALT : ROAD_BASE[theme];

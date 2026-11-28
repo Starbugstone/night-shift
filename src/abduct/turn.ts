@@ -6,7 +6,7 @@ import { clamp, wrapPi } from './ragdoll';
 export const TURN_RATE = 2.6;
 /** A tap on a rotate button nudges this far (rad) before the hold rate takes over. */
 export const TURN_TAP = 0.18;
-/** Mouse wheel: radians per logical px of scroll (a 100 px notch ≈ 20°). */
+/** Mouse wheel: radians per logical px of scroll (a 100 px notch ≈ 23°). */
 export const WHEEL_TURN = 0.004;
 /** Right-button drag: radians per logical px of horizontal travel. */
 export const RIGHT_DRAG_TURN = 0.012;

@@ -50,7 +50,6 @@ export function rng(seed) {
   };
 }
 
-// ---- shorthand for hand-composed sprites
 /** The L9 palette (docs/l9/art-direction.md) plus the house swatches it leans on. */
 export const C = {
   ink: INK, slate: '#303849', asphalt: '#263441', teal: '#456f73', enamel: '#719898', tobacco: '#93705a', limestone: '#c4a788',

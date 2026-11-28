@@ -2,8 +2,7 @@
 // through the real mouse: three specimens, the sunrise clock across both phases, checkpoints,
 // and the Specimen Report. Long stretches are labelled time-lapses; the moments that matter
 // (shift start, lock-on, the start of each abduction, each return, the report) are real time.
-// Dave's roof-hatch route is being retuned elsewhere, so the flight autopilot is told to avoid
-// that ring (ring 0) and takes Dave's patio door instead.
+// The flight autopilot is told to avoid Dave's roof hatch (ring 0) and takes his patio door instead.
 import { Capture, OUT } from './lib.mjs';
 
 const NAME = '03-deep-shift';
@@ -105,7 +104,6 @@ for (let i = 0; i < 60 * 400; i++) {
     if (s.scene === 'flight' && s.delivered > 0) backInFlight = true;
   } else since++;
 
-  // inputs
   if (since > 0) {
     if (s.scene === 'flight') await cap.flightPilot();
     else if (s.scene === 'abduct') await cap.abductPilot();

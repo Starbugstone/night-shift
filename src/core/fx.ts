@@ -3,8 +3,6 @@
 // fixed typed arrays and nothing allocates per frame.
 const TAU = Math.PI * 2;
 
-// ---------------------------------------------------------------- colours
-
 export const GLOW = {
   mint: '124,255,203',
   amber: '255,210,122',
@@ -30,8 +28,6 @@ export function rgbOf(rgb: string): string {
   return s;
 }
 
-// ---------------------------------------------------------------- painter helpers
-
 /**
  * drawImage(img, x, y, w, h), for Canvas 2D painters (`paintedTexture`) that draw art. Kept as a
  * named helper so painters read like the rest of the drawing code.
@@ -39,8 +35,6 @@ export function rgbOf(rgb: string): string {
 export function drawSprite(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number): void {
   g.drawImage(img, x, y, w, h);
 }
-
-// ---------------------------------------------------------------- easing
 
 export function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -67,8 +61,6 @@ export function bump(t: number): number {
   const x = clamp01(t);
   return Math.sin(Math.PI * Math.sqrt(x));
 }
-
-// ---------------------------------------------------------------- particles
 
 export const P_STAR = 0;
 export const P_PUFF = 1;

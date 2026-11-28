@@ -287,7 +287,7 @@ describe('Prior Contact', () => {
   });
 });
 
-// v4 openings (2026-11-26): Zib arrives on the north-east plateau and OBELISK's picket line of three slabs
+// v4 openings: Zib arrives on the north-east plateau and OBELISK's picket line of three slabs
 // hums across the valley below it. No spawn gate and no free straight line: a finger held straight at Echo's
 // hatch or chasing any ape is caught on the way, beyond the opening screen.
 describe('Prior Contact: the picket line', () => {

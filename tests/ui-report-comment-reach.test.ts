@@ -1,4 +1,4 @@
-// v0.2 follow-up: every line Vrell can say on a report is reachable. Walks every level in LEVELS, in
+// Every line Vrell can say on a report is reachable. Walks every level in LEVELS, in
 // English and French, through the real report builder (deepReport, both forms) over a grid of
 // report states and rotations, and checks that each line of every deep comment pool, every first-clear
 // line, every sunrise memo and each level's town-pickup lines comes out at least once. A pool that

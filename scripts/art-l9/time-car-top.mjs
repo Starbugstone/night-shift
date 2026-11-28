@@ -167,7 +167,7 @@ export function timeCarTop() {
   }
   write('flight/pickup_time_car', W, H, o.join(''), defs.join(''));
 
-  // ---- the charge overlay: ice-blue light on the same runs, a narrow white core, glow at the vents
+  // the charge overlay: ice-blue light on the same runs, a narrow white core, glow at the vents
   const g = [];
   const all = COILS.map((run) => D(run, false)).join('');
   g.push(path(all, { fill: 'none', stroke: '#90cdff', 'stroke-width': 6, opacity: 0.5, filter: 'url(#b3)' }));

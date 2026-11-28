@@ -41,8 +41,6 @@ function support(key: string, x: number, y: number, ...surfaces: readonly Area[]
   return prop(art(key, x, y), surfaces.map((a) => box(x + a.x, y + a.y, a.w, a.h)));
 }
 
-// ---------------------------------------------------------------- Form 7-B
-
 /** Ring radius per drone kind, tuned with the difficulty evaluator for a one-thumb phone player. */
 export const PROBE_RING: Readonly<Record<ProbeKind, number>> = { thermo: 54, hammer: 56, feather: 60 };
 const LABEL: Readonly<Record<ProbeKind, string>> = { thermo: 'Temperature', hammer: 'Reflexes', feather: 'Ticklishness' };
@@ -63,8 +61,6 @@ function drone(who: Specimen, kind: ProbeKind, bx: number, by: number, kick: [nu
   const dx = kind === 'thermo' ? -4 : kind === 'hammer' ? -14 : -22;
   return { kind, x: bx + dx, y: by + dy, r: PROBE_RING[kind], label: LABEL[kind], reading: READINGS[who][kind], kickX: kick[0], kickY: kick[1] };
 }
-
-// ---------------------------------------------------------------- specimens
 
 const SUBJECTS = {
   hank: {
@@ -93,8 +89,8 @@ function route(
   };
 }
 
-// ====================================================================== Hank (Endoscopy Wing)
-// West: supply room | corridor | waiting room (Hank) | lobby (Nurse Gladys at the station) | vestibule (revolving door) :east
+// Hank (Endoscopy Wing). West: supply room | corridor | waiting room (Hank) | lobby (Nurse Gladys at
+// the station) | vestibule (revolving door) | discharge lounge (front doors) :east
 
 const hankChairs = support('waiting_chairs', 560, 576, box(8, 62, 284, 20), box(20, 82, 12, 28), box(268, 82, 12, 28));
 const HANK_POSE: Pose = { ...BED_POSE, neckX: 650, neckY: 602 };
@@ -160,8 +156,8 @@ export const hankRear = route(hankHome, 'hank', HANK_POSE,
     drone('hank', 'hammer', -260, 330, [0.7, -0.7]),
   ]);
 
-// ====================================================================== Dr. Osei (on-call block)
-// West: lift shaft | on-call room (Osei, the pager) | corridor (camera) | pharmacy (shelves, hatch) :east
+// Dr. Osei (on-call block). West: lift shaft | on-call room (Osei, the pager) | corridor (camera) |
+// pharmacy (shelves, hatch) :east
 
 const oseiBunk = support('bunk_bed', 230, 466, box(7, 52, 282, 16), box(7, 161, 282, 12));
 const OSEI_POSE: Pose = { ...BED_POSE, neckX: 322, neckY: 482 };
@@ -226,8 +222,8 @@ export const oseiPharmacy = route(oseiHome, 'osei', OSEI_POSE,
     drone('osei', 'feather', 1790, 290, [-0.9, -0.4]),
   ]);
 
-// ====================================================================== Mr. Pemberton (recovery ward)
-// West: chute (down) | linen room | recovery bay (Pemberton, Roland, monitors) | corridor | window :east
+// Mr. Pemberton (recovery ward). West: chute (down) | linen room | recovery bay (Pemberton, Roland,
+// monitors) | corridor | window :east
 
 const pembertonBed = support('hospital_bed', 60, 536, box(12, 48, 296, 50), box(3, 3, 9, 63));
 const PEMBERTON_POSE: Pose = { ...BED_POSE, neckX: 144, neckY: 548 };

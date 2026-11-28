@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Context-loss check (docs/REGRESSIONS.md E-row "graphics come back after a context loss").
+// Context-loss check (docs/REGRESSIONS.md E24).
 //   node scripts/pixi/gl-restore.mjs BASE_URL [OUT_DIR]
 // BASE_URL is a dev server or a `--mode e2e` build (the debug hook must exist). For each screen and
 // each loss mode it captures a frame, loses the graphics, restores them and captures again with the

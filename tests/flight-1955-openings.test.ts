@@ -1,4 +1,4 @@
-// 2026-11-26 openings: L9 launches at the south end of Main Street with no spawn gate and nothing aimed at the
+// Openings: L9 launches at the south end of Main Street with no spawn gate and nothing aimed at the
 // saucer on the first screen, yet a finger held straight at any of the six rings is caught on the way, beyond
 // the opening. The courthouse worklamp covers the square (Doc), the Marshal's torch lights the alley up to the
 // café (Buff, both doors), and the dance's two searchlights in the gym car park light the way up to Marvin's

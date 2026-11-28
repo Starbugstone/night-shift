@@ -22,8 +22,6 @@ function entry(b: PropDef, roomId: EntryDef['roomId'], route: string, difficulty
 
 const pier = (key: string, x: number, y: number, rot = 0): PropDef => ({ key: 'flight/' + key, kind: 'pier', x, y, rot });
 
-// ---------------------------------------------------------------- places
-
 const W = 2160;
 const H = 3360;
 /** The shore: sand west of the promenade, sea east of it and north of the beach. */

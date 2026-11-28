@@ -1,6 +1,6 @@
 // L6 "Probe Compliance": St. Mildred's General, the Endoscopy Wing (docs/GDD-3-new-shifts.md, L6).
-// Map data only. The flight signature is the ambulance scramble (src/flight/ambulance.ts): three
-// bays along the spine road whose ambulances launch when the saucer comes near. No red cross
+// Map data only. The flight signature is the ambulance scramble (src/flight/ambulance.ts): four
+// bays round the campus roads whose ambulances launch when the saucer comes near. No red cross
 // anywhere on this campus: the hospital's sign is a crescent moon.
 import { ART } from '../art-manifest';
 import type { HazardDef } from '../flight/hazards';
@@ -48,8 +48,6 @@ function win(b: PropDef, facade: 'n' | 's' | 'e' | 'w', along: number, period: n
   return { type: 'window', wx: ex - nx * INSET, wy: ey - ny * INSET, x: ex + nx * REACH, y: ey + ny * REACH, r, period, on, phase };
 }
 
-// ====================================================================== buildings
-
 // Roads: the entry road (y 2780), the spine (x 1080), the ward ring (y 1640, y 400, x 300, x 1860).
 const ENDO: PropDef = { key: 'flight/endoscopy_wing_top', kind: 'civic', x: 560, y: 2320, tint: '#8fa3b0' };
 const ONCALL: PropDef = { key: 'flight/oncall_block_top', kind: 'civic', x: 1580, y: 1100, tint: '#7f93a6' };
@@ -88,8 +86,6 @@ const L6_TARGETS: [DeepTarget, DeepTarget, DeepTarget] = [
     ],
   },
 ];
-
-// ====================================================================== hazards
 
 const AMB = { speed: 420, dwell: 1.2, rest: 4, trigger: 230, coneRange: 300, coneHalf: 0.36, beaconR: 105 } as const;
 

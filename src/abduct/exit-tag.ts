@@ -1,7 +1,7 @@
-// v0.2 follow-up: where an interior room's exit tag ("ROOF HATCH", "TRAPPE DU TOIT") sits. The tag
-// belongs over (or, for a roof exit, under) the exit, but the camera follows the specimen, so near
-// the edge of the view the tag slides along the edge instead of running off it. DOM-free geometry,
-// shared by the room view and tests/abduct-exit-tag.test.ts.
+// Where an interior room's exit tag ("ROOF HATCH", "TRAPPE DU TOIT") sits. The tag belongs over
+// (or, for a roof exit, under) the exit, but the camera follows the specimen, so near the edge of
+// the view the tag slides along the edge instead of running off it. DOM-free geometry, shared by
+// the room view and tests/abduct-exit-tag.test.ts.
 import { VIEW_H, VIEW_W } from '../contracts';
 import { HUD_ROW } from '../ui/hud';
 import type { Room } from './rooms/layout';
@@ -26,7 +26,7 @@ export interface TagBox {
  */
 export function exitTagBox(
   room: Pick<Room, 'exit' | 'exitZone' | 'roofExit'>, exitX: number, textW: number, cx: number, cy: number,
-  out: TagBox, // required (v0.2 council round 3, Opus O3): a default box allocated every frame when a caller left it out
+  out: TagBox, // required: a default box would allocate every frame when a caller left it out
 ): TagBox {
   const { exit: s, exitZone: a } = room;
   const w = textW + EXIT_TAG.padX;

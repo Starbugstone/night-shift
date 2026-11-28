@@ -18,8 +18,8 @@ export class TimeCarPilot {
     const { saucer: s, camX, camY, collectible } = this.sim;
     const car = collectible?.timeCar;
     if (!car?.visible) return { down: false, x: s.x - camX, y: s.y - camY };
-    // 2026-11-26 openings: from Main Street's south end, cut over to the west verge and run up it, clear of
-    // the Marshal's torch over the café's back lot, then stage at the turnout.
+    // From Main Street's south end, cut over to the west verge and run up it, clear of the Marshal's
+    // torch over the café's back lot, then stage at the turnout.
     const leg = this.verge < VERGE.length ? VERGE[this.verge]! : null;
     if (leg) {
       const ly = leg.y ?? this.sim.map.start.y;

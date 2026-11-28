@@ -2,11 +2,11 @@ import type { Checkpoint, Hazard } from './rooms/interior';
 
 /**
  * The 2199 fixtures with a timed crossing, by art key (src/abduct/rooms/deep-2199.ts draws them with these keys).
- * Round 2: found by key, not by their English hazard names, which are translation keys.
+ * Found by key, not by their English hazard names, which are translation keys.
  */
 export const DISPATCH_CROSSING_ART = { cart: 'baggage_cart2199', stamp: 'stamp_weight2199', rail: 'shower_rail2199' } as const;
 
-/** The souvenir that sits in the returns tray (its room view labels the tray). Round 3: by art key, not its English name. */
+/** The souvenir that sits in the returns tray (its room view labels the tray), by art key, not its English name. */
 export const COMPLAINT_STAMP_ART = 'complaint_stamp2199';
 
 /** The trailing feet reach the moving fixture just after the beam crosses its track. */

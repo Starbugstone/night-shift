@@ -17,8 +17,6 @@ const BLUSH = '#f09a86';
 /** A tube with the ink outline: steel chair legs, apron straps, pencils. */
 const tube = (d, fill, w = 3, ink = 3) => S(d, INK, w + ink) + S(d, fill, w);
 
-// ---------------------------------------------------------------- Lyle
-
 const LYLE = { skin: '#f5bd97', shade: '#d99a78', lit: '#ffd9bb', nose: '#eeaa8c', hair: C.umber };
 /** Lyle's head, three-quarter view facing right, in a 52×52 box: ear at the left, nose bump at the right, chin at (24,52). */
 const LYLE_HEAD = 'M8 22Q6 4 24 3Q42 2 44 20L44 26Q51 32 45 35L43 43Q38 52 24 52Q11 52 8 41L7 35Q1 35 1 28Q1 22 8 24Z';
@@ -106,8 +104,6 @@ function lyleAwake() {
   s += F(`M72 104L88 103L89 113Q90 ${y} 80 ${y}Q70 ${y} 71 113Z`, skin, 3) + S(`M75 ${y - 6}v4M80 ${y - 6}v4M85 ${y - 6}v4`, shade, 1.6);
   write('room/lyle55_awake', 90, 130, s);
 }
-
-// ---------------------------------------------------------------- the chaperone (Miss Finch)
 
 const FINCH = { skin: '#ffc9a1', shade: '#ebaa89', hair: '#b9b3c9', hairShade: '#8a84a0', cardigan: C.teal, cardiganShade: '#345558', cardiganLit: C.enamel, tweed: C.tobacco, shoe: '#3a2b25' };
 /** Her head, three-quarter view facing right, in a 40×42 box: neck at (20,41). */
@@ -221,8 +217,6 @@ function chaperoneAwake() {
   s += G(finchHead(true), { transform: 'translate(63 11) scale(-1 1) rotate(-5 20 41)' });
   write('room/chaperone55_awake', 90, 130, s);
 }
-
-// ---------------------------------------------------------------- loading dock (decor under the chaperone's chair)
 
 function dock() {
   const W = 320;

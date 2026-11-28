@@ -218,13 +218,13 @@ export class DeepFlightHud {
   private readonly delivered: DeliveredBanner;
   private readonly zib: ZibBubble;
   private readonly hint = new HudPrompt();
-  /** v4 council: the lesson hint sits above the saucer while the saucer is low on screen. */
+  /** The lesson hint sits above the saucer while the saucer is low on screen. */
   private hintAbove = false;
   /** The lesson shown last frame (exit hysteresis). */
   private tip = '';
   clock = '';
   private clockSec = -1;
-  /** v4 council: screen boxes of the HUD under the top bar (minimap, target chips, practice badge) that route pills keep clear of. */
+  /** Screen boxes of the HUD under the top bar (minimap, target chips, practice badge) that route pills keep clear of. */
   readonly avoid: Box[];
 
   constructor(private readonly s: DeepFlightScene) {
@@ -268,13 +268,13 @@ export class DeepFlightHud {
     }
   }
 
-  /** v0.2 council round 6 (item 5): the box of Zib's speech bubble while it shows, for the route pills to keep out of. */
+  /** The box of Zib's speech bubble while it shows, for the route pills to keep out of. */
   zibBox(out: Box): boolean {
     const s = this.s;
     return this.zib.avoid(out, s.zibText, s.state === 'spotted' ? 0 : s.zibT);
   }
 
-  /** Round 7 (Fable finding 3): where Zib's bubble may show from any frame on (`ZibBubble.zone`). */
+  /** Where Zib's bubble may show from any frame on (`ZibBubble.zone`). */
   zibZone(out: Box): void {
     this.zib.zone(out);
   }

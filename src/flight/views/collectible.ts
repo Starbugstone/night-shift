@@ -17,7 +17,6 @@ import { timeCarWedge } from './time-car';
 
 const TOAST = { size: 20, color: C.mint, weight: 800 } as const;
 
-// ---------------------------------------------------------------- primitive fallbacks
 // Drawn when the art is missing: small top-down sketches in their own px (about 48 across, centre
 // at the origin). `pickupFallback` scales one up to the art's footprint.
 
@@ -271,8 +270,6 @@ export function pickupFallback(id: MapCollectibleId): Graphics {
   return g;
 }
 
-// ---------------------------------------------------------------- the figure
-
 /**
  * Words written on a pickup by code (art carries no text): where they sit on the art, in the art's
  * px from its centre, and on the fallback sketch, in the sketch's own px.
@@ -482,18 +479,16 @@ export class PickupFigure {
   }
 }
 
-// ---------------------------------------------------------------- on the map
-
 const SHOUT = { size: 16, color: C.paperInk, weight: 900, italic: true } as const;
 
-/**
- * Someone shouting about the pickup from a window: a paper bubble whose tail points at the window.
- * The flight view puts `root` in its FLIGHT_BUBBLES layer. It speaks for ~4 s, rests ~3 s, while the
- * pickup is still there and the window is on screen.
- */
 /** Seconds the window shout rests between showings. */
 const SHOUT_PAUSE = 3;
 
+/**
+ * Someone shouting about the pickup from a window: a paper bubble whose tail points at the window.
+ * The flight view puts `root` in its FLIGHT_BUBBLES layer. It speaks for its reading time, rests
+ * SHOUT_PAUSE, while the pickup is still there and the window is on screen.
+ */
 class PickupShout {
   readonly root = new Container();
   /** How long the shout stays up each time: long enough to read it. */

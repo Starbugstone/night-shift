@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { ART_DIR, C, E, F, G, R, S, d2, write, written } from '../art-l9/lib.mjs';
 import { reshape } from './reshape.mjs';
 
-// ---- existing props at the shape their room needs
+// existing props at the shape their room needs
 reshape('room/booth55', 'room/bakery_bench', 296, 158);
 reshape('room/booth55', 'room/transit_bench2199', 332, 140);
 reshape('room/exit_vent', 'room/exit_vent_wide', 245, 82);
@@ -34,7 +34,7 @@ reshape('room/invasion_attic_shelf', 'room/invasion_attic_shelf_deep', 200, 90);
 reshape('room/invasion_attic_shelf', 'room/invasion_attic_shelf_low', 226, 85);
 
 
-// ---- new props
+// new props
 const row = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 /** A stroke with an ink edge: tubes, rails, chains. */
 const tube = (d, color, sw, a = {}) => S(d, C.ink, sw + 4, a) + S(d, color, sw, a);

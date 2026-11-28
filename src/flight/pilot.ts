@@ -185,7 +185,6 @@ export class Pilot {
     }
     this.turnRate += (rate - this.turnRate) * ease(14, dt);
 
-    // ---- events
     const hit = inp.stun > this.prevStun + 0.01;
     this.prevStun = inp.stun;
     if (hit) {
@@ -206,7 +205,7 @@ export class Pilot {
     this.turnHold = sharp ? PILOT.turnHold : Math.max(0, this.turnHold - dt);
     this.parkedT = speed < PILOT.parked && inp.phase === 'fly' && !inp.exposed ? this.parkedT + dt : 0;
 
-    // ---- mood, most urgent first
+    // mood, most urgent first
     let mood: PilotMood;
     if (inp.phase === 'spotted') mood = 'caught';
     else if (inp.phase === 'locking') mood = 'cheer';
@@ -290,7 +289,6 @@ export class Pilot {
     // the photo is taken on the first caught frame, so the scream pose snaps in
     this.palms = m === 'caught' ? 1 : this.palms * (1 - ease(18, dt));
 
-    // face
     const blink = !rm && t % PILOT.blinkEvery < PILOT.blinkFor;
     this.mouthOpen = 0;
     switch (m) {

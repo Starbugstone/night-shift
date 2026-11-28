@@ -6,24 +6,23 @@
 // the other branch's tip or last good build); each build job checks out exactly that SHA, proves it, runs
 // `npm test` before `npm run build` and uploads that build; the site is assembled only from those uploads, with
 // no checkout, clone or build of its own, and /deployed.json names the pinned SHAs. Between the tests and the
-// build, each pinned commit runs the 20-seed difficulty release sweep (`npm run difficulty:release`, user decision
-// 2026-11-27: `npm test` holds only the 6-seed sanity check, the exact bands are judged here).
+// build, each pinned commit runs the 20-seed difficulty release sweep (`npm run difficulty:release`: `npm test`
+// holds only the 6-seed sanity check, the exact bands are judged here).
 //
-// Round 2 (Opus F3, Sol P1): a push gates only its own branch, and the other branch keeps its last good build
-// (a failing preprod tip used to block every main deploy); right before publishing, every SHA must still be its
-// branch's tip or what the site serves now, so a rerun (which keeps its old event SHA) never republishes an older
-// commit over a newer deployment. The second half of this file runs the workflow's own github-script steps
-// against stubbed GitHub APIs for those cases.
-//
-// Round 3 (Sol P1, P2): freshness is per branch. When the other branch's new tip is superseded while the run
-// assembles, the deploy publishes a fallback bundle (the pushed build with the other branch's live build), so a
-// preprod push mid-main-deploy can no longer cancel main. Build artifacts and Pages bundles are named by run and
-// attempt, and the site is assembled only from the builds this attempt's successful legs name.
-//
-// Round 4: matrix legs share one job-level outputs map (the last leg to finish wins, Neon P1), so the build legs
-// declare no outputs and the assemble job finds this attempt's uploads by exact name (attempt included) through the
-// API. The pages group queues every run (`queue: max`, Sol P3: by default a third push replaced the queued one), and
-// a live build whose kept artifact expired is rebuilt through the same tests (Sol P4).
+// Cases guarded, by the review round and finding that found them:
+// - a push gates only its own branch, and the other branch keeps its last good build (a failing preprod tip
+//   used to block every main deploy); right before publishing, every SHA must still be its branch's tip or what
+//   the site serves now, so a rerun (which keeps its old event SHA) never republishes an older commit over a
+//   newer deployment (round 2, Opus F3, Sol P1);
+// - freshness is per branch: when the other branch's new tip is superseded while the run assembles, the deploy
+//   publishes a fallback bundle (the pushed build with the other branch's live build), so a preprod push
+//   mid-main-deploy cannot cancel main; build artifacts and Pages bundles are named by run and attempt, and the
+//   site is assembled only from the builds this attempt's successful legs name (round 3, Sol P1, P2);
+// - matrix legs share one job-level outputs map (the last leg to finish wins), so the build legs declare no
+//   outputs and the assemble job finds this attempt's uploads by exact name (attempt included) through the API
+//   (round 4, Neon P1); the pages group queues every run (`queue: max`: by default a third push replaced the
+//   queued one, Sol P3); a live build whose kept artifact expired is rebuilt through the same tests (Sol P4).
+// The second half of this file runs the workflow's own github-script steps against stubbed GitHub APIs.
 import { describe, expect, it } from 'vitest';
 import workflow from '../.github/workflows/pages.yml?raw';
 
@@ -201,7 +200,7 @@ describe('Pages publishes only pinned, tested commits', () => {
   });
 });
 
-// ------------------------------------------------------------------ the workflow's own scripts
+// The workflow's own scripts
 
 /** The `script: |` block of the github-script step with this id, dedented. */
 function stepScript(yml: string, id: string): string {
@@ -554,7 +553,7 @@ describe('a rerun uses only its own attempt\'s builds (Sol P2, round 3)', () => 
   });
 });
 
-// ------------------------------------------------------------------ round 4
+// Round 4
 
 /** Model of GitHub's matrix job outputs (Neon P1): every leg evaluates the job's outputs, and they are merged into one
  * map in the order the legs finish, the last leg's value winning for each name. */

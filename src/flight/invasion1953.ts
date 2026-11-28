@@ -12,19 +12,19 @@ export const TRIPOD_SNEEZE = {
 } satisfies CameraHazard;
 
 /**
- * L11 refine (2026-11-28): half the division has the cold. Two more sick machines on the perimeter roads, with the
+ * Half the division has the cold. Two more sick machines on the perimeter roads, with the
  * same amber wind-up and sneeze, so every way out of the drive-in times a sneeze. The junction machine stands where
  * the evacuation turns up East Service Road and sneezes east across it, its back inside the evacuation desk dog's
  * bark ring (no dark slot between them). The bottom-road machine stands at the south-west corner and sneezes east
- * along the screen's foot, so the dark strip south of the projector is a timed run. Both cones stay north of the
- * launch screen (y < 1320) and off every entry ring.
+ * along the screen's foot, so the dark strip south of the projector is a timed run. Both cones stay off the
+ * launch screen (the junction one north of it, the bottom-road one west) and off every entry ring.
  */
 export const JUNCTION_SNEEZE = { ...TRIPOD_SNEEZE, x: 1420, y: 1100, range: 420, half: 0.36, base: 0.12 } satisfies CameraHazard;
 export const BOTTOM_ROAD_SNEEZE = { ...TRIPOD_SNEEZE, x: 560, y: 2150, range: 600, half: 0.2, base: 0 } satisfies CameraHazard;
 
 /**
- * The drive-in projector is what sees the saucer (`cause` is the detecting hazard's index, -1 for none). Round 3:
- * found by its skin, so a reordered hazard list can't hand the applause to another detector.
+ * The drive-in projector is what sees the saucer (`cause` is the detecting hazard's index, -1 for none). Found by
+ * its skin, so a reordered hazard list can't hand the applause to another detector.
  */
 export function projectorSees(field: Pick<HazardField, 'defs'>, cause: number): boolean {
   const def = cause >= 0 ? field.defs[cause] : undefined;

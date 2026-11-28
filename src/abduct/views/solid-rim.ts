@@ -1,8 +1,8 @@
 // The cream rim every solid prop wears, in every room (REGRESSIONS A3). Both room views draw their solid
 // furniture through `SolidRims.wrap`: the interior building (src/abduct/views/building.ts `BuildingView`) and
 // the training rooms (src/abduct/draw.ts `AbductView`). Decor never goes through here.
-// 2026-11-28 player report: the L1 bedroom drew its shelf, bed and nightstand with no rim at all, because the
-// training-room view drew furniture straight from the art. `tests/abduct-solid-rims.test.ts` builds every room.
+// The L1 bedroom once drew its furniture with no rim because the training-room view drew straight from the art;
+// `tests/abduct-solid-rims.test.ts` builds every room.
 import { Container, Graphics, Sprite as PixiSprite } from 'pixi.js';
 import { paintedTexture } from '../../core/gfx/textures';
 import type { Area, Sprite } from '../rooms/layout';

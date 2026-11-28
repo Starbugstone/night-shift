@@ -1,8 +1,8 @@
-// The 2199 verse card stays up for its reading time and goes at expiry (council v0.2 item 4, Fable F3).
+// The 2199 verse card stays up for its reading time and goes at expiry (docs/REGRESSIONS.md C5).
 // Before the fix the card followed whichever poet's widened cone held the saucer this frame: parked at
 // (385,936) it showed for 2.9-3.1 s of verses owed 5.5-7 s, and at (966,1953) for 3.7 s of 7 s, then came
 // back mid-verse. This drives the real scene and the real RecitalView, not just the timer.
-// v0.2 council round 5 (Sol): every level whose map registers a reciter, found from its hazards, not L12 by name.
+// It walks every level whose map registers a reciter, found from its hazards, not L12 by name.
 import { describe, expect, it } from 'vitest';
 import { DeepRun } from '../src/levels/run';
 import { DeepFlightScene } from '../src/flight/deep-scene';

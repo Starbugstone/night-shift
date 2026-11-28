@@ -1,4 +1,4 @@
-// v0.2 council round 5 (Sol P2): what the browser playthrough (scripts/e2e-playthrough.cjs) accepts as a delivered
+// What the browser playthrough (scripts/e2e-playthrough.cjs) accepts as a delivered
 // shift, as pure functions so tests/shell-e2e-runner.test.ts can feed them rejected reports, failed or missing
 // deliveries and failed reloads for every registered level (docs/REGRESSIONS.md P6).
 //

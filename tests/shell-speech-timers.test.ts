@@ -30,7 +30,7 @@ const source = (path: string): string => {
   return f.text;
 };
 
-// ------------------------------------------------------------------ 1. known speech timers
+// 1. known speech timers
 
 /** Fields that hold how long a line of speech stays up, by file. */
 const SPEECH_TIMERS: Readonly<Record<string, readonly string[]>> = {
@@ -87,7 +87,7 @@ function timerViolations(): Map<string, string[]> {
   return out;
 }
 
-// ------------------------------------------------------------------ 2. self-timed lines in views
+// 2. self-timed lines in views
 
 /** Views that show a line on their own clock (a quip that comes and goes), by class. */
 const SELF_TIMED: ReadonlyArray<{ path: string; cls: string; what: string }> = [
@@ -106,7 +106,7 @@ function classBody(text: string, cls: string): string {
   return text.slice(start, end < 0 ? text.length : end);
 }
 
-// ------------------------------------------------------------------ 3. new speech-like timers
+// 3. new speech-like timers
 
 const SPEECHY = /zib|say|said|line|quip|mumble|verse|speech|shout|taunt|bubble|caption|joke|bless|toast|talk|chat|reply|excuse|bark|sulk|cue|tip|banner|word|pill|deliver|greet|hint|lesson|prompt|message|msg|story|opener|memo|card|stamp|note|notice|popup|overlay|modal|flyer|sign/i;
 const CAMEL_TIMER = /^(\w*[a-z0-9])(T|For|Until|Timer|Left|Hold|Secs|Seconds|Time|Dur|Duration|Life|Stay)$/;
@@ -141,7 +141,7 @@ function literalTimers(): Map<string, string[]> {
   return out;
 }
 
-// ------------------------------------------------------------------ 6. rooms and UI scenes
+// 6. rooms and UI scenes
 
 const FLIGHT_SCENES = ['src/flight/scene.ts', 'src/flight/deep-scene.ts'];
 /** Views that must each read a scene's speech timers (`file:Class`): both room views show the mumble. */
@@ -204,8 +204,6 @@ function readSecondsLifetimes(): string[] {
   }
   return [...out].sort();
 }
-
-// ------------------------------------------------------------------ tests
 
 describe('speech timers read the line', () => {
   it('reads longer lines for longer than the old fixed timers', () => {

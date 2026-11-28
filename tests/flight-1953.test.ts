@@ -69,7 +69,7 @@ describe('1953 · Route 9 Drive-In', () => {
     expect(next.queueBarkT).toBe(0);
   });
 
-  // v4 openings (2026-11-26): no spawn gate, and no free straight line either. A finger held straight at any
+  // No spawn gate, and no free straight line either. A finger held straight at any
   // of the six rings is caught on the way, beyond the opening: the sky-watch on the church tower covers the
   // middle fields (Clive and Matt), the evacuation desk's dog covers the approach to Sylvie.
   it('catches a straight run from the launch to every ring at every tested phase, beyond the opening', () => {
@@ -131,8 +131,8 @@ describe('1953 · Route 9 Drive-In', () => {
     expect(new HazardField([DRIVE_IN_PROJECTOR]).detect(900, 1900, noPorches)).toBe(0);
   });
 
-  // L11 refine (2026-11-28): the perimeter used to stay dark at every phase, and every model flight took it (east
-  // verge, then Church Lane) past three detectors. The wait pocket, the queue, the pickup pocket, West Farm Road
+  // The perimeter used to stay dark at every phase, and every model flight took it (east verge, then
+  // Church Lane) past three detectors. The wait pocket, the queue, the pickup pocket, West Farm Road
   // north of the pocket and Church Lane west of the crossing group (the way to Matt and Clive) stay dark.
   it('keeps the wait pocket, queue, pickup, upper west road and west Church Lane dark', () => {
     const field = new HazardField(map.hazards);
@@ -196,7 +196,7 @@ describe('1953 · Route 9 Drive-In', () => {
     }
   });
 
-  // L11 refine: the sneeze is on the obvious ways out. Going north from the launch (East Service Road and its verge,
+  // The sneeze is on the obvious ways out. Going north from the launch (East Service Road and its verge,
   // x 1560-1790) crosses the junction machine's cone, and its back sits inside the dog's bark ring, so no dark slot
   // runs between them. Going west along the screen's foot (the dark strip south of the projector) crosses the
   // bottom-road machine's cone, which spans the whole strip east of x = 1000. Both wind up in amber first and are

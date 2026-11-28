@@ -111,7 +111,7 @@ export class ZibBubble {
   }
 
   /**
-   * v0.2 council round 6 (item 5): while a line shows (`time` > 0, as passed to `sync`), the screen box of the portrait
+   * While a line shows (`time` > 0, as passed to `sync`), the screen box of the portrait
    * and the card with 4 px of air, down to the bottom edge (it slides up as it fades in), written into `out`. Route pills
    * draw under the HUD, so they keep out of it (DeepFlightView): never a sliver of pill beside the portrait.
    */
@@ -123,7 +123,7 @@ export class ZibBubble {
   }
 
   /**
-   * Round 7 (Fable finding 3): the least box `avoid` gives (a one-line card), where Zib's bubble may show from any frame
+   * The least box `avoid` gives (a one-line card), where Zib's bubble may show from any frame
    * on. A new route pill must not drift into it before its hold is over (`EntryLabels.speech`).
    */
   zone(out: Box): void {

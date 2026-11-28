@@ -13,7 +13,7 @@ export type TrophyRoomTab = 'souvenirs' | 'town' | 'specimens';
 
 /**
  * Maximum exhibits in a single Souvenirs wing before splitting into Wing 2.
- * 48 = 16 rows of 3 (~3.4 portrait screens of scroll on 375×690). Current catalogue is 35 (1 wing).
+ * 48 = 16 rows of 3 (~3.4 portrait screens of scroll on 375×690).
  */
 export const ROOM_CAPACITY = 48;
 
@@ -35,7 +35,7 @@ export const TOWN_CARD_W = CASE_W; // 492
 export const TOWN_CARD_H = 118;
 export const TOWN_CARD_GAP = 12;
 
-// Room 3 (Specimen Archive) 3-column dossier cards grouped by level (every deep level has 3 targets = 1 full row)
+// Room 3 (Specimen Archive) 3-column dossier cards grouped by level (a 3-target level fills 1 row)
 export const SPECIMEN_COLS = 3;
 export const SPECIMEN_SLOT_W = SLOT_W; // 148
 export const SPECIMEN_SLOT_H = 152;
@@ -700,7 +700,7 @@ export function specimenCaptureText(entry: SpecimenEntry): string {
   return tr().routes[entry.room]?.route ?? entry.room;
 }
 
-// ---------------------------------------------------------------- layout maths (shared by scene, view & tests)
+// Layout maths, shared by the scene, the view and tests.
 
 export interface SlotRect {
   readonly slot: TrophySlotState;

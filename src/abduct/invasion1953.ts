@@ -12,10 +12,7 @@ export const BELL = { earshot: 440, volume: 0.55 };
 
 type Swing = Extract<Hazard, { kind: 'swing' }>;
 
-/**
- * The belfry clapper's art key: the room draws it and the clapper click finds it by it (round 2, Opus F4: this used
- * to match the route's English exit label, a translation key, `exitName === 'Bell hatch'`).
- */
+/** The belfry clapper's art key: the room draws it and the clapper click finds it by it, never by the translated exit label. */
 export const BELL_CLAPPER_ART = 'invasion_bell_clapper';
 
 export class WitnessReactions {
