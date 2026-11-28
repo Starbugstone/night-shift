@@ -427,6 +427,62 @@ unit that removes the old code path.
     and `node scripts/pixi/check-bubbles.mjs <e2e build URL>`.
 - **Risk:** high (this is the user-visible switch). Ship it alone, with the captures in the report.
 
+#### How to run the F6 parity check
+
+The harness is `tests/flight-tutorial-parity.ts`. Its test is `tests/flight-tutorial-parity.test.ts`. The golden is
+`tests/fixtures/flight-tutorial-parity.json.gz`, recorded from `FlightScene` at preprod 4dd9bcc.
+
+**What it records.** The harness flies fixed pointer scripts on L1 and L2 at 60 fps through a `ParityEngine`
+adapter. For each level it records:
+
+- the launch, the rings, the pickup, and the hunt marker for each hunted thing;
+- every car (position, heading, cone origin, angle, half-angle, range), dog radius and neon state, every 0.25 s
+  for 60 s from a cold start;
+- these scripts:
+  - a straight hold at each ring at 0, 2.5, 5 and 8 s;
+  - three thumb-held straight lines;
+  - each e2e approach, on a repeat play, on L1's first play and under reduced motion;
+  - a sighting on the dog, then the tap and the route;
+  - quit while locking;
+  - the L2 pickup detour;
+  - a hunt run for each ring and for the town pickup.
+
+  For each script it records:
+  - the saucer and fuse every 0.25 s;
+  - each sighting and bump, with the centre of the fresh bump stars;
+  - the frame the pickup is caught;
+  - the lock timing: the first frame over the ring, the frame the lock fills, and the frame `onLocked` fires;
+  - the flight time and every sound;
+  - the lesson prompt and Zib's line on screen each frame. The real view is synced headless and its text is read
+    back as i18n keys. The text scripts run again in French.
+
+**The allowed differences** are `ALLOWED_DIFFS` in the harness: one entry per pick with its scope, rule and reason
+(Q2 after a sighting, Q2 attempt clock, Q3 card, Q5 Zib cadence, Q6 lock tick, Q7 HUD, Q8 reduced-motion lock, Q8
+quit while locking). Everything else fails. The tolerance is half a pixel, 0.01 fuse and one frame; it covers
+rounding and update order, not behaviour. Adding an entry needs the user's OK, as narrowing a guard does.
+
+**F6 steps:**
+
+1. Write a `ParityEngine` for `DeepRun` + `DeepFlightScene` next to `LEGACY_ENGINE`, and point `PARITY_ENGINE` at it.
+   The adapter maps the deep state onto `ParityFlight`. It must read the hazards from the same objects the deep
+   detectors use, not recompute them.
+2. Run `npx vitest run tests/flight-tutorial-parity.test.ts`. Each line of a failure names the level, the script, the
+   frame and the before → after value. Fix the engine or the level data. Never record the golden again to make it
+   pass. `PARITY_RECORD=1` refuses to record from any engine but `LEGACY_ENGINE`.
+3. Fly the browser baseline again on the F6 build:
+   `REPO=$PWD BASE=<build URL> OUT=review/engine-merge/f6-after node review/engine-merge/f6-baseline/trace-captures.cjs`.
+   The script reads `active.sim` when the tutorial fields are gone. Put its captures beside
+   `review/engine-merge/f6-baseline/captures/` in the F6 report.
+4. Run `BASE=<build URL> ONLY=tutorial node scripts/e2e-playthrough.cjs` and
+   `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release`. Compare them with `f6-baseline/e2e/` and
+   `f6-baseline/difficulty/summary.md`. Under Q2 the Night owl rates may move, but they must stay inside the tutorial
+   floors.
+5. F7 deletes `LEGACY_ENGINE` with `FlightScene`. The golden and the deep adapter stay until G2.
+
+Proof that it catches a change (2026-11-28): L1's window ring moved by 10 px fails with 26 violations (the ring, the hunt mark,
+every window sighting, lock and trace). L1's dog period changed from 3.2 to 3.25 s fails with 201 (every dog sample from 0.5 s, and every sighting, trace and sound that follows from them). Logs are in
+`review/engine-merge/f6-baseline/mutation/`.
+
 ### F7. Delete the tutorial flight
 
 - **Files:** delete `src/flight/scene.ts` and `src/flight/views/tutorial.ts`. In `src/flight/sim.ts`, keep only the
