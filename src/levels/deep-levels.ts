@@ -148,7 +148,12 @@ const L3_HAZARDS: HazardDef[] = [
   // hover locked at 0/160 start times; now 48/160 at the centre, windows up to 3 s at most 2.5 s apart;
   // tests/flight-ring-lock-window.test.ts). Not 0.85: that also moved the planner's way north past Barb's yard light
   // and cost the casual hand 8 Ghosts out of 20 (base 0.80 / 0.82 / 0.85: 18 / 17 / 10).
-  { type: 'camera', x: 1440, y: 1930, range: 295, half: 0.26, base: 0.82, amp: 0.13, rate: 1.25, phase: 0 },
+  // Entry access (docs/REGRESSIONS.md L23): base 0.82 → 0.9, sweep 0.13 → 0.2 rad. The cone left the ring centre for
+  // 1.0 s per 5 s sweep, too short to lock after a casual reaction; now 2.3 s. Casual first-try entry 43% → 71% of
+  // arrivals (tests/flight-ring-average-entry.test.ts). The wider sweep keeps the cone's south edge where it was, so
+  // the planner's way past Barb's light holds: 20-seed Ghost skilled 20 → 18, casual 15 → 16. Base 0.95 instead broke
+  // the slow honest hand (seed 10 missed the clock); sweep 0.35 at base 0.82 cost Ghost 17 / 13.
+  { type: 'camera', x: 1440, y: 1930, range: 295, half: 0.26, base: 0.9, amp: 0.2, rate: 1.25, phase: 0 },
   // motion-sensor lights on the walls along the way (none on Maple Court itself, the way north)
   // v4 difficulty curve (Neon P4): the SW/SE Birch Lane lights and East St's second light are gone.
   // They sat away from every ring and made L3 the busiest map before L4.
@@ -440,7 +445,10 @@ const L4_HAZARDS: HazardDef[] = [
   // rooftop cameras: the museum roof (sweeps skylight and loading bay), City Hall, and the route
   // v0.2 difficulty: sweep 1.4 rad/s (was 1.65): 20-seed casual Ghost 9/20 → 12/20 under the touch speed cap.
   roofCam(MUSEUM, 'ne', { range: 290, half: 0.26, base: 2.48, amp: 0.65, rate: 1.4, phase: 0 }, 15),
-  roofCam(CITYHALL, 'se', { range: 285, half: 0.29, base: -1.96, amp: 0.35, rate: 1.3, phase: 1.3 }),
+  // Entry access (docs/REGRESSIONS.md L23): aimed 0.16 rad off the clock-tower ring (base was -1.96, its bearing is
+  // -1.93), so the sweep leaves it once per cycle for 1.7 s instead of twice for 1.1 s. Casual first-try entry
+  // 44% → 73% of arrivals (tests/flight-ring-average-entry.test.ts); 20-seed bands unchanged (Ghost 15/13).
+  roofCam(CITYHALL, 'se', { range: 285, half: 0.29, base: -1.8, amp: 0.35, rate: 1.3, phase: 1.3 }),
   // v4 openings: from the west spawn the Mayor is the first call. City Hall's south-west camera watches the
   // diagonal from the west avenue to his elevator; come in from the north-west, along the north side.
   roofCam(CITYHALL, 'sw', { range: 480, half: 0.6, base: 2.5, amp: 0.15, rate: 0.9, phase: 0 }),

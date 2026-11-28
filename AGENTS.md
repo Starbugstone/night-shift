@@ -117,6 +117,14 @@ Archive): every room's `human` needs an entry with an EN and FR name, age, heigh
 description (`tests/ui-trophies-specimens.test.ts`). The "probed" stamp is rolled once at first delivery
 and is cosmetic only: it never touches stars, Glorbs or unlocks.
 
+**Hard rule: every entrance is accessible for an average player (user, 2026-11-28).** With no upgrades, the evaluator's
+casual hand waits beside each entry ring and goes in one reaction after the ring looks clear (no live detector on its
+centre and no amber tell about to cover it). Arriving at any moment, it must lock on the first try for at least 2/3 of
+arrivals; the ring must look clear for at least 1.53 s (lock + casual reaction + wobble) at least once in 40 s, and no
+arrival may wait more than 6 s for it to look clear. `tests/flight-ring-average-entry.test.ts` walks every deep level in
+`LEVELS` and every entry ring (`docs/REGRESSIONS.md` L23); fix the hazard's timing, sweep or aim and keep its tell honest,
+never the fuse, the lock or the guard.
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 
