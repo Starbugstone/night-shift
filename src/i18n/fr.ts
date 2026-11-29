@@ -140,12 +140,12 @@ export const fr: Strings = {
     patrol: 'Il fait sa ronde. Laissez-le passer, puis allez-y.',
     fragile: 'Fragile ! Un fracas réveille toute la maison.',
     // zone tells: a draught's prompt is picked by the way its force pushes (src/abduct/zone-tells.ts `draftWay`)
-    draftUp: 'L’air monte, comme les flèches. Laissez-vous porter.',
-    draftDown: 'Les flèches : l’air descend. Tirez plus fort.',
-    draftRight: 'Le vent pousse à droite, comme les flèches. Résistez.',
+    draftUp: 'Le courant d’air monte. Laissez-vous porter.',
+    draftDown: 'Le courant d’air descend. Tirez plus fort.',
+    draftRight: 'Le vent pousse vers la droite. Résistez.',
     // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker's ring)
-    creak: 'Sol bruyant : il grince si on fonce. Doucement.',
-    speaker: 'Dans l’anneau, chaque boum réveille. Restez au bord.',
+    creak: 'Ça grince si vous foncez. Allez-y doucement.',
+    speaker: 'Évitez l’anneau : chaque boum réveille.',
     camera: 'La caméra de Gary a sa propre jauge. Évitez le cône.',
     pop: 'Le coucou sort à heure fixe. Passez quand il rentre.',
     // v0.2 follow-up: first-encounter flight lesson for L10 (the rabbit)

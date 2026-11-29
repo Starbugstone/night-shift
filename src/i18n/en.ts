@@ -446,12 +446,12 @@ export const en = {
     patrol: 'It does its rounds. Let it pass, then go.',
     fragile: 'Fragile! One crash wakes the whole house.',
     // zone tells: a draught's prompt is picked by the way its force pushes (src/abduct/zone-tells.ts `draftWay`)
-    draftUp: 'Air blows up where the arrows point. Ride it.',
-    draftDown: 'The arrows are air blowing down. Lift harder.',
-    draftRight: 'Wind blows right, like the arrows. Pull against it.',
+    draftUp: 'Air pushes up along the arrows. Ride it.',
+    draftDown: 'Arrows show air blowing down. Lift harder.',
+    draftRight: 'Crosswind blows right. Pull against it.',
     // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker's ring)
-    creak: 'Noisy floor: it creaks if you rush. Go slowly.',
-    speaker: 'Thumps add wake inside the ring. Keep to its edge.',
+    creak: 'It creaks if you rush. Take it slow.',
+    speaker: 'Thumps inside the ring wake them. Stay out.',
     camera: 'Gary’s camera fills its own fuse. Dodge the cone.',
     pop: 'The cuckoo pops out on a timer. Go while it hides.',
     // v0.2 follow-up: first-encounter flight lesson for L10 (the rabbit)
