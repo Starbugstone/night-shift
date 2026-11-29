@@ -33,8 +33,10 @@ export function birchRoom(
   };
 }
 
-const pose: Pose = { ...BED_POSE, neckX: 114, neckY: 550 };
-const bench = prop(roomArt('bakery_bench', 34, 528), [{ x: 49, y: 576, w: 282, h: 15 }]);
+// Mabel lies on the cushion, whose top is 72 px down the bench art (y 600), with her legs along it: BED_POSE's
+// raised knees folded onto the bench when her chest was lifted and bonked (REGRESSIONS A13).
+const pose: Pose = { ...BED_POSE, neckX: 114, neckY: 574, nearThigh: -0.05, nearShin: 0.05, farThigh: -0.12, farShin: 0 };
+const bench = prop(roomArt('bakery_bench', 34, 528), [{ x: 49, y: 600, w: 277, h: 15 }]);
 const crumb: Sleeper = {
   name: en.birch.crumb, radius: 237,
   asleep: roomArt('cat_sleeping', 432, 628), awake: roomArt('cat_awake', 432, 608),
@@ -53,6 +55,9 @@ const ventBay = birchSection('Service bay', 'bakery', { x: 0, y: 0, w: 730, h: 7
   bench,
   prop(roomArt('bakery_flue', 350, 14)),
   prop(roomFit('flour_trolley', 355, 275, 142, 124), [{ x: 355, y: 277, w: 139, h: 121 }]),
+  // the trolley stands on a plank bracketed to the flue (it floated beside it): ducking under it, over Crumb, is
+  // the bay's squeeze now that lifting Mabel off the bench no longer bonks her knee (REGRESSIONS A13)
+  shelfProp(355, 399, 142, 30),
   shelfProp(666, 642, 54, 16),
 ], [
   ventExit, roomArt('bakery_roll_bag', 524, 608),
@@ -71,7 +76,7 @@ export const BAKERY_ROOMS = {
   mabel_vent: birchRoom(
     building([ventBay], [ventOpening], [], [crumb]), 'mabel', pose, 'mabel_vent', en.birch.mabelMumble,
     ventExit, { x: 475, y: 24, w: 216, h: 68 },
-    [{ x: 174, y: 475 }, { x: 300, y: 500 }, { x: 638, y: 501, speed: 33 }, { x: 625, y: 206 }, { x: 625, y: 65 }],
+    [{ x: 174, y: 475 }, { x: 300, y: 502 }, { x: 638, y: 503, speed: 33 }, { x: 625, y: 206 }, { x: 625, y: 65 }],
     'kitchen timer', 'kitchen_timer', 691, 642, true,
   ),
 } satisfies Record<string, Room>;

@@ -9,7 +9,7 @@
 //   - fresh hazard phase on every run (start delay) and a seeded RNG, so runs are repeatable.
 import type { AbductResult, AbductRules, FlightAutopilotIntent, RoomId, UpgradeId } from '../../src/contracts';
 import { SouvenirAttempt } from './souvenir';
-import { AbductPilot } from '../../src/abduct/autopilot';
+import { AbductPilot, PILOT_CRUISE } from '../../src/abduct/autopilot';
 import { solidRect } from '../../src/abduct/interior';
 import { ROOMS } from '../../src/abduct/rooms';
 import type { Room } from '../../src/abduct/rooms/layout';
@@ -160,6 +160,38 @@ export function simulationHost({ room, random, audio, rules, upgrades }: RoomSet
 export const HARD_RULES: AbductRules = DEEP_RULES;
 export const OBSTACLE_NEAR_PX = 80;
 const DT = 1 / 60;
+
+/**
+ * A person's first move in a room (REGRESSIONS A13): press on the sleeping specimen's chest after a look round and
+ * drag the beam straight up `rise` px at the profile's pace, with its reaction, wobble and drift, then hold for a
+ * second. Returns where each bonk landed. A plain lift off the furniture the specimen sleeps on must not bonk.
+ */
+export function plainLift(room: Room, profile: HumanProfile, seed: number, rise: number): { x: number; y: number }[] {
+  const random = rng(seed * 6007 + 11);
+  const deep = Boolean(room.interior);
+  const sim = new AbductSimulation(room, new Set(), { sfx() {} }, rng(seed), { hard: deep, wakeFails: deep });
+  const shake = tremor(random, profile.jitter);
+  const wander = tremor(random, profile.drift, 0.18);
+  const wait = Math.floor((0.5 + random() * 1.5) * 60);
+  for (let f = 0; f < wait; f++) sim.update(DT);
+  const x = sim.body.beamX;
+  const fromY = sim.body.beamY;
+  const speed = PILOT_CRUISE * profile.pace;
+  const lag = Math.round(profile.reaction / DT);
+  const bonks: { x: number; y: number }[] = [];
+  let seen = sim.wake.bonks;
+  const t0 = sim.elapsed;
+  for (let f = 0; f < lag + Math.ceil(rise / speed / DT) + 60; f++) {
+    const planned = Math.max(0, f - lag) * DT * speed;
+    const a = shake(sim.elapsed - t0);
+    const b = wander(sim.elapsed - t0);
+    const finger = touchFinger(sim, x + a.x + b.x, fromY - Math.min(rise, planned) + a.y + b.y);
+    sim.pointAt(finger.x, finger.y, DT);
+    sim.update(DT);
+    for (; seen < sim.wake.bonks; seen++) bonks.push({ x: Math.round(sim.bonkX), y: Math.round(sim.bonkY) });
+  }
+  return bonks;
+}
 
 export function playAbduction(
   id: RoomId | Room, profile: HumanProfile, seed: number, rules: AbductRules = HARD_RULES, upgrades: readonly UpgradeId[] = [],
