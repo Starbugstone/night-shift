@@ -7,7 +7,7 @@ import { SynthAudio } from '../audio/sfx';
 import { DeepFlightScene } from '../flight/deep-scene';
 import { FIELD_CHECK, FIELD_CHECK_INDEX, FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../levels/field-check';
 import { LEVELS, deepSlot, isRoomId, isTraining, levelIndexForRoom, levelRooms, roomRulesOf } from '../levels/levels';
-import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked, setUnlockEverything } from '../levels/progress';
+import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked } from '../levels/progress';
 import { DeepRun, runOfAttempt, type ChoiceRecord } from '../levels/run';
 import type { DeepLevelDef, LevelDef } from '../levels/types';
 import { clearSave, loadSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
@@ -146,11 +146,12 @@ export class Game implements Shell {
     viewport: Viewport,
   ) {
     this.input = new PointerInput(gfx.canvas, viewport);
-    // Preprod: its own save and every level open; production keeps the player's save and unlocks.
+    // Preprod: its own save. Levels unlock in order there too (hard rule, user 2026-11-29; REGRESSIONS C27).
     this.preprod = isPreprodPath(window.location.pathname);
-    setUnlockEverything(this.preprod);
     this.storage = this.preprod ? preprodStorage(browserStorage()) : browserStorage();
     this.saves = new SaveSession(this.storage);
+    // C27: `allUnlocked` is the dev/e2e `?unlock=1` fixture; a player's save never keeps it (levels unlock in order)
+    if (!TEST_FIXTURES && this._save.allUnlocked) this.saves.writeSettings({ ...this._save, allUnlocked: false });
     const asked = TEST_FIXTURES ? new URLSearchParams(window.location.search).get('economy') : null;
     this.economy = ECONOMIES.find((e) => e === asked) ?? ECONOMY;
     // v0.2 helpers & bay: upgrades bought under the shop economy become helpers, refunded once (src/levels/economy.ts)
@@ -311,9 +312,9 @@ export class Game implements Shell {
     } else if (room && isRoomId(room)) {
       this.startRoom(room);
     } else if (flight && Number(flight) >= 1) {
-      this.toFlight(clampLevel(Number(flight) - 1));
+      this.openFlight(clampLevel(Number(flight) - 1));
     } else if (level && Number(level) >= 1) {
-      this.toMemo(clampLevel(Number(level) - 1));
+      this.openMemo(clampLevel(Number(level) - 1));
     } else this.toTitle();
   }
 
@@ -365,8 +366,18 @@ export class Game implements Shell {
     this.scenes.go('trophies', () => new TrophiesScene(this, from, view), view !== undefined);
   }
 
+  /**
+   * Every player route into a level comes through here or `toFlight`: Work Orders, the trophy room's "Go get it",
+   * the report's Next and Retry, the memo's Start. A locked level goes back to Work Orders (hard rule, user
+   * 2026-11-29: levels unlock in order; REGRESSIONS C27). Only the dev/e2e fixtures open one directly.
+   */
   toMemo(levelIndex: number, hunt?: HuntTarget): void {
     const i = clampLevel(levelIndex);
+    if (!isLevelUnlocked(this._save, i)) return this.toWorkOrders();
+    this.openMemo(i, hunt);
+  }
+
+  private openMemo(i: number, hunt?: HuntTarget): void {
     const id = LEVELS[i]!.id;
     // v4 films: a story film plays once before this level's first memo
     const before = FILM_BEFORE[id];
@@ -479,8 +490,13 @@ export class Game implements Shell {
 
   /** Every level flies the one engine: a fresh shift (the training shifts in their deep form, docs/ENGINE-MERGE.md F6). */
   toFlight(levelIndex: number, _spotted = 0, hunt?: HuntTarget): void {
-    this.ctx.hunt = hunt;
     const i = clampLevel(levelIndex);
+    if (!isLevelUnlocked(this._save, i)) return this.toWorkOrders();
+    this.openFlight(i, hunt);
+  }
+
+  private openFlight(i: number, hunt?: HuntTarget): void {
+    this.ctx.hunt = hunt;
     this.run = new DeepRun(LEVELS[i]!, i);
     this.toDeepFlight(this.run);
   }
@@ -751,10 +767,11 @@ export class Game implements Shell {
             return game.toBay(arg === 'shop' ? 'shop' : 'workorders');
           case 'trophies':
             return game.toTrophies(arg === 'workorders' ? 'workorders' : 'title');
+          // dev/e2e fixtures jump to any level (TEST_FIXTURES builds only)
           case 'memo':
-            return game.toMemo(lvl);
+            return game.openMemo(lvl);
           case 'flight':
-            return game.toFlight(lvl);
+            return game.openFlight(lvl);
           case 'abduct': {
             const room = typeof arg === 'string' && isRoomId(arg) ? arg : 'farm_window';
             return game.startRoom(room);

@@ -1,15 +1,13 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { PREPROD_SAVE_KEY, isPreprodPath, preprodStorage } from '../src/core/storage';
 import { LEVELS } from '../src/levels/levels';
-import { isLevelUnlocked, setUnlockEverything } from '../src/levels/progress';
+import { isLevelUnlocked } from '../src/levels/progress';
 import { SAVE_KEY, V2_SAVE_KEY, defaultSave, loadSave, writeSave, type KeyValueStore } from '../src/levels/save';
 
 function memory(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
-
-afterEach(() => setUnlockEverything(false));
 
 describe('preprod vs production', () => {
   it('only the /preprod/ path counts as preprod', () => {
@@ -52,12 +50,10 @@ describe('preprod vs production', () => {
     expect(loadSave(disk).glorbs).toBe(22);
   });
 
-  it('the unlock switch opens every level without touching the save', () => {
+  // C27 (user, 2026-11-29): preprod used to open every level; it now unlocks in order like production.
+  it('preprod opens no level the save has not earned', () => {
     const save = defaultSave();
-    expect(isLevelUnlocked(save, LEVELS.length - 1)).toBe(false);
-    setUnlockEverything(true);
-    for (let i = 0; i < LEVELS.length; i++) expect(isLevelUnlocked(save, i)).toBe(true);
-    expect(save.allUnlocked).toBe(false);
-    expect(JSON.stringify(save)).toBe(JSON.stringify(defaultSave()));
+    expect(isLevelUnlocked(save, 0)).toBe(true);
+    for (let i = 1; i < LEVELS.length; i++) expect(isLevelUnlocked(save, i), LEVELS[i]!.id).toBe(false);
   });
 });

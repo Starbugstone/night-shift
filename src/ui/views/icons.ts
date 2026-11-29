@@ -124,3 +124,34 @@ export function iconSprite(tex: Texture, size: number): Sprite {
   s.width = s.height = size;
   return s;
 }
+
+/**
+ * v4 unlocks (2026-11-29, REGRESSIONS C27): the padlock that stands in for an exhibit from a locked work order,
+ * so the shelf shows no silhouette of what that level holds. A `size`×`size` texture, the lock centred.
+ */
+export function padlockTexture(size: number): Texture {
+  return paintedTexture(`icon|padlock|${size}`, size, size, (g) => {
+    const cx = size / 2;
+    const bodyW = size * 0.62;
+    const bodyH = size * 0.46;
+    const bodyY = size * 0.44;
+    g.lineCap = 'round';
+    g.lineWidth = size * 0.1;
+    g.strokeStyle = C.muted;
+    g.beginPath();
+    g.arc(cx, bodyY, size * 0.2, Math.PI, 0);
+    g.stroke();
+    g.beginPath();
+    g.roundRect(cx - bodyW / 2, bodyY, bodyW, bodyH, size * 0.08);
+    g.fillStyle = '#6b63a3';
+    g.fill();
+    g.lineWidth = Math.max(1.5, size * 0.05);
+    g.strokeStyle = C.ink;
+    g.stroke();
+    g.fillStyle = C.ink;
+    g.beginPath();
+    g.arc(cx, bodyY + bodyH * 0.38, size * 0.07, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(cx - size * 0.028, bodyY + bodyH * 0.38, size * 0.056, bodyH * 0.36);
+  });
+}

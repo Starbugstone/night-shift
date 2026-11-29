@@ -2702,6 +2702,10 @@ export const en = {
     statusLabel: 'Status',
     stillOnEarth: 'Still on Earth — grab it on shift',
     unfiledHint: 'Spotted during Work Order #{num} ({location}). Sweep the specimen past the glinting item before leaving.',
+    // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
+    lockedOrder: 'Locked work order',
+    lockedStatus: 'Classified',
+    lockedHint: 'Classified. This file opens once you clear the work order before it.',
     close: 'Close',
     wing: 'Wing {n}/{total}',
     tabSouvenirs: 'Souvenirs · {n}/{max}',

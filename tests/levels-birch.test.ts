@@ -36,13 +36,14 @@ describe('Birch Lane dispatch', () => {
     expect(nextDispatchIndex(save)).toBe(FIELD_CHECK_INDEX + 2);
   });
 
-  it('grants bridge access on an old Maple attempt and preserves a veteran’s forward dispatch', () => {
+  it('flags bridge access on an old Maple attempt and preserves a veteran’s forward dispatch', () => {
     const started = { level1: { delivered: true }, level2: { delivered: true } };
     const returning = validateSave({ version: 2, levels: { ...started, level3: { attempts: 1 } } });
     expect(returning.bridgeAccess).toBe(true);
     expect(returning.levels.birch_bakery.attempts).toBe(0);
     expect(nextDispatchIndex(returning)).toBe(FIELD_CHECK_INDEX);
-    expect(isLevelUnlocked(returning, FIELD_CHECK_INDEX + 2)).toBe(true);
+    // C27 (user, 2026-11-29): levels unlock in order, so the attempted Maple Court waits for the bridge
+    expect(isLevelUnlocked(returning, FIELD_CHECK_INDEX + 2)).toBe(false);
     const veteran = validateSave({ version: 3, levels: { ...started, level3: { delivered: true }, level4: { delivered: true } } });
     expect(veteran.bridgeAccess).toBe(true);
     expect(LEVELS[nextDispatchIndex(veteran)]?.id).toBe('level5');

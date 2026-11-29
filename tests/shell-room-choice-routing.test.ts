@@ -54,6 +54,16 @@ interface Harness {
   stored(): string | null;
 }
 
+/** C27: levels unlock in order, so a player flying order `levelIndex` has delivered every order before it. */
+function openFor(levelIndex: number): SaveT {
+  const save = defaultSave();
+  for (const l of LEVELS.slice(0, levelIndex)) {
+    const id = l.id as keyof SaveT['levels'];
+    save.levels[id] = { ...save.levels[id], delivered: true, attempts: 1, stars: [true, false, false, false] };
+  }
+  return save;
+}
+
 function harness(save: SaveT = defaultSave()): Harness {
   const store = new Map<string, string>([[SAVE_KEY, JSON.stringify(save)]]);
   const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
@@ -154,7 +164,7 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
       const flight: FlightResult = { roomId: room, timeSec: 17.5, spotted: 1 };
 
       it(`${room}: abandoning shows the card and saves nothing; Retry runs the same room on the same flight`, () => {
-        const h = harness();
+        const h = harness(openFor(i));
         const before = h.stored();
         enterRoom(h, i, room, flight);
         lastRoom().done(abandoned());
@@ -185,7 +195,7 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
       });
 
       it(`${room}: Back to flight hovers at that ring with the shift's clock and sightings`, () => {
-        const h = harness();
+        const h = harness(openFor(i));
         enterRoom(h, i, room, flight);
         lastRoom().done(abandoned());
         tap(h, choice(h).back);
@@ -208,7 +218,7 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
       });
 
       it(`${room}: Abandon goes to Work Orders and saves nothing; a failed room opens the same card`, () => {
-        const h = harness();
+        const h = harness(openFor(i));
         const before = h.stored();
         enterRoom(h, i, room, flight);
         lastRoom().done(abandoned());
@@ -224,7 +234,7 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
       });
 
       it(`${room}: Options comes back to the same card`, () => {
-        const h = harness();
+        const h = harness(openFor(i));
         enterRoom(h, i, room, flight);
         lastRoom().done(abandoned());
         const card = choice(h);
@@ -239,7 +249,7 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
 
   it('the French card names the specimen and the route in French', () => {
     setLang('fr');
-    const h = harness();
+    const h = harness(openFor(1));
     const room: RoomId = 'laundry_loading';
     enterRoom(h, 1, room, { roomId: room, timeSec: 4, spotted: 0 });
     lastRoom().done(abandoned());
@@ -292,7 +302,7 @@ describe('the L2 → Field Check offer is level data (practiceAfter)', () => {
   }
 
   it('first delivery: Next plays the film, then the Field Check card; skipping it opens the next order\'s memo', () => {
-    const h = harness();
+    const h = harness(openFor(1));
     const report = deliverL2(h);
     // with a film to roll, Next wakes once Vrell's comment is up
     report.update(5);
@@ -311,7 +321,7 @@ describe('the L2 → Field Check offer is level data (practiceAfter)', () => {
   });
 
   it('first delivery with the film already seen: Next (labelled for the Field Check) opens the card; Start flies it', () => {
-    const h = harness({ ...defaultSave(), filmsSeen: ['probation'] } as SaveT);
+    const h = harness({ ...openFor(1), filmsSeen: ['probation'] } as SaveT);
     const report = deliverL2(h);
     expect(report.next.label).toBe(tr().fieldCheckControls.short);
     tap(h, report.next);
@@ -323,7 +333,7 @@ describe('the L2 → Field Check offer is level data (practiceAfter)', () => {
   });
 
   it('once played or skipped, Next goes straight to the next order\'s memo', () => {
-    const h = harness({ ...defaultSave(), fieldCheckSeen: true, filmsSeen: ['probation'] } as SaveT);
+    const h = harness({ ...openFor(1), fieldCheckSeen: true, filmsSeen: ['probation'] } as SaveT);
     const report = deliverL2(h);
     expect(report.next.label).toBe(tr().common.next);
     tap(h, report.next);

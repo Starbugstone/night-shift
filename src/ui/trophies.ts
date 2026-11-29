@@ -16,13 +16,13 @@ import { Label, Paragraph, measure, wrapLines } from '../core/gfx/text';
 import { paintedTexture } from '../core/gfx/textures';
 import { trophyHunt } from '../flight/hunt';
 import { isLevelUnlocked } from '../levels/progress';
-import { formatOrderNumber } from '../levels/levels';
 import { clamp } from './draw';
 import { C } from './theme';
 import { Button } from './widgets';
 import { NightSky } from './views/backdrop';
 import { ButtonView } from './views/button';
 import { highlightedPanel } from './views/menu-decor';
+import { padlockTexture } from './views/icons';
 import {
   SpecimenFigure,
   specimenBadgeTexture,
@@ -64,14 +64,19 @@ import {
   layoutTownRoom,
   layoutTrophyPage,
   provenanceText,
-  shortLocation,
+  exhibitLevelCopy,
+  souvenirUnfiledText,
+  specimenCardLoc,
+  specimenUnfiledText,
+  townCardHint,
+  townUnfiledStatus,
+  townUnfiledText,
   specimenCaptureText,
   specimenCatalog,
   specimenDetailState,
   specimenInfo,
   townCatalog,
   townDescription,
-  townHint,
   townItemTitle,
   townStatus,
   trophyDescription,
@@ -108,6 +113,8 @@ const MODAL_Y = 156;
 const MODAL_W = VIEW_W - MODAL_X * 2; // 476
 const MODAL_H = 628;
 const UNKNOWN_TAG = '???';
+/** C27: the padlock that stands in for a locked work order's exhibit in the detail modal. */
+const MODAL_LOCK = { w: 84, h: 84 } as const;
 
 // v4 trophy swipe: browse the open exhibit's neighbours in the grid's reading order.
 /** Movement (logical px) before a modal gesture picks an axis. */
@@ -451,7 +458,8 @@ export class TrophiesScene implements Scene, ModalNavLook {
     this.huntBtn.cancel();
     // v0.2: a find filed on a failed shift keeps its hunt button until its star is earned
     const starOpen = stop.sel.kind === 'town' && stop.sel.item.found && townStarOpen(this.shell.save, stop.sel.item.slot);
-    this.huntLaunch = stop.sel.kind !== 'specimen' && (!stop.sel.item.found || starOpen)
+    // C27: no hunt into a locked level; the rest go through the one unlock check
+    this.huntLaunch = stop.sel.kind !== 'specimen' && !stop.sel.item.locked && (!stop.sel.item.found || starOpen)
       ? trophyHunt(stop.sel.item.slot, index => isLevelUnlocked(this.shell.save, index))
       : null;
     this.huntBtn.label = starOpen ? tr().trophies.huntStar : tr().trophies.hunt;
@@ -1113,9 +1121,9 @@ class CaseSectionView {
     this.h = layout.h;
     this.root.position.set(layout.x, layout.y);
 
-    const { section, foundCount, totalCount } = layout.section;
+    const { section, foundCount, totalCount, locked } = layout.section;
     const allFound = foundCount >= totalCount && totalCount > 0;
-    const lvText = tr().levels[section.levelId];
+    const copy = exhibitLevelCopy(section.levelId, section.levelNum, locked);
 
     const frame = highlightedPanel(new Graphics(), 0, 0, CASE_W, layout.h, {
       fill: '#20194b',
@@ -1137,8 +1145,7 @@ class CaseSectionView {
       ledges.rect(14, ledgeY, CASE_W - 28, 1.5).fill('rgba(169,162,214,0.16)');
     }
 
-    const numTag = `#${formatOrderNumber(section.levelNum)}`;
-    const heading = `${numTag} · ${lvText.location}`;
+    const heading = `${copy.tag} · ${copy.location}`;
     const titleLabel = new Label(CASE_TITLE).set(heading, 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
     const countLabel = new Label(allFound ? CASE_COUNT_DONE : CASE_COUNT_OPEN).set(`${foundCount}/${totalCount}`, CASE_W - 16, CASE_HDR_H / 2 + 1);
 
@@ -1159,7 +1166,7 @@ class CaseSectionView {
 function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: number, ly: number): Container {
   const card = new Container();
   card.position.set(lx, ly);
-  const { slot, entry, found } = sr.slot;
+  const { slot, entry, found, locked } = sr.slot;
 
   const box = new Graphics();
   if (found) {
@@ -1180,10 +1187,11 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
     card.addChild(halo);
   }
 
-  const fit = fitArtSize(slot.artW, slot.artH, 104, 54, 2.1);
+  // C27: a locked work order shows a padlock, not the silhouette of what it holds
+  const fit = locked ? { w: 50, h: 50 } : fitArtSize(slot.artW, slot.artH, 104, 54, 2.1);
   const tex = found
     ? trophyArtTexture(assets, slot.artKey, fit.w, fit.h)
-    : trophySilhouetteTexture(assets, slot.artKey, fit.w, fit.h);
+    : locked ? padlockTexture(50) : trophySilhouetteTexture(assets, slot.artKey, fit.w, fit.h);
   const spr = new Sprite(tex);
   spr.anchor.set(0.5);
   spr.width = fit.w;
@@ -1219,7 +1227,7 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
   } else {
     card.addChild(
       new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, 86),
-      new Label(SLOT_LOC).set(shortLocation(slot.levelId), SLOT_W / 2, 105, SLOT_W - 14),
+      new Label(SLOT_LOC).set(exhibitLevelCopy(slot.levelId, slot.levelNum, locked).short, SLOT_W / 2, 105, SLOT_W - 14),
     );
   }
 
@@ -1260,8 +1268,8 @@ class TownSlotCardView {
     this.h = sr.h;
     this.root.position.set(sr.x, sr.y);
 
-    const { slot, found } = sr.slot;
-    const lvText = tr().levels[slot.levelId];
+    const { slot, found, locked } = sr.slot;
+    const copy = exhibitLevelCopy(slot.levelId, slot.levelNum, locked);
 
     const frame = highlightedPanel(new Graphics(), 0, 0, TOWN_CARD_W, TOWN_CARD_H, {
       fill: found ? '#1d244e' : '#19143d',
@@ -1290,8 +1298,8 @@ class TownSlotCardView {
       this.figure.root.position.set(artX, artY);
       this.root.addChild(this.figure.root);
     } else {
-      const fit = townPickupFitSize(slot.id, 90, 74, 1.0);
-      const sil = new Sprite(townPickupSilhouetteTexture(assets, slot.id, fit.w, fit.h));
+      const fit = locked ? { w: 56, h: 56 } : townPickupFitSize(slot.id, 90, 74, 1.0);
+      const sil = new Sprite(locked ? padlockTexture(56) : townPickupSilhouetteTexture(assets, slot.id, fit.w, fit.h));
       sil.anchor.set(0.5);
       sil.width = fit.w;
       sil.height = fit.h;
@@ -1303,7 +1311,7 @@ class TownSlotCardView {
     // Right info column (x = 140 .. 476, width = 336)
     const textX = 140;
     const textW = TOWN_CARD_W - textX - 16;
-    const locLine = `#${formatOrderNumber(slot.levelNum)} · ${lvText.location}`;
+    const locLine = `${copy.tag} · ${copy.location}`;
     this.root.addChild(new Label(found ? TOWN_LOC_FOUND : TOWN_LOC_MISS).set(locLine, textX, 25, textW));
 
     if (found) {
@@ -1313,7 +1321,7 @@ class TownSlotCardView {
       );
     } else {
       this.root.addChild(new Label(TOWN_NAME_MISS).set(UNKNOWN_TAG, textX, 52, textW));
-      const hint = townHint(slot.id);
+      const hint = townCardHint(slot, locked);
       const lines = wrapLines(hint, textW, TOWN_HINT.size, TOWN_HINT.weight, true);
       if (lines.length <= 1) {
         this.root.addChild(new Label(TOWN_HINT).set(hint, textX, 84, textW));
@@ -1366,9 +1374,9 @@ class SpecimenSectionView {
     this.h = layout.h;
     this.root.position.set(layout.x, layout.y);
 
-    const { section, foundCount, totalCount } = layout.section;
+    const { section, foundCount, totalCount, locked } = layout.section;
     const allFound = foundCount >= totalCount && totalCount > 0;
-    const lvText = tr().levels[section.levelId];
+    const copy = exhibitLevelCopy(section.levelId, section.levelNum, locked);
 
     const frame = highlightedPanel(new Graphics(), 0, 0, CASE_W, layout.h, {
       fill: '#20194b',
@@ -1382,8 +1390,7 @@ class SpecimenSectionView {
     roundRect(hdr, 3, 3, CASE_W - 6, CASE_HDR_H - 4, 15).fill(allFound ? 'rgba(47,191,143,0.16)' : 'rgba(18,13,43,0.45)');
     hdr.rect(12, CASE_HDR_H - 2, CASE_W - 24, 1.5).fill(allFound ? 'rgba(124,255,203,0.35)' : 'rgba(169,162,214,0.18)');
 
-    const numTag = `#${formatOrderNumber(section.levelNum)}`;
-    const heading = `${numTag} · ${lvText.location}`;
+    const heading = `${copy.tag} · ${copy.location}`;
     const titleLabel = new Label(CASE_TITLE).set(heading, 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
     const countLabel = new Label(allFound ? CASE_COUNT_DONE : CASE_COUNT_OPEN).set(`${foundCount}/${totalCount}`, CASE_W - 16, CASE_HDR_H / 2 + 1);
 
@@ -1408,7 +1415,7 @@ class SpecimenCardView {
 
   constructor(assets: Assets, softGlow: Texture, sr: SpecimenSlotRect, lx: number, ly: number) {
     this.root.position.set(lx, ly);
-    const { slot, entry, found } = sr.slot;
+    const { slot, entry, found, locked } = sr.slot;
     const specStr = tr().trophies.specimens;
 
     const box = new Graphics();
@@ -1437,8 +1444,8 @@ class SpecimenCardView {
       this.figure.root.position.set(artX, artY + (slot.id === 'bubbles' ? 2 : 0));
       this.root.addChild(this.figure.root);
     } else {
-      const fit = specimenFitSize(slot.id, 110, 64, 0.72);
-      const sil = new Sprite(specimenSilhouetteTexture(assets, slot.id, fit.w, fit.h));
+      const fit = locked ? { w: 54, h: 54 } : specimenFitSize(slot.id, 110, 64, 0.72);
+      const sil = new Sprite(locked ? padlockTexture(54) : specimenSilhouetteTexture(assets, slot.id, fit.w, fit.h));
       sil.anchor.set(0.5);
       sil.width = fit.w;
       sil.height = fit.h;
@@ -1479,7 +1486,7 @@ class SpecimenCardView {
     } else {
       this.root.addChild(
         new Label(SPEC_CARD_MISS).set(specStr.notCollected, SPECIMEN_SLOT_W / 2, 102, SPECIMEN_SLOT_W - 14),
-        new Label(SLOT_LOC).set(`#${formatOrderNumber(slot.levelNum)} · ${shortLocation(slot.levelId)}`, SPECIMEN_SLOT_W / 2, 128, SPECIMEN_SLOT_W - 14),
+        new Label(SLOT_LOC).set(specimenCardLoc(sr.slot), SPECIMEN_SLOT_W / 2, 128, SPECIMEN_SLOT_W - 14),
       );
     }
   }
@@ -1820,9 +1827,9 @@ class DetailModalView {
   }
 
   private populateSouvenir(item: TrophySlotState): void {
-    const { slot, entry, found } = item;
+    const { slot, entry, found, locked } = item;
     const strings = tr().trophies;
-    const lvText = tr().levels[slot.levelId];
+    const copy = exhibitLevelCopy(slot.levelId, slot.levelNum, locked);
 
     this.applyModalHeight(MODAL_H);
     this.postcards.visible = false;
@@ -1843,13 +1850,13 @@ class DetailModalView {
       else roundRect(g, 24, 18, bw, 28, 14).fill('rgba(255,179,71,0.16)').stroke({ color: C.amber, width: 1.8 });
     });
     this.badgeLabel.restyle(found ? TAG_BADGE_FOUND : TAG_BADGE_MISS).set(badgeText, 24 + bw / 2, 33, bw - 12);
-    this.locLabel.set(`#${formatOrderNumber(slot.levelNum)} · ${lvText.location}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
+    this.locLabel.set(`${copy.tag} · ${copy.location}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
 
     // Exhibit art (reusing cached Texture — zero display-object allocations)
     const clockFlyer = found && slot.artKey === 'room/clock_flyer';
-    const fit = fitArtSize(slot.artW, slot.artH, 168, clockFlyer ? 122 : 94, 3.0);
+    const fit = locked ? MODAL_LOCK : fitArtSize(slot.artW, slot.artH, 168, clockFlyer ? 122 : 94, 3.0);
     const tex = !found
-      ? trophySilhouetteTexture(this.assets, slot.artKey, fit.w, fit.h)
+      ? locked ? padlockTexture(MODAL_LOCK.w) : trophySilhouetteTexture(this.assets, slot.artKey, fit.w, fit.h)
       : clockFlyer ? clockFlyerDetailTexture(this.assets, fit.w, fit.h)
         : trophyArtTexture(this.assets, slot.artKey, fit.w, fit.h);
     this.artSprite.texture = tex;
@@ -1865,7 +1872,7 @@ class DetailModalView {
 
     const desc = found
       ? trophyDescription(slot.itemId)
-      : fmt(strings.unfiledHint, { num: formatOrderNumber(slot.levelNum), location: lvText.location });
+      : souvenirUnfiledText(slot, locked);
     this.descPara.setBlock(desc, 30, 252, MODAL_W - 60);
 
     // Provenance rows
@@ -1882,19 +1889,19 @@ class DetailModalView {
       this.row3Val.restyle(PROV_VAL_WARN).set(plural(entry.count, strings.timesCount), rightX, 498, 250);
     } else {
       this.row1Key.set(strings.statusLabel, leftX, 434, 120);
-      this.row1Val.restyle(PROV_VAL_WARN).set(strings.stillOnEarth, rightX, 434, 286);
+      this.row1Val.restyle(PROV_VAL_WARN).set(locked ? strings.lockedStatus : strings.stillOnEarth, rightX, 434, 286);
       this.row2Key.set(strings.takenFrom, leftX, 484, 120);
-      this.row2Val.restyle(PROV_VAL).set(lvText.title, rightX, 484, 286);
+      this.row2Val.restyle(PROV_VAL).set(copy.title, rightX, 484, 286);
       this.row3Key.visible = false;
       this.row3Val.visible = false;
     }
   }
 
   private populateTown(item: TownTrophySlotState): void {
-    const { slot, found, postcards } = item;
+    const { slot, found, postcards, locked } = item;
     const strings = tr().trophies;
     const townStr = strings.town;
-    const lvText = tr().levels[slot.levelId];
+    const copy = exhibitLevelCopy(slot.levelId, slot.levelNum, locked);
 
     this.postcards.visible = !!postcards?.length;
     const postcardH = this.postcards.visible
@@ -1913,7 +1920,7 @@ class DetailModalView {
       else roundRect(g, 24, 18, bw, 28, 14).fill('rgba(255,179,71,0.16)').stroke({ color: C.amber, width: 1.8 });
     });
     this.badgeLabel.restyle(found ? TAG_BADGE_FOUND : TAG_BADGE_MISS).set(badgeText, 24 + bw / 2, 33, bw - 12);
-    this.locLabel.set(`#${formatOrderNumber(slot.levelNum)} · ${lvText.title}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
+    this.locLabel.set(`${copy.tag} · ${copy.title}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
 
     // Showcase figure: animated PickupFigure when found; still silhouette when unfound
     this.stageGlow.place(MODAL_W / 2, 134, 108, 72, found ? 0.3 : 0.06);
@@ -1930,8 +1937,8 @@ class DetailModalView {
       this.activeTownFig = null;
       this.artSprite.visible = true;
       this.artBaseY = 136;
-      const fit = townPickupFitSize(slot.id, 198, 128, 1.5);
-      this.artSprite.texture = townPickupSilhouetteTexture(this.assets, slot.id, fit.w, fit.h);
+      const fit = locked ? MODAL_LOCK : townPickupFitSize(slot.id, 198, 128, 1.5);
+      this.artSprite.texture = locked ? padlockTexture(MODAL_LOCK.w) : townPickupSilhouetteTexture(this.assets, slot.id, fit.w, fit.h);
       this.artSprite.width = fit.w;
       this.artSprite.height = fit.h;
       this.artSprite.position.set(MODAL_W / 2, this.artBaseY);
@@ -1944,26 +1951,26 @@ class DetailModalView {
 
     const desc = found
       ? townDescription(slot.id)
-      : fmt(slot.id === 'time_car' ? tr().crestValley.trophyUnfiled : townStr.unfiledDetail, { hint: townHint(slot.id), num: formatOrderNumber(slot.levelNum) });
+      : townUnfiledText(slot, locked);
     this.descPara.setBlock(desc, 30, 276, MODAL_W - 60);
 
     // Two-row provenance inset (where it was found + Bureau status; no star line)
     const leftX = 42;
     const rightX = MODAL_W - 42;
     this.row1Key.set(townStr.foundIn, leftX, 456, 120);
-    this.row1Val.restyle(PROV_VAL).set(`#${formatOrderNumber(slot.levelNum)} · ${lvText.location}`, rightX, 456, 286);
+    this.row1Val.restyle(PROV_VAL).set(`${copy.tag} · ${copy.location}`, rightX, 456, 286);
     this.row2Key.set(strings.statusLabel, leftX, 496, 120);
-    this.row2Val.restyle(PROV_VAL_WARN).set(found ? townStatus(slot.id) : slot.id === 'time_car' ? townStr.stillRacing : townStr.stillInTown, rightX, 496, 286);
+    this.row2Val.restyle(PROV_VAL_WARN).set(found ? townStatus(slot.id) : townUnfiledStatus(slot, locked), rightX, 496, 286);
     this.row3Key.visible = false;
     this.row3Val.visible = false;
   }
 
   private populateSpecimen(item: SpecimenSlotState): void {
     this.postcards.visible = false;
-    const { slot, entry, found } = item;
+    const { slot, entry, found, locked } = item;
     const strings = tr().trophies;
     const specStr = strings.specimens;
-    const lvText = tr().levels[slot.levelId];
+    const copy = exhibitLevelCopy(slot.levelId, slot.levelNum, locked);
     const info = specimenInfo(slot.id);
     const detail = specimenDetailState(item);
 
@@ -1981,7 +1988,7 @@ class DetailModalView {
       else roundRect(g, 24, 18, bw, 28, 14).fill('rgba(255,179,71,0.16)').stroke({ color: C.amber, width: 1.8 });
     });
     this.badgeLabel.restyle(found ? TAG_BADGE_FOUND : TAG_BADGE_MISS).set(badgeText, 24 + bw / 2, 33, bw - 12);
-    this.locLabel.set(`#${formatOrderNumber(slot.levelNum)} · ${lvText.location}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
+    this.locLabel.set(`${copy.tag} · ${copy.location}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
 
     // Showcase portrait: animated SpecimenFigure when collected, still silhouette when uncollected
     this.stageGlow.place(MODAL_W / 2, 118, 88, 56, found ? 0.28 : 0.06);
@@ -2001,8 +2008,8 @@ class DetailModalView {
       this.probeStamp.visible = false;
       this.artSprite.visible = true;
       this.artBaseY = 118;
-      const fit = specimenFitSize(slot.id, 174, 106, 1.05);
-      this.artSprite.texture = specimenSilhouetteTexture(this.assets, slot.id, fit.w, fit.h);
+      const fit = locked ? MODAL_LOCK : specimenFitSize(slot.id, 174, 106, 1.05);
+      this.artSprite.texture = locked ? padlockTexture(MODAL_LOCK.w) : specimenSilhouetteTexture(this.assets, slot.id, fit.w, fit.h);
       this.artSprite.width = fit.w;
       this.artSprite.height = fit.h;
       this.artSprite.position.set(MODAL_W / 2, this.artBaseY);
@@ -2024,7 +2031,7 @@ class DetailModalView {
     // Funny Bureau bio (or uncollected shift hint)
     const desc = found
       ? info.desc
-      : fmt(specStr.notCollectedDetail, { num: formatOrderNumber(slot.levelNum), location: lvText.location });
+      : specimenUnfiledText(slot, locked);
     const descH = this.specDescPara.setBlock(desc, 30, 284, MODAL_W - 60);
     let cursorY = 284 + descH;
 
@@ -2139,7 +2146,7 @@ class DetailModalView {
       this.row1Key.set(strings.statusLabel, leftX, provY + 44, 120);
       this.row1Val.restyle(PROV_VAL_WARN).set(specStr.notCollected, rightX, provY + 44, 286);
       this.row2Key.set(specStr.workOrderLabel, leftX, provY + 92, 120);
-      this.row2Val.restyle(PROV_VAL).set(`#${formatOrderNumber(slot.levelNum)} · ${lvText.title}`, rightX, provY + 92, 286);
+      this.row2Val.restyle(PROV_VAL).set(`${copy.tag} · ${copy.title}`, rightX, provY + 92, 286);
     }
   }
 

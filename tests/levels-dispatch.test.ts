@@ -30,12 +30,14 @@ describe('work order insertion', () => {
     for (const id of ['level9', 'level10', 'level11', 'level12']) expect(memoAddressee(id)).toBe(tr().memo.toAgent);
   });
 
-  it('keeps every old star, time and unlock through the bridge without awarding either new delivery', () => {
+  it('keeps every old star, time and delivered order through the bridge without awarding either new delivery', () => {
     const levels = Object.fromEntries(original.map(id => [id, record]));
     const old = { version: 2, levels };
     const migrated = validateSave(old, ids);
     expect(migrated.bridgeAccess).toBe(true);
-    expect(order.every((_, i) => isLevelUnlocked(migrated, i, order))).toBe(true);
+    // C27 (user, 2026-11-29): levels unlock in order. Every delivered order stays open, the bakery opens after
+    // Spin City, and the neighbours wait for the bakery (the old bridge grant opened both).
+    expect(order.filter((_, i) => !isLevelUnlocked(migrated, i, order)).map(level => level.id)).toEqual(['birch_neighbours']);
     expect(migrated.levels).toMatchObject(levels);
     for (const id of ['birch_bakery', 'birch_neighbours']) expect(migrated.levels[id]).toEqual(defaultLevel());
     expect(validateSave(migrated, ids)).toEqual(migrated);
@@ -57,17 +59,18 @@ describe('work order insertion', () => {
     fresh.levels.birch_neighbours!.delivered = true;
     expect(isLevelUnlocked(fresh, 4, order)).toBe(true);
 
+    // C27: a Maple attempt alone opens nothing; the retry waits for the bridge like everyone else
     const retry = validateSave({ version: 2, levels: { ...levels, level3: { attempts: 1 } } }, ids);
-    expect(order.slice(2, 5).every((_, i) => isLevelUnlocked(retry, i + 2, order))).toBe(true);
+    expect(order.slice(2, 5).map((_, i) => isLevelUnlocked(retry, i + 2, order))).toEqual([true, false, false]);
     expect(nextDispatchIndex(retry, order)).toBe(2);
     const veteran = validateSave({ version: 2, levels: { level7: record } }, ids);
     expect(order[nextDispatchIndex(veteran, order)]?.id).toBe('level8');
   });
 
-  it('limits the v1 legacy grant to the original five districts', () => {
+  it('gives a played v1 save no level it has not earned (C27: the legacy grant is gone)', () => {
     const save = validateSave({ version: 1, reports: 1 }, ids);
     const open = order.filter((_, i) => isLevelUnlocked(save, i, order)).map(level => level.id);
-    expect(open).toEqual(['level1', 'level3', 'level4', 'level5', 'level6', 'level7']);
+    expect(open).toEqual(['level1']);
   });
 });
 

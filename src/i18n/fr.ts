@@ -2640,6 +2640,10 @@ export const fr: Strings = {
     statusLabel: 'Statut',
     stillOnEarth: 'Encore sur Terre — à choper en mission',
     unfiledHint: "Repéré sur l'ordre n°{num} ({location}). Faites passer le spécimen sur l'objet qui brille avant de sortir.",
+    // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
+    lockedOrder: 'Ordre verrouillé',
+    lockedStatus: 'Classé secret',
+    lockedHint: 'Classé secret. Ce dossier s’ouvre une fois l’ordre précédent terminé.',
     close: 'Fermer',
     wing: 'Aile {n}/{total}',
     tabSouvenirs: 'Butin · {n}/{max}',

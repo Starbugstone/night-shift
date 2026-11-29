@@ -5,7 +5,8 @@
 // Tested by tests/ui-trophies.test.ts and tests/ui-trophies-specimens.test.ts.
 import { VIEW_W, type MapCollectibleId, type RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
-import { LEVELS, levelRooms, workOrderNumber } from '../levels/levels';
+import { LEVELS, formatOrderNumber, levelRooms, workOrderNumber } from '../levels/levels';
+import { isLevelIdUnlocked } from '../levels/progress';
 import { cloneSave, type LevelId, type SaveData, type SpecimenEntry, type TrophyEntry } from '../levels/save';
 import { fmt, gt, tr } from '../i18n';
 
@@ -72,6 +73,8 @@ export interface TrophySlotState {
   readonly slot: TrophySlot;
   readonly entry: TrophyEntry | null;
   readonly found: boolean;
+  /** C27: the exhibit's level is locked and never flown, so its card names no level, item or route. */
+  readonly locked: boolean;
 }
 
 export interface TrophySectionState {
@@ -79,6 +82,8 @@ export interface TrophySectionState {
   readonly slots: readonly TrophySlotState[];
   readonly foundCount: number;
   readonly totalCount: number;
+  /** C27: the exhibit's level is locked and never flown, so its card names no level, item or route. */
+  readonly locked: boolean;
 }
 
 export interface TrophyPageState {
@@ -110,6 +115,8 @@ export interface TownTrophySlotState {
   /** True when `save.levels[levelId].mapCollectible === slot.id`. */
   readonly found: boolean;
   readonly postcards?: readonly string[];
+  /** C27: the exhibit's level is locked and never flown, so its card names no level, item or route. */
+  readonly locked: boolean;
 }
 
 export interface TownShelfState {
@@ -147,6 +154,8 @@ export interface SpecimenSlotState {
   readonly slot: SpecimenSlot;
   readonly entry: SpecimenEntry | null;
   readonly found: boolean;
+  /** C27: the exhibit's level is locked and never flown, so its card names no level, item or route. */
+  readonly locked: boolean;
 }
 
 export interface SpecimenSectionState {
@@ -154,6 +163,8 @@ export interface SpecimenSectionState {
   readonly slots: readonly SpecimenSlotState[];
   readonly foundCount: number;
   readonly totalCount: number;
+  /** C27: the exhibit's level is locked and never flown, so its card names no level, item or route. */
+  readonly locked: boolean;
 }
 
 export interface SpecimenPageState {
@@ -391,13 +402,13 @@ export function buildSpecimenShelfState(save: SaveData, capacity = ROOM_CAPACITY
           else unprobedCount++;
         }
         totalCount++;
-        const st: SpecimenSlotState = { slot, entry: found ? entry : null, found };
+        const st: SpecimenSlotState = { slot, entry: found ? entry : null, found, locked: !found && !exhibitLevelOpen(save, slot.levelId) };
         allSlots.push(st);
         return st;
       });
       pageFound += secFound;
       pageTotal += slots.length;
-      return { section, slots, foundCount: secFound, totalCount: slots.length };
+      return { section, slots, foundCount: secFound, totalCount: slots.length, locked: secFound === 0 && !exhibitLevelOpen(save, section.levelId) };
     });
     return { pageIndex: p.pageIndex, sections: secStates, foundCount: pageFound, totalCount: pageTotal };
   });
@@ -453,13 +464,13 @@ export function buildShelfState(save: SaveData, capacity = ROOM_CAPACITY): Troph
           totalHauls += entry.count;
         }
         totalCount++;
-        const st: TrophySlotState = { slot, entry: found ? entry : null, found };
+        const st: TrophySlotState = { slot, entry: found ? entry : null, found, locked: !found && !exhibitLevelOpen(save, slot.levelId) };
         allSlots.push(st);
         return st;
       });
       pageFound += secFound;
       pageTotal += slots.length;
-      return { section, slots, foundCount: secFound, totalCount: slots.length };
+      return { section, slots, foundCount: secFound, totalCount: slots.length, locked: secFound === 0 && !exhibitLevelOpen(save, section.levelId) };
     });
     return { pageIndex: p.pageIndex, sections: secStates, foundCount: pageFound, totalCount: pageTotal };
   });
@@ -494,7 +505,8 @@ export function buildTownShelfState(save: SaveData): TownShelfState {
   const slots: TownTrophySlotState[] = catalog.map((slot) => {
     const found = save.levels[slot.levelId]?.mapCollectible === slot.id;
     if (found) foundCount++;
-    return { slot, found, ...(found && slot.id === 'garden_gnome' ? { postcards: gnomePostcards(save) } : {}) };
+    const locked = !found && !exhibitLevelOpen(save, slot.levelId);
+    return { slot, found, locked, ...(found && slot.id === 'garden_gnome' ? { postcards: gnomePostcards(save) } : {}) };
   });
   return { slots, foundCount, totalCount: slots.length };
 }
@@ -545,6 +557,70 @@ export function itemTitle(itemId: string): string {
   const forms = table[itemId];
   const raw = forms ? forms.one.replace(/^\{n\}\s*/, '') : itemId;
   return raw ? raw[0]!.toUpperCase() + raw.slice(1) : itemId;
+}
+
+/**
+ * C27 (hard rule, user 2026-11-29): the trophy room shows a level's name, items and routes only once the
+ * player can fly it (`isLevelUnlocked`, the same check Work Orders uses) or has flown it. Exhibits the player
+ * already owns always show.
+ */
+export function exhibitLevelOpen(save: SaveData, levelId: LevelId): boolean {
+  return isLevelIdUnlocked(save, levelId) || (save.levels[levelId]?.attempts ?? 0) > 0;
+}
+
+/** What a shelf, card or exhibit may say about the level it belongs to. */
+export interface ExhibitLevelCopy {
+  /** `#0011`, or `#????` while locked. */
+  readonly tag: string;
+  readonly location: string;
+  readonly short: string;
+  readonly title: string;
+}
+
+/** The trophy room's only source of level names (C27): a locked level reads as a locked work order. */
+export function exhibitLevelCopy(levelId: LevelId, levelNum: number, locked: boolean): ExhibitLevelCopy {
+  if (locked) {
+    const name = tr().trophies.lockedOrder;
+    return { tag: '#????', location: name, short: name, title: name };
+  }
+  const lv = tr().levels[levelId];
+  return { tag: `#${formatOrderNumber(levelNum)}`, location: lv.location, short: shortLocation(levelId), title: lv.title };
+}
+
+/** Description of an unfiled souvenir: where it was spotted, or a locked file. */
+export function souvenirUnfiledText(slot: TrophySlot, locked: boolean): string {
+  if (locked) return tr().trophies.lockedHint;
+  return fmt(tr().trophies.unfiledHint, { num: formatOrderNumber(slot.levelNum), location: tr().levels[slot.levelId].location });
+}
+
+/** Hint line on an unfound town-find card (the pickup's memo hint, or a locked file). */
+export function townCardHint(slot: TownTrophySlot, locked: boolean): string {
+  return locked ? tr().trophies.lockedHint : townHint(slot.id);
+}
+
+/** Description of an unfound town find in its exhibit card. */
+export function townUnfiledText(slot: TownTrophySlot, locked: boolean): string {
+  if (locked) return tr().trophies.lockedHint;
+  const template = slot.id === 'time_car' ? tr().crestValley.trophyUnfiled : tr().trophies.town.unfiledDetail;
+  return fmt(template, { hint: townHint(slot.id), num: formatOrderNumber(slot.levelNum) });
+}
+
+/** Status row of an unfound town find. */
+export function townUnfiledStatus(slot: TownTrophySlot, locked: boolean): string {
+  if (locked) return tr().trophies.lockedStatus;
+  return slot.id === 'time_car' ? tr().trophies.town.stillRacing : tr().trophies.town.stillInTown;
+}
+
+/** Description of an uncollected specimen in its dossier. */
+export function specimenUnfiledText(slot: SpecimenSlot, locked: boolean): string {
+  if (locked) return tr().trophies.lockedHint;
+  return fmt(tr().trophies.specimens.notCollectedDetail, { num: formatOrderNumber(slot.levelNum), location: tr().levels[slot.levelId].location });
+}
+
+/** Order and place line under an uncollected specimen's card. */
+export function specimenCardLoc(item: SpecimenSlotState): string {
+  const copy = exhibitLevelCopy(item.slot.levelId, item.slot.levelNum, item.locked);
+  return item.locked ? copy.short : `${copy.tag} · ${copy.short}`;
 }
 
 /** Short town/location name for an unfound slot hint ("Doyle Farm · Route 9" → "Doyle Farm"). */
@@ -857,6 +933,8 @@ export function hitTestSpecimenPage(layout: SpecimenPageLayout, x: number, conte
  */
 export function previewSave(save: SaveData): SaveData {
   const out = cloneSave(save);
+  // C27: the preview reveals every level's exhibits; this copy is never written or used to enter a level
+  out.allUnlocked = true;
   for (const sec of trophyCatalog()) {
     for (const slot of sec.slots) {
       const room = slot.rooms[0];

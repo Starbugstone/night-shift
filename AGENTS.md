@@ -152,6 +152,13 @@ without a story film. Films may sit closer when the story needs it. Write the re
 Prior Art after L7 and Hired after L8 are Act III's setup and payoff. A new level that stretches a gap past 4 needs a film.
 `tests/ui-films.test.ts` counts the gaps (C25).
 
+**Hard rule: levels unlock in order (user, 2026-11-29).** A level opens only once the level before it in season order
+is delivered (`requires` lets both eras open after Crest Valley), and a delivered level stays open. `isLevelUnlocked`
+(`src/levels/progress.ts`) is the one check: Work Orders, the trophy room's "Go get it" and `Game.toMemo`/`toFlight`
+use it. No build, path or save flag opens more; preprod unlocks like production. The trophy room shows a locked,
+never-flown level as a locked work order: no name, order number, item, silhouette or route, and no "Go get it".
+`tests/levels-unlock-order.test.ts` walks every level in `LEVELS` (C27).
+
 **Hard rule: one engine (user, 2026-11-28).** "Merge them into one engine and a hard rule to not duplicate engines,
 add to the existing engine if extra elements or gameplay needs something." Every phase of play has one scene, one view,
 one simulation and one report builder: the deep flight (`DeepFlightScene`, `DeepFlightSim`, `DeepFlightView`), the room

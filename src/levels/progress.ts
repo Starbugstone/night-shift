@@ -2,7 +2,7 @@
 import type { AidId, MapCollectibleId, RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
 import { LEVELS, isRoomId, targetCount } from './levels';
-import { LEGACY_DISPATCH_IDS, cloneSave, isSpecimenId, type LevelId, type SaveData, type Stars } from './save';
+import { cloneSave, isSpecimenId, type LevelId, type SaveData, type Stars } from './save';
 import type { DeepTarget, EntryDef, LevelDef } from './types';
 import { en } from '../i18n/en';
 
@@ -188,22 +188,12 @@ export function backfillSpecimens(save: SaveData): void {
   }
 }
 
-/**
- * Preprod testing: every level playable. A runtime switch, never stored in the save, so a
- * production build (which never sets it) sees the player's own unlocks.
- */
-let unlockEverything = false;
-export function setUnlockEverything(on: boolean): void {
-  unlockEverything = on;
-}
-
 interface DispatchOrder {
   id: string;
   requires?: readonly string[];
 }
 
 const BRIDGE_ORDERS = new Set(['birch_bakery', 'birch_neighbours']);
-const legacyDispatchIds: ReadonlySet<string> = new Set(LEGACY_DISPATCH_IDS);
 
 export function dispatchRequirements<Id extends string>(
   order: readonly { id: Id; requires?: readonly Id[] }[], index: number,
@@ -211,13 +201,25 @@ export function dispatchRequirements<Id extends string>(
   return order[index]?.requires ?? (index > 0 ? [order[index - 1]!.id] : []);
 }
 
+/**
+ * Hard rule (user, 2026-11-29): levels unlock in order. The one unlock check every route into a level uses
+ * (Work Orders, the trophy room's "Go get it", Next on a report, deep links). A level is open when it is the
+ * first, when the player already delivered it (an out-of-order clear from an older build is never taken
+ * away), or when the order before it is delivered (`requires`: the era branch, both eras after Crest Valley).
+ * No build, path or save flag opens more: the preprod deploy used to open every level (REGRESSIONS C27).
+ * `allUnlocked` is the dev/e2e fixture `?unlock=1`, set only in a TEST_FIXTURES build (`src/core/game.ts`).
+ * `tests/levels-unlock-order.test.ts` walks every level in `LEVELS`.
+ */
 export function isLevelUnlocked(save: SaveData, index: number, order: readonly DispatchOrder[] = LEVELS): boolean {
   const level = order[index];
   if (!level) return false;
-  if (unlockEverything || save.allUnlocked || save.levels[level.id]?.delivered) return true;
-  if (save.legacyDispatch && legacyDispatchIds.has(level.id)) return true;
-  if (save.bridgeAccess && (BRIDGE_ORDERS.has(level.id) || level.id === 'level3')) return true;
+  if (save.allUnlocked || save.levels[level.id]?.delivered) return true;
   return dispatchRequirements(order, index).every(id => save.levels[id]?.delivered);
+}
+
+/** `isLevelUnlocked` by level id (false for an id outside the season). */
+export function isLevelIdUnlocked(save: SaveData, levelId: string): boolean {
+  return isLevelUnlocked(save, LEVELS.findIndex(level => level.id === levelId));
 }
 
 export function nextDispatchIndex(save: SaveData, order: readonly DispatchOrder[] = LEVELS): number {

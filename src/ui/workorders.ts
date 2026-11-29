@@ -34,6 +34,8 @@ const CARD_X = 32;
 const CARD_W = VIEW_W - CARD_X - 24;
 const CARD_H = 204;
 const GAP = 20;
+/** The card list's geometry, for tests that tap a card through `tap` (tests/levels-unlock-order.test.ts). */
+export const CARD_GRID = { x: CARD_X, w: CARD_W, h: CARD_H, gap: GAP } as const;
 
 /** Rank title and flavour in the current language. */
 function rankText(r: Rank): { title: string; flavour: string } {

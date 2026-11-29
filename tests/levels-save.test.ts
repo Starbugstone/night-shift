@@ -180,9 +180,9 @@ describe('save', () => {
     expect(totalStars(save)).toBe(clears * 2);
     expect(rankFor(totalStars(save))).toBe(rankFor(clears * 2));
     for (const id of completed) expect(save.levels[id]).toEqual({ ...record, stars: [...record.stars, false], delivered: true });
-    expect(oldIds.map((_, i) => isLevelUnlocked(save, i, oldOrder))).toEqual([
-      true, clears >= 1, clears > 0, clears > 0, clears > 0, clears > 0, clears > 0, clears >= 7, clears >= 8,
-    ]);
+    // C27 (user, 2026-11-29): levels unlock in order. The v1 grant that opened L3–L7 to anyone who had played is
+    // gone; every delivered level stays open and the one after it opens.
+    expect(oldIds.map((_, i) => isLevelUnlocked(save, i, oldOrder))).toEqual(oldIds.map((_, i) => i <= clears));
     expect(nextDispatchIndex(save, oldOrder)).toBe(clears === oldIds.length ? -1 : clears);
     expect(save.fieldCheckSeen).toBe(clears >= 2);
     expect(writeSave(storage, save)).toBe(true);
@@ -192,8 +192,11 @@ describe('save', () => {
   it('preserves out-of-order progress and keeps L8 after a delivered cruise', () => {
     const old = validateSave({ version: 1, level: 'ignored', glorbs: 81, levels: { level5: { attempts: 2 }, level7: { stars: 2, bestTime: 170 } } });
     expect(isLevelUnlocked(old, 1, oldOrder)).toBe(false);
-    expect(isLevelUnlocked(old, 4, oldOrder)).toBe(true);
+    // C27: an attempt alone opens nothing; the delivered cruise stays open and opens L8 after it
+    expect(isLevelUnlocked(old, 4, oldOrder)).toBe(false);
+    expect(isLevelUnlocked(old, 6, oldOrder)).toBe(true);
     expect(isLevelUnlocked(old, 7, oldOrder)).toBe(true);
+    expect(isLevelUnlocked(old, 8, oldOrder)).toBe(false);
     expect(old.levels.level7).toMatchObject({ stars: [true, true, false, false], bestTimeSec: 170 });
     expect(old.levels.level5.attempts).toBe(2);
     expect(nextDispatchIndex(old, oldOrder)).toBe(0);
