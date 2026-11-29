@@ -1,4 +1,4 @@
-// Souvenir pictures (docs/GDD-9-trophy-room.md, docs/REGRESSIONS.md F20). A souvenir is shown by its art on the trophy
+// Souvenir pictures (docs/GDD-9-trophy-room.md, docs/REGRESSIONS.md F21). A souvenir is shown by its art on the trophy
 // shelf, on its exhibit card and on the hunt badge, so:
 // 1. Each souvenir has a picture of its own. Three slippers and seven mugs once shared `room/slipper` and
 //    `room/coffee_mug`, so ten shelf slots and hunt badges showed two pictures. Two souvenirs may share art only when
