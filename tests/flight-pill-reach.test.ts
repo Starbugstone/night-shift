@@ -21,6 +21,7 @@ import { LEVELS, isTraining } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
+import { SIM_BUDGET } from './budget';
 
 // the deep flight HUD under the top bar, with the view's 4 px of air: minimap and the widest target chips
 const HUD: Box[] = [{ x: 435, y: 81, w: 98, h: 127 }, { x: 6, y: 80, w: 355, h: 50 }];
@@ -143,7 +144,7 @@ describe('route pills stay next to their rings', () => {
         setLang(lang);
       }
       expect(far.slice(0, 8)).toEqual([]);
-    }, 60_000);
+    }, SIM_BUDGET);
   }
 
   it('the L12 launch placement pushes the Bathroom hatch pill far from its ring, and the rule hides it (mutation check)', () => {

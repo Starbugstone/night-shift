@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameContext, RoomId } from '../src/contracts';
 import { POINT, createAbductScene, pointReach, pointSpeed } from '../src/abduct';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
@@ -113,4 +114,4 @@ it.each([...TRAINING, ...DEEP])('%s delivers asleep under hard rules by touch po
     times.push(result.timeSec.toFixed(1));
   }
   process.stdout.write(`[touch ${id}] ${times.join(', ')} s\n`);
-}, 10_000);
+}, SIM_BUDGET);

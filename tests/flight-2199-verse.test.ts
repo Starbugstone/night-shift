@@ -13,6 +13,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import type { CameraHazard, HazardDef } from '../src/flight/hazards';
 import { readSeconds } from '../src/core/read-time';
 import { setLang, type Lang } from '../src/i18n';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const isReciter = (d: HazardDef): d is CameraHazard => d.type === 'camera' && d.skin === 'reciter2199_top';
@@ -112,7 +113,7 @@ describe('verse card on every recital level', () => {
     expect(total, 'no verse was read: the spots no longer reach a poet').toBeGreaterThan(20);
     expect(short, 'hidden with reading time left').toEqual([]);
     expect(late, 'still up after the reading time').toEqual([]);
-  });
+  }, SIM_BUDGET);
 
   it.each(RECITAL_LEVELS.map(level => [level.id, level] as const))('%s: a sighting drops the verse instead of resuming it after the respawn', (_id, level) => {
     // the first hover spot where a poet starts reading

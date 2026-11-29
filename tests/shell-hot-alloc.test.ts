@@ -15,6 +15,7 @@
 // `, this.tag` from `exitTagBox(…)` in deep-view.ts and `RoomLessons.tip`'s `.some(h => …)` used to pass.
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { SIM_BUDGET } from './budget';
 
 const HOT = new Set(['sync', 'update', 'tick']);
 const COPIES = new Set(['map', 'filter', 'slice', 'concat', 'split', 'flatMap', 'join', 'toFixed', 'toString']);
@@ -109,25 +110,46 @@ function relativeImports(file: string, src: ts.SourceFile, files: ReadonlySet<st
   return out;
 }
 
+/** What a file's text alone decides: its parse and file-local indexes. Its imports also depend on the other files. */
+type Parsed = Omit<Module, 'imports'>;
+
+/**
+ * Parses by file and text: the mutation checks re-load the real sources with one or two files changed, and parsing
+ * every file again was most of this file's time. Never the whole Module: a file's resolved imports depend on which
+ * other files are in the set (`./foo` is `foo.ts` or `foo/index.ts`), so `loadModules` recomputes them per call.
+ */
+const PARSED = new Map<string, Map<string, Parsed>>();
+
+function parse(file: string, text: string): Parsed {
+  let byText = PARSED.get(file);
+  if (!byText) PARSED.set(file, (byText = new Map()));
+  const hit = byText.get(text);
+  if (hit) return hit;
+  const src = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const classes = new Map<string, ts.ClassLikeDeclaration>();
+  const implementers = new Map<string, ts.ClassLikeDeclaration[]>();
+  const find = (n: ts.Node): void => {
+    if ((ts.isClassDeclaration(n) || ts.isClassExpression(n)) && n.name) {
+      classes.set(n.name.text, n);
+      for (const h of n.heritageClauses ?? []) {
+        if (h.token !== ts.SyntaxKind.ImplementsKeyword) continue;
+        for (const t of h.types) if (ts.isIdentifier(t.expression)) implementers.set(t.expression.text, [...implementers.get(t.expression.text) ?? [], n]);
+      }
+    }
+    ts.forEachChild(n, find);
+  };
+  find(src);
+  const parsed = { src, fns: topFunctions(src), classes, implementers };
+  byText.set(text, parsed);
+  return parsed;
+}
+
 export function loadModules(sources: Record<string, string>): Map<string, Module> {
   const files = new Set(Object.keys(sources));
   const mods = new Map<string, Module>();
   for (const [file, text] of Object.entries(sources)) {
-    const src = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    const classes = new Map<string, ts.ClassLikeDeclaration>();
-    const implementers = new Map<string, ts.ClassLikeDeclaration[]>();
-    const find = (n: ts.Node): void => {
-      if ((ts.isClassDeclaration(n) || ts.isClassExpression(n)) && n.name) {
-        classes.set(n.name.text, n);
-        for (const h of n.heritageClauses ?? []) {
-          if (h.token !== ts.SyntaxKind.ImplementsKeyword) continue;
-          for (const t of h.types) if (ts.isIdentifier(t.expression)) implementers.set(t.expression.text, [...implementers.get(t.expression.text) ?? [], n]);
-        }
-      }
-      ts.forEachChild(n, find);
-    };
-    find(src);
-    mods.set(file, { src, fns: topFunctions(src), classes, imports: relativeImports(file, src, files), implementers });
+    const parsed = parse(file, text);
+    mods.set(file, { ...parsed, imports: relativeImports(file, parsed.src, files) });
   }
   return mods;
 }
@@ -435,7 +457,7 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/views/x.ts': 'class V { sync(k: number): void { if (this.bar.stale(k)) this.bar.draw(k, (g) => g.rect(0, 0, k, 4)); if (k !== this.k) this.o = { k }; } }\n',
     });
     expect(hotAllocations(fixed).found).toEqual([]);
-  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
+  }, SIM_BUDGET); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   // the two misses the header names, on the real sources
   const mutate = (file: string, from: string, to: string): Record<string, string> => {
@@ -449,7 +471,7 @@ describe('view sync paths allocate nothing per frame', () => {
     dropped['src/abduct/exit-tag.ts'] = SOURCES['src/abduct/exit-tag.ts']!.replace(/ {2}out: TagBox,[^\n]*\n/, '  out: TagBox = { x: 0, y: 0, w: 0, h: 0 },\n');
     expect(dropped['src/abduct/exit-tag.ts']).not.toBe(SOURCES['src/abduct/exit-tag.ts']);
     expect(hotAllocations(loadModules(dropped)).found.some(f => /deep-view\.ts:\d+ DeepExit\.placeTag: default parameter out allocates/.test(f))).toBe(true);
-  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
+  }, SIM_BUDGET); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   it('catches a per-frame closure in a class a view holds in a field, outside the view files (mutation check)', () => {
     const closure = mutate('src/abduct/room-lessons.ts',
@@ -462,7 +484,7 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/helper.ts': 'export class Helper { step(k: number): number { return [k].length; } }\n',
     })).found.map(f => f.replace(/ \(.*$/, ''));
     expect(field).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
-  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
+  }, SIM_BUDGET); // a mutation re-scans every view: give it the same time as the last one on a busy host
 
   // a call through a local alias of the field used to pass
   it('follows a local alias of a field (`const rl = this.roomLessons; rl.tip()`) (mutation check)', () => {
@@ -491,7 +513,20 @@ describe('view sync paths allocate nothing per frame', () => {
       'src/flight/helper.ts': 'export class Helper { step(k: number): number { return [k].length; } }\n',
     })).found.map(f => f.replace(/ \(.*$/, ''));
     expect(field).toEqual(['src/flight/helper.ts:1 Helper.step: array literal']);
-  }, 60_000); // a mutation re-scans every view: give it the same time as the last one on a busy host
+  }, SIM_BUDGET); // a mutation re-scans every view: give it the same time as the last one on a busy host
+
+  // the parse cache (review/dev-speed-joint.md S8, Sol's finding): an unchanged importer must resolve `./foo` again
+  // in each source set, to `foo.ts` once that file exists, or a cross-file mutation could be missed
+  it('re-resolves imports for each source set while reusing the parse', () => {
+    const view = 'import { box } from \'./foo\';\nexport class FooView { sync() { box(); } }\n';
+    const asIndex = loadModules({ 'src/ui/views/foo-view.ts': view, 'src/ui/views/foo/index.ts': 'export function box() { return 1; }\n' });
+    const withFile = loadModules({ 'src/ui/views/foo-view.ts': view, 'src/ui/views/foo/index.ts': 'export function box() { return 1; }\n', 'src/ui/views/foo.ts': 'export function box() { return { x: 1 }; }\n' });
+    expect(asIndex.get('src/ui/views/foo-view.ts')!.imports.get('box')).toEqual(['src/ui/views/foo/index.ts', 'box']);
+    expect(withFile.get('src/ui/views/foo-view.ts')!.imports.get('box')).toEqual(['src/ui/views/foo.ts', 'box']);
+    expect(withFile.get('src/ui/views/foo-view.ts')!.src).toBe(asIndex.get('src/ui/views/foo-view.ts')!.src);
+    expect(hotAllocations(asIndex).found).toEqual([]);
+    expect(hotAllocations(withFile).found.some(f => /foo-view\.ts:\d+ FooView\.sync: box\(\) returns a new object/.test(f))).toBe(true);
+  });
 
   it('an early-return change check (`if (x === this.last) return;`) guards the rest of the method', () => {
     const cached = loadModules({
@@ -523,5 +558,5 @@ describe('view sync paths allocate nothing per frame', () => {
     expect(hit(loading, /loading\.ts:\d+ LoadingView\.sync: closure/)).toBe(true);
     const shelf = mutate('src/ui/trophies.ts', '    const id = selected.kind', '    void `${selected.kind}`;\n    const id = selected.kind');
     expect(hit(shelf, /trophies\.ts:\d+ DetailModalView\.sync: template string/)).toBe(true);
-  }, 60_000);
+  }, SIM_BUDGET);
 });

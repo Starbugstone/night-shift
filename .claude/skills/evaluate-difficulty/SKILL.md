@@ -80,9 +80,9 @@ lock but keeps your subset.
 
 **Release sweep (user decision 2026-11-27: "6-seed sanity + 20-seed release").** Run
 `npm run difficulty:release` before every preprod push that touches a level, room, hazard, wake,
-suspicion or star tuning, and before a merge to `main`. CI runs it on every pinned commit between
-`npm test` and the build (`.github/workflows/pages.yml`), so an out-of-band commit is never
-published. `scripts/difficulty-release.mjs` runs every level in `LEVELS` at 20 seeds, one vitest
+suspicion or star tuning, and before a merge to `main`. CI runs it on every pinned commit before
+the build, in three level groups beside the test shards (`.github/workflows/pages-leg.yml`), so an
+out-of-band commit is never published. `scripts/difficulty-release.mjs` runs every level in `LEVELS` at 20 seeds, one vitest
 process per level and several at once (`DIFFICULTY_JOBS`, default the machine's parallelism up to 8),
 with the 20-seed-only bands (the 2199 finale bands, 1953 and 1955 shift estimates, the Grail targets)
 switched on. It prints one table, every rate band with its count out of 20, the band and in or out,

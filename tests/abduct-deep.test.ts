@@ -7,6 +7,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import type { Building } from '../src/abduct/rooms/interior';
 import { CHAIR_POSE } from '../src/abduct/rooms/layout';
 import { AbductSimulation } from '../src/abduct/simulation';
+import { SIM_BUDGET } from './budget';
 
 // The Node runner provides stdout; the browser project does not load Node's types.
 declare const process: { stdout: { write(message: string): boolean } };
@@ -21,8 +22,6 @@ const L9 = ['inventor_balcony', 'inventor_service', 'bully_transom', 'bully_kitc
 const GRAIL = ['rodney_flap', 'rodney_loft', 'black_knight_arch', 'black_knight_loft', 'tom_stair', 'tom_smoke'] as const;
 const FINALE = ['artie_garden', 'artie_bath', 'penny_service', 'penny_loft', 'moe_returns', 'moe_vent'] as const;
 const HARD = { wakeFails: true, hard: true };
-// These cases run several rooms or input schedules in one test.
-const ROOM_SWEEP_TIMEOUT_MS = 45_000;
 const CADENCE = [4, 5, 6, 4, 6, 4, 5, 5]; // 33–50 ms, simulated at 120 Hz
 const FINGER_X = 270;
 const FINGER_Y = 480;
@@ -86,7 +85,7 @@ function flyRoute(id: RoomId, delay: number, cadenceShift: number): AbductSimula
 it.each([...TRAINING, ...BIRCH, ...DEEP, ...L9, ...GRAIL, ...FINALE])('%s delivers asleep under hard rules with jittered pointer input', (id) => {
   const runs = [flyRoute(id, 0, 0), flyRoute(id, 31, 3), flyRoute(id, 97, 6), flyRoute(id, 257, 2)];
   process.stdout.write(`[abduction ${id}] ${runs.map(sim => `${sim.elapsed.toFixed(2)}s (${sim.wake.bonks} bonks)`).join(', ')}\n`);
-}, ROOM_SWEEP_TIMEOUT_MS);
+}, SIM_BUDGET);
 
 function flyWithMouseLatency(
   id: RoomId,
@@ -153,7 +152,7 @@ function flyWithMouseLatency(
 it.each([...DEEP, ...L9, ...GRAIL, ...FINALE])('%s delivers with whole CSS-pixel mouse input delayed by 1–3 frames', (id) => {
   const times = [1, 2, 3].map(delay => flyWithMouseLatency(id, delay).elapsed.toFixed(2));
   process.stdout.write(`[abduction mouse latency ${id}] ${times.join(', ')}s\n`);
-});
+}, SIM_BUDGET);
 
 it.each([
   { latency: 1, startFrames: 67 },
@@ -177,7 +176,7 @@ it.each([
 it('mayor_elevator clears the camera with three frames of latency at a slower cadence', () => {
   flyWithMouseLatency('mayor_elevator', 3, 85, 120);
   flyWithMouseLatency('mayor_elevator', 3, 111, 180);
-});
+}, SIM_BUDGET);
 
 describe('brisk straight-line room drags', () => {
   const failures: RoomId[] = [];
@@ -198,7 +197,7 @@ describe('brisk straight-line room drags', () => {
       expect(sim.body.touched.some(Boolean), id).toBe(true);
       blocked.push(id);
     }
-  });
+  }, SIM_BUDGET);
   afterAll(() => {
     process.stdout.write(`[abduction beeline] failures: ${failures.join(', ')} · blocked: ${blocked.join(', ')}\n`);
     const complete = DEEP.every(id => failures.includes(id) || blocked.includes(id));

@@ -21,6 +21,7 @@ import { defaultSave, loadSave, SAVE_KEY, validateSave, writeSave } from '../src
 import type { DeepLevelDef } from '../src/levels/types';
 import { deepReport } from '../src/ui/report';
 import { applyAttempt, attemptReport } from './levels-attempt-harness';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const tutorial = LEVELS[1]!;
@@ -227,7 +228,7 @@ describe('optional map collectibles', () => {
         }
       }
     }
-  }, 20_000);
+  }, SIM_BUDGET);
 
   it('every stationary deep map pickup is reachable by an unspotted autopilot detour and stays optional', () => {
     const deepLevels: readonly DeepLevelDef[] = [BIRCH_BAKERY, BIRCH_NEIGHBOURS, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7, LEVEL8];
@@ -302,7 +303,7 @@ describe('optional map collectibles', () => {
       }
       expect(locked, `${lv.id} reaches a specimen after pickup`).toBe(true);
     }
-  }, 20_000);
+  }, SIM_BUDGET);
 
   it('L8 Krix coexists with roaming apes and leaves >= 25 s Night owl margin on a full detour run', () => {
     const ctx = context();

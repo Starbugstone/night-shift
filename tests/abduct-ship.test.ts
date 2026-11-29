@@ -10,6 +10,7 @@ import {
   SWELL_PERIOD, SWELL_TELL, castorOffset, castorVelocity, findSwell, moveCastor, reversalSoon, swellPull, swellShape, toReversal,
   type CastorSpec, type SwellSpec,
 } from '../src/abduct/swell';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
@@ -152,7 +153,7 @@ describe('ship routes', () => {
     // starts spread over a whole roll, so the proof does not depend on a lucky phase
     const runs = [0, 31, 97, 163, 257, 331].map((delay, i) => flyShipRoute(id, delay, i % CADENCE.length));
     process.stdout.write(`[ship ${id}] ${runs.map(sim => `${sim.elapsed.toFixed(1)}s/${sim.wake.bonks}b`).join(', ')}\n`);
-  }, 20_000);
+  }, SIM_BUDGET);
 
   it('castors are moving solids that the swell drives', () => {
     const kinds = new Set<Hazard['kind']>();

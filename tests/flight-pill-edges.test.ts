@@ -16,6 +16,7 @@ import { getLang, LANGS, setLang } from '../src/i18n';
 import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -190,7 +191,7 @@ describe('route pills never hide a detector edge', () => {
       process.stdout.write(`[pill-edges ${level.id}] ${out.frames} frames, ${out.delivered} rooms delivered: ${out.meetings} pill-frames meet a tell (${out.outlines} outline meetings), ${out.hidden.length} hidden\n`);
       if (!isTraining(level)) expect(out.delivered, 'the autopilot flies the whole shift in both languages').toBeGreaterThanOrEqual(2 * level.map.targets.filter(t => t.entries.length > 0).length);
       expect(out.hidden.slice(0, 6)).toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
   }
 
   it('catches the old layering, pills above the tells (mutation check)', () => {
@@ -210,5 +211,5 @@ describe('route pills never hide a detector edge', () => {
       setLang(lang);
     }
     expect(out.hidden.length).toBeGreaterThan(0);
-  }, 240_000);
+  }, SIM_BUDGET);
 });

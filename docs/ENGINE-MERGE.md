@@ -536,7 +536,7 @@ rounding and update order, not behaviour. Adding an entry needs the user's OK, a
    The script reads `active.sim` when the tutorial fields are gone. Put its captures beside
    `review/engine-merge/f6-baseline/captures/` in the F6 report.
 4. Run `BASE=<build URL> ONLY=tutorial node scripts/e2e-playthrough.cjs` and
-   `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release`. Compare them with `f6-baseline/e2e/` and
+   `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:subset` (the release gate takes no subset). Compare them with `f6-baseline/e2e/` and
    `f6-baseline/difficulty/summary.md`. Under Q2 the Night owl rates may move, but they must stay inside the tutorial
    floors.
 5. F7 deletes `LEGACY_ENGINE` with `FlightScene`. The golden and the deep adapter stay until G2.
@@ -626,7 +626,8 @@ engine.
 ## Baseline (parity numbers)
 
 `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release`, 20 seeds, preprod 46dca75. Each unit compares
-against these.
+against these. To rerun it now, use `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:subset`: since 2026-11-29
+`difficulty:release` is the gate and clears `DIFFICULTY_LEVELS`.
 
 | Level | Profile | Delivered | Still asleep | Night owl | Spotted attempts | Naive flight stopped | Casual median par used |
 |---|---|---|---|---|---|---|---|

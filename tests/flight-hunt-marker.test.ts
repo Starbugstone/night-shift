@@ -41,6 +41,7 @@ import type { LevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { buildTownCatalog, buildTrophyCatalog } from '../src/ui/trophy-data';
 import { paintTrophyFallback, trophyArtTexture } from '../src/ui/views/trophy-art';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -424,7 +425,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
     const hunts = HUNTS.filter((h) => h.level === level);
     it(`${level.id}: every hunt (${hunts.length}) shows its marker clear of the pills, the HUD and the tells (EN, FR)`, () => {
       expect(inLangs(() => hunts.flatMap((h) => checkHunt(h, stats))).slice(0, 8)).toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
   }
 
   it('the glints twinkle, and hold still with reduced motion, on every level', () => {
@@ -436,7 +437,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
       for (const h of [souvenir, town]) if (h) bad.push(...checkMotion(h));
     }
     expect(bad.slice(0, 8)).toEqual([]);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('the badge was exercised: on screen with a route pill, on every level', () => {
     // runs after the walks above: a check that never saw the badge beside a pill would prove nothing
@@ -503,5 +504,5 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
       HuntMarker.prototype.avoid = avoid;
       setLang(lang);
     }
-  }, 120_000);
+  }, SIM_BUDGET);
 });

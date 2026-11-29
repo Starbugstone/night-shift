@@ -1,0 +1,196 @@
+name: Test and build one pinned commit
+# One build leg of pages.yml (review/dev-speed-joint.md S5): pages.yml calls this once per pinned commit, so one
+# branch's failing leg never stops the other's. The leg fans out, then fans back in before its build:
+#   test     one job per entry of scripts/ci-shards.mjs: 4 shards of the suite and the 6 difficulty parts
+#   release  the 20-seed difficulty sweep (exact bands) in 3 level groups (scripts/ci-shards.mjs GROUPS)
+#   discover `vitest list` of the whole suite
+#   build    runs only when every job above passed: checks that the shards ran every discovered case exactly once
+#            and that the groups swept every level at 20 seeds, then builds and uploads. The upload is its last
+#            step, so this attempt's artifact exists only if the whole leg passed.
+# Every job checks out the pinned SHA and proves it. Concurrency stays on the calling workflow (`pages`), and this
+# workflow declares no outputs: matrix calls share one outputs map, so a leg could blank another's (Neon P1).
+# A commit from before this layout (no scripts/ci-shards.mjs, e.g. an old main) runs `npm test` whole in shard s1
+# and its release sweep (if it has one) whole in group 1; the other entries say so and pass, and the build skips
+# the case check with a warning.
+on:
+  workflow_call:
+    inputs:
+      branch:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+jobs:
+  test:
+    name: Tests ${{ matrix.entry }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # scripts/ci-shards.mjs plan; tests/shell-ci-shards.test.ts keeps this list equal to the plan
+        entry: [s1, s2, s3, s4, d0, d1, d2, d3, d4, d5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Check the checkout is the pinned commit
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$PINNED"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # the pinned commit must pass its own tests before its build is published
+      - name: Run the tests of this entry
+        env:
+          ENTRY: ${{ matrix.entry }}
+          PINNED: ${{ inputs.sha }}
+        run: |
+          if [ ! -f scripts/ci-shards.mjs ]; then
+            if [ "$ENTRY" = s1 ]; then npm test; exit $?; fi
+            echo "::notice::$PINNED predates the sharded suite; shard s1 runs npm test whole"
+            exit 0
+          fi
+          node scripts/ci-shards.mjs test "$ENTRY" "$RUNNER_TEMP/cases"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('scripts/ci-shards.mjs') != '' }}
+        with:
+          name: cases-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.entry }}
+          path: ${{ runner.temp }}/cases
+          if-no-files-found: error
+          retention-days: 3
+  release:
+    name: Difficulty release sweep ${{ matrix.group }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # scripts/ci-shards.mjs GROUPS; tests/shell-ci-shards.test.ts keeps this list equal to it
+        group: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Check the checkout is the pinned commit
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$PINNED"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # npm test runs the 6-seed difficulty sanity check; this is the strict one: every level at 20 seeds on the
+      # exact bands (scripts/difficulty-release.mjs), split into level groups. A commit from before the sweep
+      # existed (main until the v0.2 merge) has no script to run and gets a warning instead.
+      - name: Difficulty release sweep (20 seeds, exact bands)
+        env:
+          BRANCH: ${{ inputs.branch }}
+          PINNED: ${{ inputs.sha }}
+          GROUP: ${{ matrix.group }}
+        run: |
+          if [ ! -f scripts/difficulty-release.mjs ]; then
+            echo "::warning::$BRANCH $PINNED predates the difficulty release sweep; not swept"
+            exit 0
+          fi
+          status=0
+          if [ -f scripts/ci-shards.mjs ]; then
+            DIFFICULTY_OUT="$RUNNER_TEMP/difficulty" node scripts/ci-shards.mjs release "$GROUP" || status=$?
+          elif [ "$GROUP" = 1 ]; then
+            DIFFICULTY_OUT="$RUNNER_TEMP/difficulty" npm run difficulty:release || status=$?
+          else
+            echo "::notice::$PINNED predates the grouped sweep; group 1 sweeps every level"
+            exit 0
+          fi
+          if [ -f "$RUNNER_TEMP/difficulty/summary.md" ]; then cat "$RUNNER_TEMP/difficulty/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('scripts/ci-shards.mjs') != '' }}
+        with:
+          name: sweep-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-g${{ matrix.group }}
+          path: ${{ runner.temp }}/difficulty
+          if-no-files-found: error
+          retention-days: 3
+  discover:
+    name: Discover every test case
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Check the checkout is the pinned commit
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$PINNED"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: List every case vitest finds
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: |
+          if [ ! -f scripts/ci-shards.mjs ]; then
+            echo "::notice::$PINNED predates the sharded suite; nothing to compare"
+            exit 0
+          fi
+          node scripts/ci-shards.mjs discover "$RUNNER_TEMP/discovery"
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('scripts/ci-shards.mjs') != '' }}
+        with:
+          name: discovery-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}-all
+          path: ${{ runner.temp }}/discovery
+          if-no-files-found: error
+          retention-days: 3
+  build:
+    name: Build
+    needs: [test, release, discover]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Check the checkout is the pinned commit
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$PINNED"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # every attempt of this run, by the API: "Re-run failed jobs" keeps the entries that passed before, and an
+      # entry's newest report counts (each name holds this leg's branch, pinned SHA, run and attempt)
+      - uses: actions/download-artifact@v4
+        if: ${{ hashFiles('scripts/ci-shards.mjs') != '' }}
+        with:
+          pattern: '{cases,sweep,discovery}-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-*'
+          path: ${{ runner.temp }}/reports
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Check the shards ran every case and the sweep every level
+        env:
+          PINNED: ${{ inputs.sha }}
+        run: |
+          if [ ! -f scripts/ci-shards.mjs ]; then
+            echo "::warning::$PINNED predates the sharded suite; shard s1 ran npm test whole, no case check"
+            exit 0
+          fi
+          node scripts/ci-shards.mjs check "$RUNNER_TEMP/reports"
+      - run: npm run build
+      # named by commit, run and attempt and kept, so a later run for the other branch can republish this exact
+      # build, and a rerun never mistakes an earlier attempt's upload for its own
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist
+          if-no-files-found: error
+          retention-days: 90

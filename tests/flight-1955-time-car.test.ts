@@ -13,6 +13,7 @@ import { deepReport } from '../src/ui/report';
 import { buildTownShelfState, townCatalog } from '../src/ui/trophy-data';
 import { playAbduction, PROFILES } from './difficulty/human';
 import { evaluateCarFirst } from './difficulty/stars';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const CLOSED: PointerState = { x: 270, y: 480, down: false, pressed: false, released: false };
@@ -206,5 +207,5 @@ describe('1955 time car', () => {
   it('a clean pilot at skilled drag speed impounds the car and earns all four stars', () => {
     const result = evaluateCarFirst(LEVEL9, { ...PROFILES.bot, pace: PROFILES.skilled.pace }, 1, playAbduction);
     expect(result, JSON.stringify(result.runs[0])).toMatchObject({ catches: 1, delivered: 1, allFour: 1 });
-  }, 20_000);
+  }, SIM_BUDGET);
 });

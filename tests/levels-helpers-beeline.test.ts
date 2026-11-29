@@ -16,6 +16,7 @@ import type { AidId } from '../src/contracts';
 import { ECONOMIES, allAids, type Economy } from '../src/levels/economy';
 import { LEVELS, isTraining, levelRooms } from '../src/levels/levels';
 import { BEELINE_DELAYS, beelineFlight, directApproaches, naiveRoomWins } from './difficulty/beeline';
+import { SIM_BUDGET } from './budget';
 
 /**
  * What every aid on opens, by economy and level: `flight` (the naive itinerary or a straight hold from the launch
@@ -109,5 +110,5 @@ describe('helpers and the obvious path', () => {
 
   it.each(ECONOMIES.flatMap((economy) => LEVELS.map((level) => [economy, level.id] as const)))('%s economy, every aid on: %s opens exactly what is pinned', (economy, id) => {
     expect(openings(economy, id)).toEqual(HELPERS_ON_OPEN[economy][id] ?? []);
-  }, 60_000);
+  }, SIM_BUDGET);
 });

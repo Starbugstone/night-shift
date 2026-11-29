@@ -14,6 +14,7 @@ import { defaultSave } from '../src/levels/save';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { deepReport } from '../src/ui/report';
 import { attemptReport } from './levels-attempt-harness';
+import { SIM_BUDGET } from './budget';
 
 const LANGS: Lang[] = ['en', 'fr'];
 /** Enough reports for every rotation split (pickup 1/2 × souvenir 1/3 × pools of up to 4). */
@@ -141,6 +142,6 @@ describe('report comment reachability (v0.2 follow-up)', () => {
       }
       const missing = [...lines.keys()].filter(k => !reached.has(k));
       expect(missing, `${lang}: report lines no level can show`).toEqual([]);
-    }, 60_000);
+    }, SIM_BUDGET);
   }
 });

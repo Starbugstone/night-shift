@@ -15,6 +15,7 @@ import { SOUVENIR_HINT } from '../src/abduct/souvenir';
 import type { GameContext, PointerState, RoomId } from '../src/contracts';
 import { LEVELS, levelRooms, roomRulesOf } from '../src/levels/levels';
 import type { LessonId } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const raw = import.meta.glob('../src/abduct/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -95,7 +96,7 @@ describe('room tips are level lesson data (engine merge A2)', () => {
             expect(shownAt).toBeGreaterThanOrEqual(liftAt + SOUVENIR_HINT.delay - 1e-6);
             expect(tips.lastIndexOf('souvenirHint') + 1).toBeLessThanOrEqual(Math.ceil((liftAt + SOUVENIR_HINT.delay + SOUVENIR_HINT.seconds) / DT) + 1);
           } else if (!souvenir) expect(tips).not.toContain('souvenirHint');
-        }, 30_000);
+        }, SIM_BUDGET);
       }
     }
   }

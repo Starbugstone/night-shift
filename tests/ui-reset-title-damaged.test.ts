@@ -21,6 +21,7 @@ import { markFilmSeen } from '../src/ui/films';
 import { NOTICE_CROSS_W, NOTICE_TEXT, RESET_CARD, SAVE_NOTICE, TitleScene, cardBody, keepLabel, noticeText } from '../src/ui/title';
 import type { Button } from '../src/ui/widgets';
 import { damageCases, memStore, okCases, ownKey } from './levels-save-shapes';
+import { SIM_BUDGET } from './budget';
 
 afterEach(() => setLang('en'));
 
@@ -64,7 +65,6 @@ const titleSource = import.meta.glob('../src/ui/title.ts', { query: '?raw', impo
 const cases = damageCases();
 const LANGS: Lang[] = ['en', 'fr'];
 /** Thousands of generated cases per test: under a parallel full run the 5 s default is too short (Neon 4, P2). */
-const SLOW = 60_000;
 
 describe('a damaged save on the title', () => {
   it('the Game keeps its save in a SaveSession: progress, settings and the dismissal go through it', () => {
@@ -102,7 +102,7 @@ describe('a damaged save on the title', () => {
       }
     }
     expect(misses).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // Neon 3: an unreadable file was started fresh; the card must not say it was patched or offer to keep progress
   it('the card body and keep button match the status, EN and FR', () => {
@@ -130,7 +130,7 @@ describe('a damaged save on the title', () => {
       expect(new Set([str.body, str.damagedBody, str.damagedLostBody]).size, lang).toBe(3);
       expect(str.keepFresh, lang).not.toBe(str.keep);
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('Erase needs the confirmation tap; then a reload is clean and ok, older keys untouched, settings kept', () => {
     for (const c of cases) {
@@ -159,7 +159,7 @@ describe('a damaged save on the title', () => {
       // no UI click sounds (sound-preferences)
       expect(f.sfx, c.name).toEqual([]);
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // Sol P2: dismissing an unreadable notice used to write a fresh save over the original bytes without asking
   it('dismissing the notice hides it for the session and leaves storage byte-identical, for every status', () => {
@@ -180,7 +180,7 @@ describe('a damaged save on the title', () => {
       expect(again.loaded.status, c.name).toBe(f.loaded.status === 'unreadable' ? 'unreadable' : 'ok');
       expect(again.title().notice.visible, c.name).toBe(f.loaded.status === 'unreadable');
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // Neon 4: the status used to last the whole session, so a played shift still came back to the damaged notice
   it('saved progress ends the notice; sound and language toggles do not, and never overwrite an unreadable file', () => {
@@ -202,7 +202,7 @@ describe('a damaged save on the title', () => {
       const again = boot(disk, c.preprod);
       expect(again.loaded, c.name).toEqual({ save: played, status: 'ok' });
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // v0.2 council round 7 (Opus F1): the intro film plays when the first L1 memo opens, before any shift; its seen
   // mark wrote a fresh save over an unreadable file and cleared the notice without the Erase confirmation
@@ -217,7 +217,7 @@ describe('a damaged save on the title', () => {
       expect(f.shell.save.filmsSeen, c.name).toContain('opening');
       if (f.loaded.status === 'unreadable') expect(JSON.stringify(disk.data), c.name).toBe(before);
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // v0.2 council round 5 (Sol P3): with a store whose writes throw, the erase used to say "file shredded" and the
   // session reported 'ok' while the damaged bytes stayed on disk, so the next boot showed the notice again
@@ -254,7 +254,7 @@ describe('a damaged save on the title', () => {
     // the view draws the jammed note in place of the shredded one, and both fit the phone width
     expect(titleSource).toMatch(/this\.shredded\.set\(s\.shredFailed \? str\.reset\.shredFailed : str\.reset\.done/);
     for (const lang of LANGS) for (const line of [tr(lang).done, tr(lang).shredFailed]) expect(measure(line, 19, 800), line).toBeLessThanOrEqual(VIEW_W - 40);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // v0.2 council round 6 (Sol P2): a jammed erase cleared progress in memory only, so once writes worked again the
   // next mute or language tap stored the empty save while the jammed note still said the file was still here
@@ -302,7 +302,7 @@ describe('a damaged save on the title', () => {
       }
     }
     expect(misses.slice(0, 20)).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('the card says the file was damaged only for a damaged save', () => {
     const damaged = boot(memStore(cases[0]!.init), cases[0]!.preprod).title();

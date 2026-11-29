@@ -34,6 +34,7 @@ import { LOCK, RING_R, SAUCER } from '../src/flight/sim';
 import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { humanSteering, PROFILES } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 type DeepMap = DeepLevelDef['map'];
 
@@ -261,7 +262,7 @@ describe('every entrance is accessible for an average player', () => {
       const faults = entryFaults(level.id, level.map, rows);
       await appendTable(rows);
       expect(faults).toEqual([]);
-    }, 180_000);
+    }, SIM_BUDGET);
   }
 
   // mutation: a static camera parked over a ring never looks clear
@@ -270,7 +271,7 @@ describe('every entrance is accessible for an average player', () => {
     const e = level.map.targets[0]!.entries[1]!;
     const parked: HazardDef = { type: 'camera', x: e.x - 200, y: e.y, range: 320, half: 0.4, base: 0, amp: 0, rate: 0, phase: 0 };
     expect(entryFaults('level3', { ...level.map, hazards: [...level.map.hazards, parked] }).map(f => f.split(':')[0])).toContain(e.roomId);
-  }, 180_000);
+  }, SIM_BUDGET);
 
   // mutation, the user's report: Greg's neighbour's light as shipped at f91c9a2 (on 4.15 s of every 5 s, phase 1.1)
   it('fails greg_cabin under the light the user reported', () => {
@@ -285,5 +286,5 @@ describe('every entrance is accessible for an average player', () => {
     const r = ringEntry('level7', map, ti, ei);
     expect(r.share).toBeLessThan(MIN_SHARE);
     expect(r.widest).toBeLessThan(MIN_CLEAR);
-  }, 180_000);
+  }, SIM_BUDGET);
 });

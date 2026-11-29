@@ -12,6 +12,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import { CHAIR_POSE } from '../src/abduct/rooms/layout';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { WakeMeter } from '../src/abduct/wake';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
@@ -83,7 +84,7 @@ describe('L5 routes (proof of solvability)', () => {
   it.each(PIER)('%s delivers asleep under hard rules with jittered pointer input', (id) => {
     const runs = [flyRoute(id, 0, 0), flyRoute(id, 31, 3), flyRoute(id, 97, 6), flyRoute(id, 257, 2)];
     process.stdout.write(`[abduction ${id}] ${runs.map(sim => `${sim.elapsed.toFixed(2)}s (${sim.wake.bonks} bonks${sim.wet?.sheathed ? `, ${Math.round(sim.wet.level * 100)}% damp` : ''})`).join(', ')}\n`);
-  }, 20_000);
+  }, SIM_BUDGET);
 
   it.each(PIER)('%s delivers through the touch finger the browser bot uses', (id) => {
     const times: string[] = [];
@@ -101,7 +102,7 @@ describe('L5 routes (proof of solvability)', () => {
       times.push(sim.elapsed.toFixed(1));
     }
     process.stdout.write(`[touch ${id}] ${times.join(', ')} s\n`);
-  }, 20_000);
+  }, SIM_BUDGET);
 
   it('a brisk straight-line beeline never delivers an L5 specimen', () => {
     for (const id of PIER) {

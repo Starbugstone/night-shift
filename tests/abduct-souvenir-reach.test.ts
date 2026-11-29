@@ -13,6 +13,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import type { Room } from '../src/abduct/rooms/layout';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { FIELD_CHECK_ROOM } from '../src/levels/field-check';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
@@ -206,5 +207,5 @@ describe('every room item can be taken home', () => {
     const { sim, peakWake, how } = found!;
     const extra = sim.elapsed - plain.sim.elapsed;
     process.stdout.write(`[souvenir ${id}] ${room.item.name}: ${how}, +${extra.toFixed(1)} s, peak wake ${peakWake.toFixed(0)} (route ${plain.peakWake.toFixed(0)}), ${sim.wake.bonks} bonks\n`);
-  }, 60_000);
+  }, SIM_BUDGET);
 });

@@ -14,6 +14,7 @@ import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
 import { PROFILES, playAbduction, type RoomHost, type RoomSetup } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 
@@ -78,6 +79,6 @@ describe('the difficulty model charges room time like the game', () => {
         }
       }
       expect(off).toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
   }
 });

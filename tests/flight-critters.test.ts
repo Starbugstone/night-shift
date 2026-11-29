@@ -34,6 +34,7 @@ import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { C } from '../src/ui/theme';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -372,7 +373,7 @@ describe('decor critters and detector animals (F20)', () => {
       });
       process.stdout.write(`[critters ${level.id}] ${cats.cats} cat checks, ${animals.animals} animal checks, ${cats.problems.length + animals.problems.length} problems\n`);
       expect([...cats.problems, ...animals.problems].slice(0, 8)).toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
   }
 
   describe('mutation checks', () => {

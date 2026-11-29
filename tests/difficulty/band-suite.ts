@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/levels/levels';
 import type { LevelDef } from '../../src/levels/types';
 import { evaluateLevel, formatReport } from './evaluate';
+import { SIM_BUDGET } from '../budget';
 
 declare const process: { stdout: { write(s: string): void }; env: Record<string, string | undefined> };
 
@@ -48,7 +49,8 @@ export function bandSuite(part?: number): void {
   const wanted = process.env.DIFFICULTY_LEVELS?.split(',').map((id) => id.trim());
   const cases = bandCases(part, wanted);
   const out = process.env.DIFFICULTY_OUT;
-  const timeoutMs = Number.isSafeInteger(seeds) && seeds > 6 ? seeds * 40_000 : 240_000;
+  // SIM_BUDGET covers the 6-seed run; a longer sweep scales it with its seed count (20 seeds: 3⅓ budgets)
+  const timeoutMs = SIM_BUDGET * (Number.isSafeInteger(seeds) && seeds > 6 ? seeds / 6 : 1);
 
   describe(SUITE_NAME, () => {
     for (const { level, name, skip } of cases) {

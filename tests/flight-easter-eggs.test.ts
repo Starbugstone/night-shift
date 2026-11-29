@@ -15,6 +15,7 @@ import { en } from '../src/i18n/en';
 import { targetHeadKey } from '../src/ui/draw';
 import { autopilotController, runHeadless } from './flight-deep-harness';
 import { humanFlightController, PROFILES } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const LEVEL2 = LEVELS.find((l) => l.id === 'level2')!;
@@ -52,7 +53,7 @@ describe('decor only: same detection and collision with and without the eggs', (
     expect(a.bumps).toBe(b.bumps);
     expect(a.legs).toEqual(b.legs);
     expect(a.trail).toEqual(b.trail);
-  }, 30_000);
+  }, SIM_BUDGET);
 
   it('L7 casual human model: identical sightings and bumps', () => {
     const a = runHeadless(LEVEL7.map, [], humanFlightController(PROFILES.casual, 1), 120);
@@ -60,7 +61,7 @@ describe('decor only: same detection and collision with and without the eggs', (
     expect(a.spots).toEqual(b.spots);
     expect(a.bumps).toBe(b.bumps);
     expect(a.trail).toEqual(b.trail);
-  }, 30_000);
+  }, SIM_BUDGET);
 
   /** Fly L2 up the east yard, over the car, to the loading door; every frame's state. */
   function flyL2(level: DeepLevelDef): { frames: string[]; zib: string[]; locked: string | null } {

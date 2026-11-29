@@ -17,6 +17,7 @@ import { PROFILES, playAbduction } from './difficulty/human';
 import { evaluateStars, evaluateTripodFirst } from './difficulty/stars';
 import { BEELINE_DELAYS } from './difficulty/beeline';
 import { autopilotController, beelineController, runHeadless } from './flight-deep-harness';
+import { SIM_BUDGET } from './budget';
 
 const { map } = LEVEL11;
 const DT = 1 / 60;
@@ -160,7 +161,7 @@ describe('1953 · Route 9 Drive-In', () => {
         }
       }
     }
-  });
+  }, SIM_BUDGET);
 
   // The rest of the perimeter is contested, never walled: the east verge (walkers beside the cars, the junction
   // machine's sneeze), West Farm Road south of the pocket and the bottom road (the bottom-road machine, the walkers)
@@ -194,7 +195,7 @@ describe('1953 · Route 9 Drive-In', () => {
       expect(Math.max(...lit) / SPAN, `${lane}: darkest-lit point`).toBeLessThanOrEqual(0.4);
       expect(longest, `${lane}: longest lit stretch`).toBeLessThanOrEqual(3.5);
     }
-  });
+  }, SIM_BUDGET);
 
   // The sneeze is on the obvious ways out. Going north from the launch (East Service Road and its verge,
   // x 1560-1790) crosses the junction machine's cone, and its back sits inside the dog's bark ring, so no dark slot
@@ -277,7 +278,7 @@ describe('1953 · Route 9 Drive-In', () => {
     const result = runHeadless(map, [], autopilotController(), 80, true);
     expect(result.spots).toEqual([]);
     expect(result.done).toBe(true);
-  }, 30_000);
+  }, SIM_BUDGET);
 
   it('files three real room results in a full shift, with and without the west-farm detour', () => {
     const standard = evaluateStars(LEVEL11, PROFILES.bot, 1, playAbduction).runs[0]!;
@@ -288,7 +289,7 @@ describe('1953 · Route 9 Drive-In', () => {
     expect(detour.stars.slice(0, 2), JSON.stringify(detour)).toEqual([true, true]);
     expect(detour.roomFailures).toEqual([]);
     expect(detour.stars[3]).toBe(true);
-  }, 45_000);
+  }, SIM_BUDGET);
 
   it('hands off from the northbound leg detour to the normal pickup and map logic', () => {
     const sim = new DeepFlightSim(map, new Set());
@@ -299,5 +300,5 @@ describe('1953 · Route 9 Drive-In', () => {
     const ap = new FlightAutopilot(sim);
     while (sim.phase === 'fly' && sim.t < 75) sim.update(DT, { ...idle, ...ap.intent() });
     expect(sim.phase).toBe('locking');
-  }, 15_000);
+  }, SIM_BUDGET);
 });

@@ -11,10 +11,10 @@ import { LEVELS, ROOM_IDS } from '../src/levels/levels';
 import { en } from '../src/i18n/en';
 import { SaveSession } from '../src/core/save-session';
 import { SPARSE_PLACES, salvageableOverSoundCases, shelfFieldDamageShapes, damageCases, damagedOlderShapes, damagedProgressShapes, memStore, nestedDamageShapes, notSaveShapes, okCases, ownKey, sparseLevelShapes, storeFor } from './levels-save-shapes';
+import { SIM_BUDGET } from './budget';
 
 const cases = damageCases();
 /** Thousands of generated cases per test: under a parallel full run the 5 s default is too short (Neon 4, P2). */
-const SLOW = 60_000;
 
 describe('the loader reports a damaged save', () => {
   it('generates damaged shapes for every place a save can sit', () => {
@@ -31,7 +31,7 @@ describe('the loader reports a damaged save', () => {
       expect(loadSave(storeFor(c).storage), c.name).toEqual(save);
     }
     expect(misses).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('a reset after damage reloads clean and ok, never touching the older keys', () => {
     for (const c of cases) {
@@ -45,7 +45,7 @@ describe('the loader reports a damaged save', () => {
       expect(again.save, c.name).toEqual({ ...defaultSave(), muted: save.muted, lang: save.lang });
       expect(Object.fromEntries(Object.entries(disk.data).filter(([k]) => k !== own)), c.name).toEqual(others);
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('clean stores load ok, and stay ok on the next load', () => {
     for (const c of okCases()) {
@@ -64,7 +64,7 @@ describe('the loader reports a damaged save', () => {
       const again = loadSaveWithStatus(c.preprod ? preprodStorage(disk)! : disk);
       expect(again, c.name).toEqual({ save: first.save, status: 'ok' });
     }
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // v0.2 council round 5 (Sol P3): a progress write over a store that throws used to clear the status to 'ok' while
   // the damaged bytes stayed (the next boot said 'unreadable' again)
@@ -91,7 +91,7 @@ describe('the loader reports a damaged save', () => {
     }
     expect(misses).toEqual([]);
     expect(new SaveSession(null).writeProgress(defaultSave())).toBe(true);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('a store that throws on a stored value reports it unreadable', () => {
     const disk = memStore({ [SAVE_KEY]: '{}' });
@@ -131,7 +131,7 @@ describe('damage inside a recognised field is reported and stored back clean (ro
       expect(again.save, n.name).toEqual(first.save);
     }
     expect(misses).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   // v0.2 council round 5 (Sol P3): `"first": "broken"` on a kept exhibit used to default to 0 with no damage, 'ok'
   it('a kept shelf entry with a mistyped field loads repaired and is stored back clean, for every souvenir and specimen', () => {
@@ -159,7 +159,7 @@ describe('damage inside a recognised field is reported and stored back clean (ro
     }
     expect(misses).toEqual([]);
     expect(kept).toBeGreaterThan(0);
-  }, SLOW);
+  }, SIM_BUDGET);
 
   it('a save a build writes is never reported damaged', () => {
     const played = defaultSave();
@@ -213,7 +213,7 @@ describe('a sparse damaged save keeps the progress it holds (round 5, Sol P2)', 
       }
     }
     expect(misses).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 });
 
 // v0.2 council round 4 (Opus O2): only the current key used to be salvaged, so a v0.1 save under the older v2 key with
@@ -266,5 +266,5 @@ describe('a damaged older save with level progress is salvaged (round 4, Opus O2
       if (again.status !== 'ok' || JSON.stringify(again.save) !== JSON.stringify(save)) misses.push(`${c.name}: reload ${again.status}`);
     }
     expect(misses).toEqual([]);
-  }, SLOW);
+  }, SIM_BUDGET);
 });

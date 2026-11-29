@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { GameContext, RoomId } from '../src/contracts';
 import { createAbductScene } from '../src/abduct';
 import type { AbductSimulation } from '../src/abduct/simulation';
+import { SIM_BUDGET } from './budget';
 
 /**
  * The difficulty model knows each planned route, so it can't see a snag that a first-time
@@ -62,4 +63,4 @@ it.each(Object.keys(PLAIN) as RoomId[])('plain drags deliver in %s with mouse an
       }
     }
   }
-}, 30_000);
+}, SIM_BUDGET);

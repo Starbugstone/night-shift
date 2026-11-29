@@ -11,6 +11,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../src/levels/field-check';
 import { HARD_RULES, PROFILES, playAbduction } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 const FRAME = 1 / 60;
 const LIMIT = POINT.max * FRAME + 1e-9;
@@ -76,6 +77,6 @@ describe('difficulty model respects the touch speed cap', () => {
       expect(over, `${id}: ${over} moves over the cap, fastest ${(fastest / FRAME).toFixed(0)} px/s`).toBe(0);
       expect(offScreen, `${id}: ${offScreen} finger positions off the 540×960 screen, first ${firstOff}`).toBe(0);
       expect(direct, `${id}: ${direct} beam moves around the pointing path (AbductSimulation.pointAt)`).toBe(0);
-    }, 60_000);
+    }, SIM_BUDGET);
   }
 });

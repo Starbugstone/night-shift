@@ -158,6 +158,9 @@ export class Contact {
     if (solid.kind === 'blade') {
       const x = px - solid.x;
       const y = py - solid.y;
+      // out of reach of the whole blade, 1 px to spare: no rounding error comes near that
+      const reach = radius + solid.r + Math.max(Math.abs(solid.from), Math.abs(solid.to)) + 1;
+      if (x * x + y * y > reach * reach) return false;
       const cos = Math.cos(solid.angle);
       const sin = Math.sin(solid.angle);
       const along = clamp(x * cos + y * sin, solid.from, solid.to);
@@ -172,6 +175,9 @@ export class Contact {
     if (solid.kind === 'swingingRect') {
       const dx = px - solid.x;
       const dy = py - solid.y;
+      const halfW = solid.w / 2;
+      const reach = radius + Math.sqrt(halfW * halfW + solid.h * solid.h) + 1;
+      if (dx * dx + dy * dy > reach * reach) return false;
       const cos = Math.cos(solid.angle);
       const sin = Math.sin(solid.angle);
       const localX = dx * cos + dy * sin;
@@ -207,6 +213,8 @@ export class Contact {
 
   private box(px: number, py: number, radius: number, left: number, top: number, right: number, bottom: number): boolean {
     if (px < left || px > right || py < top || py > bottom) {
+      // farther than the radius along one axis: round() would find d² ≥ r² (the same differences, rounding is monotone)
+      if (px - left < -radius || px - right > radius || py - top < -radius || py - bottom > radius) return false;
       return this.round(px, py, clamp(px, left, right), clamp(py, top, bottom), radius);
     }
 

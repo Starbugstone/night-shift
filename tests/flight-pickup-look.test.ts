@@ -26,6 +26,7 @@ import { TIME_CAR } from '../src/flight/time-car';
 import { LEVELS, workOrderNumber, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 /** A pickup body may bob or turn in place (an ape bolting, a person yawning), never travel this far. */
@@ -236,7 +237,7 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
     expect(bad).toEqual([]);
     // the walk met every kind there is
     expect([...kinds].sort()).toEqual(['ape', 'time_car', 'town']);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('the hold times are the gameplay locks (a ring fill is the shared presentation, the hold is not)', () => {
     expect(LOCK.time).toBe(1);

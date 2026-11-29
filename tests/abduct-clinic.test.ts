@@ -11,13 +11,13 @@ import { ROOMS } from '../src/abduct/rooms';
 import type { Building } from '../src/abduct/rooms/interior';
 import { CHAIR_POSE, type Room } from '../src/abduct/rooms/layout';
 import { AbductSimulation } from '../src/abduct/simulation';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
 const CLINIC = ['hank_front', 'hank_rear', 'osei_helipad', 'osei_pharmacy', 'pemberton_window', 'pemberton_chute'] as const satisfies readonly RoomId[];
 const HARD = { wakeFails: true, hard: true };
 const CADENCE = [4, 5, 6, 4, 6, 4, 5, 5];
-const TIMEOUT_MS = 20_000;
 
 const EMPTY: Building = { rooms: [], walls: [], openings: [], sleepers: [], hazards: [], bounds: { x: 0, y: 0, w: 2000, h: 2000 } };
 const silent = { sfx() {} };
@@ -124,7 +124,7 @@ it('the exit stays shut until Form 7-B is complete: with a drone out of reach th
     expect(sim.result().probeReadings, id).toHaveLength(1);
     expect(sim.interior!.probes!.done, id).toBe(false);
   }
-}, TIMEOUT_MS);
+}, SIM_BUDGET);
 
 function sceneFor(id: RoomId) {
   const onDone = vi.fn();
@@ -183,7 +183,7 @@ function flyRoute(id: RoomId, delay: number, cadenceShift: number): AbductSimula
 it.each(CLINIC)('%s delivers asleep under hard rules with Form 7-B complete, jittered pointer input', (id) => {
   const runs = [flyRoute(id, 0, 0), flyRoute(id, 31, 3), flyRoute(id, 97, 6), flyRoute(id, 257, 2)];
   process.stdout.write(`[abduction ${id}] ${runs.map((sim) => `${sim.elapsed.toFixed(2)}s (${sim.wake.bonks} bonks)`).join(', ')}\n`);
-}, TIMEOUT_MS);
+}, SIM_BUDGET);
 
 function flyWithMouseLatency(id: RoomId, latency: number): AbductSimulation {
   const { scene, ctx, onDone, frame, press, release } = sceneFor(id);
@@ -231,7 +231,7 @@ function flyWithMouseLatency(id: RoomId, latency: number): AbductSimulation {
 it.each(CLINIC)('%s delivers with whole CSS-pixel mouse input delayed by 1–3 frames', (id) => {
   const times = [1, 2, 3].map((delay) => flyWithMouseLatency(id, delay).elapsed.toFixed(2));
   process.stdout.write(`[abduction mouse latency ${id}] ${times.join(', ')}s\n`);
-}, TIMEOUT_MS);
+}, SIM_BUDGET);
 
 it('a brisk straight-line beeline never delivers an L6 specimen', () => {
   for (const id of CLINIC) {
@@ -245,7 +245,7 @@ it('a brisk straight-line beeline never delivers an L6 specimen', () => {
     }
     expect(sim.result().delivered, id).toBe(false);
   }
-}, TIMEOUT_MS);
+}, SIM_BUDGET);
 
 it('Hank floats past the ticket display and asks if it is his turn, once', () => {
   for (const id of ['hank_front', 'hank_rear'] as const) {
@@ -263,4 +263,4 @@ it('Hank floats past the ticket display and asks if it is his turn, once', () =>
     }
     expect(said, id).toBe(1);
   }
-}, TIMEOUT_MS);
+}, SIM_BUDGET);

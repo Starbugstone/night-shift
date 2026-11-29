@@ -22,9 +22,67 @@
 //   outputs and the assemble job finds this attempt's uploads by exact name (attempt included) through the API
 //   (round 4, Neon P1); the pages group queues every run (`queue: max`: by default a third push replaced the
 //   queued one, Sol P3); a live build whose kept artifact expired is rebuilt through the same tests (Sol P4).
+// - each pinned commit is one call of .github/workflows/pages-leg.yml (review/dev-speed-joint.md S5): the tests,
+//   difficulty parts and sweep groups run as separate jobs that each check out and prove the pinned SHA, and the
+//   leg's build job needs all of them, checks their cases add up (scripts/ci-shards.mjs) and uploads last.
 // The second half of this file runs the workflow's own github-script steps against stubbed GitHub APIs.
 import { describe, expect, it } from 'vitest';
 import workflow from '../.github/workflows/pages.yml?raw';
+import leg from '../.github/workflows/pages-leg.yml?raw';
+
+/** Everything in the per-commit leg (pages-leg.yml) that would let an untested or unpinned build through. */
+function legProblems(yml: string): string[] {
+  const bad: string[] = [];
+  const code = yml.replace(/^\s*#.*$/gm, '');
+  const on = /\non:\n((?: {2,}[^\n]*\n|\n)+)/.exec(`\n${code}`)?.[1] ?? '';
+  if (!/^ {2}workflow_call:/m.test(on)) bad.push('pages-leg.yml is not a reusable workflow (on: workflow_call)');
+  if (/^ {4}outputs:/m.test(on)) bad.push('pages-leg.yml declares outputs (matrix calls share one outputs map)');
+  if (/^concurrency:/m.test(code)) bad.push('pages-leg.yml has its own concurrency group (the pages group is the caller\'s)');
+  const j = jobs(yml);
+  for (const [name, s] of j) {
+    if (/^ {4}outputs:/m.test(s)) bad.push(`pages-leg.yml ${name} declares job outputs`);
+    if (!/^ {4}timeout-minutes:\s*\d+/m.test(s)) bad.push(`pages-leg.yml ${name} has no timeout-minutes`);
+    const checkouts = [...s.matchAll(/uses: actions\/checkout@[^\n]*\n(?:\s+with:\s*\n\s+ref:\s*([^\n]+))?/g)];
+    if (checkouts.length !== 1) bad.push(`pages-leg.yml ${name} has ${checkouts.length} checkouts, not one`);
+    else if (!/^\$\{\{\s*inputs\.sha\s*\}\}$/.test(checkouts[0]![1]?.trim() ?? '')) bad.push(`pages-leg.yml ${name} does not check out the pinned SHA`);
+    if (!/git rev-parse HEAD/.test(s)) bad.push(`pages-leg.yml ${name} does not prove the checkout is the pinned commit`);
+    if (s.indexOf('npm ci') < s.indexOf('git rev-parse HEAD')) bad.push(`pages-leg.yml ${name} installs before proving the checkout`);
+  }
+  const test = j.get('test') ?? '';
+  if (!/node scripts\/ci-shards\.mjs test "\$ENTRY"/.test(test)) bad.push('pages-leg.yml test does not run its entry of the suite');
+  if (!/fail-fast:\s*false/.test(test)) bad.push('pages-leg.yml test lets one entry cancel the others');
+  if (!/\bnpm test\b/.test(test)) bad.push('pages-leg.yml test has no npm test path for a commit from before the shards');
+  const release = j.get('release') ?? '';
+  const sweep = /\n {6}- name: Difficulty release sweep[^\n]*\n((?: {8}[^\n]*\n)+)/.exec(release)?.[1] ?? '';
+  if (!sweep) bad.push('pages-leg.yml release has no "Difficulty release sweep" step');
+  else {
+    if (/^ {8}if:/m.test(sweep)) bad.push('pages-leg.yml release runs the difficulty sweep only under a condition');
+    if (!/\bexit "\$status"/.test(sweep) || /(ci-shards\.mjs release "\$GROUP"|npm run difficulty:release)\s*(\|\|\s*true|;)/.test(sweep)) bad.push('pages-leg.yml release ignores the difficulty sweep\'s exit status');
+    if (!/node scripts\/ci-shards\.mjs release "\$GROUP"/.test(sweep)) bad.push('pages-leg.yml release does not sweep its level group');
+  }
+  if (!/node scripts\/ci-shards\.mjs discover/.test(j.get('discover') ?? '')) bad.push('pages-leg.yml discover does not list the suite\'s cases');
+  const built = [...j].find(([, s]) => /npm run build/.test(s));
+  if (!built) bad.push('pages-leg.yml has no job that builds');
+  else {
+    const [name, s] = built;
+    if ([...j].filter(([, x]) => /npm run build/.test(x)).length !== 1) bad.push('pages-leg.yml builds in more than one job');
+    const needs = /^ {4}needs:\s*\[([^\]]*)\]/m.exec(s)?.[1]?.split(',').map((x) => x.trim()) ?? [];
+    for (const other of j.keys()) if (other !== name && !needs.includes(other)) bad.push(`pages-leg.yml ${name} does not wait for ${other}`);
+    if (/^ {4}if:/m.test(s)) bad.push(`pages-leg.yml ${name} runs under a condition (it must need every other job to pass)`);
+    if (!/name:\s*dist-\$\{\{\s*inputs\.branch\s*\}\}-\$\{\{\s*inputs\.sha\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/.test(s)) bad.push(`pages-leg.yml ${name} does not name its build by branch, commit, run and attempt`);
+    // the upload is the leg's last step: this attempt's artifact exists only if every check before it passed
+    if (/actions\/upload-artifact[\s\S]*\n {6}- /.test(s)) bad.push(`pages-leg.yml ${name} has a step after its upload`);
+    const check = /\n {6}- name: Check the shards ran every case[^\n]*\n((?: {8}[^\n]*\n)+)/.exec(s)?.[1] ?? '';
+    if (!check || /^ {8}if:/m.test(check) || !/node scripts\/ci-shards\.mjs check/.test(check)) bad.push(`pages-leg.yml ${name} does not check the shards ran every case`);
+    const order = ['actions/checkout', 'npm ci', 'ci-shards.mjs check', 'npm run build', 'actions/upload-artifact'].map((step) => s.indexOf(step));
+    if (order.some((i) => i < 0) || order.some((i, k) => k > 0 && i < order[k - 1]!)) {
+      bad.push(`pages-leg.yml ${name} must run checkout → npm ci → the case check → npm run build → upload, in that order`);
+    }
+    const fetch = /uses: actions\/download-artifact@[^\n]*\n(?:\s+if:[^\n]*\n)?\s+with:\s*\n((?:\s{10}[^\n]*\n)+)/.exec(s)?.[1] ?? '';
+    if (!/pattern:[^\n]*\$\{\{\s*inputs\.sha\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}-/.test(fetch)) bad.push(`pages-leg.yml ${name} fetches reports that are not this leg's commit and run`);
+  }
+  return bad;
+}
 
 /** Top-level jobs of a workflow file: name → its lines (no YAML parser needed for this layout). */
 function jobs(yml: string): Map<string, string> {
@@ -41,15 +99,15 @@ function jobs(yml: string): Map<string, string> {
 }
 
 /** Everything that would let an untested or unpinned commit reach the site. */
-function problems(yml: string): string[] {
+function problems(yml: string, legYml: string = leg): string[] {
   const bad: string[] = [];
   const j = jobs(yml);
-  const code = yml.replace(/^\s*#.*$/gm, '');
+  const code = `${yml}\n${legYml}`.replace(/^\s*#.*$/gm, '');
   if (/\bgit\s+(clone|worktree|pull)\b/.test(code)) bad.push('a run step clones or pulls a branch');
   if (/ref:\s*['"]?(main|preprod|refs\/heads)/.test(code)) bad.push('a checkout names a branch instead of a pinned SHA');
   if (/continue-on-error:\s*true/.test(code)) bad.push('a step may fail without failing the run');
   // Sol P3: one pending run per group by default; every push must wait its turn, none may cancel another
-  const group = /\nconcurrency:\n((?:(?: {2}[^\n]*)?\n)+)/.exec(code)?.[1] ?? '';
+  const group = /\nconcurrency:\n((?:(?: {2}[^\n]*)?\n)+)/.exec(yml.replace(/^\s*#.*$/gm, ''))?.[1] ?? '';
   if (!/^ {2}group:\s*pages\s*$/m.test(group)) bad.push('the workflow does not run in the pages concurrency group');
   if (!/^ {2}queue:\s*max\s*$/m.test(group)) bad.push('the pages group keeps only one pending run (queue: max is missing)');
   if (!/^ {2}cancel-in-progress:\s*false\s*$/m.test(group)) bad.push('a run may cancel the one in progress');
@@ -66,35 +124,23 @@ function problems(yml: string): string[] {
     if (!/repos\.getBranch/.test(pin)) bad.push('pin does not resolve the other branch to a SHA');
   }
 
-  const build = [...j].find(([, s]) => /npm run build/.test(s));
-  if (!build) bad.push('no job builds the site');
+  // the build job calls pages-leg.yml once per pinned commit (review/dev-speed-joint.md S5); the leg fans its tests
+  // and sweep out over several jobs and fans back in to its own build job
+  const build = [...j].find(([, s]) => /uses:\s*\.\/\.github\/workflows\/pages-leg\.yml/.test(s));
+  if (!build) bad.push('no job builds the site (none calls pages-leg.yml)');
   else {
     const [name, s] = build;
     if (!/needs:\s*\[?\s*pin\b/.test(s)) bad.push(`${name} does not wait for pin`);
     if (!/fromJSON\(needs\.pin\.outputs\.build\)/.test(s)) bad.push(`${name} does not build the pinned builds`);
     if (!/fail-fast:\s*false/.test(s)) bad.push(`${name} lets one branch's failure cancel the other's build`);
-    if (!/name:\s*dist-\$\{\{\s*matrix\.branch\s*\}\}-\$\{\{\s*matrix\.sha\s*\}\}-\$\{\{\s*github\.run_id\s*\}\}-\$\{\{\s*github\.run_attempt\s*\}\}/.test(s)) bad.push(`${name} does not name its build by branch, commit, run and attempt`);
-    // the upload is the leg's last step: this attempt's artifact exists only if every check before it passed
-    if (/actions\/upload-artifact[\s\S]*\n {6}- /.test(s)) bad.push(`${name} has a step after its upload`);
-    const checkouts = [...s.matchAll(/uses: actions\/checkout@[^\n]*\n(?:\s+with:\s*\n\s+ref:\s*([^\n]+))?/g)];
-    if (checkouts.length !== 1) bad.push(`${name} has ${checkouts.length} checkouts, not one`);
-    else if (!/\$\{\{\s*matrix\.sha\s*\}\}/.test(checkouts[0]![1] ?? '')) bad.push(`${name} does not check out the pinned SHA`);
-    if (!/git rev-parse HEAD/.test(s)) bad.push(`${name} does not prove the checkout is the pinned commit`);
-    const order = ['actions/checkout', 'npm ci', 'npm test', 'npm run difficulty:release', 'npm run build', 'actions/upload-artifact'].map((step) => s.indexOf(step));
-    if (order.some((i) => i < 0) || order.some((i, k) => k > 0 && i < order[k - 1]!)) {
-      bad.push(`${name} must run checkout → npm ci → npm test → npm run difficulty:release → npm run build → upload, in that order`);
-    }
-    const sweep = /\n {6}- name: Difficulty release sweep[^\n]*\n((?: {8}[^\n]*\n)+)/.exec(s)?.[1] ?? '';
-    if (!sweep) bad.push(`${name} has no "Difficulty release sweep" step`);
-    else {
-      if (/^ {8}if:/m.test(sweep)) bad.push(`${name} runs the difficulty sweep only under a condition`);
-      if (!/\bexit "\$status"/.test(sweep) || /npm run difficulty:release\s*(\|\|\s*true|;)/.test(sweep)) bad.push(`${name} ignores the difficulty sweep's exit status`);
-    }
+    if (!/^ {6}sha:\s*\$\{\{\s*matrix\.sha\s*\}\}\s*$/m.test(s)) bad.push(`${name} does not pass the pinned SHA to the leg`);
+    if (!/^ {6}branch:\s*\$\{\{\s*matrix\.branch\s*\}\}\s*$/m.test(s)) bad.push(`${name} does not pass the branch to the leg`);
   }
   for (const [name, s] of j) {
     if (build && name === build[0]) continue;
     if (/actions\/checkout|npm (ci|test|run build)|vite build/.test(s)) bad.push(`${name} checks out or builds outside the pinned build job`);
   }
+  bad.push(...legProblems(legYml));
 
   const assemble = [...j].find(([, s]) => /upload-pages-artifact/.test(s));
   if (!assemble) bad.push('no job uploads the Pages artifact');
@@ -141,23 +187,41 @@ describe('Pages publishes only pinned, tested commits', () => {
   });
 
   it('catches the old clone-the-tips layout and other shortcuts (mutation check)', () => {
-    const cloneTips = workflow.replace('      - run: npm test\n', '      - run: npm test\n      - run: git clone --branch preprod "$REPO" preprod && (cd preprod && npm ci && npm run build)\n');
-    expect(problems(cloneTips)).toContain('a run step clones or pulls a branch');
-    const buildFirst = workflow.replace('      - run: npm run build\n', '').replace('      - run: npm test\n', '      - run: npm run build\n      - run: npm test\n');
-    expect(buildFirst).not.toBe(workflow);
-    expect(problems(buildFirst).some((p) => p.includes('in that order'))).toBe(true);
-    const branchRef = workflow.replace('ref: ${{ matrix.sha }}', 'ref: preprod');
-    expect(problems(branchRef)).toContain('a checkout names a branch instead of a pinned SHA');
+    const cloneTips = leg.replace('      - run: npm ci --no-audit --no-fund\n', '      - run: npm ci --no-audit --no-fund\n      - run: git clone --branch preprod "$REPO" preprod && (cd preprod && npm ci && npm run build)\n');
+    expect(cloneTips).not.toBe(leg);
+    expect(problems(workflow, cloneTips)).toContain('a run step clones or pulls a branch');
+    const buildFirst = leg.replace('      - run: npm run build\n', '').replace('      - name: Check the shards ran every case', '      - run: npm run build\n      - name: Check the shards ran every case');
+    expect(buildFirst).not.toBe(leg);
+    expect(problems(workflow, buildFirst).some((p) => p.includes('in that order'))).toBe(true);
+    // the leg's build must wait for every test, sweep and discovery job, and check their cases add up
+    const untested = leg.replace('    needs: [test, release, discover]\n', '    needs: [release, discover]\n');
+    expect(untested).not.toBe(leg);
+    expect(problems(workflow, untested)).toContain('pages-leg.yml build does not wait for test');
+    const unchecked1 = leg.replace(/\n {6}- name: Check the shards ran every case[^\n]*\n(?: {8}[^\n]*\n)+/, '\n');
+    expect(unchecked1).not.toBe(leg);
+    expect(problems(workflow, unchecked1)).toContain('pages-leg.yml build does not check the shards ran every case');
+    const unproven = leg.replace(/(\n {2}release:\n[\s\S]*?)\n {6}- name: Check the checkout is the pinned commit\n(?: {8}[^\n]*\n)+/, '$1\n');
+    expect(unproven).not.toBe(leg);
+    expect(problems(workflow, unproven)).toContain('pages-leg.yml release does not prove the checkout is the pinned commit');
+    const legGroup = leg.replace('\njobs:\n', '\nconcurrency:\n  group: pages\njobs:\n');
+    expect(problems(workflow, legGroup)).toContain('pages-leg.yml has its own concurrency group (the pages group is the caller\'s)');
+    const branchRef = leg.replace('ref: ${{ inputs.sha }}', 'ref: preprod');
+    expect(branchRef).not.toBe(leg);
+    expect(problems(workflow, branchRef)).toContain('a checkout names a branch instead of a pinned SHA');
+    const unpinned = workflow.replace('      sha: ${{ matrix.sha }}\n', '      sha: ${{ github.sha }}\n');
+    expect(unpinned).not.toBe(workflow);
+    expect(problems(unpinned)).toContain('build does not pass the pinned SHA to the leg');
     const noPin = workflow.replace(/\n {2}pin:\n/, '\n  resolve:\n');
     expect(problems(noPin)).toContain('no pin job');
-    const noSweep = workflow.replace(/\n {6}- name: Difficulty release sweep[^\n]*\n(?: {8}[^\n]*\n)+/, '\n');
-    expect(noSweep).not.toBe(workflow);
-    expect(problems(noSweep).some((p) => p.includes('in that order'))).toBe(true);
-    const ignored = workflow.replace('exit "$status"', 'exit 0');
-    expect(ignored).not.toBe(workflow);
-    expect(problems(ignored)).toContain('build ignores the difficulty sweep\'s exit status');
-    const skipped = workflow.replace('      - name: Difficulty release sweep (20 seeds, exact bands)\n', '      - name: Difficulty release sweep (20 seeds, exact bands)\n        if: github.ref == \'refs/heads/main\'\n');
-    expect(problems(skipped)).toContain('build runs the difficulty sweep only under a condition');
+    const noSweep = leg.replace(/\n {6}- name: Difficulty release sweep[^\n]*\n(?: {8}[^\n]*\n)+/, '\n');
+    expect(noSweep).not.toBe(leg);
+    expect(problems(workflow, noSweep)).toContain('pages-leg.yml release has no "Difficulty release sweep" step');
+    const ignored = leg.replace('exit "$status"', 'exit 0');
+    expect(ignored).not.toBe(leg);
+    expect(problems(workflow, ignored)).toContain('pages-leg.yml release ignores the difficulty sweep\'s exit status');
+    const skipped = leg.replace('      - name: Difficulty release sweep (20 seeds, exact bands)\n', '      - name: Difficulty release sweep (20 seeds, exact bands)\n        if: github.ref == \'refs/heads/main\'\n');
+    expect(skipped).not.toBe(leg);
+    expect(problems(workflow, skipped)).toContain('pages-leg.yml release runs the difficulty sweep only under a condition');
     const failFast = workflow.replace('fail-fast: false', 'fail-fast: true');
     expect(failFast).not.toBe(workflow);
     expect(problems(failFast)).toContain('build lets one branch\'s failure cancel the other\'s build');
@@ -165,9 +229,9 @@ describe('Pages publishes only pinned, tested commits', () => {
     expect(unchecked).not.toBe(workflow);
     expect(problems(unchecked)).toContain('deploy publishes without the freshness check');
     // round 3 (Sol P2): attempt-blind names, pattern downloads and duplicate bundle names
-    const attemptBlind = workflow.replaceAll('-${{ github.run_id }}-${{ github.run_attempt }}', '');
-    expect(attemptBlind).not.toBe(workflow);
-    expect(problems(attemptBlind)).toContain('build does not name its build by branch, commit, run and attempt');
+    const attemptBlind = leg.replaceAll('-${{ github.run_id }}-${{ github.run_attempt }}', '');
+    expect(attemptBlind).not.toBe(leg);
+    expect(problems(workflow, attemptBlind)).toContain('pages-leg.yml build does not name its build by branch, commit, run and attempt');
     const pattern = workflow.replace(/(\n {6}- name: Fetch this attempt's main build\n)/, '\n      - uses: actions/download-artifact@v4\n        with:\n          pattern: dist-*\n          path: dists$1');
     expect(pattern).not.toBe(workflow);
     expect(problems(pattern)).toContain('assemble fetches builds by pattern, not by this attempt\'s artifact names');
@@ -181,12 +245,14 @@ describe('Pages publishes only pinned, tested commits', () => {
     expect(anyBundle).not.toBe(workflow);
     expect(problems(anyBundle)).toContain('deploy does not publish the bundle the freshness check picked');
     // round 4 (Neon P1): matrix job outputs, a step after the upload, an attempt-blind match
-    const matrixOutputs = workflow.replace('    runs-on: ubuntu-latest\n    # no job outputs', '    runs-on: ubuntu-latest\n    outputs:\n      main: ${{ steps.built.outputs.main }}\n    # no job outputs');
+    const matrixOutputs = workflow.replace('    # no job outputs', '    outputs:\n      main: ${{ jobs.build.outputs.main }}\n    # no job outputs');
     expect(matrixOutputs).not.toBe(workflow);
     expect(problems(matrixOutputs)).toContain('build declares job outputs on a matrix job (its legs overwrite each other)');
-    const afterUpload = workflow.replace('          retention-days: 90\n', '          retention-days: 90\n      - run: echo done\n');
-    expect(afterUpload).not.toBe(workflow);
-    expect(problems(afterUpload)).toContain('build has a step after its upload');
+    const legOutputs = leg.replace('\njobs:\n', '\n    outputs:\n      main:\n        value: ${{ jobs.build.outputs.main }}\njobs:\n');
+    expect(problems(workflow, legOutputs)).toContain('pages-leg.yml declares outputs (matrix calls share one outputs map)');
+    const afterUpload = leg.replace('          retention-days: 90\n', '          retention-days: 90\n      - run: echo done\n');
+    expect(afterUpload).not.toBe(leg);
+    expect(problems(workflow, afterUpload)).toContain('pages-leg.yml build has a step after its upload');
     const anyAttempt = workflow.replace('name === `dist-${b.branch}-${b.sha}-${context.runId}-${process.env.RUN_ATTEMPT}`', 'name.startsWith(`dist-${b.branch}-${b.sha}-${context.runId}-`)');
     expect(anyAttempt).not.toBe(workflow);
     expect(problems(anyAttempt)).toContain('assemble accepts a build from another attempt');

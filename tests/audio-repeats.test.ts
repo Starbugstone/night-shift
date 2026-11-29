@@ -14,6 +14,7 @@ import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { playAbduction, PROFILES, simulationHost, type RoomSetup } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -201,14 +202,14 @@ describe('no cue repeats like an ambient loop', () => {
     const idle = roomRun(id, false, 120);
     process.stdout.write(`[room ${id}] auto ${fmt(auto.peaks())} | idle ${fmt(idle.peaks())}\n`);
     expect({ auto: over(auto.peaks()), idle: over(idle.peaks()) }).toEqual({ auto: [], idle: [] });
-  }, 60_000);
+  }, SIM_BUDGET);
 
   it.each(Object.keys(ROOMS) as RoomId[])('room %s: casual human-model run', (id) => {
     const casual = casualRun(id, 1);
     process.stdout.write(`[casual ${id}] ${casual.delivered ? 'delivered' : 'failed'} wake ${casual.peakWake} ${fmt(casual.audio.peaks())}\n`);
     const seen = new Set(Object.keys(SEEN_TELLS) as SfxName[]);
     expect({ over: over(casual.audio.peaks(), seen), dishonest: casual.dishonest.slice(0, 3) }).toEqual({ over: [], dishonest: [] });
-  }, 60_000);
+  }, SIM_BUDGET);
 
   it.each(LEVELS.map(l => l.id))('flight %s: parked at the launch for 60 s, then flown', (id) => {
     const level = LEVELS.find(l => l.id === id)!;
@@ -217,13 +218,13 @@ describe('no cue repeats like an ambient loop', () => {
     process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
     expect({ parked: over(parked.peaks()), route: over(route.peaks(), !isTraining(level) ? undefined : EXPOSURE) })
       .toEqual({ parked: [], route: [] });
-  }, 120_000);
+  }, SIM_BUDGET);
 
   it('keeps the hazard-timing cues audible where they matter', () => {
     // the clapper clicks while Matt is carried past the bell, the cows moo on the way past the catapults
     expect(roomRun('collier_bell', true, 120).plays.get('clapper')?.length ?? 0).toBeGreaterThan(2);
     expect(flight('level10', 0, 300).plays.get('moo')?.length ?? 0).toBeGreaterThan(1);
-  }, 120_000);
+  }, SIM_BUDGET);
 });
 
 describe('the Geiger counter (forester rooms)', () => {

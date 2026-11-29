@@ -32,6 +32,7 @@ import type { GameContext } from '../src/contracts';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { isTraining, LEVELS } from '../src/levels/levels';
+import { SIM_BUDGET } from './budget';
 
 const SOURCES = import.meta.glob(['../src/**/*.ts', '!../src/i18n/**', '!../src/levels/**', '!../src/abduct/rooms/**'],
   { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -125,7 +126,7 @@ describe('every room plays the same with its hazards reordered', () => {
     const moved = idleSounds(reordered(room));
     expect(moved.spark).toBe(plain.spark);
     expect(moved.sounds).toEqual(plain.sounds);
-  });
+  }, SIM_BUDGET);
 });
 
 describe('every level keeps its projector with its detectors reordered', () => {

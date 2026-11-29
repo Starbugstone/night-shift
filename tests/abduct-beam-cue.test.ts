@@ -7,6 +7,7 @@ import { BEAM_CUE, BeamCue } from '../src/abduct/beam-cue';
 import { ROOMS } from '../src/abduct/rooms';
 import { SNORE_AUDIO_EVERY } from '../src/abduct/snore-cue';
 import type { AbductSimulation } from '../src/abduct/simulation';
+import { SIM_BUDGET } from './budget';
 
 describe('BeamCue', () => {
   it('sounds a grab after a rest and stays quiet on quick re-grabs', () => {
@@ -72,5 +73,5 @@ describe.each(Object.keys(ROOMS) as RoomId[])('snore audio in %s', roomId => {
     for (let i = 1; i < heard.length; i++) {
       expect(heard[i]!.at - heard[i - 1]!.at, `gap before snore ${i + 1}`).toBeGreaterThanOrEqual(SNORE_GAP);
     }
-  });
+  }, SIM_BUDGET);
 });

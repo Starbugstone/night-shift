@@ -33,6 +33,7 @@ import { getLang, LANGS, setLang } from '../src/i18n';
 import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const EVERY = 10;
@@ -398,7 +399,7 @@ describe('route pills on the real flight view', () => {
       expect(shortLocks(out)).toEqual([]);
       FLICKERS.push(...out.flickers.map(f => `default ${f}`));
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
 
     // round 5 (Fable): the floor for every ring a player can lock, not only the autopilot's choice
     it(`${level.id}: every entry ring, the autopilot steered to it, showed its pill before the lock (EN, FR)`, () => {
@@ -413,7 +414,7 @@ describe('route pills on the real flight view', () => {
       expect(out.far.slice(0, 6)).toEqual([]);
       expect(shortLocks(out)).toEqual([]);
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
-    }, 240_000);
+    }, SIM_BUDGET);
   }
 
   // mutation (council round 6, Opus F2): a static camera parked over Gary's skylight made both Gary rings "unreached"
@@ -426,7 +427,7 @@ describe('route pills on the real flight view', () => {
     expect(hazards).not.toEqual(level.map.hazards);
     const mutant = { ...level, map: { ...level.map, hazards } } as DeepLevelDef;
     expect(flySteered(mutant, fresh(), ['en'], { target: 2, entry: 0 })[0]).toMatch(/^en 2:0/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   const l12 = deep.find(l => l.id === 'level12')!;
   const inEnglish = (fly: () => void): void => {
@@ -446,7 +447,7 @@ describe('route pills on the real flight view', () => {
     const out = fresh();
     inEnglish(() => flyDeep(l12, 60, out, blind));
     expect(out.covers.length).toBeGreaterThan(0);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('catches the view without the far-pill rule (mutation check)', () => {
     // EntryLabels.place as it was: every placed pill shows
@@ -467,7 +468,7 @@ describe('route pills on the real flight view', () => {
     const out = fresh();
     inEnglish(() => flyDeep(l12, 60, out, old));
     expect(out.far.length).toBeGreaterThan(0);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   // round 4 (Fable F2): the floor fails a level whose pills never show, and the view without the fuse-box exception
   const placing = (soft: (given: number | undefined) => number | undefined, hideAll = false): Tamper => () => {
@@ -486,7 +487,7 @@ describe('route pills on the real flight view', () => {
     inEnglish(() => flyDeep(l12, 300, out, placing(g => g, true)));
     expect(out.locks.length).toBeGreaterThan(0);
     expect(shortLocks(out).length).toBe(out.locks.length);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('catches the view without the fuse-box exception (mutation check)', () => {
     // round 5: the short pill and the heading-first order rescue L10's English "rodney_flap" now; the French one still
@@ -497,7 +498,7 @@ describe('route pills on the real flight view', () => {
     setLang('fr');
     try { flyDeep(l10, 300, out, placing(() => -1)); } finally { setLang(lang); }
     expect(shortLocks(out).join('\n')).toMatch(/rodney_flap/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   // round 5 (Fable): each new rule, switched off in the live view, fails its check
   const tampered = (before: (me: { count: number; asks: { short?: number }[]; rings: { pillHideFrames: number }[] }) => void): Tamper => () => {
@@ -525,7 +526,7 @@ describe('route pills on the real flight view', () => {
     };
     inEnglish(() => flyDeep(l5, 300, out, noShort, { target, entry }));
     expect(shortLocks(out).join('\n')).toMatch(/sal_dock: pill shown 0\.00 s/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('catches the view without the hold on hiding (mutation check)', () => {
     // the placement rules above already keep most pills steady; L10's ring 1:1 still flashes for 0.4 s without the hold
@@ -533,7 +534,7 @@ describe('route pills on the real flight view', () => {
     const l10 = deep.find(l => l.id === 'level10')!;
     inEnglish(() => flyDeep(l10, 300, out, tampered(me => { for (let i = 0; i < me.count; i++) me.rings[i]!.pillHideFrames = PILL_HOLD_FRAMES; })));
     expect(out.flickers.join('\n')).toMatch(/pill shown \d+ frames/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   // round 7 (Fable finding 3): without the slide back inside the screen (`EntryLabels.refit`), L5's tunnel pill hides
   // under Zib's bubble 23 frames after it shows; without the forecast (`EntryLabels.lasts`), L3's back door pill comes
@@ -552,7 +553,7 @@ describe('route pills on the real flight view', () => {
     const out = fresh();
     inEnglish(() => flyDeep(l5, 20, out, without('refit', false)));
     expect(out.flickers.join('\n')).toMatch(/pill shown \d+ frames .*went under Zib's bubble/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   it('catches pills shown where they can\'t be held (mutation check)', () => {
     const l3 = deep.find(l => l.id === 'level3')!;
@@ -563,7 +564,7 @@ describe('route pills on the real flight view', () => {
     const zib = fresh();
     inEnglish(() => flyDeep(l9, 300, zib, without('lasts', true), { target: 2, entry: 1 }));
     expect(zib.flickers.join('\n')).toMatch(/pill shown \d+ frames .*went under Zib's bubble/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   // round 6 (Fable P3): a held pill that reserves nothing lets another pill land on its spot (L10's Black Knight arch
   // over the loft at the lock), and pills placed without Zib's bubble as an obstacle sit under it (item 5)
@@ -590,7 +591,7 @@ describe('route pills on the real flight view', () => {
     const zib = fresh();
     inEnglish(() => flyDeep(l3, 300, zib, blind));
     expect(zib.covers.join('\n')).toMatch(/pill under Zib's bubble/);
-  }, 240_000);
+  }, SIM_BUDGET);
 
   // round 6 (Neon P3): L12's French "Trappe de la salle de bains" (310 px) found no room at the launch, so its pill showed
   // 0.00 s of the 5.50 s its ring was on screen while the English one showed throughout. A route name shows at the launch
@@ -619,5 +620,5 @@ describe('route pills on the real flight view', () => {
       setLang(lang);
     }
     expect(gaps).toEqual([]);
-  }, 240_000);
+  }, SIM_BUDGET);
 });

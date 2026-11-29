@@ -309,7 +309,10 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
   wait for the host-wide heavy lock (`scripts/heavy.sh`: one heavy run at a time, `nice`, a 45 min watchdog, wait
   and run times in `/tmp/night-shift-heavy.log`); `test:area` takes the lock when it selects a heavy file. Run the
   full suite and the sweeps only through these scripts. `NIGHT_SHIFT_WORKERS` sets vitest's workers (default
-  min(CPUs − 1, available RAM ÷ 0.5 GB)).
+  min(CPUs − 1, available RAM ÷ 0.5 GB)). A slow synchronous sim test takes `SIM_BUDGET` from `tests/budget.ts` as
+  its time limit, never a number of its own (`tests/shell-test-budget.test.ts`); async tests keep the 5 s default.
+  CI runs the same checks per pinned commit as parallel jobs (`.github/workflows/pages-leg.yml`,
+  `scripts/ci-shards.mjs`) and builds only after they add up to every discovered case and level.
 - **Push only what is yours.** `git fetch origin`, then read `git log --oneline origin/preprod..HEAD`. Push
   when every outgoing commit is yours, or the user asked to ship it. Otherwise, or if the push is rejected,
   don't rebase the shared checkout: cherry-pick your commits onto `origin/preprod` in a scratch worktree, run

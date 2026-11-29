@@ -15,6 +15,7 @@ import { COSMETICS, STOCK_LOOK, cosmeticColors, type CosmeticSlot } from '../src
 import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { LevelDef } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const FRAMES = 420;
@@ -91,7 +92,7 @@ describe('cosmetics never change the game', () => {
     const stock = fly(level, STOCK_LOOK);
     expect(stock.length).toBeGreaterThan(100);
     for (const look of looks) expect(fly(level, look), JSON.stringify(look)).toBe(stock);
-  }, 120_000);
+  }, SIM_BUDGET);
 
   it('only the shell, views and menus can see a cosmetic', () => {
     const raw = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

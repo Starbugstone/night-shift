@@ -17,6 +17,7 @@ import { setLang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { LEVELS, levelRooms } from '../src/levels/levels';
+import { SIM_BUDGET } from './budget';
 
 type Kind = Hazard['kind'];
 const HARD = { wakeFails: true, hard: true };
@@ -90,7 +91,7 @@ describe('room hazard prompts teach where the hazard is introduced', () => {
           if (l.reached !== null) expect(l.shown, `${l.id} reached the ${kind} at ${l.reached.toFixed(2)} s with no prompt`).not.toBeNull();
           if (l.reached !== null) expect(l.shown!, `${l.id}: prompt after the ${kind}`).toBeLessThanOrEqual(l.reached);
         }
-      }, 60_000);
+      }, SIM_BUDGET);
     });
   }
 
@@ -99,7 +100,7 @@ describe('room hazard prompts teach where the hazard is introduced', () => {
   it('every prompt kind shows on the autopilot route of at least one room of its first level', () => {
     const missing = KINDS.filter(kind => !introduced(kind)!.rooms.some(id => playRoom(id, kind, true).shown !== null));
     expect(missing).toEqual([]);
-  }, 120_000);
+  }, SIM_BUDGET);
 
   it('prefers a kind not yet shown this attempt over a nearer one already taught', () => {
     let checked = 0;

@@ -8,6 +8,8 @@
 //   DIFFICULTY_SEEDS=20      seeds per cell (default 20; fewer is not a release sweep)
 //   DIFFICULTY_LEVELS=a,b    a subset, for a retune (default: every level)
 //   DIFFICULTY_OUT=dir       keep <level>.md/.json/.log and summary.md there (default: a temp dir)
+//   --group=g/n              level group g of n only (CI runs the groups side by side: scripts/ci-shards.mjs, whose
+//                            check then needs every level's report); `npm run difficulty:release` takes no arguments
 import { spawn, execFileSync } from 'node:child_process';
 import { availableParallelism, tmpdir } from 'node:os';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
@@ -47,17 +49,27 @@ function levelFiles() {
   return files;
 }
 
+const groupArg = process.argv.slice(2);
+const groupMatch = /^--group=(\d+)\/(\d+)$/.exec(groupArg[0] ?? '');
+if (groupArg.length > 1 || (groupArg.length && !groupMatch)) fail(`unknown arguments ${groupArg.join(' ')}; the only one is --group=<g>/<n>`);
+const [groupNo, groupCount] = groupMatch ? [Number(groupMatch[1]), Number(groupMatch[2])] : [1, 1];
+if (groupNo < 1 || groupNo > groupCount) fail(`--group=${groupNo}/${groupCount}: the group must be 1 … ${groupCount}`);
+
 const fileOf = levelFiles();
-const all = [...fileOf.keys()];
+const every = [...fileOf.keys()];
+// every groupCount-th level of the sorted ids, from the groupNo-th: `vitest list` collects files in parallel, so
+// its order differs between processes, and each group must pick from the same order (scripts/ci-shards.mjs check)
+const inGroup = new Set([...every].sort().filter((_, i) => i % groupCount === groupNo - 1));
+const all = every.filter(id => inGroup.has(id));
 const wanted = process.env.DIFFICULTY_LEVELS?.split(',').map(id => id.trim()).filter(Boolean);
-for (const id of wanted ?? []) if (!all.includes(id)) fail(`unknown level in DIFFICULTY_LEVELS: ${id}`);
+for (const id of wanted ?? []) if (!every.includes(id)) fail(`unknown level in DIFFICULTY_LEVELS: ${id}`);
 const levels = wanted?.length ? all.filter(id => wanted.includes(id)) : all;
 // Later levels have more rooms and detours: start them first so the slowest do not finish last alone.
 const queue = [...levels].reverse();
 
 const started = Date.now();
 const results = new Map();
-console.log(`difficulty:release: ${levels.length} levels × ${seeds} seeds, ${jobs} at once, reports in ${out}`);
+console.log(`difficulty:release: ${levels.length} levels${groupCount > 1 ? ` (group ${groupNo}/${groupCount}: ${levels.join(', ')})` : ''} × ${seeds} seeds, ${jobs} at once, reports in ${out}`);
 
 function runLevel(id) {
   return new Promise(done => {

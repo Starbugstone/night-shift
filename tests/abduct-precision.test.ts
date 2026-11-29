@@ -5,6 +5,7 @@ import { FOLLOW, Ragdoll, STEP, type FollowTuning, type Rect } from '../src/abdu
 import { CHAIR_POSE } from '../src/abduct/rooms/layout';
 import type { AbductSimulation } from '../src/abduct/simulation';
 import { HARD_BONK_SPEED } from '../src/abduct/wake';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(message: string): boolean } };
 
@@ -150,4 +151,4 @@ function mouseRoute(id: RoomId, delay: number, shift: number): AbductSimulation 
 it.each(ROUTES)('%s delivers asleep under hard rules with the mouse follow', (id) => {
   const runs = [mouseRoute(id, 0, 0), mouseRoute(id, 31, 3), mouseRoute(id, 97, 6), mouseRoute(id, 257, 2)];
   process.stdout.write(`[abduction mouse ${id}] ${runs.map(sim => `${sim.elapsed.toFixed(2)}s (${sim.wake.bonks} bonks)`).join(', ')}\n`);
-}, 10_000);
+}, SIM_BUDGET);

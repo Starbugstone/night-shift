@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';
 import { ROOMS } from '../src/abduct/rooms';
 import { PROFILES, playAbduction } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 const SEEDS = 20;
 const settleRooms = (Object.keys(ROOMS) as RoomId[]).filter(id => ROOMS[id].exitSettleSec);
@@ -27,6 +28,6 @@ describe('the human model lets the passenger settle at a settle exit', () => {
         }
       }
       expect(stuck).toEqual([]);
-    }, 120_000);
+    }, SIM_BUDGET);
   }
 });

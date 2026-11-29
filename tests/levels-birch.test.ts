@@ -14,6 +14,7 @@ import { autopilotController, runHeadless } from './flight-deep-harness';
 import { BEELINE_DELAYS, beelineFlight } from './difficulty/beeline';
 import { playAbduction, PROFILES } from './difficulty/human';
 import { evaluateStars } from './difficulty/stars';
+import { SIM_BUDGET } from './budget';
 
 describe('Birch Lane dispatch', () => {
   it('inserts orders #0003 and #0004 before Maple Court and makes bakery the Field Check destination', () => {
@@ -104,5 +105,5 @@ describe('Birch Lane shift rules', () => {
       expect(run?.rooms.map(room => room.split('_')[0])).toEqual(order.map(target => ['nora', 'len'][target]));
     }
     for (const level of [BIRCH_BAKERY, BIRCH_NEIGHBOURS]) expect(beelineFlight(level)).toBe(BEELINE_DELAYS.length);
-  }, 20_000);
+  }, SIM_BUDGET);
 });

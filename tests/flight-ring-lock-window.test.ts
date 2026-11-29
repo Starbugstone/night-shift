@@ -16,6 +16,7 @@ import type { HazardDef } from '../src/flight/hazards';
 import { LOCK, LockOn, RING_R } from '../src/flight/sim';
 import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 /** Lock-on radius: the saucer centre must be within this of the ring centre. */
@@ -112,7 +113,7 @@ describe('every entry ring has a lock window without upgrades', () => {
   for (const level of deep) {
     it(`${level.id}: every entry ring can be timed (hover ${HOLD} s within ${SPOT_R} px of the centre)`, () => {
       expect(faults(level.map)).toEqual([]);
-    }, 120_000);
+    }, SIM_BUDGET);
   }
 
   // mutation (Opus round 6 F2): a static camera parked over a ring must fail the guard
@@ -121,5 +122,5 @@ describe('every entry ring has a lock window without upgrades', () => {
     const e = level.map.targets[0]!.entries[1]!;
     const parked: HazardDef = { type: 'camera', x: e.x - 200, y: e.y, range: 320, half: 0.4, base: 0, amp: 0, rate: 0, phase: 0 };
     expect(faults({ ...level.map, hazards: [...level.map.hazards, parked] }).map(f => f.split(':')[0])).toContain(e.roomId);
-  }, 120_000);
+  }, SIM_BUDGET);
 });

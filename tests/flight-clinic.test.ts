@@ -8,6 +8,7 @@ import { LEVEL6 } from '../src/levels/deep-clinic';
 import type { PointerState, Vec2 } from '../src/contracts';
 import { BEELINE_DELAYS } from './difficulty/beeline';
 import { beelineController, runHeadless } from './flight-deep-harness';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const AMB: AmbulanceHazard = {
@@ -206,6 +207,6 @@ describe('L6 openings: caught on the way, not at the spawn', () => {
         }
       }
     }
-  }, 30_000); // ~2.3 s alone; timed out at 5 s under full-suite load (v0.2 integration run)
+  }, SIM_BUDGET); // ~2.3 s alone; timed out at 5 s under full-suite load (v0.2 integration run)
 });
 
