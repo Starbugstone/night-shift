@@ -262,7 +262,7 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film : ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé : il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film. Ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé. Il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
       joke: "J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
@@ -1266,7 +1266,7 @@ export const fr: Strings = {
           perfect: ["Les deux à bord, zéro témoin, rentré avant l'aube. Deux sur deux. Que ça ne vous monte pas aux antennes."],
           spotted: ['Les deux livrés, et repéré {times}. Plus de témoins que de spécimens. Faites le calcul.'],
           failed: ["Les deux, finalement. {failed} essais pour deux dormeurs. Les dormeurs, c'était la partie facile."],
-          default: ['Deux spécimens. Deux fois plus de paperasse, zéro excuse.'],
+          default: ["Deux spécimens. Deux fois plus de paperasse, et je n'ai toujours qu'un stylo."],
         },
         3: {
           perfect: ["Trois spécimens, zéro témoin, pas une seconde perdue. Je n'ai rien à redire et je vous en veux."],
@@ -1923,7 +1923,7 @@ export const fr: Strings = {
     zib: {
       // L2 : la machine à voyager dans le temps derrière la laverie (doublage VF : « 88 miles à l'heure »)
       timeCar: [
-        'Une machine à remonter le temps garée derrière la laverie. Stationnement gratuit, visiblement.', // v0.2 season review (Neon): le gag du mardi est retiré
+        'Une machine à remonter le temps garée derrière la laverie. Le parcmètre a expiré en 1985.', // v0.2 season review (Neon): le gag du mardi est retiré
         'Traces de brûlé, porte papillon, pas de plaque. Proprio en retard. Ou en avance.',
         "Si cette voiture atteint 88 miles à l'heure, je ne remplis pas le formulaire.",
       ],
@@ -3305,7 +3305,7 @@ export const fr: Strings = {
   },
   economyNote: {
     title: 'LES AMÉLIORATIONS SONT DES AIDES',
-    body: 'Note de Vrell : le Bureau ne vend plus d\'améliorations de jeu. Vos {glorbs} Glorbs ont été remboursés, et votre matériel reste activé dans Réglages › Aides : {names}.',
+    body: 'Note de Vrell : le Bureau ne vend plus d\'améliorations de jeu. Vos {glorbs} Glorbs sont remboursés, et votre matériel reste activé dans Réglages › Aides : {names}.',
     ok: 'Compris',
     options: 'Ouvrir les réglages',
   },
@@ -3329,7 +3329,7 @@ export const fr: Strings = {
       moon_chrome: { name: 'Chrome de lune', desc: 'Lustré jusqu\'à rendre la lune jalouse.' },
       grape_soda: { name: 'Soda au raisin', desc: 'Violet pétillant. Zéro sucre, zéro témoin.' },
       arctic_frost: { name: 'Givre arctique', desc: 'Pâle comme un dormeur qui vient de nous voir.' },
-      racing_stripes: { name: 'Bandes de course', desc: 'Deux bandes, zéro vitesse en plus. Vrell a vérifié.' },
+      racing_stripes: { name: 'Bandes de course', desc: 'Deux bandes, pas plus vite. Vrell a vérifié.' },
       cow_print: { name: 'Motif vache', desc: 'Pour que les vaches vous fassent confiance.' },
       deep_space: { name: 'Espace profond', desc: 'Un petit bout de chez nous, bien astiqué.' },
       rubber_duck: { name: 'Canard de bain', desc: 'Couine à chaque choc. Zib l\'a baptisé Amiral.' },

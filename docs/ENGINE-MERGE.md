@@ -43,13 +43,13 @@ scene, view or simulation of its own.
 - the exported functions that return a `ReportModel` or a `RunOutcome`;
 - the interfaces that extend `LevelBase`.
 
-A class that no route builds yet is placed by a phase word in its name (Flight, Abduct, Report, Abort/Choice). A
-wrapper is a scene that takes an `inner` scene and runs it: the deep shift clock over a room (`DeepAbductScene`) or
-the Field Check clipboard (`FieldCheckAbduction`). A wrapper dresses the one engine and does not count as a second
-one.
+The guard places a class that no route builds yet by the phase word in its name (Flight, Abduct, Report, Abort or
+Choice). A wrapper is a scene that takes an `inner` scene and runs it: the deep shift clock over a room
+(`DeepAbductScene`) or the Field Check clipboard (`FieldCheckAbduction`). A wrapper adds to the one engine and does
+not count as a second one.
 
-The tutorial modules that still wait are listed in `PENDING_ENGINE`, each with the unit below that removes it. The
-list only shrinks. The guard fails in four cases:
+`PENDING_ENGINE` lists the tutorial modules that still wait, each with the unit below that removes it. The list
+only shrinks. The guard fails in four cases:
 
 - a listed module is gone but still listed;
 - a module is taken off the list while it still duplicates its phase;
@@ -209,12 +209,12 @@ the summary. `DeepRun.finishAbduct` records it.
 
 ## Units
 
-Order: report → room → flight → routing and cleanup, as suggested. The report goes first because it is pure data
-with an oracle. Rooms need no level conversion because the simulation is already shared. The flight is the largest
-change, and splitting it lets its data pieces land behind unchanged defaults before the switch. Routing can only
-collapse once both phases run on the deep path. One change from a strict phase order: A1 (room rules as level data)
-comes before R2 because the report's `reportForm` and the room rules are both new `LevelBase` fields; landing the
-field style once keeps the review small.
+The units go in this order, as suggested: report, room, flight, then routing and cleanup. The report goes first
+because it is pure data with an oracle. Rooms need no level conversion because the simulation is already shared.
+The flight is the largest change, and splitting it lets its data pieces land behind unchanged defaults before the
+switch. Routing can only collapse once both phases run on the deep path. One change from a strict phase order: A1
+(room rules as level data) comes before R2 because the report's `reportForm` and the room rules are both new
+`LevelBase` fields. Landing the field style once keeps the review small.
 
 Every unit:
 
