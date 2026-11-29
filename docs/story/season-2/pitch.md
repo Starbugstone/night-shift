@@ -221,10 +221,10 @@ There are never more than three orders between two films.
 
 ## 7. Season 1 changes before release
 
-All five are text. No film gains a shot and nothing is repainted. Cheapest first:
+All five are text. No film gains a shot and nothing is repainted. Cheapest first. The second one is done; the rest are optional:
 
 1. **One French string.** The Opening's "load-bearing" becomes « porteur », so French can say it of a towel and a fence too.
-2. **Two strings. Do this one.** The Missing Exhibit, first caption: "Awake since 1994. Mrs. Pruitt's photo made the front page. She bought every copy." Today no film says 1994, and the finale rests on it.
+2. **Two strings. Done on 2026-11-29.** The Missing Exhibit, first caption, now reads: "Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy." Before, no film said 1994, and the finale rests on it.
 3. **Two strings, optional.** The memo that introduces Mrs. Pruitt adds, after "hasn't slept since 1994": "Do not ask how I know the year." It is the fair clue for Vrell's secret.
 4. **Two strings, optional.** A third shout for Mrs. Pruitt when she spots you: "YOU CAME BACK!"
 5. **Two strings, optional.** A loading tip: "The Tripod Division has been off sick since 1953. Its machine is still in the hangar." It plants order 8.
