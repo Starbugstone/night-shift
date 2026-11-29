@@ -422,6 +422,13 @@ export class Game implements Shell {
     this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'memo', () => this.startFieldCheck(), () => this.leaveFieldCheck()));
   }
 
+  /** Debug: the Field Check card in one phase, wired as the drill wires it. */
+  private debugFieldCheck(phase: 'memo' | 'retry' | 'done'): void {
+    if (phase === 'memo') return this.toFieldCheck();
+    const advance = phase === 'retry' ? () => this.startFieldCheck() : () => this.leaveFieldCheck();
+    this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, phase, advance, () => this.leaveFieldCheck()));
+  }
+
   private startFieldCheck(): void {
     this.ctx.hunt = undefined;
     const practice = new DeepRun(FIELD_CHECK, FIELD_CHECK_INDEX);
@@ -765,6 +772,9 @@ export class Game implements Shell {
             const room = firstRoom(lvl);
             return game.demoReport(lvl, demoAbduct(true), { roomId: room, timeSec: 14.2, spotted: 1 }, false);
           }
+          case 'field-check':
+            // arg: 'memo' (the offer), 'retry' or 'done': the Field Check card in that phase
+            return game.debugFieldCheck(arg === 'retry' || arg === 'done' ? arg : 'memo');
           case 'choice': {
             // arg: level number or room id; the card after abandoning that room
             const room = typeof arg === 'string' && isRoomId(arg) ? arg : firstRoom(lvl);

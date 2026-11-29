@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { VIEW_W, type GameContext, type Scene } from '../contracts';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
 import { panelPath } from '../core/gfx/shapes';
-import { Label, Paragraph } from '../core/gfx/text';
+import { Label, measure, Paragraph, wrapLines } from '../core/gfx/text';
 import { formatOrderNumber, workOrderNumber } from '../levels/levels';
 import { fmt, tr } from '../i18n';
 import type { AbductSimulation } from '../abduct/simulation';
@@ -12,18 +12,150 @@ import { ButtonView } from './views/button';
 import { HudPrompt } from './views/hud';
 import { Button } from './widgets';
 
-type Phase = 'memo' | 'retry' | 'done';
+export type FieldCheckPhase = 'memo' | 'retry' | 'done';
+
+/** One text block of the card: its box (top, height, width) and the text it holds. */
+export interface CardBlock {
+  name: string;
+  /** A wrapped paragraph or a one-line label (squeezed to its width if it ever runs over). */
+  kind: 'para' | 'label';
+  text: string;
+  /** Top edge in the 540 × 960 view. */
+  top: number;
+  height: number;
+  /** The box width the text must fit in. */
+  width: number;
+  /** The wrapped lines (one for a label). */
+  lines: string[];
+  size: number;
+  weight: number;
+  italic: boolean;
+  /** Paragraph line pitch (a label's is its height). */
+  lineH: number;
+}
+
+/** A button's hit box. */
+export interface CardRect { x: number; y: number; w: number; h: number }
+
+/**
+ * The whole Field Check card laid out from its text: the header (tag, title, offer blurb) and the paper card
+ * sit together just above the buttons, each block sized to its wrapped text. The view draws from it and
+ * `tests/ui-field-check-fit.test.ts` checks it (gaps, overflow, clear buttons, a done card that reads complete).
+ */
+export interface FieldCheckLayout {
+  phase: FieldCheckPhase;
+  /** Header and paper blocks in reading order. */
+  blocks: CardBlock[];
+  /** Paper card box. */
+  paper: { top: number; height: number };
+  primary: CardRect;
+  skip: CardRect | null;
+  /** The skip line's "replay it later" note (offer only). */
+  hint: CardBlock | null;
+  /** The done card's checkmarks: one per specimen of the drill, each filled (never a meter that looks unfinished). */
+  checks: boolean[];
+}
+
+/** Paper card and text columns (centred in the 540 px view). */
+export const FC_PAPER_X = 24;
+export const FC_PAPER_W = 492;
+export const FC_TEXT_X = 60;
+export const FC_TEXT_W = 420;
+/** Primary button top; the skip button sits under it (thumb reach on a phone). */
+export const FC_PRIMARY_Y = 746;
+const SKIP_Y = 844;
+/** Space between the card's last block and the primary button. */
+const ABOVE_BUTTONS = 36;
+/** Inner padding of the paper above its first and below its last block. */
+const PAPER_PAD = 22;
+/** Drawn radius of the done card's checkmark. */
+export const FC_CHECK_R = 15;
+
+const TAG = { size: 16, weight: 900 };
+const TITLE = { size: 30, weight: 900 };
+const BLURB = { size: 18, lineH: 23, weight: 650 };
+const LOCATION = { size: 17, weight: 850 };
+const HEADING = { size: 30, lineH: 37, weight: 900 };
+const BODY = { size: 20, lineH: 27, weight: 600 };
+const NOTE = { size: 18, lineH: 23, weight: 600 };
+const SIGNOFF = { size: 16, weight: 600 };
+const CHECKPOINT = { size: 18, weight: 850 };
+const HINT = { size: 16, weight: 650 };
+
+/** Lay the card out for one phase in the current language. */
+export function fieldCheckLayout(phase: FieldCheckPhase): FieldCheckLayout {
+  const words = tr().fieldCheck;
+  const memo = phase === 'memo';
+  const done = phase === 'done';
+  const para = (name: string, text: string, look: { size: number; lineH: number; weight: number }, width: number, italic = false): CardBlock => {
+    const lines = wrapLines(text, width, look.size, look.weight, italic);
+    return { name, kind: 'para', text, top: 0, height: lines.length * look.lineH, width, lines, size: look.size, weight: look.weight, italic, lineH: look.lineH };
+  };
+  const label = (name: string, text: string, look: { size: number; weight: number }, width: number, italic = false): CardBlock => {
+    const lineH = Math.round(look.size * 1.3);
+    return { name, kind: 'label', text, top: 0, height: lineH, width, lines: [text], size: look.size, weight: look.weight, italic, lineH };
+  };
+
+  // [block, space above it]
+  const header: [CardBlock, number][] = [
+    [label('tag', words.tag, TAG, 300), 0],
+    [label('title', words.title, TITLE, 470), 12],
+  ];
+  if (memo) header.push([para('blurb', words.blurb, BLURB, 476), 8]);
+  const heading = memo ? fmt(words.re, { num: formatOrderNumber(workOrderNumber('level2')) }) : phase === 'retry' ? tr().common.retry : words.completeTitle;
+  const inner: [CardBlock, number][] = [
+    [label('location', words.location, LOCATION, 424), 0],
+    [para('heading', heading, HEADING, 426), 10],
+  ];
+  if (done) inner.push([label('checkpoint', tr().fieldCheckControls.checkpoint, CHECKPOINT, 420 - 2 * FC_CHECK_R - 10), 8]);
+  inner.push([para('body', memo ? words.body : phase === 'retry' ? words.prompts.retry : words.prompts.complete, BODY, FC_TEXT_W), 10]);
+  if (memo) {
+    inner.push([para('joke', words.joke, NOTE, 400, true), 16]);
+    inner.push([label('signoff', words.signoff, SIGNOFF, 420, true), 8]);
+  }
+  if (done) inner.push([para('comment', words.completeComment, NOTE, FC_TEXT_W, true), 14]);
+
+  const paperH = PAPER_PAD * 2 + inner.reduce((h, [b, gap]) => h + gap + b.height, 0);
+  const PAPER_GAP = 18;
+  const headerH = header.reduce((h, [b, gap]) => h + gap + b.height, 0);
+  const paperTop = FC_PRIMARY_Y - ABOVE_BUTTONS - paperH;
+  let y = paperTop - PAPER_GAP - headerH;
+  for (const [b, gap] of header) {
+    y += gap;
+    b.top = y;
+    y += b.height;
+  }
+  y = paperTop + PAPER_PAD;
+  for (const [b, gap] of inner) {
+    y += gap;
+    b.top = y;
+    y += b.height;
+  }
+  return {
+    phase,
+    blocks: [...header, ...inner].map(([b]) => b),
+    paper: { top: paperTop, height: paperH },
+    primary: { x: 64, y: FC_PRIMARY_Y, w: 412, h: 78 },
+    skip: done ? null : { x: 64, y: SKIP_Y, w: 412, h: 64 },
+    hint: memo ? { ...label('hint', words.replayHint, HINT, 500), top: SKIP_Y + 64 + 8 } : null,
+    checks: done ? [true] : [],
+  };
+}
 
 export class FieldCheckCard implements Scene {
   t = 0;
   readonly primary: Button;
   readonly skip: Button;
+  readonly layout: FieldCheckLayout;
   private readonly look = new ViewSlot(() => new FieldCheckCardView(this));
 
-  constructor(readonly ctx: GameContext, readonly phase: Phase, private readonly advance: () => void, private readonly leave: () => void) {
+  constructor(readonly ctx: GameContext, readonly phase: FieldCheckPhase, private readonly advance: () => void, private readonly leave: () => void) {
     const words = tr().fieldCheck;
-    this.primary = new Button(64, 746, 412, 78, phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : words.continueToOrder, 'primary', 24);
-    this.skip = new Button(64, 844, 412, 64, words.skip, 'ghost', 22);
+    this.layout = fieldCheckLayout(phase);
+    const { primary: p } = this.layout;
+    const s = this.layout.skip ?? { x: 64, y: SKIP_Y, w: 412, h: 64 };
+    this.primary = new Button(p.x, p.y, p.w, p.h, phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : words.continueToOrder, 'primary', 24);
+    this.skip = new Button(s.x, s.y, s.w, s.h, words.skip, 'ghost', 22);
   }
 
   get view(): Container { return this.look.get().root; }
@@ -38,6 +170,15 @@ export class FieldCheckCard implements Scene {
   }
 }
 
+const INK_NOTE = '#6548a9';
+const CHECK_GREEN = '#16865f';
+
+/** Text colour and look of each block (all centred). */
+const BLOCK_COLOR: Readonly<Record<string, string>> = {
+  tag: C.mint, title: C.mint, blurb: '#d6d0f2', location: INK_NOTE, heading: C.paperInk, body: C.paperInk,
+  joke: INK_NOTE, signoff: INK_NOTE, checkpoint: CHECK_GREEN, comment: INK_NOTE, hint: C.muted,
+};
+
 class FieldCheckCardView implements SceneView {
   readonly root = new Container();
   private readonly sky = new NightSky();
@@ -45,36 +186,47 @@ class FieldCheckCardView implements SceneView {
   private readonly skip: ButtonView;
 
   constructor(private readonly card: FieldCheckCard) {
-    const { phase } = card;
-    const words = tr().fieldCheck;
-    const memo = phase === 'memo';
+    const { phase, layout } = card;
     this.primary = new ButtonView(card.primary);
     this.skip = new ButtonView(card.skip);
     const paper = new Container();
-    const heading = new Paragraph({ size: 30, lineHeight: 38, color: C.paperInk, weight: 900 });
-    heading.setBlock(memo ? fmt(words.re, { num: formatOrderNumber(workOrderNumber('level2')) }) : phase === 'retry' ? tr().common.retry : words.completeTitle, 57, 255, 426);
-    const body = new Paragraph({ size: 20, lineHeight: 27, color: C.paperInk, weight: 600 });
-    body.setBlock(memo ? words.body : phase === 'retry' ? words.prompts.retry : words.prompts.complete, 60, 350, 420);
-    paper.addChild(
-      panelPath(new Graphics(), 24, 168, 492, 528, { fill: C.paper, r: 20 }),
-      new Label({ size: 17, color: '#6548a9', weight: 850 }).set(words.location, VIEW_W / 2, 206, 424),
-      heading, body,
-    );
-    if (memo) {
-      const joke = new Paragraph({ size: 18, lineHeight: 23, color: '#6548a9', italic: true });
-      joke.setBlock(words.joke, 70, 562, 400);
-      paper.addChild(joke, new Label({ size: 16, color: '#6548a9', italic: true }).set(words.signoff, VIEW_W / 2, 666, 420));
+    paper.addChild(panelPath(new Graphics(), FC_PAPER_X, layout.paper.top, FC_PAPER_W, layout.paper.height, { fill: C.paper, r: 20 }));
+    const header = new Container();
+    for (const b of layout.blocks) {
+      const look = { size: b.size, weight: b.weight, italic: b.italic, color: BLOCK_COLOR[b.name] ?? C.paperInk, lineHeight: b.lineH };
+      const onPaper = b.top >= layout.paper.top;
+      const into = onPaper ? paper : header;
+      if (b.name === 'tag') {
+        // the OPTIONAL PRACTICE pill
+        const w = Math.min(b.width, measure(b.lines[0]!, b.size, b.weight) + 28);
+        into.addChild(
+          new Graphics().roundRect(VIEW_W / 2 - w / 2, b.top, w, b.height + 6, (b.height + 6) / 2).fill({ color: C.mint, alpha: 0.14 }).stroke({ color: C.mint, width: 2 }),
+          new Label(look).set(b.lines[0]!, VIEW_W / 2, b.top + (b.height + 6) / 2, b.width),
+        );
+      } else if (b.name === 'checkpoint') {
+        // one filled checkmark beside "Decoy delivered": the drill has one specimen and it is done
+        const textW = Math.min(b.width, measure(b.lines[0]!, b.size, b.weight));
+        const rowW = 2 * FC_CHECK_R + 10 + textW;
+        const cx = VIEW_W / 2 - rowW / 2 + FC_CHECK_R;
+        const cy = b.top + b.height / 2;
+        const tick = new Graphics();
+        for (const filled of layout.checks) {
+          tick.circle(cx, cy, FC_CHECK_R).fill(filled ? CHECK_GREEN : C.paper).stroke({ color: CHECK_GREEN, width: 3 });
+          tick.moveTo(cx - 7, cy).lineTo(cx - 2, cy + 5).lineTo(cx + 7, cy - 5).stroke({ color: C.paper, width: 3.5, cap: 'round', join: 'round' });
+        }
+        into.addChild(tick, new Label({ ...look, align: 'left' }).set(b.lines[0]!, cx + FC_CHECK_R + 10, cy, b.width));
+      } else if (b.kind === 'para') {
+        const p = new Paragraph(look);
+        p.setBlock(b.text, VIEW_W / 2 - b.width / 2, b.top, b.width);
+        into.addChild(p);
+      } else {
+        into.addChild(new Label(look).set(b.lines[0]!, VIEW_W / 2, b.top + b.height / 2, b.width));
+      }
     }
-    if (phase === 'done') {
-      const comment = new Paragraph({ size: 18, lineHeight: 24, color: '#6548a9', italic: true });
-      comment.setBlock(words.completeComment, 60, 449, 420);
-      const pips = new Graphics();
-      for (let i = 0; i < 3; i++) pips.circle(224 + 46 * i, 599, 13).fill(i === 0 ? '#16865f' : C.paper).stroke({ color: '#16865f', width: 3 });
-      paper.addChild(comment, pips, new Label({ size: 18, color: '#16865f', weight: 850 }).set(tr().fieldCheckControls.checkpoint, VIEW_W / 2, 640, 420));
-    }
-    this.root.addChild(this.sky, paper, new Label({ size: 27, color: C.mint, weight: 900 }).set(words.title, VIEW_W / 2, 110, 470), this.primary);
-    if (memo) this.root.addChild(new Label({ size: 16, color: C.muted, weight: 650 }).set(words.blurb, VIEW_W / 2, 141, 466));
+    this.root.addChild(this.sky, header, paper, this.primary);
     if (phase !== 'done') this.root.addChild(this.skip);
+    const { hint } = layout;
+    if (hint) this.root.addChild(new Label({ size: hint.size, weight: hint.weight, color: BLOCK_COLOR.hint! }).set(hint.lines[0]!, VIEW_W / 2, hint.top + hint.height / 2, hint.width));
   }
 
   sync(): void {

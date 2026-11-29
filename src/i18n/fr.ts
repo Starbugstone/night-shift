@@ -148,7 +148,8 @@ export const fr: Strings = {
   // v4 progression
   fieldCheckControls: {
     short: 'Test terrain',
-    checkpoint: 'Premier point de reprise validé',
+    // v4 field check card (2026-11-29)
+    checkpoint: 'Leurre livré, toujours endormi',
   },
   workOrders: {
     // v4 progression
@@ -2508,15 +2509,18 @@ export const fr: Strings = {
   // v4 story: Field Check copy (between L2 and L3; Sol owns the screen & logic)
   fieldCheck: {
     badge: 'TEST TERRAIN · NON PAYÉ',
-    title: 'Test terrain — Fin de formation',
+    // v4 field check card (2026-11-29)
+    tag: 'ENTRAÎNEMENT FACULTATIF',
+    title: 'Test terrain',
     location: 'Chemin des Bouleaux · lisière',
-    blurb: 'Un détecteur, un cadre de porte, zéro chrono.',
-    re: 'Test terrain n°{num}-B — Fin de formation',
-    body: "Le siège veut une commande en gros à l’allée des Érables. D’abord, un exercice chemin des Bouleaux. Déclenchez un détecteur, franchissez un seuil et laissez dormir le leurre.",
-    joke: "Zéro étoile, zéro Glorb, zéro dossier — sauf si vous cassez la soucoupe. Ma retraite est dans onze semaines, Zib. Ne gâchez pas tout.",
+    blurb: 'Zéro étoile, zéro Glorb, zéro chrono. Entraînez-vous aux détecteurs de porche et aux cadres de porte des prochaines missions.',
+    re: 'Test terrain n°{num}-B — Entraînement',
+    body: "Vos prochaines missions ont des détecteurs de porche et des cadres de porte. Faites-vous la main ici, sur une maison d’essai : déclenchez un détecteur, passez un cadre de porte et laissez dormir le leurre.",
+    joke: "Rien ne sera noté dans votre dossier — sauf si vous cassez la soucoupe. Ma retraite est dans onze semaines, Zib. Ne gâchez pas tout.",
     signoff: '— Vrell. Exercice gratuit, exigences payantes.',
-    start: 'Lancer le test terrain',
+    start: 'S’entraîner',
     skip: "Passer à la boulangerie",
+    replayHint: 'Rejouable plus tard depuis la note de la boulangerie.',
     replay: 'Rejouer le test terrain',
     continueToOrder: "Partir pour la boulangerie",
     prompts: {
@@ -2526,9 +2530,9 @@ export const fr: Strings = {
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'Porte-bloc tombé ! Regardez les jauges.',
       retry: 'Réessayer relance la pièce, pas toute la nuit.',
-      complete: "Un spécimen recensé. En mission, le chrono tourne dans toutes les pièces. Première vraie mission à la boulangerie du chemin des Bouleaux.",
+      complete: "C’est tout pour l’exercice. En mission, le chrono tourne dans toutes les pièces, et certaines maisons cachent plus d’un spécimen. Première vraie mission : la boulangerie du chemin des Bouleaux.",
     },
-    completeTitle: 'TEST TERRAIN VALIDÉ',
+    completeTitle: 'ENTRAÎNEMENT TERMINÉ',
     completeComment: "Gardez votre badge provisoire à portée de main.",
   },
   // v4 map collectibles
