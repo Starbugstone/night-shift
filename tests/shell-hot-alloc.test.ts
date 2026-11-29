@@ -475,8 +475,8 @@ describe('view sync paths allocate nothing per frame', () => {
 
   it('catches a per-frame closure in a class a view holds in a field, outside the view files (mutation check)', () => {
     const closure = mutate('src/abduct/room-lessons.ts',
-      'if (h.kind === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;',
-      'if ([h].some(k => k.kind === kind && hazardReach(k, x, y) < lessonNear(kind) + pad)) return true;');
+      'if (lessonTopic(h) === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;',
+      'if ([h].some(k => lessonTopic(k) === kind && hazardReach(k, x, y) < lessonNear(kind) + pad)) return true;');
     expect(hotAllocations(loadModules(closure)).found.some(f => /room-lessons\.ts:\d+ RoomLessons\.inZone: closure/.test(f))).toBe(true);
     // this.<field>.<method>() into a class declared outside every view file, typed by a constructor parameter property
     const field = hotAllocations(loadModules({
@@ -503,8 +503,8 @@ describe('view sync paths allocate nothing per frame', () => {
     closure['src/abduct/deep-view.ts'] = closure['src/abduct/deep-view.ts']!.replace('else tip = this.roomLessons.tip(chestX, chestY, pad);', 'else tip = rl.tip(chestX, chestY, pad);');
     expect(closure['src/abduct/deep-view.ts']).toContain('rl.tip(chestX, chestY, pad)');
     closure['src/abduct/room-lessons.ts'] = SOURCES['src/abduct/room-lessons.ts']!.replace(
-      'if (h.kind === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;',
-      'if ([h].some(k => k.kind === kind && hazardReach(k, x, y) < lessonNear(kind) + pad)) return true;');
+      'if (lessonTopic(h) === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;',
+      'if ([h].some(k => lessonTopic(k) === kind && hazardReach(k, x, y) < lessonNear(kind) + pad)) return true;');
     expect(closure['src/abduct/room-lessons.ts']).not.toBe(SOURCES['src/abduct/room-lessons.ts']);
     expect(hotAllocations(loadModules(closure)).found.some(f => /room-lessons\.ts:\d+ RoomLessons\.inZone: closure/.test(f))).toBe(true);
     // this.<field>.<method>() into a class declared outside every view file, typed by a constructor parameter property

@@ -445,7 +445,13 @@ export const en = {
     // v0.2 teaching: first-encounter room prompts (src/abduct/room-lessons.ts)
     patrol: 'It does its rounds. Let it pass, then go.',
     fragile: 'Fragile! One crash wakes the whole house.',
-    draft: 'The chimney draught pushes up. Ride it.',
+    // zone tells: a draught's prompt is picked by the way its force pushes (src/abduct/zone-tells.ts `draftWay`)
+    draftUp: 'Air blows up where the arrows point. Ride it.',
+    draftDown: 'The arrows are air blowing down. Lift harder.',
+    draftRight: 'Wind blows right, like the arrows. Pull against it.',
+    // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker's ring)
+    creak: 'Noisy floor: it creaks if you rush. Go slowly.',
+    speaker: 'Thumps add wake inside the ring. Keep to its edge.',
     camera: 'Gary’s camera fills its own fuse. Dodge the cone.',
     pop: 'The cuckoo pops out on a timer. Go while it hides.',
     // v0.2 follow-up: first-encounter flight lesson for L10 (the rabbit)

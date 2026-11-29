@@ -13,8 +13,10 @@ import type { Area, Sprite as Sprite2 } from '../rooms/layout';
 import { CastorTellView } from '../swell-draw';
 import { boneTossView } from './bone-toss';
 import { Mount, prop, roomArt } from './building';
-import { AMBER, DashedRect, INK, MINT, RED, Segment, TAU, box, circleInView, dashedRing, disc, intersects, placeBox, ring } from './pieces';
+import { AMBER, INK, MINT, RED, Segment, TAU, box, circleInView, dashedRing, disc, intersects, placeBox, ring } from './pieces';
 import { fitSwing, hazardRimOwner, type SolidRims } from './solid-rim';
+import { SOUND } from '../zone-tells';
+import { CreakView, DraftView, ExpandingRing, ZONE_EDGE, ZONE_REST_ALPHA, tagZoneTell } from './zones';
 
 interface HazardView {
   readonly root: Container;
@@ -23,7 +25,6 @@ interface HazardView {
 
 const BARK = { size: 22, color: AMBER, weight: 900 } as const;
 const CUCKOO = { size: 17, color: AMBER, weight: 900 } as const;
-const CREAK = { size: 18, color: '#dc9e66', weight: 800, italic: true } as const;
 
 function areaVisible(area: Area, cx: number, cy: number): boolean {
   return intersects(area, cx - 18, cy - 18, VIEW_W + 36, VIEW_H + 36);
@@ -172,26 +173,6 @@ function gear(state: HazardState, spec: Extract<Hazard, { kind: 'gear' }>, asset
   };
 }
 
-class ExpandingRing {
-  readonly root = new Shape();
-  private r = 0;
-  private width = 0;
-  private readonly draw = (g: Graphics): void => {
-    g.circle(0, 0, this.r).stroke({ color: 0xffffff, width: this.width });
-  };
-
-  constructor(color: string, width: number) {
-    this.width = width;
-    this.root.tint = color;
-  }
-
-  sync(x: number, y: number, radius: number): void {
-    this.root.position.set(x, y);
-    this.r = radius;
-    this.root.draw(keyOf(radius), this.draw);
-  }
-}
-
 function patrol(state: HazardState, spec: Extract<Hazard, { kind: 'patrol' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const shape = state.shapes[0] as Rect;
@@ -297,100 +278,37 @@ function speaker(state: HazardState, spec: Extract<Hazard, { kind: 'speaker' }>,
   const cx0 = x + w / 2;
   const cy0 = y + h / 2;
   const detail = new Container();
-  const pulse = new ExpandingRing('#e2a0ff', 4);
-  const dashed = dashedRing(spec.radius, 2.5, 5, 7);
-  dashed.tint = '#e2a0ff';
+  const pulse = new ExpandingRing(SOUND, 4);
+  const dashed = dashedRing(spec.radius, ZONE_EDGE, 9, 7);
+  dashed.tint = SOUND;
   const glow = new Glow(glowTexture('226,160,255'), true);
+  // the thump landing on the specimen: only when the simulation heard it inside the ring (`state.detecting`)
+  const hit = new ExpandingRing(SOUND, 3.5);
+  hit.root.visible = false;
   detail.position.set(cx0, cy0);
   detail.addChild(glow, dashed, pulse.root);
-  root.addChild(rims.wrap(prop(assets, spec.sprite, true), spec.sprite, [spec.sprite], owner), detail);
+  root.addChild(rims.wrap(prop(assets, spec.sprite, true), spec.sprite, [spec.sprite], owner), detail, hit.root);
+  tagZoneTell(root, { kind: 'speaker', spec, edge: dashed, hit: hit.root });
   return {
     root,
-    sync(t, rm, cx, cy) {
+    sync(t, rm, cx, cy, body) {
       detail.visible = circleVisible(cx0, cy0, spec.radius, cx, cy);
       root.visible = detail.visible || areaVisible(spec.sprite, cx, cy);
+      hit.root.visible = detail.visible && state.detecting && state.pulse > 0;
+      if (hit.root.visible) {
+        hit.sync(body.chestX, body.chestY, rm ? 40 : 16 + (1 - state.pulse) * 46);
+        hit.root.alpha = Math.min(1, state.pulse * 1.6);
+      }
       if (!detail.visible) return;
       const p = state.pulse;
       const beat = Math.max(0, 1 - (state.next - t) / 0.38);
       const r = 70 + 60 * p;
       detail.alpha = 1;
       glow.place(0, 0, r, r, 0.5 * p);
-      dashed.alpha = pulse.root.alpha = 0.32 + 0.58 * Math.max(beat, p);
+      // the ring reads at rest (REGRESSIONS A12) and still swells on the beat
+      dashed.alpha = pulse.root.alpha = ZONE_REST_ALPHA + 0.2 + 0.3 * Math.max(beat, p);
       pulse.root.visible = p > 0;
       if (p > 0) pulse.sync(0, 0, rm ? spec.radius * 0.75 : spec.radius * (1 - p * 0.85));
-    },
-  };
-}
-
-function zone(state: HazardState, spec: Extract<Hazard, { kind: 'draft' | 'creak' }>): HazardView {
-  const root = new Container();
-  const { area } = spec;
-  const { x, y, w, h } = area;
-  const creak = spec.kind === 'creak';
-  const color = creak ? CREAK.color : spec.ay < 0 ? MINT : AMBER;
-  const edge = new DashedRect(area, 5, 7, color);
-  edge.sync(1);
-  const arrows: Graphics[] = [];
-  const markings = new Graphics();
-  const caption = new Label(CREAK, tr().abduct.creak);
-  root.addChild(edge.root, markings, caption);
-  if (spec.kind === 'draft' && spec.ay === 0) {
-    const direction = Math.sign(spec.ax);
-    for (let yy = y + 44; yy < y + h; yy += 78) {
-      for (let xx = x + 50; xx < x + w - 20; xx += 100) {
-        markings.moveTo(xx - direction * 9, yy - 7).lineTo(xx, yy).lineTo(xx - direction * 9, yy + 7)
-          .moveTo(xx - direction * 17, yy).lineTo(xx, yy);
-      }
-    }
-    markings.stroke({ color, width: 2.5 });
-    caption.visible = false;
-    root.alpha = 0.35;
-    return { root, sync(_t, _rm, cx, cy) { root.visible = areaVisible(area, cx, cy); } };
-  }
-  if (creak) {
-    for (let yy = 22; yy < h; yy += 78) {
-      for (let xx = 20; xx < w; xx += 61) markings.rect(x + xx, y + yy, 12, 2).rect(x + xx + 4, y + yy - 4, 13, 2);
-    }
-    markings.fill(color);
-  } else {
-    const direction = spec.ay > 0 ? 1 : -1;
-    for (let i = 0; i < Math.ceil(h / 78); i++) {
-      const arrow = new Graphics();
-      for (let col = 1; col <= 3; col++) {
-        const xx = x + w * col * 0.25;
-        arrow.moveTo(xx - 7, -direction * 9).lineTo(xx, 0).lineTo(xx + 7, -direction * 9)
-          .moveTo(xx, -direction * 17).lineTo(xx, 0);
-      }
-      arrow.stroke({ color, width: 2.5 });
-      arrows.push(arrow);
-      root.addChild(arrow);
-    }
-    root.alpha = 0.35;
-  }
-  return {
-    root,
-    sync(t, rm, cx, cy, body) {
-      root.visible = areaVisible(area, cx, cy);
-      if (!root.visible) return;
-      if (creak) {
-        const p = state.pulse;
-        edge.root.alpha = markings.alpha = 0.16 + p * 0.52;
-        caption.visible = p > 0.3;
-        if (caption.visible) {
-          caption.position.set(body.chestX + 60, body.chestY + 96 - (1 - p) * 18);
-          caption.alpha = Math.min(1, p * 1.4);
-        }
-      } else {
-        caption.visible = false;
-        const d = spec.ay > 0 ? 1 : -1;
-        const offset = rm ? 0 : ((t * 79 * d) % 78 + 78) % 78;
-        for (let i = 0; i < arrows.length; i++) {
-          const arrow = arrows[i]!;
-          const yy = y + i * 78 + offset;
-          arrow.visible = yy > y + 24 && yy < y + h - 24 && yy > cy - 40 && yy < cy + VIEW_H + 40;
-          arrow.y = yy;
-        }
-      }
     },
   };
 }
@@ -794,8 +712,8 @@ export function hazardView(building: Building, state: HazardState, assets: Asset
     case 'fragile': return fragile(state, spec, assets, rims, owner);
     case 'castor': return castor(state, spec, assets, rims, owner);
     case 'speaker': return speaker(state, spec, assets, rims, owner);
-    case 'creak':
-    case 'draft': return zone(state, spec);
+    case 'creak': return new CreakView(state, spec);
+    case 'draft': return new DraftView(spec);
     case 'laser': return new LaserView(state, spec, assets);
     case 'gate': return spec.hinged ? hingedGate(state, spec, rims, owner) : gateOrPop(state, spec, assets, rims, owner);
     case 'pop': return gateOrPop(state, spec, assets, rims, owner);

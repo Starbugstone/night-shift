@@ -56,10 +56,18 @@ const MECHANICS: Readonly<Record<string, Taught>> = {
   },
   'hazard.swing': { level: 'level3', teach: [{ key: 'routes.dave_roof.difficulty', cue: { en: 'swingy', fr: 'balance' } }] },
   'hazard.gate': { level: 'level3', teach: [{ key: 'routes.gary_garagedoor.difficulty', cue: { en: 'timed', fr: 'minutée' } }] },
-  'hazard.creak': { level: 'level3', teach: [{ key: 'routes.dave_patio.difficulty', cue: { en: 'creaky', fr: 'grince' } }] },
+  // zone tells (REGRESSIONS A12): the route label names it, the room prompt says the rule (it creaks under a hurried drag)
+  'hazard.creak': {
+    level: 'level3',
+    teach: [{ key: 'routes.dave_patio.difficulty', cue: { en: 'creaky', fr: 'grince' } }, { key: 'lessons.creak', cue: { en: 'rush', fr: 'fonce' } }],
+  },
   // The L2 skylight's ceiling fan taught it; L3 puts the same fan in a building.
   'hazard.fan': { level: 'level3', teach: [{ key: 'routeAdvice.laundry_skylight', cue: { en: 'fan', fr: 'ventilateur' } }] },
-  'hazard.speaker': { level: 'level4', teach: [{ key: 'routes.kev_vent.difficulty', cue: { en: 'bass', fr: 'basses' } }] },
+  // zone tells: the room prompt says what the ring does (each thump adds wake inside it)
+  'hazard.speaker': {
+    level: 'level4',
+    teach: [{ key: 'routes.kev_vent.difficulty', cue: { en: 'bass', fr: 'basses' } }, { key: 'lessons.speaker', cue: { en: 'ring', fr: 'anneau' } }],
+  },
   'hazard.gear': { level: 'level4', teach: [{ key: 'routes.mayor_clocktower.difficulty', cue: { en: 'gears', fr: 'engrenages' } }] },
   'interior.wet': {
     level: 'level5',
@@ -90,7 +98,16 @@ const MECHANICS: Readonly<Record<string, Taught>> = {
   'room.cat': { level: 'level1', teach: [{ key: 'routeAdvice.farm_chimney', cue: { en: 'cat', fr: 'chat' } }] },
   'hazard.patrol': { level: 'level3', teach: [{ key: 'lessons.patrol', cue: { en: 'rounds', fr: 'ronde' } }] },
   'hazard.fragile': { level: 'level3', teach: [{ key: 'lessons.fragile', cue: { en: 'crash', fr: 'fracas' } }] },
-  'hazard.draft': { level: 'level3', teach: [{ key: 'lessons.draft', cue: { en: 'Ride it', fr: 'porter' } }] },
+  // zone tells (REGRESSIONS A12): one prompt per way a draught pushes, picked from its force; the words of each
+  // way are checked against every draught's force in tests/abduct-zone-tells.test.ts
+  'hazard.draft': {
+    level: 'level3',
+    teach: [
+      { key: 'lessons.draftDown', cue: { en: 'down', fr: 'descend' } },
+      { key: 'lessons.draftUp', cue: { en: 'up', fr: 'monte' } },
+      { key: 'lessons.draftRight', cue: { en: 'right', fr: 'droite' } },
+    ],
+  },
   'hazard.camera': { level: 'level3', teach: [{ key: 'lessons.camera', cue: { en: 'camera', fr: 'caméra' } }] },
   'hazard.pop': { level: 'level4', teach: [{ key: 'lessons.pop', cue: { en: 'cuckoo', fr: 'coucou' } }] },
   'room.exitSettleSec': {

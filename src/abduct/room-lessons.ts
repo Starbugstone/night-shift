@@ -11,14 +11,35 @@ import { ROOMS } from './rooms/index';
 import { SOUVENIR_HINT } from './souvenir';
 import type { Hazard } from './rooms/interior';
 import type { Area, Room } from './rooms/layout';
+import { draftWay } from './zone-tells';
 
-type Kind = Hazard['kind'];
+/**
+ * What a prompt teaches: a hazard kind, or one way a draught pushes. A draught has a prompt per way
+ * (REGRESSIONS A12: one "pushes up" prompt once showed in a flue that pushes down), and each way is taught
+ * on the first level where it blows.
+ */
+export type LessonTopic = Exclude<Hazard['kind'], 'draft'> | 'draftUp' | 'draftDown' | 'draftLeft' | 'draftRight';
+type Kind = LessonTopic;
 
-/** The prompt for each taught kind (EN + FR in `lessons`). */
-export const ROOM_HAZARD_LESSONS: Partial<Record<Kind, () => string>> = {
+const DRAFT_TOPIC = { up: 'draftUp', down: 'draftDown', left: 'draftLeft', right: 'draftRight' } as const;
+
+/** The topic a hazard's prompt belongs to: its kind, or for a draught the way its force pushes. */
+export function lessonTopic(h: Hazard): LessonTopic {
+  return h.kind === 'draft' ? DRAFT_TOPIC[draftWay(h)] : h.kind;
+}
+
+/** The prompt for each taught topic (EN + FR in `lessons`, under the topic's own name). */
+export const ROOM_HAZARD_LESSONS: Partial<Record<LessonTopic, () => string>> = {
   patrol: () => tr().lessons.patrol,
   fragile: () => tr().lessons.fragile,
-  draft: () => tr().lessons.draft,
+  // zone tells: the prompt says the way the air really pushes, and what to do about it. No room blows left yet:
+  // the first one fails tests/abduct-zone-tells.test.ts until `draftLeft` has its prompt here and in EN and FR.
+  draftUp: () => tr().lessons.draftUp,
+  draftDown: () => tr().lessons.draftDown,
+  draftRight: () => tr().lessons.draftRight,
+  // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker that thumps in its ring)
+  creak: () => tr().lessons.creak,
+  speaker: () => tr().lessons.speaker,
   camera: () => tr().lessons.camera,
   pop: () => tr().lessons.pop,
 };
@@ -55,7 +76,9 @@ export function hazardReach(h: Hazard, x: number, y: number): number {
     }
     case 'fragile': return outside(h.sprite, x, y);
     case 'draft':
+    case 'creak':
     case 'pop': return outside(h.area, x, y);
+    case 'speaker': return Math.max(0, Math.hypot(x - h.sprite.x - h.sprite.w / 2, y - h.sprite.y - h.sprite.h / 2) - h.radius);
     case 'camera': return Math.max(0, Math.hypot(x - h.x, y - h.y) - h.range);
     default: return Infinity;
   }
@@ -71,10 +94,13 @@ export function roomTeaches(room: Room): ReadonlySet<Kind> {
     for (const level of LEVELS) {
       const fresh = new Set<Kind>();
       for (const id of levelRooms(level)) {
-        for (const h of ROOMS[id].interior?.building.hazards ?? []) if (ROOM_HAZARD_LESSONS[h.kind] && !done.has(h.kind)) fresh.add(h.kind);
+        for (const h of ROOMS[id].interior?.building.hazards ?? []) {
+          const topic = lessonTopic(h);
+          if (ROOM_HAZARD_LESSONS[topic] && !done.has(topic)) fresh.add(topic);
+        }
       }
       for (const id of levelRooms(level)) {
-        const kinds = new Set((ROOMS[id].interior?.building.hazards ?? []).map(h => h.kind).filter(k => fresh.has(k)));
+        const kinds = new Set((ROOMS[id].interior?.building.hazards ?? []).map(lessonTopic).filter(k => fresh.has(k)));
         if (kinds.size) teaching.set(ROOMS[id], new Set([...(teaching.get(ROOMS[id]) ?? []), ...kinds]));
       }
       for (const k of fresh) done.add(k);
@@ -99,12 +125,13 @@ export function roomHazardKind(room: Room, x: number, y: number, pad: number, sh
   const hazards = room.interior?.building.hazards;
   if (!hazards) return null;
   for (const h of hazards) {
-    if (!kinds.has(h.kind)) continue;
+    const topic = lessonTopic(h);
+    if (!kinds.has(topic)) continue;
     const reach = hazardReach(h, x, y);
-    if (reach >= lessonNear(h.kind) + pad) continue;
-    const fresh = !shown.has(h.kind);
+    if (reach >= lessonNear(topic) + pad) continue;
+    const fresh = !shown.has(topic);
     if ((fresh && !bestFresh) || (fresh === bestFresh && reach < nearest)) {
-      best = h.kind;
+      best = topic;
       bestFresh = fresh;
       nearest = reach;
     }
@@ -210,7 +237,7 @@ export class RoomLessons {
     if (!hazards) return false;
     for (let i = 0; i < hazards.length; i++) {
       const h = hazards[i]!;
-      if (h.kind === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;
+      if (lessonTopic(h) === kind && hazardReach(h, x, y) < lessonNear(kind) + pad) return true;
     }
     return false;
   }

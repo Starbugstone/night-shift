@@ -7,9 +7,14 @@
 // to the hazard, the prompt showed first. Every kind also shows on at least one of those autopilot routes
 // (the L3 patrol prompt once never did), and where two zones overlap a kind not yet shown this attempt takes
 // the slot from a nearer one already taught.
+//
+// Zone tells (REGRESSIONS A12): a prompt belongs to a topic (`lessonTopic`), which is the hazard kind except for a
+// draught, whose topic is the way its force pushes. Each way is taught on the first level where it blows, so the
+// flue that pushes down and the vent that pushes up each get the prompt that is true for them. The sound zones
+// (creaky floors, speaker rings) have prompts too.
 import { describe, expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';
-import { ROOM_HAZARD_LESSONS, RoomLessons, hazardReach, lessonNear, roomHazardLesson, roomTeaches } from '../src/abduct/room-lessons';
+import { ROOM_HAZARD_LESSONS, RoomLessons, hazardReach, lessonNear, lessonTopic, roomHazardLesson, roomTeaches, type LessonTopic } from '../src/abduct/room-lessons';
 import { ROOMS } from '../src/abduct/rooms/index';
 import type { Hazard } from '../src/abduct/rooms/interior';
 import { AbductSimulation } from '../src/abduct/simulation';
@@ -19,12 +24,12 @@ import { fr } from '../src/i18n/fr';
 import { LEVELS, levelRooms } from '../src/levels/levels';
 import { SIM_BUDGET } from './budget';
 
-type Kind = Hazard['kind'];
+type Kind = LessonTopic;
 const HARD = { wakeFails: true, hard: true };
 const DT = 1 / 60;
 const KINDS = Object.keys(ROOM_HAZARD_LESSONS) as Kind[];
 
-const kindsOf = (id: RoomId): Set<Kind> => new Set((ROOMS[id].interior?.building.hazards ?? []).map(h => h.kind));
+const kindsOf = (id: RoomId): Set<Kind> => new Set((ROOMS[id].interior?.building.hazards ?? []).map(lessonTopic));
 
 /** The first level in LEVELS order with the kind in one of its rooms, and those rooms. */
 function introduced(kind: Kind): { level: string; rooms: RoomId[] } | null {
@@ -49,7 +54,7 @@ function playRoom(id: RoomId, kind: Kind, whole = false): RouteLog {
   const room = ROOMS[id];
   const sim = new AbductSimulation(room, new Set(), { sfx() {} }, () => 0.5, HARD);
   const tip = ROOM_HAZARD_LESSONS[kind]!();
-  const hazards = (room.interior?.building.hazards ?? []).filter(h => h.kind === kind);
+  const hazards = (room.interior?.building.hazards ?? []).filter(h => lessonTopic(h) === kind);
   const log: RouteLog = { shown: null, reached: null };
   const lessons = new RoomLessons(room);
   let active = '';
@@ -108,14 +113,14 @@ describe('room hazard prompts teach where the hazard is introduced', () => {
       for (const id of introduced(kind)!.rooms) {
         const room = ROOMS[id];
         const hazards = room.interior!.building.hazards;
-        const mine = hazards.find(h => h.kind === kind)!;
+        const mine = hazards.find(h => lessonTopic(h) === kind)!;
         // a point inside both zones where another taught kind is nearest: once that kind has shown, this one wins
-        found: for (const other of hazards.filter(h => h.kind !== kind && roomTeaches(room).has(h.kind))) {
+        found: for (const other of hazards.filter(h => lessonTopic(h) !== kind && roomTeaches(room).has(lessonTopic(h)))) {
           const at = anchor(mine);
           for (let x = at.x - 400; x < at.x + 400; x += 10) {
             for (let y = at.y - 400; y < at.y + 400; y += 10) {
-              if (hazardReach(mine, x, y) >= lessonNear(kind) || roomHazardLesson(room, x, y, 0) !== ROOM_HAZARD_LESSONS[other.kind]!()) continue;
-              expect(roomHazardLesson(room, x, y, 0, new Set([other.kind])), `${id} at ${x},${y}`).toBe(ROOM_HAZARD_LESSONS[kind]!());
+              if (hazardReach(mine, x, y) >= lessonNear(kind) || roomHazardLesson(room, x, y, 0) !== ROOM_HAZARD_LESSONS[lessonTopic(other)]!()) continue;
+              expect(roomHazardLesson(room, x, y, 0, new Set([lessonTopic(other)])), `${id} at ${x},${y}`).toBe(ROOM_HAZARD_LESSONS[kind]!());
               // v0.2 council R2 (Neon): the prompt on screen holds while the chest stays put; no one-frame flips
               const lessons = new RoomLessons(room);
               const frames = Array.from({ length: 30 }, () => lessons.tip(x, y, 12));
@@ -134,7 +139,7 @@ describe('room hazard prompts teach where the hazard is introduced', () => {
     for (const kind of KINDS) {
       for (const id of introduced(kind)!.rooms) {
         const room = ROOMS[id];
-        const far = (room.interior?.building.hazards ?? []).every(h => !roomTeaches(room).has(h.kind) || hazardReach(h, -5000, -5000) > lessonNear(h.kind));
+        const far = (room.interior?.building.hazards ?? []).every(h => !roomTeaches(room).has(lessonTopic(h)) || hazardReach(h, -5000, -5000) > lessonNear(lessonTopic(h)));
         if (far) expect(roomHazardLesson(room, -5000, -5000, 0)).toBe('');
       }
     }

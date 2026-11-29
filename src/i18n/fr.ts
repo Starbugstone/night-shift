@@ -139,7 +139,13 @@ export const fr: Strings = {
     // v0.2 teaching: first-encounter room prompts (src/abduct/room-lessons.ts)
     patrol: 'Il fait sa ronde. Laissez-le passer, puis allez-y.',
     fragile: 'Fragile ! Un fracas réveille toute la maison.',
-    draft: 'Le courant d’air monte. Laissez-vous porter.',
+    // zone tells: a draught's prompt is picked by the way its force pushes (src/abduct/zone-tells.ts `draftWay`)
+    draftUp: 'L’air monte, comme les flèches. Laissez-vous porter.',
+    draftDown: 'Les flèches : l’air descend. Tirez plus fort.',
+    draftRight: 'Le vent pousse à droite, comme les flèches. Résistez.',
+    // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker's ring)
+    creak: 'Sol bruyant : il grince si on fonce. Doucement.',
+    speaker: 'Dans l’anneau, chaque boum réveille. Restez au bord.',
     camera: 'La caméra de Gary a sa propre jauge. Évitez le cône.',
     pop: 'Le coucou sort à heure fixe. Passez quand il rentre.',
     // v0.2 follow-up: first-encounter flight lesson for L10 (the rabbit)

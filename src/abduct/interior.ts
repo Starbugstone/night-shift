@@ -18,7 +18,8 @@ const CAMERA_DECAY = 1.5;
 const CAMERA_PILOT_LAGS = [0.32, 0.48, 0.64] as const;
 const LASER_CLEARANCE = 0.11;
 const BREAK_SPEED = 72;
-const CREAK_SPEED = 96;
+/** px/s of chest speed above which a noisy floor creaks. */
+export const CREAK_SPEED = 96;
 
 export interface InteriorFailure {
   reason: AbductFailReason;
@@ -314,6 +315,8 @@ export class InteriorSimulation {
           }
           break;
         case 'creak':
+          // zone tells: how near the drag is to creaking (1 = it creaks), for the gauge in views/zones.ts
+          state.level = inside(spec.area, x, y) ? speed / CREAK_SPEED : 0;
           if (time >= state.next && speed > CREAK_SPEED && inside(spec.area, x, y)) {
             state.next = time + 0.31;
             state.pulse = 1;
@@ -330,6 +333,8 @@ export class InteriorSimulation {
             const cx = spec.sprite.x + spec.sprite.w / 2;
             const cy = spec.sprite.y + spec.sprite.h / 2;
             const distance = Math.hypot(x - cx, y - cy);
+            // zone tells: this thump reached the specimen (the view rings the chest)
+            state.detecting = distance < spec.radius;
             if (distance < spec.radius) {
               const gain = 2 + 9 * (1 - distance / spec.radius);
               this.eventNoise += gain;

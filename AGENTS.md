@@ -73,6 +73,10 @@ Rebuilding Pixi geometry every frame is several times dearer than Canvas 2D was.
   arcs, charging lasers), **red** = it has you right now (the fuse ring round the saucer or the
   specimen, the edge of the detector that sees you). A detector always has a hard edge; decor
   (`src/flight/ambient.ts`, room light pools) never draws an edged pool of light.
+- Room zones that are none of those wear their own colours (2026-11-29, REGRESSIONS A12): **pale blue** `AIR` = a
+  draught, **lilac** `SOUND` = a place that makes noise (creaky floors, speaker rings). A zone's arrows point the way
+  its force pushes and drift at its strength, and its prompt says the same way (`src/abduct/zone-tells.ts`,
+  `src/abduct/views/zones.ts`); `tests/abduct-zone-tells.test.ts` checks every room.
 
 ## Art
 
