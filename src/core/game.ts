@@ -132,7 +132,7 @@ export class Game implements Shell {
   private readonly saves: SaveSession;
   /** Live flight scene (for debug/tests). */
   flight: DeepFlightScene | null = null;
-  /** The deep shift in progress (L3+), if any. */
+  /** The shift in progress, if any. */
   run: DeepRun | null = null;
   /** v0.2 helpers & bay: ECONOMY, or `?economy=shop|helpers` in dev and e2e builds (docs/guides/economy-switch.md). */
   readonly economy: Economy;
@@ -183,20 +183,20 @@ export class Game implements Shell {
     return this.saves.save;
   }
 
-  /** Progress: written, and (v0.2 council round 4, Neon 4) the damaged-file notice has nothing left to report. */
+  /** Progress: written, and the damaged-file notice has nothing left to report. */
   setSave(s: SaveData): boolean {
     const persisted = this.saves.writeProgress(s);
     this.applySave(s);
     return persisted;
   }
 
-  /** Sound and language: never written over an unreadable file the player has not shredded (Sol P2). */
+  /** Sound and language: never written over an unreadable file the player has not shredded. */
   private setSettings(s: SaveData): void {
     this.saves.writeSettings(s);
     this.applySave(s);
   }
 
-  /** A story mark (film seen, Field Check offer, 2199 epilogue): stored like a setting (council round 7, Opus F1). */
+  /** A story mark (film seen, Field Check offer, 2199 epilogue): stored like a setting. */
   private setStoryMark(s: SaveData): void {
     this.saves.writeStoryMark(s);
     this.applySave(s);
@@ -230,8 +230,8 @@ export class Game implements Shell {
   }
 
   resetProgress(): boolean {
-    // v4 reset: through the session, so preprod's store writes only its own key. v0.2 council round 6 (Sol P2): live
-    // progress is replaced only when the fresh save was stored; a jammed erase keeps it all
+    // v4 reset: through the session, so preprod's store writes only its own key. Live progress is replaced only when
+    // the fresh save was stored; a jammed erase keeps it all
     if (!this.saves.reset()) return false;
     this.run = null;
     this.applySave(this._save);
@@ -243,7 +243,7 @@ export class Game implements Shell {
   }
 
   dismissSaveNotice(): void {
-    // v0.2 council round 4 (Sol P2): hidden for this session only; the damaged value stays until a shred or progress
+    // hidden for this session only; the damaged value stays until a shred or progress
     this.saves.dismiss();
   }
 
@@ -263,7 +263,7 @@ export class Game implements Shell {
     document.documentElement.lang = getLang();
   }
 
-  // ---------------------------------------------------------------- boot
+  // boot
 
   boot(): void {
     const params = new URLSearchParams(window.location.search);
@@ -339,7 +339,7 @@ export class Game implements Shell {
     }
   }
 
-  // ---------------------------------------------------------------- navigation
+  // navigation
 
   toTitle(): void {
     this.ctx.hunt = undefined;
@@ -514,7 +514,7 @@ export class Game implements Shell {
     );
   }
 
-  // ---------------------------------------------------------------- deep shifts (L3+)
+  // shifts
 
   /** Jump straight into a room (?room=, debug), with a fresh shift around it. */
   startRoom(room: RoomId): void {
@@ -634,7 +634,7 @@ export class Game implements Shell {
       film ? tr().films.watch : undefined), false, transition);
   }
 
-  // ---------------------------------------------------------------- debug
+  // debug
 
   /** Debug: the room choice after abandoning `room` 10 s into the night. */
   private abandonedRoom(room: RoomId): void {

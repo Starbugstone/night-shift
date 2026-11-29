@@ -315,7 +315,7 @@ export class AbductSimulation {
     return clampToScreen(x - cx, y - cy);
   }
 
-  /** World position of the screen's top-left corner: the room camera in a house, the origin in a tutorial room. */
+  /** World position of the screen's top-left corner: the room camera in a house, the origin in a single-screen room. */
   get screenOrigin(): { readonly x: number; readonly y: number } {
     return this.interior ? this.camera : SCREEN_ORIGIN;
   }
@@ -469,7 +469,7 @@ export class AbductSimulation {
       if (contains(cue.room, this.body.chestX, this.body.chestY)) this.sleepTalk(cue.line);
     }
 
-    // v0.2 council R2: the staff sparks are found by their skin, so reordering a room's hazards can't move the cue
+    // the staff sparks are found by their skin, so reordering a room's hazards can't move the cue
     const spark = interior?.staffSpark;
     const charge = !!spark?.tell;
     const snore = spark ? charge && !this.sparkCharge : this.elapsed >= this.nextSnore;
