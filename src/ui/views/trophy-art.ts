@@ -20,10 +20,14 @@ import { C } from '../theme';
 const TAU = Math.PI * 2;
 const SILHOUETTE_COLOR = '#463c7a';
 
-/** Paint any souvenir's primitive fallback into a w×h Canvas 2D context. */
-export function paintTrophyFallback(g: CanvasRenderingContext2D, key: string, w: number, h: number): void {
-  if (paintDispatchProp(g, key, w, h) || paintSouvenir(g, key, w, h)) return;
-  if (paintCaveProp(g, key, w, h)) return;
+/**
+ * Paint any souvenir's primitive fallback into a w×h Canvas 2D context. False when `key` has no drawing of its own
+ * and the placeholder box stood in: a souvenir must never get that (tests/ui-trophies-art.test.ts).
+ */
+export function paintTrophyFallback(g: CanvasRenderingContext2D, key: string, w: number, h: number): boolean {
+  if (paintDispatchProp(g, key, w, h) || paintSouvenir(g, key, w, h)) return true;
+  if (paintCaveProp(g, key, w, h)) return true;
+  let own = true;
 
   g.save();
   g.lineWidth = Math.max(2, Math.min(w, h) * 0.08);
@@ -60,6 +64,13 @@ export function paintTrophyFallback(g: CanvasRenderingContext2D, key: string, w:
       g.beginPath();
       g.ellipse(w * 0.42, h * 0.24, w * 0.26, h * 0.1, 0, 0, TAU);
       g.fill();
+      // the on-call coffee: thick enough to hold a spoon upright
+      g.strokeStyle = '#c9d6e8';
+      g.beginPath();
+      g.moveTo(w * 0.42, h * 0.24);
+      g.lineTo(w * 0.46, h * 0.04);
+      g.stroke();
+      g.strokeStyle = INK;
       break;
     }
     case 'room/sardine_tin': {
@@ -127,6 +138,7 @@ export function paintTrophyFallback(g: CanvasRenderingContext2D, key: string, w:
       break;
     }
     default: {
+      own = false;
       g.fillStyle = C.mintDeep;
       g.beginPath();
       g.roundRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8, 6);
@@ -136,6 +148,7 @@ export function paintTrophyFallback(g: CanvasRenderingContext2D, key: string, w:
     }
   }
   g.restore();
+  return own;
 }
 
 /** Fit `artW × artH` proportionally into `maxW × maxH`, capped at `maxScale`. */

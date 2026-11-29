@@ -31,7 +31,7 @@ export const SOUVENIR_SWAPS: Readonly<Partial<Record<RoomId, Souvenir>>> = {
   laundry_skylight: { key: 'room/odd_sock', name: 'odd sock' },
   // L3 suburbia
   // v4 items: on the upstairs-hall bookcase by the attic ladder (the Field Check keeps it on the bed)
-  dave_roof: { key: 'room/slipper', name: 'orthodontic slipper', at: { x: 1350, bottom: 466 } },
+  dave_roof: { key: 'room/slipper_ortho', name: 'orthodontic slipper', at: { x: 1350, bottom: 466 } },
   // v4 items: on the downstairs couch, a dip off the route (Dave's slipper is at the foot of his bed)
   dave_patio: { key: 'room/demo_dentures', name: 'demo dentures', at: { x: 1170, bottom: 1266 } },
   // v4 items: on top of the kitchen fridge (on the floor by the telly no body could reach it)

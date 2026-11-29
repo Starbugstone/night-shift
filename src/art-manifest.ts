@@ -978,6 +978,19 @@ export const ART: Record<string, ArtSpec> = {
   'human/moe_lower_arm': { w: 24, h: 60 }, // dark elbow hinge, mint status band, wrist collar, two-jaw grip
   'human/moe_upper_leg': { w: 32, h: 70 }, // brass hip ball, steel thigh, dark knee cap
   'human/moe_lower_leg': { w: 30, h: 72 }, // steel shin with a mint level gauge, ankle ring, heavy foot with a brass toe
+
+  // ---- APPEND: v0.2 souvenir variants (art: Fable). Souvenirs that used to share room/slipper or room/coffee_mug
+  // and whose trophy description names something of their own. Same sizes as the art they replace, so no room
+  // moves; room/slipper stays Doyle's and room/coffee_mug (now with its upright spoon) is the on-call coffee.
+  // Fallbacks: src/abduct/souvenir-art.ts.
+  'room/slipper_ortho': { w: 40, h: 20 }, // L3 Dave: clinic-green slipper, a grin of teeth in braces on the toe
+  'room/slipper_team': { w: 40, h: 20 }, // L3 Barb: team-blue slipper, number 9, two amber stripes, white grip sole
+  'room/coffee_mug_watch': { w: 30, h: 30 }, // L3 Gary: watch-blue mug with one big staring eye
+  'room/coffee_mug_fossil': { w: 30, h: 30 }, // L4 Nigel: stone mug, an ammonite on its side, a chisel stuck in the coffee
+  'room/coffee_mug_dj': { w: 30, h: 30 }, // L4 Kev: club-black mug, equaliser bars, neon energy drink and a bendy straw
+  'room/coffee_mug_civic': { w: 30, h: 30 }, // L4 Mayor: maroon and gold, a civic crest, the expenses tag still on the handle
+  'room/coffee_mug_harbour': { w: 30, h: 30 }, // L5 Pete: striped stoneware, an anchor, salt on the rim, a tea-bag tag
+  'room/coffee_mug_accounts': { w: 30, h: 30 }, // L5 Sal: ledger-green mug with a ruled label, used as the pen pot
 };
 
 /**

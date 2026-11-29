@@ -128,44 +128,46 @@ and is cosmetic only: it never touches stars, Glorbs or unlocks.
 **Hard rule: the season flows straight on (user, 2026-11-28).** A delivered shift always continues: report, then the
 story film that follows it if any, then the next order's memo, the same way for every level and era. Only the end of the
 season returns to Work Orders. Route every report and after-level film through `continueIndex`
-(`src/levels/progress.ts`); `tests/levels-season-flow.test.ts` walks the whole season in every era order.
+(`src/levels/progress.ts`). `tests/levels-season-flow.test.ts` walks the whole season in every era order.
 
 **Hard rule: one pickup presentation (user, 2026-11-28).** Anything picked up straight from a flight map (a town object
 or person, an ape, a car, any new kind) puts its art in the shared `PickupLook` (`src/flight/views/pickup-look.ts`) and is
-caught with `pickupCaught` (`src/flight/pickup-look.ts`): the segmented mint lock ring fills while the saucer hovers, and
-on the catch frame the pickup is gone with the mint burst and the `pickup` cue. No kind gets its own ring, lock pause,
-lift, slide, shrink or beam; hold times stay gameplay data. `tests/flight-pickup-look.test.ts` flies a real catch of every
-pickup on every level in `LEVELS` (`docs/REGRESSIONS.md` F18).
+caught with `pickupCaught` (`src/flight/pickup-look.ts`). The segmented mint lock ring fills while the saucer hovers. On
+the catch frame, the pickup is gone with the mint burst and the `pickup` cue. No kind gets its own ring, lock pause,
+lift, slide, shrink or beam. Hold times stay gameplay data. `tests/flight-pickup-look.test.ts` flies a real catch of
+every pickup on every level in `LEVELS` (`docs/REGRESSIONS.md` F18).
 
 **Hard rule: every entrance is accessible for an average player (user, 2026-11-28).** With no upgrades, the evaluator's
-casual hand waits beside each entry ring and goes in one reaction after the ring looks clear (no live detector on its
-centre and no amber tell about to cover it). Arriving at any moment, it must lock on the first try for at least 2/3 of
-arrivals; the ring must look clear for at least 1.53 s (lock + casual reaction + wobble) at least once in 40 s, and no
-arrival may wait more than 6 s for it to look clear. `tests/flight-ring-average-entry.test.ts` walks every deep level in
-`LEVELS` and every entry ring (`docs/REGRESSIONS.md` L23); fix the hazard's timing, sweep or aim and keep its tell honest,
-never the fuse, the lock or the guard.
+casual hand waits beside each entry ring and goes in one reaction after the ring looks clear. A ring looks clear when no
+live detector is on its centre and no amber tell is about to cover it. Whatever moment the hand arrives, it must lock on
+the first try for at least 2/3 of arrivals. The ring must look clear for at least 1.53 s (lock + casual reaction +
+wobble) at least once in 40 s. No arrival may wait more than 6 s for the ring to look clear.
+`tests/flight-ring-average-entry.test.ts` walks every deep level in `LEVELS` and every entry ring
+(`docs/REGRESSIONS.md` L23). To fix a failure, change the hazard's timing, sweep or aim and keep its tell honest. Never
+change the fuse, the lock or the guard.
 
 **Hard rule: a film every 2 to 4 levels (user, 2026-11-28).** Counted in season order, never more than 4 shifts play
-without a story film. Films may sit closer when the story needs it; write the reason by the pair (Prior Art after L7
-and Hired after L8 are Act III's setup and payoff). A new level that stretches a gap past 4 needs a film.
+without a story film. Films may sit closer when the story needs it. Write the reason next to the pair. For example,
+Prior Art after L7 and Hired after L8 are Act III's setup and payoff. A new level that stretches a gap past 4 needs a film.
 `tests/ui-films.test.ts` counts the gaps (C25).
 
 **Hard rule: one engine (user, 2026-11-28).** "Merge them into one engine and a hard rule to not duplicate engines,
 add to the existing engine if extra elements or gameplay needs something." Every phase of play has one scene, one view,
-one simulation and one report builder: the deep flight (`DeepFlightScene`/`DeepFlightSim`/`DeepFlightView`), the room
-(`createAbductScene`/`AbductSimulation`/`DeepAbductView`), the room choice and the report (`deepReport`/`applyDeepRun`). A
-level that needs new gameplay or new elements adds a level-data field or a module the engine calls, never its own scene,
-view or simulation. Every level is one shape (`DeepLevelDef`); L1 and L2 are ordinary level data (`src/levels/training.ts`)
-since the merge (`docs/ENGINE-MERGE.md`, done 2026-11-29). `tests/shell-one-engine.test.ts` guards it (`docs/REGRESSIONS.md`
-E25) and fails on any second scene, view, simulation, builder or level shape.
+one simulation and one report builder: the deep flight (`DeepFlightScene`, `DeepFlightSim`, `DeepFlightView`), the room
+(`createAbductScene`, `AbductSimulation`, `DeepAbductView`), the room choice, and the report (`deepReport`,
+`applyDeepRun`). A level that needs new gameplay or new elements adds a level-data field or a module the engine calls,
+never its own scene, view or simulation. Every level is one shape (`DeepLevelDef`). L1 and L2 have been ordinary level
+data (`src/levels/training.ts`) since the merge (`docs/ENGINE-MERGE.md`, done 2026-11-29). `tests/shell-one-engine.test.ts`
+guards it (`docs/REGRESSIONS.md` E25) and fails on any second scene, view, simulation, builder or level shape.
 
 **Hard rule: Glorbs buy looks, never gameplay (user, 2026-11-28).** In the shipped helpers economy (`ECONOMY` in
 `src/levels/economy.ts`), Beam Dampener, Hush Drive, Snooze Ray and Lower Town Detection are free helper toggles in
-Options, off by default, and Glorbs buy only Saucer Bay cosmetics; a cosmetic never reaches a sim (views read
+Options, off by default. Glorbs buy only Saucer Bay cosmetics. A cosmetic never reaches a sim (views read
 `ctx.saucerLook`), never glows and never uses a red or amber tell colour. Every difficulty band and hard-rule guard runs
-with no helpers and no upgrades, helpers never change a detector, and what every helper on opens is pinned in
-`HELPERS_ON_OPEN` (`tests/levels-helpers-beeline.test.ts`). The user may switch back to the priced shop after player
-feedback: to switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS L24, G1–G3).
+with no helpers and no upgrades. Helpers never change a detector. `HELPERS_ON_OPEN`
+(`tests/levels-helpers-beeline.test.ts`) pins what every helper on opens. The user may switch back to the priced shop
+after player feedback. To switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS
+L24, G1–G3).
 
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
@@ -247,10 +249,10 @@ guards it. Read the rows your change touches before you finish, and run their gu
   look, repeating sounds, reading time, stretched or orphan art, copy registries, rank payoffs, trophy slots, save
   shape, e2e run) to its rule and guard. Every row must pass before a new level or room ships, and a council finding
   that has no row yet gets one with its guard. Views read level data (`clockMode`, hazards, targets), never a list of
-  level ids: `tests/shell-level-branches.test.ts` allows only the story-specific branches it already names.
+  level ids. `tests/shell-level-branches.test.ts` allows only the story-specific branches it already names.
 - **Difficulty: 6-seed sanity, 20-seed release (user, 2026-11-27).** `npm test` runs the 6-seed difficulty check with
-  a sample-size margin. The strict bands are checked by `npm run difficulty:release` (20 seeds, every level), which
-  must pass before every preprod push that touches a level, room, hazard, wake, suspicion or star tuning, and runs in CI.
+  a sample-size margin. `npm run difficulty:release` checks the strict bands (20 seeds, every level). It must pass
+  before every preprod push that touches a level, room, hazard, wake, suspicion or star tuning, and it runs in CI.
 - **Never narrow a guard to pass.** If a test fails, fix the level or the code, not the assertion. Covering
   fewer levels, rings, start delays, seeds or rooms needs the user's OK, and your report gives the before
   and after numbers.

@@ -1,8 +1,8 @@
 # Night Shift v0.2 · « Dispatch temporel »
 
 La machine à remonter le temps du Bureau ne chôme plus, et la paperasse non plus. La version 0.2
-ajoute cinq services — quatorze en tout — et emmène l’agent Zib d’une boulangerie endormie jusqu’à
-la fin du monde (celle de Grimsby, en tout cas).
+ajoute cinq services, soit quatorze en tout, et emmène l’agent Zib d’une boulangerie endormie
+jusqu’à la fin du monde (celle de Grimsby, en tout cas).
 
 ## Cinq nouveaux services
 
@@ -14,8 +14,8 @@ Deux petits boulots chemin des Bouleaux font désormais le lien entre Spin City 
 - **En l’absence des Henderson (Chemin des Bouleaux).** Deux dormeurs partagent le même lever du
   soleil, et Mme Pruitt surveille aux jumelles. Attendez qu’elle regarde ailleurs.
 
-Terminez **Fin de quart à 22 h 04 (1955)** pour ouvrir les nouvelles dates du Dispatch temporel —
-1122 et 1953 dans l’ordre de votre choix, puis le final :
+Terminez **Fin de quart à 22 h 04 (1955)** pour ouvrir les nouvelles dates du Dispatch temporel.
+Jouez 1122 et 1953 dans l’ordre de votre choix, puis le final :
 
 - **Sacré Graal ! (Fort de Grimsby, 1122).** Krix veut le Saint Graal pour qu’OBELISK™ vende la vie
   éternelle par abonnement. Ramenez trois témoins endormis malgré des remparts moqueurs, des vaches
@@ -27,7 +27,7 @@ Terminez **Fin de quart à 22 h 04 (1955)** pour ouvrir les nouvelles dates du
   tracé d’une déviation hyperspatiale, et trois habitants doivent être recensés avant l’arrivée de
   la flotte de démolition. Échappez aux gardes-poètes, pas de panique, et prenez votre serviette.
 
-Une fois le final livré, chaque date reste ouverte — et l’épilogue du Bureau aussi.
+Une fois le final livré, chaque date reste ouverte, et l’épilogue du Bureau aussi.
 
 ## Trouvailles en ville
 
@@ -46,9 +46,9 @@ retourner décrocher son étoile.
 ## Grades
 
 L’échelle des grades couvre désormais toutes les étoiles du jeu : un parcours sans faute vaut une
-promotion tous les un ou deux ordres de mission. Trois nouveaux grades attendent au sommet : *Grand
-amiral de la sieste*, *Directeur des paradoxes* et *Employé du millénaire*. Terminez le final pour
-savoir si vous aurez enfin votre anneau de parking.
+promotion tous les un ou deux ordres de mission. Trois nouveaux grades s’ajoutent tout en haut :
+*Grand amiral de la sieste*, *Directeur des paradoxes* et *Employé du millénaire*. Terminez le final
+pour savoir si vous aurez enfin votre anneau de parking.
 
 ## Toutes les villes revues
 
@@ -58,15 +58,14 @@ savoir si vous aurez enfin votre anneau de parking.
   peu plus clémente.
 - Onze parcours d’enlèvement sont plus longs, avec de nouveaux virages et de nouveaux étages, et les
   souvenirs s’attrapent plus facilement au passage.
-- Les meubles solides portent un contour crème pour distinguer ce qui cogne de ce qui n’est que
-  décor.
+- Les meubles solides ont un contour crème pour distinguer ce qui cogne de ce qui n’est que décor.
 
 ## Apprendre en jouant
 
-Chaque nouveau danger est présenté la première fois que vous le croisez, dans la note de service ou
-par une astuce à l’écran : le tripode enrhumé, le lapin tueur, la flèche de la grue, les fenêtres de
-bureau qui clignotent, les caméras sur les toits, et d’autres. Les astuces restent assez longtemps
-pour être lues, et celles des pièces s’affichent sur le chemin que vous prenez vraiment.
+Le jeu présente chaque nouveau danger la première fois que vous le croisez, dans la note de service
+ou par une astuce à l’écran. C’est le cas du tripode enrhumé, du lapin tueur, de la flèche de la
+grue, des fenêtres de bureau qui clignotent et des caméras sur les toits. Les astuces restent assez
+longtemps pour être lues, et celles des pièces s’affichent sur le chemin que vous prenez.
 
 ## Son et graphismes
 
@@ -87,12 +86,12 @@ pour être lues, et celles des pièces s’affichent sur le chemin que vous pren
 - Si vous aviez acheté des améliorations en v0.1, vos Glorbs sont remboursés et ces aides sont
   activées d’office.
 - Les Glorbs servent désormais au **Hangar à soucoupe** : peintures de coque, une petite déco sur le
-  rebord et une traînée. Purement esthétique : la soucoupe vole exactement pareil.
+  rebord et une traînée. Purement esthétique. La soucoupe vole exactement pareil.
 
 ## Sauvegardes
 
 Votre progression de la v0.1 est conservée. Une sauvegarde abîmée ou vide ne passe plus pour une
-nouvelle partie : le jeu garde toute la progression qu’il peut encore lire, au besoin dans une
+nouvelle partie. Le jeu garde toute la progression qu’il peut encore lire, au besoin dans une
 sauvegarde plus ancienne. Quand un dossier revient abîmé, l’écran titre le signale (« Dossier
 mâchouillé. On a sauvé ce qu’on a pu. », ou « Dossier réduit en miettes. En voici un neuf. » quand
 rien n’a pu être lu), et **Recommencer à zéro** reste à portée de main, derrière sa carte de

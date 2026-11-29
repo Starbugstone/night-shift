@@ -1,7 +1,8 @@
 # Night Shift v0.2 · "Temporal Dispatch"
 
-The Bureau's time machine is busy, and the paperwork has multiplied. Version 0.2 adds five shifts —
-fourteen in all — taking Agent Zib from a sleepy bakery to the end of the world (Grimsby's, anyway).
+The Bureau's time machine is busy, and the paperwork has multiplied. Version 0.2 adds five shifts,
+for fourteen in all, and takes Agent Zib from a sleepy bakery to the end of the world (Grimsby's,
+anyway).
 
 ## Five new shifts
 
@@ -12,8 +13,8 @@ Two short live calls on Birch Lane now bridge Spin City and Maple Court:
 - **While the Hendersons Are Away (Birch Lane).** Two sleepers share one sunrise, and Mrs. Pruitt
   is watching through her binoculars. Wait for her to look away.
 
-Clear **Clocking Out at 10:04 (1955)** to open the new Temporal Dispatch dates — 1122 and 1953 in
-either order, then the finale:
+Clear **Clocking Out at 10:04 (1955)** to open the new Temporal Dispatch dates. Play 1122 and
+1953 in either order, then the finale:
 
 - **Ni! (Grimsby Keep, 1122).** Krix wants the Holy Grail so OBELISK™ can sell eternal life by the
   month. Bring in three sleeping witnesses past taunting battlements, flying cows, a killer rabbit
@@ -24,7 +25,7 @@ either order, then the finale:
   hyperspace bypass, and three residents need to be on the census before the demolition fleet
   arrives. Slip past the poetry guards, don't panic, and bring a towel.
 
-Once the finale is delivered, every date stays open to replay — and so does the Bureau epilogue.
+Once the finale is delivered, every date stays open to replay, and so does the Bureau epilogue.
 
 ## Town pickups
 
@@ -42,7 +43,7 @@ trophy room offers **Bring it home for ★** to take you back for its star.
 ## Ranks
 
 The career ladder now spans every star in the game, so a clean run earns a promotion every order or
-two. Three new top ranks wait at the summit: *Fleet Admiral of Naps*, *Chief Paradox Officer* and
+two. Three new ranks sit at the top: *Fleet Admiral of Naps*, *Chief Paradox Officer* and
 *Employee of the Millennium*. Finish the finale to find out whether you finally get a parking ring.
 
 ## Every town, reworked
@@ -52,20 +53,20 @@ two. Three new top ranks wait at the summit: *Fleet Admiral of Naps*, *Chief Par
 - The spotting fuse tightens steadily through the season, and Maple Court is a little gentler.
 - Eleven abduction routes are longer, with new turns and floors, and souvenirs are easier to snag on
   the way out.
-- Solid furniture now wears a cream outline, so you can tell what you'll bonk into from pure decor.
+- Solid furniture now has a cream outline, so you can tell what you'll bonk into from pure decor.
 
 ## Learning as you go
 
-Each new hazard is introduced the first time you meet it, in the shift memo or with an on-screen
-tip: the sneezing tripod, the killer rabbit, the crane boom, the flickering office windows, the
-rooftop cameras and more. Tips stay up long enough to read, and room tips appear along the route you
-are actually taking.
+The game introduces each new hazard the first time you meet it, in the shift memo or with an
+on-screen tip. They include the sneezing tripod, the killer rabbit, the crane boom, the flickering
+office windows and the rooftop cameras. Tips stay up long enough to read, and room tips appear along
+the route you take.
 
 ## Sound and art
 
 - Gameplay sounds are softer and more cartoony, and the background loops are gone.
 - The tractor beam whooshes once instead of constantly, and snoring is quieter and rarer.
-- Ticking clocks, bell clappers and cows only make noise when it actually concerns you.
+- Ticking clocks, bell clappers and cows make noise only when it concerns you.
 - Stretched props were redrawn at their real shapes.
 
 ## Helpers and the Saucer Bay
@@ -76,11 +77,11 @@ are actually taking.
   and stars and Ghost still count.
 - If you bought upgrades in v0.1, your Glorbs are refunded and those helpers start switched on.
 - Glorbs now buy looks in the **Saucer Bay**: hull paints, a small ornament on the rim and a
-  trail. Looks only: the saucer flies exactly the same.
+  trail. They change the look only. The saucer flies exactly the same.
 
 ## Saves
 
-Your v0.1 progress carries over. A damaged or empty save no longer looks like a fresh start: the
+Your v0.1 progress carries over. A damaged or empty save no longer looks like a fresh start. The
 game keeps whatever progress it can still read, from an older save if it has to. When a file comes
 back damaged, the title screen says so ("Your file got chewed. We kept what we could.", or "File
 chewed to bits. Here’s a fresh one." when nothing could be read), and **Reset progress** stays

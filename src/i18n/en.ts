@@ -569,7 +569,7 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film: bring them in by dawn. In the west farmyard, a tripod leg props up the coop. One tripod has a cold: it glows amber, then sneezes. Cross after the sneeze.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. One tripod has a cold. It glows amber, then sneezes. Cross after the sneeze.", // v0.2 follow-up: teaches the sneezing tripod
       joke: "I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },
@@ -706,7 +706,7 @@ export const en = {
     { title: 'Head of Internal Affairs', flavour: 'Trusted with the brass thermometer.' }, // v0.2 follow-up: fits the rank card unsqueezed
     // v0.2 copy: the ladder runs to 55 stars; ranks from 36 stars need L8, so they may mention pay
     { title: 'Fleet Admiral of Naps', flavour: 'Own beanbag. Vrell sits on a crate.' }, // v0.2 follow-up: fits the rank card unsqueezed
-    { title: 'Chief Paradox Officer', flavour: 'Salaried, sort of. Paid yesterday.' }, // v0.2 follow-up: fits the rank card unsqueezed
+    { title: 'Chief Paradox Officer', flavour: 'Salaried. Payday is yesterday.' }, // v0.2 follow-up: fits the rank card unsqueezed
     { title: 'Employee of the Millennium', flavour: 'Framed forever. Plaque: "Zibb".' }, // v0.2 follow-up: fits the rank card unsqueezed
   ],
 
@@ -1309,7 +1309,7 @@ export const en = {
           perfect: ["Both aboard, no sightings, home before dawn. Two for two. Don't let it go to your antennae."],
           spotted: ["Both delivered, and spotted {times}. That's more witnesses than specimens. Please do the maths."],
           failed: ['Both of them, eventually. {failed} retries for two sleepers. The sleepers were the easy part.'],
-          default: ['Two specimens. Twice the paperwork, none of the excuses.'],
+          default: ['Two specimens. Twice the paperwork, and I still only have one pen.'],
         },
         3: {
           perfect: ['Three specimens, no sightings, not a second wasted. I have nothing to complain about and I resent it.'],
@@ -1974,7 +1974,7 @@ export const en = {
     zib: {
       // L2: the time car in Spin City's back lot
       timeCar: [
-        'Someone parked a time machine in a laundromat lot. Free parking, apparently.', // v0.2 season review (Neon): the Tuesday gag is retired
+        'Someone parked a time machine in a laundromat lot. The meter ran out in 1985.', // v0.2 season review (Neon): the Tuesday gag is retired
         'Scorch marks, gull-wing door, no plates. Whoever owns it is late. Or early.',
         "If that car hits 88 miles per hour, I'm not doing the paperwork.",
       ],
@@ -3033,7 +3033,7 @@ export const en = {
           at10: "His lighthouse blinks \"RUDE WEATHER\" in Morse whenever we pass. Ferries flash back \"NIGHT, PETE\".", // v0.2 season review (Neon): X-Files cap (S15)
         },
         sal: {
-          at3: "Taped \"COUNT TWICE\" over the petty cash tin, aimed squarely at Kipper the cat and glowing night visitors.", // v0.2 season review (Neon): X-Files cap (S15)
+          at3: "Taped \"COUNT TWICE\" over the petty cash tin, aimed at Kipper the cat and glowing night visitors.", // v0.2 season review (Neon): X-Files cap (S15)
           at10: "Put the Bureau on a monthly retainer with an itemized surcharge per brass probe and a night fee.",
         },
         hank: {
@@ -3302,7 +3302,7 @@ export const en = {
       title: 'The Missing Exhibit',
       sub: 'Season 1 · Barnacle Bay, next',
       lines: {
-        front_page: 'Mrs. Pruitt\'s photo made the morning edition. Front page. She bought every copy.',
+        front_page: 'Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.',
         signature_line: 'Six shifts in Grimsby. I signed every report. My eye is twitching.',
         except_one: 'I checked Nigel\'s ledger! There\'s a tick next to everything except this one.',
         out_the_back: 'An "offshore consultancy" bought the black rock. Nigel signed in his sleep.',
@@ -3371,7 +3371,7 @@ export const en = {
   },
   economyNote: {
     title: 'UPGRADES ARE HELPERS NOW',
-    body: 'Memo from Vrell: the Bureau stopped selling gameplay upgrades. Your {glorbs} Glorbs have been refunded, and what you owned is already on in Options › Helpers: {names}.',
+    body: 'Memo from Vrell: the Bureau stopped selling gameplay upgrades. Your {glorbs} Glorbs are refunded, and what you owned is switched on in Options › Helpers: {names}.',
     ok: 'Got it',
     options: 'Open Options',
   },
@@ -3395,7 +3395,7 @@ export const en = {
       moon_chrome: { name: 'Moonlight Chrome', desc: 'Polished until the moon got jealous.' },
       grape_soda: { name: 'Grape Soda', desc: 'Fizzy purple. Zero sugar, zero witnesses.' },
       arctic_frost: { name: 'Arctic Frost', desc: 'Pale as a sleeper who just saw us.' },
-      racing_stripes: { name: 'Racing Stripes', desc: 'Two stripes, zero extra speed. Vrell checked.' },
+      racing_stripes: { name: 'Racing Stripes', desc: 'Two stripes, no extra speed. Vrell checked.' },
       cow_print: { name: 'Cow Print', desc: 'For when you want the cows to trust you.' },
       deep_space: { name: 'Deep Space', desc: 'A little bit of home, buffed to a shine.' },
       rubber_duck: { name: 'Rubber Duck', desc: 'Squeaks on every bump. Zib named it Admiral.' },

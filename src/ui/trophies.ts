@@ -748,6 +748,8 @@ export class TrophiesScene implements Scene, ModalNavLook {
 // retained Pixi view
 
 const HDR_TITLE = { size: 34, color: C.mint, weight: 900, outline: C.ink } as const;
+/** The header title's centre and widest span: it clears the back button (x 16, w 64) by 12 px in every language. */
+export const HDR_TITLE_BOX = { x: VIEW_W / 2 + 18, maxW: 2 * (VIEW_W / 2 + 18 - (16 + 64 + 12)) } as const;
 const HDR_SUB = { size: 15, color: C.muted, italic: true } as const;
 const SUM_COUNT = { size: 21, color: C.mint, align: 'left', weight: 900 } as const;
 const SUM_COMPLETE = { size: 21, color: C.amberHi, align: 'left', weight: 900 } as const;
@@ -868,7 +870,7 @@ class TrophiesView implements SceneView {
       this.headerBg,
       this.headerRule,
       this.back,
-      new Label(HDR_TITLE).set(strings.title, VIEW_W / 2 + 18, 40, VIEW_W - 140),
+      new Label(HDR_TITLE).set(strings.title, HDR_TITLE_BOX.x, 40, HDR_TITLE_BOX.maxW),
       this.subtitleLabel,
       this.tabSouvenirs,
       this.tabTown,
