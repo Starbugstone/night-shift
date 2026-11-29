@@ -155,13 +155,13 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
       for (const id of expectedIds) {
         const slot = byId.get(id)!;
         const entry = { count: 1, first: 0, probed: true, probes: 1 };
-        const { probeNote } = specimenDetailState({ slot, found: true, entry });
+        const { probeNote } = specimenDetailState({ slot, found: true, locked: false, entry });
         expect(probeNote.trim(), `${lang} note for ${id}`).not.toBe('');
         expect(probeNote.length).toBeLessThanOrEqual(80);
         expect(seen.has(probeNote), `${lang} reused note for ${id}`).toBe(false);
         seen.add(probeNote);
         expect(specimenDetailState({
-          slot, found: true, entry: { ...entry, probed: false, probes: 0 },
+          slot, found: true, locked: false, entry: { ...entry, probed: false, probes: 0 },
         }).probeNote).toBe(unprobedNote);
       }
     }
@@ -172,6 +172,7 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
     const makeState = (count: number, probes: number): SpecimenSlotState => ({
       slot: doyleSlot,
       found: count > 0,
+      locked: false,
       entry: count > 0 ? { count, room: 'farm_window', first: 0, probed: probes > 0, probes } : null,
     });
 

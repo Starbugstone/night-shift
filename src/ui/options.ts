@@ -9,7 +9,7 @@ import { ViewSlot, type SceneView } from '../core/gfx/scene';
 import { Shape, keyOf, roundRect } from '../core/gfx/shapes';
 import { Label, Paragraph, measure } from '../core/gfx/text';
 import { HELPERS, type HelperDef } from '../levels/economy';
-import { getLang, langVersion, tr, type Lang } from '../i18n';
+import { fmt, getLang, langVersion, tr, type Lang } from '../i18n';
 import { C } from './theme';
 import { Button } from './widgets';
 import { artSprite } from './views/art';
@@ -29,6 +29,8 @@ export const OPTIONS_LAYOUT = {
   rowGap: 10,
   switchW: 96,
   switchH: 48,
+  /** C27: preprod's "open all levels" switch, under the four helper rows (preprod build only). */
+  openAll: { x: 24, y: 420 + 4 * (104 + 10), w: VIEW_W - 48, h: 60 },
 } as const;
 
 const L = OPTIONS_LAYOUT;
@@ -41,6 +43,8 @@ export class OptionsScene implements Scene {
     { lang: 'en', b: new Button(VIEW_W - 48 - 176, L.panel.y + 86, 84, 56, 'EN', 'ghost', 22) },
     { lang: 'fr', b: new Button(VIEW_W - 48 - 84, L.panel.y + 86, 84, 56, 'FR', 'ghost', 22) },
   ];
+  /** Preprod only (C27): opens every level for this session through `isLevelUnlocked`. Never in production. */
+  readonly openAll = new Button(L.openAll.x, L.openAll.y, L.openAll.w, L.openAll.h, '', 'ghost', 18);
   /** One tap target per helper row (the whole row toggles, for one thumb). Hidden in the shop economy. */
   readonly rows: Button[];
   /** Each row's switch knob, 0 (off) to 1 (on), eased in `update` so it moves in game time. */
@@ -55,6 +59,16 @@ export class OptionsScene implements Scene {
       return b;
     });
     this.knobs = HELPERS.map((h) => (this.helperOn(h.id) ? 1 : 0));
+    this.openAll.visible = shell.preprod;
+    this.labelOpenAll();
+  }
+
+  /** The switch's label and look follow its state (and the language). */
+  private labelOpenAll(): void {
+    const on = this.shell.openAllLevels;
+    const o = tr().options;
+    this.openAll.label = fmt(o.preprodOpenAll, { state: on ? o.on : o.off });
+    this.openAll.kind = on ? 'amber' : 'ghost';
   }
 
   /** Helpers show only in the helpers economy (docs/guides/economy-switch.md). */
@@ -72,6 +86,8 @@ export class OptionsScene implements Scene {
     if (this.back.update(p, dt)) return this.goBack();
     if (this.mute.update(p, dt)) this.shell.toggleMute();
     for (const { lang, b } of this.langs) if (b.update(p, dt) && lang !== getLang()) this.shell.setLanguage(lang);
+    if (this.shell.preprod && this.openAll.update(p, dt)) this.shell.setOpenAllLevels(!this.shell.openAllLevels);
+    this.labelOpenAll();
     for (let i = 0; i < this.rows.length; i++) {
       const id = HELPERS[i]!.id;
       if (this.rows[i]!.update(p, dt)) this.shell.setHelper(id, !this.helperOn(id));
@@ -120,6 +136,7 @@ class OptionsView implements SceneView {
   private readonly disclaimer = new Paragraph(DISCLAIMER);
   private readonly shopNote = new Paragraph(SHOP_NOTE);
   private readonly rows: HelperRow[];
+  private readonly openAll: ButtonView;
   private langFor = -1;
 
   constructor(private readonly s: OptionsScene) {
@@ -129,6 +146,7 @@ class OptionsView implements SceneView {
     this.langs = s.langs.map(({ b }) => new ButtonView(b));
     const p = L.panel;
     this.rows = HELPERS.map((h, i) => new HelperRow(assets, h, s.rows[i]!));
+    this.openAll = new ButtonView(s.openAll);
     this.root.addChild(
       this.sky, this.back, this.title, this.subtitle,
       highlightedPanel(new Graphics(), p.x, p.y, p.w, p.h, { fill: C.panel, r: 20, lineW: 3, shadow: 4 }),
@@ -137,6 +155,7 @@ class OptionsView implements SceneView {
       this.helpersLabel, this.disclaimer, this.shopNote,
       ...this.rows.map((r) => r.root),
     );
+    if (s.shell.preprod) this.root.addChild(this.openAll);
     const shown = s.helpersShown;
     this.disclaimer.visible = shown;
     this.shopNote.visible = !shown;
@@ -168,6 +187,7 @@ class OptionsView implements SceneView {
     this.mute.sync();
     this.speaker.set(s.mute.x - 40, s.mute.y + s.mute.h / 2, s.shell.save.muted);
     for (const b of this.langs) b.sync();
+    this.openAll.sync();
     for (let i = 0; i < this.rows.length; i++) this.rows[i]!.sync(s.helperOn(HELPERS[i]!.id), s.knobs[i]!);
   }
 }

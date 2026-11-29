@@ -2708,6 +2708,10 @@ export const en = {
     statusLabel: 'Status',
     stillOnEarth: 'Still on Earth — grab it on shift',
     unfiledHint: 'Spotted during Work Order #{num} ({location}). Sweep the specimen past the glinting item before leaving.',
+    // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
+    lockedOrder: 'Locked work order',
+    lockedStatus: 'Classified',
+    lockedHint: 'Classified. This file opens once you clear the work order before it.',
     close: 'Close',
     wing: 'Wing {n}/{total}',
     tabSouvenirs: 'Souvenirs · {n}/{max}',
@@ -3372,6 +3376,8 @@ export const en = {
     whereRoom: 'ROOMS',
     whereFlight: 'FLIGHT',
     shopNote: 'Gameplay upgrades are sold in the Beam Shop, from Work Orders.',
+    // v4 unlocks (2026-11-29): preprod's opt-in testing switch (off on every load, never saved; C27)
+    preprodOpenAll: 'Preprod: open all levels · {state}',
     list: {
       beam_dampener: { name: 'Beam Dampener', effect: 'Specimens swing about 30% less.' },
       hush_drive: { name: 'Hush Drive', effect: 'Wake meters fill 25% slower.' },

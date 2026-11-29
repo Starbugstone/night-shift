@@ -191,7 +191,8 @@ describe('1955 time car', () => {
 
   it('unlocks after any L8 clear and uses 10:05:54 as the exact Night owl par', () => {
     const legacy = validateSave({ version: 1, reports: 1 });
-    expect(isLevelUnlocked(legacy, workOrderNumber('level7') - 1)).toBe(true);
+    // C27 (user, 2026-11-29): levels unlock in order; the v1 grant that opened L3–L7 unearned is gone
+    expect(isLevelUnlocked(legacy, workOrderNumber('level7') - 1)).toBe(false);
     expect(isLevelUnlocked(legacy, workOrderNumber('level9') - 1)).toBe(false);
     const old = validateSave({ version: 2, levels: { level8: { stars: [true, false, false, false] } } });
     expect(old.levels.level9).toEqual(defaultSave().levels.level9);

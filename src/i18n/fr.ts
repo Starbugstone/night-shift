@@ -2646,6 +2646,10 @@ export const fr: Strings = {
     statusLabel: 'Statut',
     stillOnEarth: 'Encore sur Terre — à choper en mission',
     unfiledHint: "Repéré sur l'ordre n°{num} ({location}). Faites passer le spécimen sur l'objet qui brille avant de sortir.",
+    // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
+    lockedOrder: 'Ordre verrouillé',
+    lockedStatus: 'Classé secret',
+    lockedHint: 'Classé secret. Ce dossier s’ouvre une fois l’ordre précédent terminé.',
     close: 'Fermer',
     wing: 'Aile {n}/{total}',
     tabSouvenirs: 'Butin · {n}/{max}',
@@ -3310,6 +3314,8 @@ export const fr: Strings = {
     whereRoom: 'PIÈCES',
     whereFlight: 'VOL',
     shopNote: 'Les améliorations de jeu sont en vente à la Boutique, depuis les Ordres de mission.',
+    // v4 unlocks (2026-11-29): preprod's opt-in testing switch (off on every load, never saved; C27)
+    preprodOpenAll: 'Préprod : ouvrir tous les niveaux · {state}',
     list: {
       beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens ballottent environ 30 % de moins.' },
       hush_drive: { name: 'Moteur Feutré', effect: 'Les jauges de réveil montent 25 % moins vite.' },
