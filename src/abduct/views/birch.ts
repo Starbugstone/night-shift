@@ -60,7 +60,7 @@ export class BirchRoomDecor {
   sync(reduced: boolean): void {
     const { elapsed, body } = this.sim;
     if (this.imprint && this.dough) {
-      if (!this.cleared && (body.chestY < 478 || body.chestX > 260)) this.cleared = true;
+      if (!this.cleared && (body.chestY < 502 || body.chestX > 260)) this.cleared = true;
       this.imprint.visible = this.cleared;
       const rise = reduced ? 1 : Math.min(1, (elapsed % 7) / 6.8);
       this.dough.scale.set(0.78 + rise * 0.28, 0.70 + rise * 0.33);

@@ -120,7 +120,8 @@ export class HumanArt implements SpecimenArt {
       [lowerArm, Joint.NearElbow, Joint.NearHand],
     ] as const;
     for (const [p, joint, end] of parts) {
-      const sprite = new Container();
+      // labelled with its art key: tests/abduct-sleeper-rest.test.ts reads where each part is drawn
+      const sprite = new Container({ label: p.key });
       sprite.addChild(boneArt(ctx, p, false, false));
       const far = this.bones.length < 4;
       if (far && this.ape) sprite.tint = 0x9c9bb2; // v4 L8
@@ -130,7 +131,7 @@ export class HumanArt implements SpecimenArt {
     }
     this.sleeping = boneArt(ctx, head, true, false);
     this.awake = boneArt(ctx, awakeHead, true, true);
-    const neck = new Container();
+    const neck = new Container({ label: head.key });
     neck.addChild(this.sleeping, this.awake);
     this.bones.push({ joint: Joint.Neck, end: Joint.Head, arm: false, torso: false, far: false, sprite: neck });
     this.root.addChild(neck);
