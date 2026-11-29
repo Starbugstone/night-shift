@@ -2,7 +2,8 @@
 import { Container } from 'pixi.js';
 import { getLang } from '../i18n';
 import type { Assets, RoomId, Scene } from '../contracts';
-import { DEEP_HUD_SUNRISE_SLOT, DEEP_HUD_WARNING_SLOT, deepShift } from '../abduct/deep-view';
+import { DEEP_HUD_SUNRISE_SLOT, DEEP_HUD_WARNING_SLOT, deepShift, shiftClockSlot } from '../abduct/deep-view';
+import { ROOMS } from '../abduct/rooms';
 import { GLOW, ScreenTint } from '../core/gfx/glow';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
 import { Label } from '../core/gfx/text';
@@ -33,7 +34,7 @@ export class DeepAbductScene implements Scene {
     reduced: () => boolean,
     private readonly onSunrise: () => void,
   ) {
-    this.look = new ViewSlot(() => new DeepShiftView(inner.view, assets, run, reduced, () => this.t));
+    this.look = new ViewSlot(() => new DeepShiftView(inner.view, assets, run, reduced, () => this.t, inner.roomId));
   }
 
   get view(): Container {
@@ -91,7 +92,7 @@ class DeepShiftView implements SceneView {
   private readonly caption = new Label({ size: 16, weight: 900, color: '#ffffff' });
   private clock = '';
   private clockKey = -1;
-  private readonly clockX: number;
+  private readonly slot: { x: number; y: number; w: number; h: number };
 
   constructor(
     private readonly inner: Container,
@@ -99,14 +100,19 @@ class DeepShiftView implements SceneView {
     private readonly run: DeepRun,
     private readonly reduced: () => boolean,
     private readonly time: () => number,
+    roomId: RoomId | undefined,
   ) {
     const look = (this.look = clockLook(run.level));
-    const room = run.current?.roomId;
-    this.clockX = room === 'inventor_balcony' || room === 'bully_transom' || room === 'band_hatch' ? 14 : DEEP_HUD_SUNRISE_SLOT.x;
+    const room = roomId ?? run.current?.roomId;
+    // a single-screen room shows the clock in its HUD row, clear of the saucer (REGRESSIONS A11)
+    const slot = shiftClockSlot(room ? ROOMS[room] : undefined);
+    const single = slot !== DEEP_HUD_SUNRISE_SLOT;
+    this.slot = !single && (room === 'inventor_balcony' || room === 'bully_transom' || room === 'band_hatch') ? { ...slot, x: 14 } : slot;
     // v0.2: the same clock look as the flight HUD, from the level's clockMode
     this.sun = look.timer ? new HudTimer() : new HudSunClock(look.sunFace ? artTex(assets, 'ui/sunrise_clock', DEEP_HUD_SUNRISE_SLOT.w, DEEP_HUD_SUNRISE_SLOT.h) : null,
       look.label, look.noDawnGlow);
-    this.sun.alpha = 0.92;
+    // in the HUD row it stands in for the room timer, which was opaque
+    this.sun.alpha = single ? 1 : 0.92;
     this.warning.position.set(DEEP_HUD_WARNING_SLOT.x, DEEP_HUD_WARNING_SLOT.y);
     this.warning.addChild(this.panel, this.caption);
     this.root.addChild(inner, this.tint, this.sun, this.warning);
@@ -122,9 +128,9 @@ class DeepShiftView implements SceneView {
       this.clockKey = key;
       this.clock = this.run.clockText(getLang());
     }
-    const { y, w, h } = DEEP_HUD_SUNRISE_SLOT;
-    if (this.sun instanceof HudTimer) this.sun.sync(this.clockX, y, w, h, this.clock);
-    else this.sun.sync(this.clockX, y, w, h, this.clock, elapsed / budget, deadlineWarning, t, rm || this.look.steady);
+    const { x, y, w, h } = this.slot;
+    if (this.sun instanceof HudTimer) this.sun.sync(x, y, w, h, this.clock);
+    else this.sun.sync(x, y, w, h, this.clock, elapsed / budget, deadlineWarning, t, rm || this.look.steady);
     this.warning.visible = deadlineWarning > (this.look.steady ? 0 : 0.5);
     if (this.warning.visible) {
       const warn = DEEP_HUD_WARNING_SLOT;

@@ -9,11 +9,12 @@ import { CameraCone } from '../camera-cone';
 import { LASER_TELL, type HazardState } from '../interior';
 import { clamp, type Blade, type Circle, type Rect, type Ragdoll, type SwingingRect } from '../ragdoll';
 import type { Building, Cycle, Hazard } from '../rooms/interior';
-import type { Area } from '../rooms/layout';
+import type { Area, Sprite as Sprite2 } from '../rooms/layout';
 import { CastorTellView } from '../swell-draw';
 import { boneTossView } from './bone-toss';
 import { Mount, prop, roomArt } from './building';
 import { AMBER, DashedRect, INK, MINT, RED, Segment, TAU, box, circleInView, dashedRing, disc, intersects, placeBox, ring } from './pieces';
+import { fitSwing, hazardRimOwner, type SolidRims } from './solid-rim';
 
 interface HazardView {
   readonly root: Container;
@@ -34,6 +35,11 @@ function circleVisible(x: number, y: number, r: number, cx: number, cy: number):
 
 function phase(cycle: Cycle, t: number): number {
   return (t + cycle.phase) % cycle.period;
+}
+
+/** A sprite rect in its art's own (moving) space. */
+function local(key: string, x: number, y: number, w: number, h: number): Sprite2 {
+  return { key, x, y, w, h };
 }
 
 class Dial {
@@ -62,10 +68,12 @@ class Dial {
   }
 }
 
-function swing(state: HazardState, spec: Extract<Hazard, { kind: 'swing' }>, assets: Assets): HazardView {
+function swing(state: HazardState, spec: Extract<Hazard, { kind: 'swing' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const shape = state.shapes[0] as SwingingRect;
-  const s = roomArt(assets, spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h, true);
+  const near = fitSwing({ x: 0, y: 0, w: 0, h: 0 }, shape.x, shape.y, shape.w, shape.h, shape.angle);
+  const s = rims.wrap(roomArt(assets, spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h, true),
+    local(spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h), [near], owner);
   const pivot = new Container();
   const arm = new Container();
   arm.addChild(s);
@@ -86,6 +94,7 @@ function swing(state: HazardState, spec: Extract<Hazard, { kind: 'swing' }>, ass
   return {
     root,
     sync(_t, _rm, cx, cy) {
+      fitSwing(near, shape.x, shape.y, shape.w, shape.h, shape.angle);
       root.visible = circleVisible(shape.x, shape.y, Math.hypot(shape.h, shape.w / 2), cx, cy);
       if (!root.visible) return;
       pivot.position.set(shape.x, shape.y);
@@ -94,8 +103,9 @@ function swing(state: HazardState, spec: Extract<Hazard, { kind: 'swing' }>, ass
   };
 }
 
-function fan(state: HazardState, spec: Extract<Hazard, { kind: 'fan' }>, assets: Assets): HazardView {
+function fan(state: HazardState, spec: Extract<Hazard, { kind: 'fan' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
+  const reach: Area = { x: spec.x - spec.length, y: spec.y - spec.length, w: spec.length * 2, h: spec.length * 2 };
   if (spec.duct) {
     const duct = ring(spec.length + 10, 4, '#6a7585');
     duct.position.set(spec.x, spec.y);
@@ -118,7 +128,9 @@ function fan(state: HazardState, spec: Extract<Hazard, { kind: 'fan' }>, assets:
     const clip = new Graphics().roundRect(from - r, -r, to - from + 2 * r, 2 * r, r).fill(0xffffff);
     const edge = new Graphics().roundRect(from - r, -r, to - from + 2 * r, 2 * r, r).stroke({ color: AMBER, width: 1.5, alignment: 0 });
     blade.addChild(box(0, -r, to + r, 2 * r, '#967386'), roomArt(assets, 'room/fan_blade', 0, -r, to + r, r * 2), edge);
-    art.addChild(clip, blade);
+    // the rim sits outside the blade's clip, in the container that turns it
+    const rim = rims.outline(owner, [reach], g => g.roundRect(from - r - 2, -r - 2, to - from + 2 * r + 4, 2 * r + 4, r + 2));
+    art.addChild(clip, rim, blade);
     blade.mask = clip;
     root.addChild(art);
     blades.push({ art, shape });
@@ -126,7 +138,8 @@ function fan(state: HazardState, spec: Extract<Hazard, { kind: 'fan' }>, assets:
   const hub = state.shapes[0] as Circle;
   const rim = ring(hub.r - 1, 2, AMBER);
   rim.position.set(hub.x, hub.y);
-  root.addChild(roomArt(assets, 'room/fan_hub', hub.x - hub.r, hub.y - hub.r, hub.r * 2, hub.r * 2), rim);
+  root.addChild(rims.outline(owner, [reach], g => g.circle(hub.x, hub.y, hub.r + 2)),
+    roomArt(assets, 'room/fan_hub', hub.x - hub.r, hub.y - hub.r, hub.r * 2, hub.r * 2), rim);
   return {
     root,
     sync(_t, _rm, cx, cy) {
@@ -140,7 +153,7 @@ function fan(state: HazardState, spec: Extract<Hazard, { kind: 'fan' }>, assets:
   };
 }
 
-function gear(state: HazardState, spec: Extract<Hazard, { kind: 'gear' }>, assets: Assets): HazardView {
+function gear(state: HazardState, spec: Extract<Hazard, { kind: 'gear' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const c = state.shapes[0] as Circle;
   const root = new Container();
   root.position.set(c.x, c.y);
@@ -148,7 +161,7 @@ function gear(state: HazardState, spec: Extract<Hazard, { kind: 'gear' }>, asset
   rotor.addChild(roomArt(assets, spec.sprite.key, -c.r, -c.r, c.r * 2, c.r * 2));
   const mask = disc(c.r);
   const face = ring(c.r - 0.75, 1.5, AMBER);
-  root.addChild(disc(c.r, '#6c536b'), mask, rotor, face);
+  root.addChild(rims.outline(owner, [spec.sprite], g => g.circle(0, 0, c.r + 2)), disc(c.r, '#6c536b'), mask, rotor, face);
   rotor.mask = mask;
   return {
     root,
@@ -179,11 +192,12 @@ class ExpandingRing {
   }
 }
 
-function patrol(state: HazardState, spec: Extract<Hazard, { kind: 'patrol' }>, assets: Assets): HazardView {
+function patrol(state: HazardState, spec: Extract<Hazard, { kind: 'patrol' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const shape = state.shapes[0] as Rect;
   const art = new Container();
-  art.addChild(roomArt(assets, spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h));
+  art.addChild(rims.wrap(roomArt(assets, spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h),
+    local(spec.sprite.key, -shape.w / 2, 0, shape.w, shape.h), [shape], owner));
   root.addChild(art);
   const dog = !!spec.barks;
   const robo = spec.sprite.key === 'room/robot_vacuum';
@@ -220,10 +234,10 @@ function patrol(state: HazardState, spec: Extract<Hazard, { kind: 'patrol' }>, a
   };
 }
 
-function fragile(state: HazardState, spec: Extract<Hazard, { kind: 'fragile' }>, assets: Assets): HazardView {
+function fragile(state: HazardState, spec: Extract<Hazard, { kind: 'fragile' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const { x, y, w, h } = spec.sprite;
-  const art = prop(assets, spec.sprite, true);
+  const art = rims.wrap(prop(assets, spec.sprite, true), spec.sprite, [spec.sprite], owner);
   const shards = roomArt(assets, 'room/shards', x + w / 2 - 30, y + h - 20, 60, 20);
   const crash = new ExpandingRing(AMBER, 2);
   const caption = new Label(BARK);
@@ -255,10 +269,12 @@ function fragile(state: HazardState, spec: Extract<Hazard, { kind: 'fragile' }>,
   };
 }
 
-function castor(state: HazardState, spec: Extract<Hazard, { kind: 'castor' }>, assets: Assets): HazardView {
+function castor(state: HazardState, spec: Extract<Hazard, { kind: 'castor' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
-  const art = prop(assets, spec.sprite, true);
   const shape = state.shapes[0] as Rect;
+  const { key, w, h } = spec.sprite;
+  const art = rims.wrap(roomArt(assets, key, 0, 0, w, h, true), local(key, 0, 0, w, h), [shape], owner);
+  art.position.set(shape.x, shape.y);
   const tell = new CastorTellView(spec);
   root.addChild(art, tell.root);
   const reach = { x: spec.sprite.x - spec.travel * 2, y: shape.y, w: shape.w + spec.travel * 4, h: shape.h };
@@ -275,7 +291,7 @@ function castor(state: HazardState, spec: Extract<Hazard, { kind: 'castor' }>, a
   };
 }
 
-function speaker(state: HazardState, spec: Extract<Hazard, { kind: 'speaker' }>, assets: Assets): HazardView {
+function speaker(state: HazardState, spec: Extract<Hazard, { kind: 'speaker' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const { x, y, w, h } = spec.sprite;
   const cx0 = x + w / 2;
@@ -287,7 +303,7 @@ function speaker(state: HazardState, spec: Extract<Hazard, { kind: 'speaker' }>,
   const glow = new Glow(glowTexture('226,160,255'), true);
   detail.position.set(cx0, cy0);
   detail.addChild(glow, dashed, pulse.root);
-  root.addChild(prop(assets, spec.sprite, true), detail);
+  root.addChild(rims.wrap(prop(assets, spec.sprite, true), spec.sprite, [spec.sprite], owner), detail);
   return {
     root,
     sync(t, rm, cx, cy) {
@@ -624,18 +640,22 @@ class Shutter {
   }
 }
 
-function hingedGate(state: HazardState, spec: Extract<Hazard, { kind: 'gate' }>): HazardView {
+function hingedGate(state: HazardState, spec: Extract<Hazard, { kind: 'gate' }>, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const shape = state.shapes[0] as SwingingRect;
   const sw = new Container();
   const panel = new Shutter(shape.w, shape.h, true);
-  sw.addChild(panel.root);
+  const near = fitSwing({ x: 0, y: 0, w: 0, h: 0 }, shape.x, shape.y, shape.w, shape.h, shape.angle);
+  const rim = rims.frame(owner, [near]);
+  rim.place(-shape.w / 2, 0, shape.w, shape.h);
+  sw.addChild(rim.root, panel.root);
   const pivot = ring(6, 2.5);
   const dial = new Dial(spec.cycle);
   root.addChild(sw, pivot, dial.root);
   return {
     root,
     sync(t, _rm, cx, cy) {
+      fitSwing(near, shape.x, shape.y, shape.w, shape.h, shape.angle);
       root.visible = circleVisible(shape.x, shape.y, shape.w + shape.h, cx, cy);
       if (!root.visible) return;
       sw.position.set(shape.x, shape.y);
@@ -648,12 +668,14 @@ function hingedGate(state: HazardState, spec: Extract<Hazard, { kind: 'gate' }>)
   };
 }
 
-function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'pop' }>, assets: Assets): HazardView {
+function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'pop' }>, assets: Assets, rims: SolidRims, owner: string): HazardView {
   const root = new Container();
   const a = spec.area;
   const { x, y, w, h } = a;
   const vertical = spec.kind === 'gate' && spec.axis === 'y';
   const shape = state.shapes[0] as Rect;
+  // the panel is solid while it is out: its rim follows the panel as it slides, and hides when it is in
+  const rim = rims.frame(owner, [shape]);
   const fill = box(x, y, w, h, '#8870ba', 0.14);
   const edge = [
     new Graphics().rect(x, y, w, h).stroke({ color: '#a791bc', width: 1.5 }),
@@ -664,6 +686,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
   if (spec.kind === 'gate') {
     const panel = new Shutter(w, h, vertical);
     const face = spec.artKey ? roomArt(assets, spec.artKey, 0, 0, w, h, true) : undefined;
+    root.addChild(rim.root);
     if (face) root.addChild(face);
     root.addChild(panel.root,
       vertical ? box(x - 4, y - 8, w + 8, 11, '#796b89') : box(x - 8, y - 4, 11, h + 8, '#796b89'), dial.root);
@@ -677,6 +700,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
         fill.tint = tell ? AMBER : '#8870ba';
         fill.alpha = flash ? 0.3 : 0.14;
         panel.root.visible = !face && !!shape.active;
+        rim.place(shape.x, shape.y, shape.active ? shape.w : 0, shape.h);
         if (face) {
           face.visible = !!shape.active;
           face.position.set(shape.x, shape.y);
@@ -693,7 +717,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
     const art = roomArt(assets, spec.artKey, x, y, w, h);
     const mask = new Graphics().rect(0, 0, 1, 1).fill(0xffffff);
     art.mask = mask;
-    root.addChild(mask, art, dial.root);
+    root.addChild(mask, rim.root, art, dial.root);
     return {
       root,
       sync(t, rm, cx, cy) {
@@ -705,6 +729,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
         edge[0]!.visible = !shape.active && !tell;
         edge[1]!.visible = !shape.active && tell;
         art.visible = !!shape.active;
+        rim.place(shape.x, y, shape.active ? shape.w : 0, h);
         if (shape.active) {
           art.x = shape.x;
           mask.position.set(shape.x, y);
@@ -728,7 +753,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
     .poly([13, 12, 0, 19, 13, 23]).fill(AMBER).rect(13, 9, 4, 4).fill(INK);
   bird.addChild(art);
   const shout = new Label(CUCKOO);
-  root.addChild(mask, bird, box(hx + 24, y + h / 2 - 5, 26, 10, '#796b89'), house, dial.root, shout);
+  root.addChild(mask, rim.root, bird, box(hx + 24, y + h / 2 - 5, 26, 10, '#796b89'), house, dial.root, shout);
   return {
     root,
     sync(t, rm, cx, cy) {
@@ -740,6 +765,7 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
       edge[0]!.visible = !shape.active && !tell;
       edge[1]!.visible = !shape.active && tell;
       bird.visible = !!shape.active;
+      rim.place(shape.x, shape.y, shape.active ? shape.w : 0, shape.h);
       if (shape.active) {
         bird.position.set(shape.x, y);
         mask.position.set(shape.x, shape.y);
@@ -754,23 +780,25 @@ function gateOrPop(state: HazardState, spec: Extract<Hazard, { kind: 'gate' | 'p
   };
 }
 
-export function hazardView(building: Building, state: HazardState, assets: Assets, index: number): HazardView | undefined {
+/** A hazard's view. Every hazard that collides wears the cream rim from `rims` (REGRESSIONS A3). */
+export function hazardView(building: Building, state: HazardState, assets: Assets, index: number, rims: SolidRims): HazardView | undefined {
   const { spec } = state;
+  const owner = hazardRimOwner(index, spec);
   switch (spec.kind) {
     case 'camera': return new CameraView(building, assets, spec, state, index);
-    case 'swing': return swing(state, spec, assets);
-    case 'fan': return fan(state, spec, assets);
-    case 'gear': return gear(state, spec, assets);
-    case 'toss': return boneTossView(state, spec, assets);
-    case 'patrol': return patrol(state, spec, assets);
-    case 'fragile': return fragile(state, spec, assets);
-    case 'castor': return castor(state, spec, assets);
-    case 'speaker': return speaker(state, spec, assets);
+    case 'swing': return swing(state, spec, assets, rims, owner);
+    case 'fan': return fan(state, spec, assets, rims, owner);
+    case 'gear': return gear(state, spec, assets, rims, owner);
+    case 'toss': return boneTossView(state, spec, assets, rims, owner);
+    case 'patrol': return patrol(state, spec, assets, rims, owner);
+    case 'fragile': return fragile(state, spec, assets, rims, owner);
+    case 'castor': return castor(state, spec, assets, rims, owner);
+    case 'speaker': return speaker(state, spec, assets, rims, owner);
     case 'creak':
     case 'draft': return zone(state, spec);
     case 'laser': return new LaserView(state, spec, assets);
-    case 'gate': return spec.hinged ? hingedGate(state, spec) : gateOrPop(state, spec, assets);
-    case 'pop': return gateOrPop(state, spec, assets);
+    case 'gate': return spec.hinged ? hingedGate(state, spec, rims, owner) : gateOrPop(state, spec, assets, rims, owner);
+    case 'pop': return gateOrPop(state, spec, assets, rims, owner);
     case 'swell': return undefined;
   }
 }

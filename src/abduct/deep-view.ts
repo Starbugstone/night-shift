@@ -18,6 +18,7 @@ import { EXIT_TAG, exitTagBox, type TagBox } from './exit-tag'; // v0.2 follow-u
 import { ProbePaperwork } from './probe-draw';
 import { clamp, Joint } from './ragdoll';
 import type { Building, InteriorRoom, Opening } from './rooms/interior';
+import type { Room } from './rooms/layout';
 import { SwellView } from './swell-draw';
 import { POP_SECONDS, SouvenirMarker, SouvenirPop, souvenirLabel } from './souvenir';
 import type { AbductSimulation } from './simulation';
@@ -40,6 +41,16 @@ import { LESSONS, type RoomLessons } from './room-lessons'; // v0.2 teaching
 
 /** Sunrise clock, between the sleeper meter and the camera fuse on row two. */
 export const DEEP_HUD_SUNRISE_SLOT = { x: 202, y: 86, w: 132, h: 64 } as const;
+/**
+ * The room timer, between the wake meter and restart on the HUD row. A single-screen room parks its saucer and beam
+ * emitter just under the HUD row, where row two would sit, so its shift clock takes this slot (REGRESSIONS A11).
+ */
+export const ROOM_TIMER_SLOT = { x: 318, y: HUD_ROW.y, w: 96, h: HUD_ROW.h } as const;
+
+/** Where the shift clock goes over a room: row two in a building, the room timer's slot in a single-screen room. */
+export function shiftClockSlot(room: Pick<Room, 'interior'> | undefined): { x: number; y: number; w: number; h: number } {
+  return room && !room.interior ? ROOM_TIMER_SLOT : DEEP_HUD_SUNRISE_SLOT;
+}
 /** Sunrise warning, beside the Snooze Ray and above the room/exit bar. */
 export const DEEP_HUD_WARNING_SLOT = { x: 230, y: 831, w: 296, h: 45 } as const;
 
@@ -177,7 +188,7 @@ class DeepHud {
     if (second !== this.second) {
       this.second = second;
       const clock = Math.floor(second / 60) + ':' + String(second % 60).padStart(2, '0');
-      this.timer.sync(318, HUD_ROW.y, 96, HUD_ROW.h, clock);
+      this.timer.sync(ROOM_TIMER_SLOT.x, ROOM_TIMER_SLOT.y, ROOM_TIMER_SLOT.w, ROOM_TIMER_SLOT.h, clock);
     }
     // inside a shift with a shared clock (the training shifts' stopwatch), the room has no timer of its own
     this.timer.visible = !deepShift.sharedTimer;
@@ -227,7 +238,7 @@ class DeepHud {
     if (second !== this.second) {
       this.second = second;
       const clock = Math.floor(second / 60) + ':' + String(second % 60).padStart(2, '0');
-      this.timer.sync(318, HUD_ROW.y, 96, HUD_ROW.h, clock);
+      this.timer.sync(ROOM_TIMER_SLOT.x, ROOM_TIMER_SLOT.y, ROOM_TIMER_SLOT.w, ROOM_TIMER_SLOT.h, clock);
     }
     this.turns.sync(input.turn, !sim.delivered && !sim.failure);
     const { wake: w, awake, onCamera, cameraFuse, snoozeHint } = tr().abduct;
@@ -494,7 +505,7 @@ class BuildingStage implements RoomStage {
     if (this.crestValley) world.addChild(this.crestValley.back);
     if (this.birch) world.addChild(this.birch.root);
     for (let i = 0; i < hazards.length; i++) {
-      const view = hazardView(building, hazards[i]!, assets, i);
+      const view = hazardView(building, hazards[i]!, assets, i, this.building.rims);
       if (view) {
         this.hazards.push(view);
         world.addChild(view.root);

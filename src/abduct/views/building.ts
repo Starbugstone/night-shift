@@ -543,7 +543,8 @@ export class BuildingView {
   private readonly gags: Furnishing[] = [];
   private readonly lights: Light[] = [];
   private readonly hazardLights: HazardLights[] = [];
-  private readonly rims = new SolidRims();
+  /** Every solid's rim in the building: furniture here, the colliding hazards through `hazardView`. */
+  readonly rims = new SolidRims();
   private readonly dim = box(0, 0, VIEW_W + 16, VIEW_H + 16, '#0a0828');
   private readonly dawn = new Glow(glowTexture(GLOW.dawn), true);
 

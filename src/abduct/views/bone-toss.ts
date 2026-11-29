@@ -5,12 +5,16 @@ import type { BoneToss } from '../monolith';
 import type { Rect } from '../ragdoll';
 import { roomArt } from './building';
 import { intersects } from './pieces';
+import type { SolidRims } from './solid-rim';
 
-export function boneTossView(state: HazardState, spec: BoneToss, assets: Assets) {
+export function boneTossView(state: HazardState, spec: BoneToss, assets: Assets, rims: SolidRims, owner: string) {
   const { sprite, height } = spec;
   const root = new Container();
   const shape = state.shapes[0] as Rect;
-  const art = roomArt(assets, sprite.key, sprite.x, sprite.y, sprite.w, sprite.h);
+  // the bone flies with its rim; only the bone itself takes the amber tell tint
+  const bone = roomArt(assets, sprite.key, sprite.x, 0, sprite.w, sprite.h);
+  const art = rims.wrap(bone, { ...sprite, y: 0 }, [shape], owner);
+  art.y = sprite.y;
   const apex = sprite.y - height;
   const extent = { x: sprite.x, y: apex, w: sprite.w, h: height + sprite.h };
   const trace = new Graphics();
@@ -32,7 +36,7 @@ export function boneTossView(state: HazardState, spec: BoneToss, assets: Assets)
       art.y = shape.y;
       trace.tint = state.tell ? 0xffc36a : 0xf2dab8;
       trace.alpha = state.tell ? 0.95 : 0.4;
-      art.tint = state.tell ? 0xffc36a : 0xffffff;
+      bone.tint = state.tell ? 0xffc36a : 0xffffff;
     },
   };
 }

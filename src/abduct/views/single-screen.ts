@@ -10,13 +10,13 @@ import { Glow, ScreenTint, glowTexture, lightTexture } from '../../core/gfx/glow
 import { onGraphicsRestore, repaintGradient } from '../../core/gfx/restore';
 import { Shape, ellipseArc, keyOf } from '../../core/gfx/shapes';
 import { clamp, Joint } from '../ragdoll';
-import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Room, type Sprite as RoomSprite } from '../rooms/layout';
+import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Area, type Room, type Sprite as RoomSprite } from '../rooms/layout';
 import type { AbductSimulation } from '../simulation';
 import { isSolidFurniture, rimAreas } from '../solid-props';
 import { ExitChevrons, roundedZone, type AbductViewInput } from './effects';
 import { INK, MINT, Segment, bitmap, box } from './pieces';
 import { art, prop, roundBox } from './room-art';
-import { SolidRims } from './solid-rim';
+import { SolidRims, fitSwing } from './solid-rim';
 import type { RoomPieces, RoomStage } from './stage';
 
 const DREAMS = ['ui/dream_sheep', 'ui/dream_sandwich', 'ui/dream_taxform'] as const;
@@ -105,9 +105,12 @@ export class EmitterBeam {
   }
 }
 
+/** Label of the parked saucer, for the HUD-overlap guard (tests/abduct-hud-clear.test.ts). */
+export const ROOM_SAUCER_LABEL = 'room-saucer';
+
 /** The saucer parked on the ceiling over the emitter. */
 export class RoomSaucer {
-  readonly root = new Container();
+  readonly root = new Container({ label: ROOM_SAUCER_LABEL });
   private readonly hull = new Container();
   private readonly nozzle = new Container();
   private readonly beam = new Glow(glowTexture(GLOW.mint), true);
@@ -258,7 +261,10 @@ function masonry(g: CanvasRenderingContext2D, x: number, y: number, w: number, h
   for (let dy = 15; dy < h - 3; dy += 23) g.fillRect(x + 2, y + dy, w - 4, 2);
 }
 
-/** The room's moving fixtures: a towel cart that rolls, a cat that wakes when touched, a ceiling fan, a swinging sign. */
+/**
+ * The room's moving fixtures: a towel cart that rolls, a cat that wakes when touched, a ceiling fan, a swinging sign.
+ * Each one is solid, so each wears the cream rim (REGRESSIONS A3) inside the container that moves it.
+ */
 export class RoomFixtures {
   readonly root = new Container();
   private readonly catSleep: Container | undefined;
@@ -266,33 +272,42 @@ export class RoomFixtures {
   private readonly cart: Container | undefined;
   private readonly blades: Container[] = [];
   private readonly sign: Container | undefined;
+  /** Where the sign hangs now, for its rim's fade (`fitSwing`). */
+  private readonly signArea: Area = { x: 0, y: 0, w: 0, h: 0 };
   private readonly chains: Segment[] = [];
   private seenCat = 0;
 
-  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext) {
+  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, rims: SolidRims) {
     const { room } = sim;
     const root = this.root;
-    if (room.cart) {
-      this.cart = prop(ctx, room.cart.sprite);
+    const local = (key: string, x: number, y: number, w: number, h: number): RoomSprite => ({ key, x, y, w, h });
+    if (room.cart && sim.cart) {
+      const { key, x, y, w, h } = room.cart.sprite;
+      this.cart = rims.wrap(art(ctx, key, 0, 0, w, h), local(key, 0, 0, w, h), [sim.cart], 'fixture:cart');
+      this.cart.position.set(x, y);
       root.addChild(this.cart);
     }
     if (room.cat) {
       const cat = room.cat;
       const awake = ART['room/cat_awake']!;
-      this.catSleep = prop(ctx, cat);
-      this.catAwake = art(ctx, 'room/cat_awake', cat.x, cat.y + cat.h - awake.h, awake.w, awake.h);
+      this.catSleep = rims.wrap(art(ctx, cat.key, 0, 0, cat.w, cat.h), local(cat.key, 0, 0, cat.w, cat.h), [cat], 'fixture:cat');
+      this.catSleep.position.set(cat.x, cat.y);
+      this.catAwake = rims.wrap(art(ctx, 'room/cat_awake', 0, 0, awake.w, awake.h), local('room/cat_awake', 0, 0, awake.w, awake.h), [cat], 'fixture:cat');
+      this.catAwake.position.set(cat.x, cat.y + cat.h - awake.h);
       root.addChild(this.catSleep, this.catAwake);
     }
     if (room.fan) {
-      const { x, y } = room.fan;
+      const { x, y, bladeLength } = room.fan;
+      const sweep: Area = { x: x - bladeLength, y: y - bladeLength, w: bladeLength * 2, h: bladeLength * 2 };
       root.addChild(box(x - 3, CEILING, 6, y - CEILING, '#495374'));
       for (const b of sim.fanBlades) {
         const blade = new Container();
-        blade.addChild(art(ctx, 'room/fan_blade', 0, -b.r, b.to + b.r, b.r * 2));
+        const w = b.to + b.r;
+        blade.addChild(rims.wrap(art(ctx, 'room/fan_blade', 0, -b.r, w, b.r * 2), local('room/fan_blade', 0, -b.r, w, b.r * 2), [sweep], 'fixture:fan'));
         this.blades.push(blade);
         root.addChild(blade);
       }
-      root.addChild(art(ctx, 'room/fan_hub', x - 25, y - 25, 50, 50));
+      root.addChild(rims.wrap(art(ctx, 'room/fan_hub', x - 25, y - 25, 50, 50), local('room/fan_hub', x - 25, y - 25, 50, 50), [sweep], 'fixture:fan'));
     }
     if (room.sign) {
       for (let i = 0; i < 2; i++) {
@@ -300,8 +315,9 @@ export class RoomFixtures {
         this.chains.push(chain);
         root.addChild(chain.root);
       }
+      const { key, w, h } = room.sign;
       this.sign = new Container();
-      this.sign.addChild(art(ctx, room.sign.key, -room.sign.w / 2, 0, room.sign.w, room.sign.h));
+      this.sign.addChild(rims.wrap(art(ctx, key, -w / 2, 0, w, h), local(key, -w / 2, 0, w, h), [fitSwing(this.signArea, room.sign.x + w / 2, room.sign.y, w, h, 0)], 'fixture:sign'));
       root.addChild(this.sign);
     }
   }
@@ -334,6 +350,7 @@ export class RoomFixtures {
       this.chains[1]!.sync(x + anchor, CEILING, x + anchor * cos - 16 * sin, y + anchor * sin + 16 * cos);
       this.sign.position.set(x, y);
       this.sign.rotation = angle;
+      fitSwing(this.signArea, x, y, room.sign.w, room.sign.h, angle);
     }
   }
 
@@ -473,7 +490,7 @@ export class SingleScreenStage implements RoomStage {
       if (s.key === 'room/fireplace' || s.key === 'room/fireplace_narrow') this.light(s.x + s.w / 2, s.y + s.h - 50, 170, true, true);
     }
     this.light(room.exit.x + room.exit.w / 2, room.exit.y + room.exit.h / 2, 230, false, false);
-    this.fixtures = new RoomFixtures(sim, ctx);
+    this.fixtures = new RoomFixtures(sim, ctx, this.rims);
     back.addChild(this.fixtures.root);
     for (const { glow } of this.lights) back.addChild(glow);
 
