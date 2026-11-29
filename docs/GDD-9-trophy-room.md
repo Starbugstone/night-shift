@@ -188,7 +188,12 @@ Enforced automatically by **`tests/ui-trophies.test.ts`**:
    - a slot in the Room 1 catalogue (`buildTrophyCatalog()`),
    - a non-empty singular/plural entry in `tr().items` (EN & FR),
    - a non-empty catchy description in `tr().trophies.descriptions` (EN & FR, short enough to fit the detail card cleanly),
-   - a valid art key in `ART` (with a primitive/painted fallback in `src/ui/views/trophy-art.ts`).
+   - a valid art key in `ART` (with a primitive/painted fallback in `src/ui/views/trophy-art.ts`),
+   - a picture of its own (2026-11-28): no two souvenirs share an art key unless `SHARED_ART` in
+     **`tests/ui-trophies-art.test.ts`** gives the reason, and its painted fallback is a drawing of the thing, never
+     the placeholder box (`SOUVENIR_ART` in `src/abduct/souvenir-art.ts`). A variant keeps the size of the art it
+     replaces (`room/slipper_*` 40 × 20, `room/coffee_mug_*` 30 × 30), so no room moves. Judge it at 1× on both
+     grounds, the badge's cream paper and the shelf slot's navy: `scripts/capture/souvenir-art.mjs` draws both sheets.
 2. **Every level's map collectible** — iterating `LEVELS`, never a hard-coded list — **must have:**
    - a slot in the Room 2 catalogue (`buildTownCatalog()`),
    - a non-empty EN & FR name in `tr().mapCollectibles.items[id]`,
@@ -209,29 +214,29 @@ Enforced automatically by **`tests/ui-trophies.test.ts`**:
 | 02 | L1 · Doyle Farm | `farm_chimney` | `prize marrow` | `room/prize_marrow` | Eleven pounds of village envy. Doyle whispers sweet nothings to it; Lab 4 refuses to touch it. |
 | 03 | L2 · Spin City | `laundry_skylight` | `odd sock` | `room/odd_sock` | The great laundromat mystery, solved. Warehouse 4 holds 40,000 singles and not one match. |
 | 04 | L2 · Spin City | `laundry_loading` | `heart-print boxers` | `room/heart_boxers` | Tumble-dried to a romantic crisp. Larry calls them his lucky pair; the stats disagree. |
-| 05 | L3 · Maple Court | `dave_roof` | `orthodontic slipper` | `room/slipper` | Fitted with tiny braces and a retainer bill. Even Dave's footwear gets a six-month check-up. |
+| 05 | L3 · Maple Court | `dave_roof` | `orthodontic slipper` | `room/slipper_ortho` | Fitted with tiny braces and a retainer bill. Even Dave's footwear gets a six-month check-up. |
 | 06 | L3 · Maple Court | `dave_patio` | `demo dentures` | `room/demo_dentures` | Oversized clinic chompers. They still snap shut whenever an intern reaches past them. |
-| 07 | L3 · Maple Court | `barb_chimney` | `team-issued slipper` | `room/slipper` | Number 9, non-slip sole, smells faintly of pep talks and victorious liniment. |
+| 07 | L3 · Maple Court | `barb_chimney` | `team-issued slipper` | `room/slipper_team` | Number 9, non-slip sole, smells faintly of pep talks and victorious liniment. |
 | 08 | L3 · Maple Court | `barb_backdoor` | `coach's whistle` | `room/coach_whistle` | One sharp blast in the hangar and three alien flight crews dropped for twenty push-ups. |
-| 09 | L3 · Maple Court | `gary_skylight` | `neighbourhood watch mug` | `room/coffee_mug` | Reads "I SAW SOMETHING" in bold. Ironically abducted right under Gary's own blinking lens. |
+| 09 | L3 · Maple Court | `gary_skylight` | `neighbourhood watch mug` | `room/coffee_mug_watch` | Reads "I SAW SOMETHING" in bold. Ironically abducted right under Gary's own blinking lens. |
 | 10 | L3 · Maple Court | `gary_garagedoor` | `tinfoil hat` | `room/tinfoil_hat` | Hand-crimped for maximum paranoia. Blocks mind rays, boosts FM radio, zero protection against beams. |
-| 11 | L4 · Grimsby Centre | `nigel_skylight` | `fossilized coffee` | `room/coffee_mug` | Older than half the museum's Mesozoic wing. Lab 4 uses a chisel to take samples. |
+| 11 | L4 · Grimsby Centre | `nigel_skylight` | `fossilized coffee` | `room/coffee_mug_fossil` | Older than half the museum's Mesozoic wing. Lab 4 uses a chisel to take samples. |
 | 12 | L4 · Grimsby Centre | `nigel_loading` | `UFO snow globe` | `room/ufo_snow_globe` | Unlicensed Bureau merch from the gift shop. Shake it for glitter and a cease-and-desist. |
-| 13 | L4 · Grimsby Centre | `kev_vent` | `limited-edition DJ mug` | `room/coffee_mug` | Number 1 of 1. Keeps lukewarm energy drink at the exact temperature of a 3 AM club floor. |
+| 13 | L4 · Grimsby Centre | `kev_vent` | `limited-edition DJ mug` | `room/coffee_mug_dj` | Number 1 of 1. Keeps lukewarm energy drink at the exact temperature of a 3 AM club floor. |
 | 14 | L4 · Grimsby Centre | `kev_fireescape` | `12-inch remix` | `room/vinyl_12inch` | Kev swears it's a full twelve inches of pure bass. Accounting measured; Accounting disagrees. |
-| 15 | L4 · Grimsby Centre | `mayor_clocktower` | `municipal mug` | `room/coffee_mug` | Expensed as "civic infrastructure". Somehow the most productive object in City Hall. |
+| 15 | L4 · Grimsby Centre | `mayor_clocktower` | `municipal mug` | `room/coffee_mug_civic` | Expensed as "civic infrastructure". Somehow the most productive object in City Hall. |
 | 16 | L4 · Grimsby Centre | `mayor_elevator` | `mayoral toupee` | `room/toupee` | Aerodynamic auburn weave. Tested in our wind tunnel; refused to budge up to Mach 2. |
 | 17 | L5 · Barnacle Bay | `bubbles_roof` | `sardine tin` | `room/sardine_tin` | Pried open with suspiciously neat flipper-work. So long, and thanks for all the snacks. |
 | 18 | L5 · Barnacle Bay | `bubbles_tunnel` | `rubber duck` | `room/rubber_duck` | Bubbles' rubber-duck debugger for marine law. Squeaks louder than a hull breach alarm. |
-| 19 | L5 · Barnacle Bay | `pete_gallery` | `harbourmaster mug` | `room/coffee_mug` | Salt-crusted stoneware that survives force-nine gales and Pete's industrial-strength tea. |
+| 19 | L5 · Barnacle Bay | `pete_gallery` | `harbourmaster mug` | `room/coffee_mug_harbour` | Salt-crusted stoneware that survives force-nine gales and Pete's industrial-strength tea. |
 | 20 | L5 · Barnacle Bay | `pete_slipway` | `ship in a bottle` | `room/ship_bottle` | Nine years of tweezers and swearing. We beamed it out faster than Pete got the mast in. |
-| 21 | L5 · Barnacle Bay | `sal_loft` | `accounts mug` | `room/coffee_mug` | Double-entry ceramic. Sal already billed the Bureau for depreciation and emotional distress. |
+| 21 | L5 · Barnacle Bay | `sal_loft` | `accounts mug` | `room/coffee_mug_accounts` | Double-entry ceramic. Sal already billed the Bureau for depreciation and emotional distress. |
 | 22 | L5 · Barnacle Bay | `sal_dock` | `petty cash tin` | `room/cash_tin` | Fourteen quid, two paperclips, and a stern IOU signed with a paw print by Kipper. |
 | 23 | L6 · St. Mildred's | `hank_front` | `jug of prep drink` | `room/prep_jug` | Four litres of lemon-flavoured hubris. Classified as rocket propellant by Propulsion. |
 | 24 | L6 · St. Mildred's | `hank_rear` | `silver butt plug` | `room/silver_plug` | Seized in Internal Affairs. Flared base, mirror polish, and it still didn't pass our probe standards. |
 | 25 | L6 · St. Mildred's | `osei_helipad` | `on-call coffee` | `room/coffee_mug` | Darker than deep space, thick enough to hold a spoon upright. Handle with lead gloves. |
 | 26 | L6 · St. Mildred's | `osei_pharmacy` | `inflated rubber glove` | `room/glove_balloon` | Five-fingered night-shift mascot with a Sharpie grin. Morale in the hold jumped 14%. |
-| 27 | L6 · St. Mildred's | `pemberton_window` | `hospital sock` | `room/slipper` | Treaded on both sides for peak hallway traction. Zero style, maximum dignity loss. |
+| 27 | L6 · St. Mildred's | `pemberton_window` | `hospital sock` | `room/hospital_sock` | Treaded on both sides for peak hallway traction. Zero style, maximum dignity loss. |
 | 28 | L6 · St. Mildred's | `pemberton_chute` | `bedpan` | `room/bedpan` | Brushed steel, suspiciously gleaming. Zib insists it's a Viking helmet; HR disagrees. |
 | 29 | L7 · SS Buffet Royale | `captain_mast` | `blue heart pendant` | `room/blue_heart_pendant` | Souvenir-deck enamel on a gold-ish chain. Please don't toss it overboard; Accounting is watching. |
 | 30 | L7 · SS Buffet Royale | `captain_funnel` | `captain's log` | `room/captains_log` | A literal timber log with a brass plaque. Stardate classified; splinters very real. |
@@ -257,8 +262,9 @@ target, and the flight map marks where the thing is (`HuntMarker`, `src/flight/v
   "ting" on the badge every 2.3 s. Reduced motion: every glint shown, still.
 - **Tell-safe:** white, mint, paper and ink only; no arc, disc or ring. The badge draws under the detector tells, so a
   cone's hard edge crosses it; the glints draw above the rings and under the saucer. Route pills keep off the badge.
-- **Art:** the badge fits the room item's art into an 80 px square and the disc. Souvenirs that share art (three
-  slippers, six mugs) show the same picture, as their trophy slots do.
+- **Art:** the badge fits the room item's art into an 80 px square and the disc. Each souvenir has its own picture
+  (2026-11-28: three slippers and seven mugs shared two pictures; two slippers and six mugs got a variant,
+  `room/slipper` stays Doyle's and `room/coffee_mug`, with its upright spoon, is the on-call coffee).
 
 Evidence recipe: `HUNTS='item:<item id>@<dx>,<dy>[#strip][!rm];town:<pickup id>' .claude/skills/verify-night-shift/scripts/verify.mjs <port> <run id> ./scripts/capture/hunt-marker.mjs`
 (the journey taps "Go get it" in the trophy room, starts the shift and parks the saucer beside the marked spot).
