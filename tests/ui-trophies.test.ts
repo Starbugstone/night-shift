@@ -43,7 +43,22 @@ import {
 import { wrapWith, type Measure } from '../src/ui/report-layout';
 import { applyAttempt } from './levels-attempt-harness';
 
+import { HDR_TITLE_BOX } from '../src/ui/trophies';
+
 afterEach(() => setLang('en'));
+
+// French "SALLE DES TROPHÉES" touched the back button (hunt-marker art review, 2026-11-29)
+describe('trophy room header', () => {
+  it('the title clears the back button and is not squeezed below 80% in any language', () => {
+    const backRight = 16 + 64;
+    expect(HDR_TITLE_BOX.x - HDR_TITLE_BOX.maxW / 2, 'left edge of the widest title').toBeGreaterThanOrEqual(backRight + 12);
+    expect(HDR_TITLE_BOX.x + HDR_TITLE_BOX.maxW / 2, 'right edge').toBeLessThanOrEqual(VIEW_W);
+    for (const t of [en, fr]) {
+      const w = measure(t.trophies.title, 34, 900, false);
+      expect(Math.min(1, HDR_TITLE_BOX.maxW / w), t.trophies.title).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+});
 
 const measure: Measure = (s, size, weight) => {
   let w = 0;
