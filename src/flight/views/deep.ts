@@ -44,6 +44,21 @@ import { CrestValleyView } from './time-car';
 const SHADOW_OFF: Partial<Record<PropKind, number>> = {
   suburb_house: 13, highrise: 16, civic: 15, tree: 13, hedge: 5, trampoline: 4,
 };
+/** Engine merge (F2): the farm and town maps cast their own buildings' shadows (other maps use these kinds as plain fallbacks). */
+const TRAINING_SHADOW_OFF: Partial<Record<PropKind, number>> = {
+  farmhouse: 14, barn: 14, laundromat: 14, diner: 13, house: 13, tree: 13, tractor: 7, haybale: 7,
+};
+const THEME_SHADOW_OFF: Partial<Record<DeepMap['theme'], Partial<Record<PropKind, number>>>> = {
+  farm: TRAINING_SHADOW_OFF, town: TRAINING_SHADOW_OFF,
+};
+/** Themes whose ground is one tiled image, or a flat colour with speckles when the art is missing (blades of grass, or dashes). */
+const PLAIN_GROUND: Partial<Record<DeepMap['theme'], { key: string; base: string; dots: string; grass: boolean }>> = {
+  suburb: { key: 'flight/ground_suburb', base: '#2b4a3a', dots: '#335644', grass: true },
+  city: { key: 'flight/ground_city', base: '#2a2a40', dots: '#33334c', grass: false },
+  // engine merge (F2): the two training maps
+  farm: { key: 'flight/ground_farm', base: '#2d4636', dots: '#355440', grass: true },
+  town: { key: 'flight/ground_town', base: '#2b2c4a', dots: '#33355a', grass: false },
+};
 const COLLECTED = { size: 14, color: C.mint, weight: 900 } as const;
 const MISSED = { size: 15, color: C.paperInk, weight: 800, italic: true } as const;
 const CHECKPOINT = { size: 15, color: C.mint, weight: 900 } as const;
@@ -384,9 +399,8 @@ export class DeepFlightView implements SceneView {
           drawShipGround(g, assets, x, y, s.speckles, w, h);
           break;
         default: {
-          const grass = m.theme === 'suburb';
-          basicGround(g, assets, grass ? 'flight/ground_suburb' : 'flight/ground_city', x, y, w, h,
-            grass ? '#2b4a3a' : '#2a2a40', grass ? '#335644' : '#33334c', s.speckles, grass);
+          const plain = PLAIN_GROUND[m.theme] ?? PLAIN_GROUND.city!;
+          basicGround(g, assets, plain.key, x, y, w, h, plain.base, plain.dots, s.speckles, plain.grass);
         }
       }
     });
@@ -394,7 +408,7 @@ export class DeepFlightView implements SceneView {
     this.birch = s.level.id === 'birch_bakery' || s.level.id === 'birch_neighbours' ? new BirchFlightDecor(s) : null;
     this.groundProps = new PropLayer(assets, m.groundProps);
     this.props = new PropLayer(assets, m.props);
-    this.shadows = new ShadowsView(assets, [...m.props, ...m.targets.map((tg) => tg.building)], SHADOW_OFF);
+    this.shadows = new ShadowsView(assets, [...m.props, ...m.targets.map((tg) => tg.building)], THEME_SHADOW_OFF[m.theme] ?? SHADOW_OFF);
     this.eggs = new EggView(m.props); // v4 easter eggs
     const pickup = s.sim.collectible;
     this.crestValley = pickup?.timeCar ? new CrestValleyView(assets, pickup.timeCar) : null;

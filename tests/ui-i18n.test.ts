@@ -40,6 +40,8 @@ const SAME_IN_FRENCH = new Set([
   'Krix', 'Larry', 'Gary', 'Dave', 'Barb', 'Nigel', 'Brenda', 'Biscuit', 'Coach Barb', 'Aquarium', 'lasers',
   'Ptérodactyle', 'Pterodactyl', '{n}/3', '{n}/3  ({names})', '{name} · {route}', '★ {n}/{max}', '+{n} Glorbs', 's',
   '{total}  (fly {fly} · beam {beam})', 'long, Biscuit',
+  // engine merge (F5): a name
+  'Doyle',
   // L5 pier code
   'Pete', 'Sal', 'Kipper',
   // v4 1122
@@ -158,7 +160,11 @@ describe('game data is covered', () => {
       if (Array.isArray(v)) v.forEach((x) => walk(x, key));
       else if (typeof v === 'object' && v !== null) for (const [k, x] of Object.entries(v)) walk(x, k);
     };
-    for (const lv of LEVELS) walk(lv.map);
+    for (const lv of LEVELS) {
+      walk(lv.map);
+      // engine merge (F5): a training shift's deep form names its target for the flight HUD
+      if (lv.kind === 'tutorial') walk(lv.shift.map);
+    }
     expect(missing).toEqual([]);
   });
 

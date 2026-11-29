@@ -4,6 +4,7 @@ import type { HazardDef } from '../flight/hazards';
 import type { RoamingTroop } from '../flight/roam';
 import type { GroundPatch } from '../flight/pier-ground'; // L5 pier code
 import type { LevelId } from './save';
+import type { FlightCue, ZibEvent } from './humor'; // engine merge (F4)
 
 /** What to draw when a sprite is missing. */
 export type PropKind =
@@ -158,6 +159,20 @@ interface LevelBase {
    * Default 'shift'.
    */
   reportForm?: 'shift' | 'single';
+  // engine merge (F4): flight teaching and voice
+  /**
+   * Flight lessons shown on this level's first play, besides its hazard lesson: the steering steps ('drag', then
+   * 'letGo', then 'hold' over a ring). Area lessons are map data (`DeepMap.lessonZones`).
+   */
+  flightLessons?: readonly FlightStepLesson[];
+  /**
+   * Zib's flight lines this level words its own way: the moment, and the pool in `humor.zib` that says it. A moment
+   * that only some levels speak at ('start', 'highSus', 'neon') is spoken only where it is listed. The cadence is the
+   * engine's: one line per cause per flight.
+   */
+  zib?: Readonly<Partial<Record<FlightCue, ZibEvent>>>;
+  /** The lock ticks as it fills (`lock_progress`, once per quarter). Default: `LOCK_TICK_EVERYWHERE` in src/flight/deep-scene.ts. */
+  lockTick?: boolean;
   /**
    * Practice the report's Next offers after this level's first delivery, before the season flow goes on (the L2 →
    * Field Check hand-off). Played or skipped once (`fieldCheckSeen`).
@@ -165,6 +180,22 @@ interface LevelBase {
   practiceAfter?: 'fieldCheck';
   /** Lessons this level teaches (`LESSONS` in src/abduct/room-lessons.ts says when each one shows). Default none. */
   lessons?: readonly LessonId[];
+}
+
+/** The steering steps a first shift teaches, in order. */
+export type FlightStepLesson = 'drag' | 'letGo' | 'hold';
+/** Lessons about a place on a map (`tr().lessons`). */
+export type FlightAreaLesson = 'farmVerge' | 'wireGap';
+
+/** A rectangle of a map where an area lesson shows while the saucer flies in it. */
+export interface LessonZone {
+  lesson: FlightAreaLesson;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Only on the level's first play. Default: every time. */
+  firstPlay?: boolean;
 }
 
 /**
@@ -177,7 +208,10 @@ export type LessonId = 'pointBeam' | 'souvenirHint';
 export interface TutorialLevelDef extends LevelBase {
   kind: 'tutorial';
   elapsedParSec: number;
+  /** Derived from `shift.map` (`flightMapOf`, src/levels/training.ts) for the tutorial flight, until docs/ENGINE-MERGE.md F7. */
   map: FlightMap;
+  /** Engine merge (F5): this level as the one engine flies it, and the one source of its map data. */
+  shift: DeepLevelDef;
 }
 
 /** One specimen's building in a deep level. */
@@ -198,7 +232,9 @@ type MapTarget = DeepTarget<EntryDef[]>;
 
 export interface DeepMap {
   /** v3 (docs/GDD-3-new-shifts.md): pier = L5 seaside, clinic = L6 hospital campus, ship = L7 cruise ship at sea. */
-  theme: 'suburb' | 'city' | 'pier' | 'clinic' | 'ship' | 'badlands' | 'storm55' | 'grail' | 'grimsby2199' | 'invasion53';
+  theme: 'suburb' | 'city' | 'pier' | 'clinic' | 'ship' | 'badlands' | 'storm55' | 'grail' | 'grimsby2199' | 'invasion53'
+    // engine merge (F2): the two training maps
+    | 'farm' | 'town';
   collectible?: MapCollectibleDef;
   w: number;
   h: number;
@@ -214,6 +250,8 @@ export interface DeepMap {
   fuseSec?: number;
   /** L5 pier code: sand and boardwalk patches over the sea (theme 'pier'). */
   ground?: readonly GroundPatch[];
+  /** Engine merge (F4): where an area lesson shows (the L1 road verge, the L2 wire gap). */
+  lessonZones?: readonly LessonZone[];
 }
 
 /** A live shift with one to three targets and an elapsed or deadline clock. */

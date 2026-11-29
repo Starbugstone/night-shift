@@ -17,13 +17,14 @@ export class SkyWire {
   private readonly y: number;
   private readonly margin: number;
 
-  constructor(d: WireHazard) {
+  /** `poleA` / `poleB`: false where that end hangs from something already drawn (a streetlight), so it gets no pole of its own. */
+  constructor(d: WireHazard, poleA = true, poleB = true) {
     const tram = d.kind === 'tram';
     this.wire = new WireView(d.ax, d.ay, d.bx, d.by, POWER_LINE.wireGap, POWER_LINE.sag, tram, d.kind !== 'bunting');
     const poles = new Graphics();
     const r = tram ? 7 : POWER_LINE.poleR;
-    for (const [x, y] of [[d.ax, d.ay], [d.bx, d.by]] as const) {
-      poles.circle(x, y, r).fill(tram ? '#7a7f95' : '#6b4a2e').stroke({ color: C.ink, width: 3 });
+    for (const [x, y, pole] of [[d.ax, d.ay, poleA], [d.bx, d.by, poleB]] as const) {
+      if (pole) poles.circle(x, y, r).fill(tram ? '#7a7f95' : '#6b4a2e').stroke({ color: C.ink, width: 3 });
     }
     this.x = (d.ax + d.bx) / 2;
     this.y = (d.ay + d.by) / 2;

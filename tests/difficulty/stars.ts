@@ -242,6 +242,99 @@ function tutorialAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']
   };
 }
 
+/**
+ * Engine merge (docs/ENGINE-MERGE.md F3, F6): the same attempt as `tutorialAttempt`, flown on the one engine. The
+ * same hand follows the same waypoints through a `DeepFlightScene` over the level's deep form, a sighting respawns
+ * at the launch (the checkpoint of a one-target shift) with the world and the shift clock still running, and the
+ * room charges the shift clock as `DeepAbductScene` does. The stars come from the shift's summary.
+ *
+ * The random wait before the hand starts is not charged, as in `tutorialAttempt` (it resets the attempt clock after
+ * its warm-up): it stands for when the player happens to set off, not for time they played.
+ *
+ * Until F6 only tests/levels-training-switch.test.ts calls it, to measure the Night owl pars. F6 makes
+ * `evaluateStars` call it for every level with an approach, and deletes `tutorialAttempt`.
+ */
+export function trainingShiftAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], profile: HumanProfile, seed: number): StarRun {
+  const approach = APPROACHES[entry.roomId];
+  if (!approach) throw new Error(`Missing tutorial approach to ${entry.roomId}`);
+  const route = [...approach, entry];
+  const ctx = flightContext();
+  const hand = humanSteering(profile, seed);
+  const shift = new DeepRun(level.shift, LEVELS.findIndex(l => l.id === level.id));
+  const warm = Math.floor(rng(seed)() * 9 / DT) * DT;
+  let locked = false;
+  const scene = new DeepFlightScene({
+    ctx, level: level.shift, run: shift,
+    onLocked: (target, slot) => { shift.startAbduct(target, slot); locked = true; },
+    onSunrise() { throw new Error('A training shift has no deadline'); },
+    onQuit() { throw new Error('Difficulty player quit the training flight'); },
+  });
+  const { sim } = scene;
+  for (let f = Math.round(warm / DT); f > 0; f--) scene.update(DT);
+  let waypoint = 0;
+  let t = 0;
+  let peakSuspicion = 0;
+  const sightings: Sighting[] = [];
+  while (!locked && t < 120) {
+    const wasFlying = scene.state === 'fly';
+    if (wasFlying) {
+      const s = sim.saucer;
+      const aim = route[waypoint]!;
+      const sx = s.x - sim.camX;
+      const sy = s.y - sim.camY;
+      const dx = aim.x - s.x;
+      const dy = aim.y - s.y;
+      const d = Math.hypot(dx, dy);
+      const last = waypoint === route.length - 1;
+      const lead = last ? Math.min(170, d * 0.9) : 170;
+      const damp = last ? 0.35 : 0.1;
+      const down = !last || d >= 22;
+      steer(ctx.pointer, hand({
+        down,
+        x: sx + dx / Math.max(1, d) * lead - s.vx * damp,
+        y: sy + dy / Math.max(1, d) * lead - s.vy * damp,
+      }, t, sx, sy, down ? String(waypoint) : 'hover'));
+      if (!last && d < 50) waypoint++;
+    } else {
+      // the same patience as on the tutorial card (3.4 s), then one tap
+      steer(ctx.pointer, scene.state === 'spotted' && scene.st >= TUTORIAL_RETRY_TAP_SEC ? RETRY_TAP : undefined);
+      if (scene.state === 'spotted') waypoint = 0;
+    }
+    t += DT;
+    ctx.time += DT;
+    scene.update(DT);
+    peakSuspicion = Math.max(peakSuspicion, sim.suspicion);
+    if (wasFlying && sim.phase === 'spotted') {
+      const h = sim.spottedBy;
+      sightings.push({ leg: 1, hazard: h, cause: sim.field.spotCause(h), x: Math.round(sim.saucer.x), y: Math.round(sim.saucer.y), t: shift.elapsed - warm, exposure: {} });
+    }
+  }
+  const roomId = shift.current?.roomId;
+  const room = roomId && playAbduction(roomId, profile, seed, roomRulesOf(level));
+  if (room) {
+    shift.tick(room.shiftSec);
+    shift.finishAbduct(room.result);
+  }
+  const summary = shift.summary();
+  const seconds = shift.elapsed - warm;
+  return {
+    seed,
+    stars: room ? computeStars(level, { ...summary, elapsedSec: seconds }) : [false, false, false, false],
+    seconds,
+    rooms: roomId ? [roomId] : [],
+    sightings,
+    roomFailures: room && !room.delivered && roomId ? [`${roomId}: ${room.failReason}`] : [],
+    tutorialSpots: shift.spotted,
+    tutorialObstacle: room ? room.approachedObstacle : undefined,
+    peakSuspicion,
+  };
+}
+
+/** One attempt of a training shift on the tutorial flight, as the release evaluator scores it until F6. */
+export function tutorialFlightAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], profile: HumanProfile, seed: number): StarRun {
+  return tutorialAttempt(level, entry, profile, seed);
+}
+
 export function evaluateBirchDetours(level: DeepLevelDef, profile: HumanProfile, seeds: number, play: FirstAbduction) {
   const runs = Array.from({ length: seeds }, (_, i) => deepShift(level, profile, i + 1, play, 'birch'));
   return {

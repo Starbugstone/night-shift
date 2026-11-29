@@ -160,12 +160,33 @@ export type DeepZibEvent =
   | 'evacuees1953'
   | 'spotter1953' // v4 openings
   | 'cruisers1955' // v4 openings
+  | 'driver' // engine merge (F1)
   | 'twoOfThree'
   | 'birchHandprint' | 'birchRetry' | 'birchLaunch' | 'birchBinLid' | 'birchReturned'
   // v0.2 copy: the Bakery's shift opener
   | 'birchBakery';
 
 export const DEEP_ZIB: Record<DeepZibEvent, readonly string[]> = en.humor.deepZib;
+
+/**
+ * Engine merge (docs/ENGINE-MERGE.md F4): every flight moment Zib can speak at. 'start' (the shift opener) and
+ * 'highSus' (the fuse passes 70%) have no line of their own in `deepZib`: a level speaks at them only when its `zib`
+ * field words them.
+ */
+export type FlightCue = DeepZibEvent | 'start' | 'highSus';
+
+/** Whether this level words `cue` its own way (`LevelBase.zib`). */
+export function hasOwnLine(level: { zib?: Readonly<Partial<Record<FlightCue, ZibEvent>>> }, cue: FlightCue): boolean {
+  return level.zib?.[cue] !== undefined;
+}
+
+/** Zib's line for a flight moment on this level: its own wording when the level gives one, else the shared line. */
+export function flightZibLine(level: { zib?: Readonly<Partial<Record<FlightCue, ZibEvent>>> }, cue: FlightCue, seed: number): string {
+  const own = level.zib?.[cue];
+  if (own) return zibLine(own, seed);
+  // 'start' and 'highSus' are only ever asked for where the level words them
+  return cue === 'start' || cue === 'highSus' ? '' : deepZibLine(cue, seed);
+}
 
 /** Zib's line for a deep-level event, in the current language. */
 export function deepZibLine(evt: DeepZibEvent, seed: number): string {

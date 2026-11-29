@@ -18,12 +18,15 @@ import { NeonView } from './overlays';
 import { cameraHead, CraneView, FlockView, HelicopterView, post, SkyWire } from './sky';
 import { AmbulanceView, FlashBar, PhotographerView, StewardView } from './special-hazards';
 import { arc, ConeView, dashedLine, lamp } from './tells';
+import { drawVehicleFallback } from '../props';
 import { CameraView, VehicleView } from './world';
 
 type Sync = (cam: CameraView, t: number, rm: boolean, hot: number) => void;
 
 function carBody(assets: Assets, key: CarKey, police: boolean, scale: number): VehicleView {
   return new VehicleView(assets, key, scale, (g, w, h) => {
+    // engine merge (F2): the pickup and the van keep their own no-art drawing
+    if (key === 'flight/pickup_top' || key === 'flight/van_top') return drawVehicleFallback(g, key === 'flight/van_top' ? 'van' : 'pickup', w, h);
     roundRectPath(g, -w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 14);
     g.fillStyle = police ? '#20263a' : key.includes('taxi') ? '#f2c230' : '#6a7aa0';
     g.fill();
@@ -254,13 +257,14 @@ export class HazardViews {
         this.ground.addChild(body.root);
         this.detectors.addChild(bark.root);
         this.bubbles.addChild(bark.shout);
+        if (bark.doze) this.bubbles.addChild(bark.doze);
         return (cam, t, rm, hot) => {
           const seen = hot > 0; // F20: in its ring while the fuse burns, whoever saw the saucer first
           body.root.visible = cam.sees(d.x, d.y, 80);
           if (body.root.visible) body.sync(t, rm, seen);
           bark.root.visible = cam.sees(d.x, d.y, d.rMax + 20);
           if (bark.root.visible) bark.sync(f.a[i]!, t, rm, hot, seen);
-          else bark.shout.visible = false;
+          else bark.hide();
         };
       }
       case 'porch': {
@@ -341,7 +345,7 @@ export class HazardViews {
         };
       }
       case 'neon': {
-        const neon = new NeonView(assets, d.x, d.y, d.r, gt(d.text), true);
+        const neon = new NeonView(assets, d.x, d.y, d.r, gt(d.text), !d.letters);
         this.detectors.addChild(neon.glow, neon.root);
         return (cam, t, rm) => {
           neon.root.visible = neon.glow.visible = cam.sees(d.x, d.y, d.r);
@@ -362,7 +366,9 @@ export class HazardViews {
         };
       }
       case 'wire': {
-        const wire = new SkyWire(d);
+        // engine merge (F2): an end that hangs from a streetlight needs no pole of its own (no deep map has one)
+        const lit = (x: number, y: number): boolean => s.level.map.props.some((p) => p.kind === 'streetlight' && Math.hypot(p.x - x, p.y - y) < 8);
+        const wire = new SkyWire(d, !lit(d.ax, d.ay), !lit(d.bx, d.by));
         this.sky.addChild(wire.root);
         return (cam, t, rm) => wire.sync(cam, s.lineFlash[i]!, t, rm);
       }

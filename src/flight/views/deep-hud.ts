@@ -20,7 +20,7 @@ import { propSize } from '../props';
 import { RING_R, SUSPICION } from '../sim';
 import { mapCollectibleMinimapMark } from './collectible';
 import { FlightBanner, ZibBubble, tick } from './overlays';
-import { flightLesson } from './progression-hint';
+import { flightLesson, lessonIcon } from './progression-hint';
 
 const MINI_W = 84;
 const HUD_Y = HUD_ROW.y + HUD_ROW.h + 10;
@@ -326,7 +326,7 @@ export class DeepFlightHud {
       // below the saucer as usual; above it while it flies low (the start of a map), with hysteresis
       const sy = sim.saucer.y - sim.camY;
       this.hintAbove = sy > (this.hintAbove ? 660 : 700);
-      this.hint.sync(VIEW_W / 2, this.hintAbove ? Math.max(260, sy - 112) : 800, 52, tip, 20, 'hold', t, rm);
+      this.hint.sync(VIEW_W / 2, this.hintAbove ? Math.max(260, sy - 112) : 800, 52, tip, 20, lessonIcon(s, tip), t, rm);
     }
   }
 }

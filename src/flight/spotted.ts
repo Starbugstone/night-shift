@@ -386,6 +386,7 @@ function paintLens(g: CanvasRenderingContext2D, cause: SpotCause, words: Strings
       break;
     case 'police':
     case 'patrol':
+    case 'driver': // engine merge (F3)
     case 'traffic': {
       // dashboard, wheel and whatever hangs off the mirror
       g.fillStyle = '#0c0a18';
@@ -415,8 +416,35 @@ function paintLens(g: CanvasRenderingContext2D, cause: SpotCause, words: Strings
         g.lineTo(PW / 2 + sw + 13, 66);
         g.fill();
         text(g, words.fare, PW - 12, PH - 12, 13, '#ffcf4a', 'right', 900);
+      } else if (cause === 'driver') {
+        // engine merge (F3): no dashcam, just a pair of fluffy dice and a cracked windscreen
+        g.strokeStyle = '#0c0a18';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(PW / 2, 0);
+        g.lineTo(PW / 2 - 9, 38);
+        g.moveTo(PW / 2, 0);
+        g.lineTo(PW / 2 + 12, 52);
+        g.stroke();
+        for (const [x, y] of [[PW / 2 - 9, 48], [PW / 2 + 12, 62]] as const) {
+          roundRectPath(g, x - 10, y - 10, 20, 20, 5);
+          g.fillStyle = '#f4efe2';
+          g.fill();
+          g.stroke();
+          g.fillStyle = '#0c0a18';
+          for (const [dx, dy] of [[-4, -4], [4, 4], [0, 0]] as const) g.fillRect(x + dx - 1.5, y + dy - 1.5, 3, 3);
+        }
+        g.strokeStyle = 'rgba(255,255,255,0.5)';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(PW - 70, 18);
+        g.lineTo(PW - 52, 44);
+        g.lineTo(PW - 64, 60);
+        g.moveTo(PW - 52, 44);
+        g.lineTo(PW - 30, 50);
+        g.stroke();
       } else text(g, cause === 'police' ? words.unit4 : words.patrol2, PW - 12, PH - 12, 13, '#cfd6ff', 'right', 900);
-      text(g, words.rec, 30, 19, 13, '#ffffff', 'left', 900);
+      if (cause !== 'driver') text(g, words.rec, 30, 19, 13, '#ffffff', 'left', 900);
       break;
     }
     case 'watcher':
@@ -670,6 +698,36 @@ function person(g: CanvasRenderingContext2D, cause: SpotCause, t: number, rm: bo
       g.moveTo(61, 37);
       g.lineTo(66, 19);
       g.lineTo(78, 17);
+      g.stroke();
+      break;
+    }
+    case 'driver': {
+      // engine merge (F3): the neighbour at the wheel, in a checked shirt and a peaked cap
+      shoulders(g, '#b8433a');
+      g.save();
+      roundRectPath(g, -62, 36, 124, 150, 40);
+      g.clip();
+      g.fillStyle = 'rgba(27,20,51,0.28)';
+      for (let k = -62; k < 62; k += 26) g.fillRect(k + 8, 36, 9, 150);
+      for (let k = 50; k < 190; k += 26) g.fillRect(-62, k, 124, 9);
+      g.restore();
+      face(g, true);
+      g.beginPath();
+      g.moveTo(-44, -14);
+      g.quadraticCurveTo(-42, -56, 2, -54);
+      g.quadraticCurveTo(44, -52, 44, -16);
+      g.closePath();
+      g.fillStyle = '#3f6f4a';
+      g.fill();
+      g.stroke();
+      // the peak, over the eye that is looking up
+      g.beginPath();
+      g.moveTo(-46, -16);
+      g.quadraticCurveTo(-78, -22, -84, -6);
+      g.quadraticCurveTo(-62, -10, -40, -8);
+      g.closePath();
+      g.fillStyle = '#2f5438';
+      g.fill();
       g.stroke();
       break;
     }

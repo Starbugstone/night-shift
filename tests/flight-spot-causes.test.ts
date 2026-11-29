@@ -26,12 +26,12 @@ function detectorTypes(): Set<HazardDef['type']> {
 }
 
 /** Present-day maps: the modern causes (police, porch lights, CCTV...) belong here. */
-const MODERN: ReadonlySet<Theme> = new Set(['suburb', 'city', 'pier', 'clinic', 'ship']);
+const MODERN: ReadonlySet<Theme> = new Set(['suburb', 'city', 'pier', 'clinic', 'ship', 'farm', 'town']);
 /** Period maps: only their own causes (and timeless ones) may catch the saucer there. */
 const PERIOD: ReadonlySet<Theme> = new Set(['badlands', 'storm55', 'grail', 'grimsby2199', 'invasion53']);
 
 /** Causes from the present day. They may only appear on MODERN maps. */
-const MODERN_CAUSES: ReadonlySet<SpotCause> = new Set(['police', 'patrol', 'traffic', 'porch', 'watcher', 'dog', 'heli', 'camera', 'window']);
+const MODERN_CAUSES: ReadonlySet<SpotCause> = new Set(['police', 'patrol', 'traffic', 'porch', 'watcher', 'dog', 'heli', 'camera', 'window', 'driver']);
 /** Causes that read right in any era. */
 const TIMELESS: ReadonlySet<SpotCause> = new Set(['dog']);
 /** Each level-specific cause and the map theme(s) it belongs to. */

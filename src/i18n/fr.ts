@@ -824,6 +824,8 @@ export const fr: Strings = {
         // v4 openings
         evacuees1953: 'Pièce A · photo de l’évacuation',
         cruisers1955: 'Pièce A · photo prise d’une décapotable',
+        // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+        driver: 'Pièce A · un pare-brise très sale',
         spotter1953: 'Pièce A · carnet du guet aérien',
         // v4 2199
         poetry: "Division des gardes-poètes",
@@ -988,6 +990,8 @@ export const fr: Strings = {
       // v4 openings
       evacuees1953: ['Des phares ! On ne double jamais une évacuation. C’est malpoli, et c’est une preuve.'],
       cruisers1955: ['Des voitures qui paradent ! J’attends un trou, comme un enjoliveur bien élevé.'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['Des phares sur la route ! Qui roule à une heure pareille ? À part moi.'],
       spotter1953: ['Des jumelles sur le clocher ! C’est une Pruitt ? Elles guettent depuis 1953 ?!'],
       // v4 2199
       start12: ["Ils ont envoyé des poètes. Vrell, leurs livres sont chargés ?"],
@@ -1107,6 +1111,8 @@ export const fr: Strings = {
       // v4 openings
       evacuees1953: ['Un break plein d’évacués fait une embardée, klaxonne et signale une soucoupe volante, à peine servie.'],
       cruisers1955: ['Une décapotable pleine d’ados pile net. Lundi, tout le lycée « l’a vu en premier ».'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['Le chauffeur pile, écarquille les yeux, et décide de changer de métier. Ou de lunettes.', 'Un type au volant appelle la radio de nuit pour parler de vous. On le met en attente.'],
       spotter1953: ['Edna Pruitt, guetteuse bénévole du ciel, note « une soucoupe, chromes bon marché ». Sa fille reprendra le carnet.'],
       // v4 2199
       poetry: ["Selon le garde-poète, tout le monde est resté pour le rappel. La plupart des gens étaient évanouis."],
@@ -1142,6 +1148,8 @@ export const fr: Strings = {
       // v4 openings
       evacuees1953: ['ILS SONT LÀ ! ACCÉLÈRE, HAROLD !'],
       cruisers1955: ['EH, JOLIE CAISSE !', 'QUI CONDUIT UN ENJOLIVEUR ?'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['C’EST QUOI, ÇA ?!', 'LÀ, JE SUIS RÉVEILLÉ !'],
       spotter1953: ['ENGIN NON IDENTIFIÉ, CAP AU SUD !', 'EDNA L’A VU EN PREMIER !'],
       // v4 2199
       poetry: ["UN RAPPEL !"],
@@ -1181,6 +1189,8 @@ export const fr: Strings = {
       // v4 openings
       evacuees1953: ['J’ai doublé l’évacuation. La prochaine fois, j’attends mon tour comme un envahisseur civilisé.'],
       cruisers1955: ['Repéré en traversant un samedi soir. La prochaine fois, je regarde des deux côtés. Deux fois.'],
+      // engine merge (F1): a neighbour’s car (the farm pickup, the laundry van)
+      driver: ['Pris dans les phares. La prochaine fois, la voiture passe D’ABORD, moi ensuite.', 'Le chauffeur m’a vu. Je me suis figé. Se figer, c’est un truc de chevreuil, Zib, pas de pilote.'],
       spotter1953: ['Une Pruitt m’a repéré. En 1953. Évidemment.'],
       // v4 2199
       poetry: ["Je préfère tenter ma chance dans le sas."],
@@ -2126,6 +2136,7 @@ export const fr: Strings = {
     Dummy: 'Mannequin',
     "The decoy woke up. On a live call, that's a police report.": "Le leurre s'est réveillé. En mission, ça finit en rapport de police.",
     'Farmer Doyle': 'Le fermier Doyle',
+    Doyle: 'Doyle', // engine merge (F5): his chip on the flight HUD
     Larry: 'Larry',
     'Dentist Dave': 'Dave le dentiste',
     'Coach Barb': 'Coach Barb',

@@ -30,7 +30,8 @@ export type CarKey = 'flight/police_top' | 'flight/sedan_top' | 'flight/taxi_top
 export interface CarHazard {
   type: 'car';
   key: CarKey;
-  role: 'police' | 'patrol';
+  /** 'driver' (one engine, docs/ENGINE-MERGE.md F1): a neighbour's car, no siren and no light bar; its own SPOTTED card. */
+  role: 'police' | 'patrol' | 'driver';
   path: Vec2[];
   /** Closed loop (last point joins the first) or back-and-forth. */
   loop: boolean;
@@ -45,6 +46,15 @@ export interface CarHazard {
   sweepRate: number;
   /** Rotating light-bar detection radius around the car; 0 = none. */
   barR: number;
+  /**
+   * One engine (F1): the car turns at no more than this many rad/s, at corners and when it turns round at an end
+   * (the headlights swing as it does, and may still be swinging as it drives off). A there-and-back car with a turn
+   * rate first waits `dwell` at the start of its route, then drives (`TurnTrack`). Omitted: the car drives off at
+   * once, corners blend over 60 px and it turns exactly half a turn over `dwell`.
+   */
+  turnRate?: number;
+  /** One engine (F1): the car's length in px. Its headlights start 0.45 of it ahead of the centre. Default 150. */
+  noseLen?: number;
 }
 
 /** A stream of cars along a road lane, evenly spaced, each with headlights. */
@@ -103,6 +113,8 @@ export interface DogHazard {
   rMax: number;
   period: number;
   phase: number;
+  /** One engine (F2): a dog asleep in its yard: a floating "z", and "woof?" as its ring peaks. Default false. */
+  dozing?: boolean;
 }
 
 /** Bats or pigeons flying a closed loop. Solid: they bump the saucer. */
@@ -174,6 +186,10 @@ export interface NeonHazard {
   r: number;
   text: string;
   billboard: boolean;
+  /** One engine (F1): flicker clock offset in seconds, so two signs stutter out of step. Default `x × 0.001`. */
+  flicker?: number;
+  /** One engine (F2): a small shop sign, each letter lit by itself, instead of the roadside board. Default false. */
+  letters?: boolean;
 }
 
 /**
@@ -347,6 +363,8 @@ export const SPOT_CAUSES = [
   'spotter1953',
   // v4 openings: L9's Saturday-night cruisers on the cross street
   'cruisers1955',
+  // engine merge (F1): a neighbour's car (the farm pickup, the laundry van)
+  'driver',
 ] as const;
 export type SpotCause = (typeof SPOT_CAUSES)[number];
 
@@ -367,6 +385,96 @@ export const TRAFFIC_LANE = 32;
  *  counterweight tail behind the pivot is this fraction of `len`. */
 export const CRANE_TAIL = 60 / 460;
 const CORNER_BLEND = 60;
+
+/**
+ * One engine (docs/ENGINE-MERGE.md F1): a car that turns at a capped rate (`CarHazard.turnRate`), as a pure function
+ * of the time along its route. A there-and-back car waits `dwell` at the start of its route (already facing down
+ * it), drives out, waits `dwell` at the far end, drives back, and so on; a loop just drives. It follows a target
+ * heading (the segment it is on, reversed on the way back) that changes at each corner and each end, and turns
+ * towards it at `rate`. A turn may still be going when the next one starts, so `heading` replays the changes of the
+ * current lap from the heading the lap started with. No allocation after the constructor.
+ */
+export class TurnTrack {
+  /** Seconds per lap: both dwells and both runs, or once round a loop. */
+  readonly period: number;
+  private readonly run: number;
+  /** Lap time of each change of target heading, ascending, and the heading asked for from then on. */
+  private readonly when: Float64Array;
+  private readonly want: Float64Array;
+  /** Heading at the start of the first lap (facing down the route) and of every later one (as the last lap left it). */
+  private readonly cold: number;
+  private readonly warm: number;
+
+  constructor(private readonly route: Route, private readonly speed: number, private readonly dwell: number, private readonly rate: number) {
+    const n = route.n;
+    const run = this.run = route.total / speed;
+    const when: number[] = [];
+    const want: number[] = [];
+    if (route.loop) {
+      this.period = run;
+      for (let i = 1; i < n; i++) {
+        when.push(route.cum[i]! / speed);
+        want.push(route.segHeading(i));
+      }
+    } else {
+      this.period = 2 * (run + dwell);
+      for (let i = 1; i < n; i++) {
+        when.push(dwell + route.cum[i]! / speed);
+        want.push(route.segHeading(i));
+      }
+      // the far end: it turns round while it waits, and goes on turning as it drives back if `dwell` was short
+      when.push(dwell + run);
+      want.push(wrapAngle(route.segHeading(n - 1) + Math.PI));
+      for (let i = n - 1; i >= 1; i--) {
+        when.push(2 * dwell + run + (route.total - route.cum[i]!) / speed);
+        want.push(wrapAngle(route.segHeading(i - 1) + Math.PI));
+      }
+    }
+    this.when = Float64Array.from(when);
+    this.want = Float64Array.from(want);
+    this.cold = n > 0 ? route.segHeading(0) : -Math.PI / 2;
+    // a lap ends as the last one did once any stretch was long enough to finish a turn: a few laps settle every route
+    let warm = this.cold;
+    for (let lap = 0; lap < 4; lap++) warm = this.replay(warm, this.period);
+    this.warm = warm;
+  }
+
+  /** Where the car is at route time `time` (s), into `out`. */
+  place(time: number, out: { x: number; y: number }): void {
+    const { route, run, dwell, speed } = this;
+    if (route.loop) {
+      route.at(speed * time, out);
+      return;
+    }
+    const tau = ((time % this.period) + this.period) % this.period;
+    route.at(tau < dwell ? 0 : tau < dwell + run ? (tau - dwell) * speed : tau < 2 * dwell + run ? route.total : route.total - (tau - 2 * dwell - run) * speed, out);
+  }
+
+  /** Which way the car faces at route time `time` (s). */
+  heading(time: number): number {
+    const lap = Math.floor(time / this.period);
+    return this.replay(lap <= 0 ? this.cold : this.warm, time - lap * this.period);
+  }
+
+  private replay(from: number, tau: number): number {
+    let h = from;
+    // each lap starts by turning onto the first segment: the car has just come back to the start, or round the loop
+    let target = this.cold;
+    let last = 0;
+    for (let i = 0; i < this.when.length && this.when[i]! <= tau; i++) {
+      h = this.toward(h, target, this.when[i]! - last);
+      target = this.want[i]!;
+      last = this.when[i]!;
+    }
+    return this.toward(h, target, tau - last);
+  }
+
+  private toward(h: number, target: number, sec: number): number {
+    const diff = wrapAngle(target - h);
+    const step = this.rate * sec;
+    return Math.abs(diff) <= step ? target : wrapAngle(h + Math.sign(diff) * step);
+  }
+}
 
 export interface CarRT {
   x: number;
@@ -407,6 +515,8 @@ export class HazardField {
   /** Cars for 'car' (one) and 'traffic' (several) hazards, indexed by hazard. */
   readonly cars: CarRT[][];
   readonly routes: (Route | null)[];
+  /** One engine (F1): hazard i's turn track when it is a car with a `turnRate`, else null. */
+  private readonly turns: (TurnTrack | null)[] = [];
   /** Number of porch lights; porch hazard i -> porch slot porchSlot[i]. */
   readonly porchCount: number;
   readonly porchSlot: Int16Array;
@@ -450,9 +560,11 @@ export class HazardField {
       const d = defs[i]!;
       let cars: CarRT[] = [];
       let route: Route | null = null;
+      let turn: TurnTrack | null = null;
       if (d.type === 'car') {
         cars = [newCar(d.key)];
         route = new Route(d.path, d.loop);
+        if (d.turnRate !== undefined) turn = new TurnTrack(route, d.speed, d.dwell, d.turnRate);
       } else if (d.type === 'traffic') {
         const len = Math.abs(d.to - d.from) + CAR_LEN * 2;
         const count = Math.max(1, Math.ceil(len / d.gap));
@@ -471,6 +583,7 @@ export class HazardField {
       }
       this.cars.push(cars);
       this.routes.push(route);
+      this.turns.push(turn);
     }
     this.porchCount = porch;
     this.ambCount = amb;
@@ -492,8 +605,14 @@ export class HazardField {
         case 'car': {
           const car = this.cars[i]![0]!;
           const r = this.routes[i]!;
+          const turn = this.turns[i];
           let h: number;
-          if (d.loop) {
+          if (turn) {
+            // one engine (F1): a car with a turn rate keeps its own time along the route
+            const time = d.phase / d.speed + t;
+            turn.place(time, this.tmp);
+            h = turn.heading(time);
+          } else if (d.loop) {
             h = r.at(d.phase + d.speed * t, this.tmp, CORNER_BLEND);
           } else {
             // ping-pong with a dwell (turning round) at each end
@@ -515,8 +634,9 @@ export class HazardField {
           car.x = this.tmp.x;
           car.y = this.tmp.y;
           car.heading = h;
-          car.ox = car.x + Math.cos(h) * CAR_LEN * 0.45;
-          car.oy = car.y + Math.sin(h) * CAR_LEN * 0.45;
+          const len = d.noseLen ?? CAR_LEN;
+          car.ox = car.x + Math.cos(h) * len * 0.45;
+          car.oy = car.y + Math.sin(h) * len * 0.45;
           car.cone = h + d.sweepAmp * Math.sin(t * d.sweepRate + d.phase * 0.01);
           this.x[i] = car.x;
           this.y[i] = car.y;
@@ -661,7 +781,7 @@ export class HazardField {
         case 'neon':
           this.x[i] = d.x;
           this.y[i] = d.y;
-          this.on[i] = neonOn(t + d.x * 0.001) ? 1 : 0;
+          this.on[i] = neonOn(t + (d.flicker ?? d.x * 0.001)) ? 1 : 0;
           this.a[i] = neonScramble(t);
           break;
         case 'crane': {
@@ -974,7 +1094,7 @@ export class HazardField {
     switch (d.type) {
       case 'hum': return d.outer;
       case 'car':
-        return Math.max(d.coneRange + CAR_LEN, d.barR);
+        return Math.max(d.coneRange + (d.noseLen ?? CAR_LEN), d.barR);
       case 'watcher':
       case 'camera':
         return d.range;
