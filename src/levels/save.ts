@@ -42,9 +42,8 @@ export interface EconomyNote {
   helpers: UpgradeId[];
 }
 
-/** Tutorials: [Delivered, Still asleep, Night owl]. Deep levels: [Delivered all 3, Ghost, Night owl]. */
 /**
- * Delivered, Still asleep / Ghost, Night owl, and (v4) the town pickup star: the level's map
+ * Delivered, Still asleep (training shifts) / Ghost, Night owl, and (v4) the town pickup star: the level's map
  * collectible taken on a successful run. L1 has no pickup, so its fourth star stays false and unshown.
  */
 export type Stars = [boolean, boolean, boolean, boolean];
@@ -54,7 +53,7 @@ export const PICKUP_STAR = 3;
 export interface LevelProgress<Pickup extends string = MapCollectibleId> {
   stars: Stars;
   delivered: boolean;
-  /** Best combined flight + abduction time of a delivered run (deep: whole-shift time). */
+  /** Best whole-shift time (flight and rooms) of a delivered run. */
   bestTimeSec: number | null;
   attempts: number;
   /** The map pickup has appeared on a filed report at least once. */
@@ -159,7 +158,7 @@ function finiteNonNeg(v: unknown, fallback: number, max = 1e9): number {
 }
 
 /**
- * v0.2 council round 4 (Sol P1): the recognised level-record fields a build writes, each with the values it may hold.
+ * The recognised level-record fields a build writes, each with the values it may hold.
  * A value outside them (`"stars": [null]`, `"attempts": "3"`, `"delivered": 1`) is damage the reader throws away.
  */
 const isLevelTime = (v: unknown): boolean => v === undefined || v === null || (typeof v === 'number' && Number.isFinite(v) && v > 0);
@@ -200,7 +199,7 @@ function readLevel(raw: unknown, path = 'level', damage?: string[]): LevelProgre
 }
 
 /**
- * v0.2 council round 5 (Sol P3): a kept shelf entry whose `first` is not a count (`"broken"`, `null`, `-1`) is damage:
+ * A kept shelf entry whose `first` is not a count (`"broken"`, `null`, `-1`) is damage:
  * the reader defaults it, so the entry is stored back repaired. A missing `first` is not.
  */
 function shelfFirst(e: Record<string, unknown>, path: string, damage?: string[]): number {
@@ -320,7 +319,7 @@ function isMapCollectibleId(value: unknown): value is MapCollectibleId {
 }
 
 /**
- * Turn anything (parsed JSON, garbage, older shapes) into a valid SaveData. v0.2 council round 4 (Sol P1): `damage`,
+ * Turn anything (parsed JSON, garbage, older shapes) into a valid SaveData. `damage`,
  * when given, collects the path of every malformed recognised value the result leaves out (a mistyped field, a level
  * record that is not an object or holds a mistyped field, a non-string upgrade, an unreadable shelf entry for a known
  * souvenir or specimen). Unknown fields, ids and items are not damage: older and newer builds write them.
@@ -330,7 +329,7 @@ export function validateSave(raw: unknown, levelIds: readonly string[] = LEVEL_I
   for (const id of levelIds) out.levels[id] ??= defaultLevel();
   if (!isObj(raw)) return out;
   if (damage) for (const [field, valid] of Object.entries(SAVE_FIELD_TYPES)) if (Object.hasOwn(raw, field) && !valid(raw[field])) damage.push(field);
-  // v0.2 council round 5 (Neon 4): a negative count has the right type but is clamped to 0 below
+  // a negative count has the right type but is clamped to 0 below
   if (damage) for (const field of ['glorbs', 'reports'] as const) if (isFiniteNumber(raw[field]) && (raw[field] as number) < 0) damage.push(field);
   out.glorbs = Math.floor(finiteNonNeg(raw.glorbs, 0, 999999));
   const levels = isObj(raw.levels) ? raw.levels : {};
@@ -398,7 +397,7 @@ const isFiniteNumber = (v: unknown): boolean => typeof v === 'number' && Number.
 const isBool = (v: unknown): boolean => typeof v === 'boolean';
 
 /**
- * The type every recognised top-level save field has in a save some build wrote (v0.2 council round 2, Sol P2).
+ * The type every recognised top-level save field has in a save some build wrote.
  * A record with one of them mistyped (`"glorbs": null`, `"levels": []`, `"muted": "broken"`) is not a save.
  */
 export const SAVE_FIELD_TYPES: Readonly<Record<string, (value: unknown) => boolean>> = {
@@ -424,7 +423,7 @@ export const SAVE_FIELD_TYPES: Readonly<Record<string, (value: unknown) => boole
 } satisfies Record<keyof SaveData, (value: unknown) => boolean>;
 
 /**
- * A level record that holds at least one value `readLevel` keeps. v0.2 council round 5 (Sol P2): that includes an
+ * A level record that holds at least one value `readLevel` keeps. That includes an
  * earned star in one of the four slots of a damaged star list (`[true, true, null, false]`), which `readLevel` keeps.
  */
 function isUsableLevel(record: unknown): boolean {
@@ -439,7 +438,7 @@ function isUsableLevel(record: unknown): boolean {
 }
 
 /**
- * The fields whose value is progress or a setting, and when that value is usable (v0.2 council round 3, Sol P2).
+ * The fields whose value is progress or a setting, and when that value is usable.
  * `version` alone is not a save, and neither is a level map with only `null` or broken records, an upgrade list
  * with no known upgrade, an unknown language or a shelf with no readable entry.
  */
@@ -485,7 +484,7 @@ function readSaveShape(stored: string | null): Record<string, unknown> | null {
 }
 
 /**
- * The current key only (v0.2 council round 3, Fable F4): a record that fails the type checks but whose `levels`
+ * The current key only: a record that fails the type checks but whose `levels`
  * holds at least one usable level record is this build's own save with a damaged field, not an empty value.
  * `validateSave` keeps its progress and defaults the bad field, so an older key never replaces it.
  */
@@ -495,7 +494,7 @@ function salvageCurrent(stored: string | null, anyValue = false): Record<string,
   try { raw = JSON.parse(stored); } catch { return null; }
   if (!isObj(raw)) return null;
   if (SAVE_FIELD_USABLE.levels!(raw.levels)) return raw;
-  // Opus O6: with no older save to fall back to, any usable value is repaired rather than thrown away
+  // with no older save to fall back to, any usable value is repaired rather than thrown away
   return anyValue && Object.entries(SAVE_FIELD_USABLE).some(([field, ok]) => Object.hasOwn(raw, field) && ok(raw[field])) ? raw : null;
 }
 
@@ -505,7 +504,7 @@ export function isStoredSave(stored: string | null): boolean {
 }
 
 /**
- * v0.2 council round 4 (Opus O2): not a save, but a damaged one whose level records survive (salvageCurrent's rule).
+ * Not a save, but a damaged one whose level records survive (salvageCurrent's rule).
  * The loader salvages the newest such older value before it gives up on the file.
  */
 export function isSalvageableSave(stored: string | null): boolean {
@@ -515,9 +514,9 @@ export function isSalvageableSave(stored: string | null): boolean {
 // v0.2 damaged save (2026-11-27): the loader says what it found, so the title can offer a reset for a damaged file.
 /**
  * `ok`: a save loaded as stored (or an older save migrated with nothing broken in the way), or there was nothing
- * stored at all. `repaired`: the save was damaged (a mistyped field, or malformed data inside one, round 4 Sol P1)
+ * stored at all. `repaired`: the save was damaged (a mistyped field, or malformed data inside one)
  * and loaded repaired. `recovered`: an older save loaded past a newer stored value that was not a save, or a damaged
- * older save was salvaged (round 4, Opus O2). `unreadable`: something is stored but nothing in it is usable, so the
+ * older save was salvaged. `unreadable`: something is stored but nothing in it is usable, so the
  * game starts fresh.
  */
 export type SaveStatus = 'ok' | 'repaired' | 'recovered' | 'unreadable';
@@ -536,9 +535,9 @@ function passedOverDamage(storage: KeyValueStore, key: string): boolean {
  * The current key wins whenever it holds a save, including the default record a reset stores, or a damaged save
  * whose level records survive (salvageCurrent; it is stored back repaired). Otherwise the newest older save is
  * imported and stored under the current key at once (the older keys are never rewritten). With no older save, the
- * newest damaged older save whose level records survive is salvaged the same way (round 4, Opus O2), and failing
- * that a damaged current save that still holds any usable value is repaired rather than thrown away (Opus O6).
- * A save with malformed data inside a field is stored back repaired too, so the bad bytes leave the disk (Sol P1).
+ * newest damaged older save whose level records survive is salvaged the same way, and failing
+ * that a damaged current save that still holds any usable value is repaired rather than thrown away.
+ * A save with malformed data inside a field is stored back repaired too, so the bad bytes leave the disk.
  */
 export function loadSave(storage: KeyValueStore | null): SaveData {
   return loadSaveWithStatus(storage).save;
@@ -567,10 +566,10 @@ export function loadSaveWithStatus(storage: KeyValueStore | null): { save: SaveD
       return { save: current, status: clean ? 'ok' : 'repaired' };
     }
     if (stored !== null) damaged = true;
-    // Newest key first, and each key settles before an older one is read (v0.2 council round 5, Opus 2): a sound save
-    // imports, and failing that a damaged one whose level records survive is salvaged (Opus O2; the older key stays
-    // as it was), so a salvageable v0.1 save is never passed over for an older sound one. A value with nothing to
-    // salvage (garbage, an empty record) still falls through to the next key.
+    // Newest key first, and each key settles before an older one is read: a sound save imports, and failing that a
+    // damaged one whose level records survive is salvaged (the older key stays as it was), so a salvageable v0.1 save
+    // is never passed over for an older sound one. A value with nothing to salvage (garbage, an empty record) still
+    // falls through to the next key.
     for (const key of [V2_SAVE_KEY, LEGACY_SAVE_KEY] as const) {
       const value = read(key);
       if (passedOverDamage(storage, key)) damaged = true;

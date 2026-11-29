@@ -1,4 +1,4 @@
-// Deep-level flight simulation (L3+): saucer, hazards, suspicion fuse, lock-on on
+// The flight simulation of every level (docs/ENGINE-MERGE.md F6): saucer, hazards, suspicion fuse, lock-on on
 // several targets, camera. DOM-free; the scene renders it and the autopilot / tests drive it.
 import type { AidId, PointerState, Vec2 } from '../contracts';
 import { VIEW_H, VIEW_W } from '../contracts';
@@ -42,7 +42,7 @@ export interface FlightState {
   /** Detection ignored while > 0. */
   safe: number;
   bumpCd: number;
-  // ---- per-step outputs
+  // per-step outputs
   /** Hazard index detecting the saucer this step, or -1. */
   cause: number;
   /** Hazard index bumped this step (respecting the bump cooldown), or -1. */

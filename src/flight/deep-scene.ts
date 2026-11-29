@@ -1,6 +1,6 @@
 import { pointInCone } from './geometry';
-// Deep-level flight scene (L3+): renders DeepFlightSim, runs the sunrise clock, the 1-second
-// fuse, the photo-flash SPOTTED freeze and respawn at the checkpoint.
+// The flight scene every level flies (docs/ENGINE-MERGE.md F6): renders DeepFlightSim, runs the shift clock, the
+// 1-second fuse, the photo-flash SPOTTED freeze and respawn at the checkpoint.
 //
 // Everything drawn for a detector reads its shape from the sampled HazardField, so the drawn
 // shape is the hit shape; the tells layered on top (ghost cones, arming arcs, countdown rings,
@@ -48,7 +48,7 @@ import { DeepFlightView } from './views/deep';
 
 export const LOCK_ANIM = 0.9;
 /**
- * The SPOTTED card stays up until the player taps (from SPOT_SKIP on). The sunrise clock charges
+ * The SPOTTED card stays up until the player taps (from SPOT_SKIP on). The shift clock charges
  * the first SPOT_HOLD seconds of it, the same penalty as when the card closed by itself; reading
  * the joke after that costs nothing.
  */
@@ -202,7 +202,7 @@ export class DeepFlightScene implements Scene {
       this.bannerT = 3;
       this.pendingOpener = hasOwnLine(this.level, 'start') ? 'start' : deepStartEvent(this.level.id); // v4 story
       if (this.pendingOpener === 'start12') {
-        // v4 openings: the poets are no longer at the launch, so Zib names them on first sight.
+        // v4 openings: the poets are not at the launch, so Zib names them on first sight.
         this.pendingOpener = null;
         this.poetsUnseen = true;
       }
@@ -322,7 +322,7 @@ export class DeepFlightScene implements Scene {
     if (this.ambient.update(dt, this.sim.saucer.x, this.sim.saucer.y) >= 0 && this.state === 'fly') this.ctx.audio.sfx('mrrp', 0.5);
 
     if (this.done) return;
-    // the sunrise clock runs through everything, the SPOTTED freeze included (up to SPOT_HOLD)
+    // the shift clock runs through everything, the SPOTTED freeze included (up to SPOT_HOLD)
     const car = this.sim.collectible?.timeCar;
     const beforeCarTime = car?.elapsed ?? 0;
     const charged = this.state !== 'spotted' || this.st < SPOT_HOLD;
@@ -448,7 +448,7 @@ export class DeepFlightScene implements Scene {
         this.versePending = false;
       }
     }
-    // ---- events
+    // events
     if (st.click >= 0) {
       audio.sfx('porch_light');
       if (!this.seen.has('porch')) {
@@ -533,7 +533,7 @@ export class DeepFlightScene implements Scene {
       this.queueBarkT = readSeconds(line);
     }
 
-    // ---- the fuse
+    // the fuse
     const exposed = st.cause >= 0;
     if (exposed) {
       this.exposedT += dt;
@@ -571,7 +571,7 @@ export class DeepFlightScene implements Scene {
       this.seen.add('highSus');
       this.say('highSus', true, true);
     }
-    // the scramble is no alarm: Zib mentions it once Zib is free to talk, as the tutorial flight did
+    // the scramble is no alarm: Zib mentions it once Zib is free to talk
     if (this.neonLine && !this.seen.has('neon') && this.zibCd <= 0 && field.scramble(s.x, s.y) !== 0) {
       this.seen.add('neon');
       this.say('neon');

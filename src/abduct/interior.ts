@@ -130,7 +130,7 @@ export class InteriorSimulation {
   failure: InteriorFailure | undefined;
   /** L6 clinic code: Form 7-B probe drones, when the route has any. */
   readonly probes: ProbeSim | undefined;
-  /** v0.2 council R2: the enchanter's staff sparks (a laser with `skin: 'staff'`), found by data, not by index. */
+  /** The enchanter's staff sparks (a laser with `skin: 'staff'`), found by data, not by index. */
   readonly staffSpark: HazardState | undefined;
 
   private readonly namedHazards = new Map<string, HazardState>();

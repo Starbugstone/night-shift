@@ -447,7 +447,7 @@ export class DeepFlightView implements SceneView {
     world.addChild(this.checkpoint.root, this.hazards.ground, this.ambient.steam, this.saucer.shadow);
     for (const light of this.lights) this.upperWorld.addChild(light);
     this.upperWorld.addChild(this.eggs.lights); // v4 easter eggs
-    // v0.2 council R3: route pills draw under the detector tells, so no pill hides a cone's hard edge (F11)
+    // route pills draw under the detector tells, so no pill hides a cone's hard edge (F11)
     const pills = new Container();
     pills.label = ROUTE_PILLS;
     for (const ring of this.rings) if (ring instanceof EntryRingView) pills.addChild(ring.pillRoot);
@@ -473,7 +473,7 @@ export class DeepFlightView implements SceneView {
     if (this.collectible) bubbles.addChild(this.collectible.bubbles);
     for (const tag of apeTags) bubbles.addChild(tag);
     this.upperWorld.addChild(bubbles);
-    // v0.2 council round 2: room for the boxes that keep pills off solid lines (wires, bunting, crane booms)
+    // room for the boxes that keep pills off solid lines (wires, bunting, crane booms)
     this.labels = new EntryLabels(this.rings.length, 10 + m.hazards.length + m.hazards.reduce((sum, d) =>
       sum + (d.type === 'wire' ? linePieces(Math.hypot(d.bx - d.ax, d.by - d.ay)) : d.type === 'crane' ? linePieces(d.len * (1 + CRANE_TAIL)) : 0), 0), m.hazards.length);
     this.upperWorld.addChild(abovePlayer(this.checkpoint.arrival), abovePlayer(this.saucer.root), abovePlayer(this.fuse.root), abovePlayer(this.fx));
@@ -528,9 +528,9 @@ export class DeepFlightView implements SceneView {
     this.recitals?.sync(cam);
     this.hazards.sync(cam, t, rm);
     this.driveIn?.sync(cam, sim.field.t, rm, sim.collectible?.collected ?? false, projectorSees(sim.field, sim.st.cause), s.queueBarkT);
-    // v4 council: route pills keep clear of the HUD boxes and of every entry ring on screen
-    // L9: far pills stay quiet from the strike's 2 s warning to the end of its reveal. Round 4 (Fable F2): `age < 1.12`
-    // alone held them off from the launch (age counts up to the 10:04 strike), so two rings were locked unlabelled
+    // route pills keep clear of the HUD boxes and of every entry ring on screen
+    // L9: far pills stay quiet from the strike's 2 s warning to the end of its reveal. `age < 1.12` alone would hold
+    // them off from the launch (age counts up to the 10:04 strike) and leave rings locked unlabelled
     const quietPills = !!strike && strike.age >= -2 && strike.age < 1.12;
     const striking = !!strike && strike.age >= -0.12 && strike.age < 0.75;
     const avoid = this.hud.avoid;
@@ -544,7 +544,7 @@ export class DeepFlightView implements SceneView {
       b.w = a.w + 8;
       b.h = a.h + 8;
     }
-    // v0.2 council round 6 (item 5): Zib's speech bubble draws over the pills; a held pill never stays under it either
+    // Zib's speech bubble draws over the pills; a held pill never stays under it either
     if (this.hud.zibBox(clear[n]!)) n++;
     const hard = n;
     if (this.collectible?.avoid(clear[n]!, cam.x, cam.y)) n++;
@@ -554,11 +554,11 @@ export class DeepFlightView implements SceneView {
     if (this.recitals?.avoid(clear[n]!, cam)) n++;
     for (let i = 0; i < sim.field.defs.length; i++) {
       const d = sim.field.defs[i]!;
-      // v0.2 council round 2 (Opus F2): a pill never hides a solid line the saucer can bump into
+      // a pill never hides a solid line the saucer can bump into
       if (sim.field.solidLine(i, this.line)) {
         const l = this.line;
         n = lineObstacles(clear, n, l.ax, l.ay, l.bx, l.by, l.half, cam.x, cam.y);
-        // round 3 (Fable F2): and never sits across one from its ring
+        // and never sits across one from its ring
         this.labels.line(l.ax - cam.x, l.ay - cam.y, l.bx - cam.x, l.by - cam.y);
       } else if (d.type === 'cow' && (sim.field.tell[i] || sim.field.on[i])) {
         const rise = sim.field.tell[i] && !rm ? 150 * (1 - sim.field.b[i]! / COW.warning) : 0;
@@ -581,7 +581,7 @@ export class DeepFlightView implements SceneView {
       b.w = 192;
       b.h = 209;
     }
-    // round 4 (Fable F2): the saucer draws above the pill layer, so a pill may sit under its fuse box at one gap
+    // the saucer draws above the pill layer, so a pill may sit under its fuse box at one gap
     const fuseBox = n;
     {
       const b = clear[n++]!;
@@ -632,7 +632,7 @@ export class DeepFlightView implements SceneView {
         this.labels.request(ring, cam.x, cam.y);
       }
     }
-    // round 5 (Fable): the ring the saucer is heading for (where it will be in 0.8 s) places its pill first
+    // the ring the saucer is heading for (where it will be in 0.8 s) places its pill first
     this.labels.place(n, cam.x, cam.y, fuseBox, saucer.x + saucer.vx * 0.8 - cam.x, saucer.y + saucer.vy * 0.8 - cam.y, hard, ringsFrom);
     this.saucer.cue(s.state, s.state === 'fly' && sim.st.cause >= 0, sim.st.sus, s.zibT > 0, this.recitals?.coverEars); // v4 UFO pilot
     this.saucer.sync(saucer, t, rm, locking, s.st, lock, sim.field.scramble(saucer.x, saucer.y), sim.st.safe, SAFE_WINDOW);

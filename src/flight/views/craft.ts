@@ -341,10 +341,10 @@ const ROUTE = { size: 19, weight: 800, color: C.mint, align: 'left' } as const;
 const EASY = { ...ROUTE, color: C.text } as const;
 const HARD = { ...ROUTE, color: C.amberHi } as const;
 
-/** v4 council: route pill centre to ring centre, vertically. */
+/** Route pill centre to ring centre, vertically. */
 const PILL_GAP = RING_R + 34;
 const PILL_PANEL = { fill: 'rgba(27,20,51,0.9)', r: 20, stroke: C.mint, lineW: 2, shadow: 0 } as const;
-/** v4 council: half the side of the square a route pill keeps clear around each entry ring (the ring, its pulse and some air). */
+/** Half the side of the square a route pill keeps clear around each entry ring (the ring, its pulse and some air). */
 export const RING_CLEAR = RING_R + 8;
 /** Display labels of the route-pill layer and of every layer of detector tells (tests/flight-pill-edges.test.ts). */
 export const ROUTE_PILLS = 'route-pills';
@@ -360,13 +360,13 @@ export class EntryRingView {
   private readonly spark = new Glow(glowTexture(GLOW.white), true);
   private readonly pill = new Container();
   /**
-   * v0.2 council R3: the route pill, at the ring's position but in the view's ROUTE_PILLS layer, under every
+   * The route pill, at the ring's position but in the view's ROUTE_PILLS layer, under every
    * detector tell. Pills keep to their rings, so they often cross a cone; the cone's hard edge (and its live
    * fill) then draw over the pill instead of hiding under it (docs/REGRESSIONS.md F11).
    */
   readonly pillRoot = new Container();
   private readonly labelW: number;
-  /** Round 5 (Fable): the full pill (route and advice) and the short one (route name only), one shown at a time. */
+  /** The full pill (route and advice) and the short one (route name only), one shown at a time. */
   private readonly full = new Container();
   private readonly brief = new Container();
   private readonly shortW: number;
@@ -388,7 +388,7 @@ export class EntryRingView {
     text.x = 14;
     text.scale.x = (this.labelW - 28) / textW;
     this.full.addChild(panelPath(new Graphics(), 0, -20, this.labelW, 40, PILL_PANEL), text);
-    // round 5 (Fable): the route name alone, for a pill with no room at full width (EntryLabels.place)
+    // the route name alone, for a pill with no room at full width (EntryLabels.place)
     const name = tr().routes[entry.roomId].route;
     this.shortW = Math.min(this.labelW, measure(name, 19, 800) + 28);
     const brief = new Label(ROUTE).set(name, 14, 1);
@@ -421,7 +421,7 @@ export class EntryRingView {
     this.pill.y = (this.entry.labelSide === 'above' ? -1 : 1) * PILL_GAP;
   }
 
-  /** v4 council: what the route pill wants this frame, in screen space (see `placePills`). Call after `sync`. */
+  /** What the route pill wants this frame, in screen space (see `placePills`). Call after `sync`. */
   ask(camX: number, camY: number, a: PillAsk): void {
     a.x = this.entry.x + this.pill.x - camX;
     a.ringX = this.entry.x - camX;
@@ -436,13 +436,13 @@ export class EntryRingView {
     a.wasShort = this.brief.visible;
   }
 
-  /** Round 5 (Fable): shows the short pill (route name only) or the full one. */
+  /** Shows the short pill (route name only) or the full one. */
   shortPill(short: boolean): void {
     this.brief.visible = short;
     this.full.visible = !short;
   }
 
-  /** v4 council: puts the route pill's top-left corner at screen (x, y). */
+  /** Puts the route pill's top-left corner at screen (x, y). */
   putPill(x: number, y: number, camX: number, camY: number): void {
     this.pill.position.set(x + camX - this.entry.x, y + 20 + camY - this.entry.y);
     this.keptX = this.pill.x;
@@ -450,12 +450,12 @@ export class EntryRingView {
     this.placed = true;
   }
 
-  /** Round 5 (Fable): keeps the shown pill where `putPill` last put it, next to its ring (`sync` moves it each frame). */
+  /** Keeps the shown pill where `putPill` last put it, next to its ring (`sync` moves it each frame). */
   holdPill(): void {
     this.pill.position.set(this.keptX, this.keptY);
   }
 
-  /** Round 6 (Fable P3): the screen box `holdPill` would keep this frame, at the width the pill shows. */
+  /** The screen box `holdPill` would keep this frame, at the width the pill shows. */
   heldBox(camX: number, camY: number, out: Box): void {
     out.x = this.entry.x + this.keptX - camX;
     out.y = this.entry.y + this.keptY - 20 - camY;
@@ -485,12 +485,12 @@ export class EntryRingView {
     return this.placed && this.pill.visible;
   }
 
-  /** Fable F2 (round 3): whether the pill showed last frame, and for how many frames it has been hidden. */
+  /** Whether the pill showed last frame, and for how many frames it has been hidden. */
   pillWasShown = true;
   pillHiddenFrames = PILL_HOLD_FRAMES;
-  /** Round 5 (Fable): frames in a row a shown pill has wanted to hide (it hides at PILL_HOLD_FRAMES). */
+  /** Frames in a row a shown pill has wanted to hide (it hides at PILL_HOLD_FRAMES). */
   pillHideFrames = 0;
-  /** Round 7 (Fable finding 3): the ring's screen position at `EntryLabels.request` and its motion since the frame before. */
+  /** The ring's screen position at `EntryLabels.request` and its motion since the frame before. */
   screenX = 0;
   screenY = 0;
   screenVX = 0;
@@ -508,7 +508,7 @@ function pillText(roomId: RoomId): { route: string; advice: string; routeW: numb
   return { route, advice, routeW, textW: routeW + measure(advice, 19, 800) };
 }
 
-/** An entry ring's route pill text in the current language (v0.2 council round 4: its read time is the pill's floor). */
+/** An entry ring's route pill text in the current language (its read time is the pill's floor). */
 export function routePillText(roomId: RoomId): string {
   const { route, advice } = pillText(roomId);
   return route + advice;
@@ -529,11 +529,11 @@ export class EntryLabels {
   private readonly spots: { x: number; y: number }[];
   private readonly rings: EntryRingView[] = [];
   private readonly moved: Uint8Array;
-  /** Round 5 (Fable): which pills `placePills` gave their short width this frame. */
+  /** Which pills `placePills` gave their short width this frame. */
   private readonly short: Uint8Array;
   private count = 0;
   /**
-   * Round 7 (Fable finding 3): where Zib's speech bubble may show from any frame on (screen px; w 0: nowhere). The deep
+   * Where Zib's speech bubble may show from any frame on (screen px; w 0: nowhere). The deep
    * view fills it once (`DeepFlightHud.zibZone`); a new pill must not drift into it before its hold is over (`lasts`).
    */
   readonly speech: Box = { x: 0, y: 0, w: 0, h: 0 };
@@ -583,9 +583,9 @@ export class EntryLabels {
 
   /**
    * `soft`: the obstacle drawn above the pills (the saucer's fuse box), which a pill may sit under (see placePills).
-   * (`aimX`, `aimY`), round 5 (Fable): where the saucer will be in a moment (screen px); the pill of the ring nearest it
+   * (`aimX`, `aimY`): where the saucer will be in a moment (screen px); the pill of the ring nearest it
    * is placed first, so the ring the player is heading for keeps its label when two pills want one spot.
-   * `ringsFrom`, round 7: obstacles [ringsFrom, n) are entry-ring boxes (`RING_CLEAR`), which a held pill sliding back
+   * `ringsFrom`: obstacles [ringsFrom, n) are entry-ring boxes (`RING_CLEAR`), which a held pill sliding back
    * inside the screen may come into the air of (`refitHeld`).
    */
   place(n: number, camX: number, camY: number, soft = -1, aimX = NaN, aimY = NaN, hard = 0, ringsFrom = n): void {
@@ -603,11 +603,11 @@ export class EntryLabels {
         lead = this.rings[i]!;
       }
     }
-    // Round 6 (Fable P3): a held pill keeps its old spot, so that spot is reserved before the other pills are placed
-    // (the round 5 hold let another pill land on it). Held pills move to the end of the list [count, this.count) and
-    // their boxes sit at obstacles [n, n + held). Round 7 (Fable finding 3): a kept box that meets the top bar, a screen
-    // edge, a HUD box (obstacles [0, hard)) or another held pill slides to the nearest free spot by its ring
-    // (`refitHeld`); only a hold with no such spot is dropped, and that pill hides at once.
+    // a held pill keeps its old spot, so that spot is reserved before the other pills are placed (else another pill
+    // can land on it). Held pills move to the end of the list [count, this.count) and their boxes sit at obstacles
+    // [n, n + held). A kept box that meets the top bar, a screen edge, a HUD box (obstacles [0, hard)) or another held
+    // pill slides to the nearest free spot by its ring (`refitHeld`); only a hold with no such spot is dropped, and that
+    // pill hides at once.
     let count = this.count;
     let held = 0;
     for (let pass = 0; pass <= this.count; pass++) {
@@ -664,7 +664,7 @@ export class EntryLabels {
   }
 
   /**
-   * Round 7 (Fable finding 3): moves held pill `i`, whose kept `box` the camera carried to a screen edge, under the top
+   * Moves held pill `i`, whose kept `box` the camera carried to a screen edge, under the top
    * bar, a HUD box or another held pill, to the nearest free spot by its ring (`refitHeld`; the held boxes follow
    * obstacles [0, n), so one pass checks them all, and the fuse box may cover it). False: there is none, it hides.
    */
@@ -682,15 +682,15 @@ export class EntryLabels {
     const spot = this.spots[i]!;
     // a pill pushed far from its ring, or across a cable from it, no longer reads as its label: hide it
     const shown = this.moved[i] !== 2 && pillShown(pillReach(this.asks[i]!, spot.x, spot.y, this.lines, this.lineCount), ring.pillWasShown, ring.pillHiddenFrames);
-    // round 7 (Fable finding 3): a hidden pill (or one whose ring comes back on screen) shows only at a spot it could be
-    // held at for PILL_HOLD_FRAMES
+    // a hidden pill (or one whose ring comes back on screen) shows only at a spot it could be held at for
+    // PILL_HOLD_FRAMES
     return shown && ((ring.pillWasShown && ring.pillVisible) || this.lasts(i));
   }
 
   /**
-   * Round 7 (Fable finding 3): whether pill `i` could be held at its spot for PILL_HOLD_FRAMES. Round 6 showed pills that
-   * came back as their ring slid towards a screen edge or Zib's bubble, needed a hold a few frames later and could not
-   * keep it there: they hid after 2–28 frames. So the spot moves with its ring's screen motion (the camera, or a roaming
+   * Whether pill `i` could be held at its spot for PILL_HOLD_FRAMES. Checking only the spot it shows at, pills that came
+   * back as their ring slid towards a screen edge or Zib's bubble needed a hold a few frames later, could not keep it
+   * there and hid after 2–28 frames. So the spot moves with its ring's screen motion (the camera, or a roaming
    * ring) frame by frame, until the ring leaves the screen (`request`):
    * - wherever it leaves the screen sideways, the spot pulled back inside (`refitHeld`) must miss the map obstacles
    *   (obstacles [hard, n), rings as discs) where they will be by then;
@@ -739,7 +739,7 @@ export class EntryLabels {
   }
 
   /**
-   * Round 5 (Fable): a shown pill hides only once it has wanted to for PILL_HOLD_FRAMES, and keeps its last spot next to
+   * A shown pill hides only once it has wanted to for PILL_HOLD_FRAMES, and keeps its last spot next to
    * its ring meanwhile (world space, so it stays on its side of every solid line): no short flash.
    */
   private holds(i: number): boolean {

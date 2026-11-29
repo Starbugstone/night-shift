@@ -1,7 +1,7 @@
 // The two training shifts, L1 (Farmer Doyle) and L2 (Larry's laundromat), as deep-map data: one target with two
 // entry rings, an elapsed clock with a par, and the hazards as `HazardDef`s (docs/ENGINE-MERGE.md F5).
 //
-// They fly the one engine like every level (F6); G2 made them plain level data, with no tutorial form beside it.
+// They fly the one engine like every level and share its level shape (F6, G2).
 import type { AbductRules, Vec2 } from '../contracts';
 import type { CarHazard } from '../flight/hazards';
 import { en } from '../i18n/en';
@@ -17,7 +17,7 @@ const TRAINING_RULES: AbductRules = { wakeFails: false, hard: false };
  * end at `TURN_RATE` (the headlights swing with it) and lights the road from the front of its own bonnet.
  */
 const TURN_RATE = 2.6;
-/** It starts each turn one 60 fps frame early, as the tutorial car did (it turned on the frame it reached a corner). */
+/** It starts each turn one 60 fps frame early, like the old tutorial car (it turned on the frame it reached a corner). */
 const TURN_LEAD = 1 / 60;
 
 function driver(key: 'flight/pickup_top' | 'flight/van_top', path: Vec2[], rest: Pick<CarHazard, 'speed' | 'dwell' | 'coneRange' | 'coneHalf' | 'sweepAmp' | 'sweepRate'>, noseLen?: number): CarHazard {
@@ -55,7 +55,7 @@ export const TRAINING_FARM: DeepLevelDef = {
   parMarginSec: 0,
   map: {
     theme: 'farm',
-    fuseSec: 1, // v4 difficulty curve (Neon P1): was 0.72, harsher than L2 and the Birch Lane shifts
+    fuseSec: 1, // v4 difficulty curve: was 0.72, harsher than L2 and the Birch Lane shifts
     w: 1080,
     h: 1920,
     start: { x: 540, y: 1600 },
@@ -110,7 +110,7 @@ export const TRAINING_FARM: DeepLevelDef = {
         { x: 60, y: 1240 },
         { x: 620, y: 1240 },
         { x: 620, y: 820 },
-      // dwell: 97 frames at 60 fps, as the tutorial car waited (a float residue kept its 1.6 s wait one frame longer)
+      // dwell: 97 frames at 60 fps, like the old tutorial car (a float residue kept its 1.6 s wait one frame longer)
       ], { speed: 120, dwell: 97 / 60, coneRange: 300, coneHalf: 0.36, sweepAmp: 0.38, sweepRate: 0.9 }),
       // v4 difficulty curve: a slightly bigger dog keeps the straight run caught on the kinder 1 s fuse
       { type: 'dog', x: 440, y: 880, rMin: 225, rMax: 250, period: 3.2, phase: 0, dozing: true, barkEvery: 1, barkOnEntry: true },
