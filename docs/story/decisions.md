@@ -51,3 +51,11 @@ Nothing in it is built yet. The user settled these:
 - **S2-5 · One order puts the player in the *War of the Worlds* tripod as a walker** (order 8): it strides, steps over and flattens things,
   sways, and its sneeze is a steerable lurch. It is a movement profile in the flight engine, not a new mode.
 - **S2-6 · Creativity and variance first.** Every order has its own new thing to play and its own form; none is a Season 1 level with new art.
+- **S2-7 · Several sleepers an order.** Each order has a headline sleeper plus one or two others. Some orders swap a sleeper for a
+  round-up caught straight from the flight map, as L8 rounds up apes. The one memo-hinted town pickup stays separate.
+- **S2-8 · The tripod is a craft for selected orders, and it replaces the saucer there.** Those maps are designed for walking, and
+  more than one order may use it (the pitch picks orders 8 and 10).
+- **S2-9 · Variety, not a new mechanic every order.** Keep a few strong new mechanics and remix Season 1's in the rest, so that the
+  season never gets boring or repetitive.
+- **S2-10 · Short film quotes may appear word for word.** Six films may use 40 painted frames.
+- **S2-11 · The "Adequate" cap may rise from 5 to 11** (`tests/ui-copy-repeats.test.ts`), when the Season 2 text that uses it lands.
