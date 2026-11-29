@@ -3370,6 +3370,8 @@ export const en = {
     whereRoom: 'ROOMS',
     whereFlight: 'FLIGHT',
     shopNote: 'Gameplay upgrades are sold in the Beam Shop, from Work Orders.',
+    // v4 unlocks (2026-11-29): preprod's opt-in testing switch (off on every load, never saved; C27)
+    preprodOpenAll: 'Preprod: open all levels · {state}',
     list: {
       beam_dampener: { name: 'Beam Dampener', effect: 'Specimens swing about 30% less.' },
       hush_drive: { name: 'Hush Drive', effect: 'Wake meters fill 25% slower.' },

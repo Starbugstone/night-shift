@@ -155,7 +155,9 @@ Prior Art after L7 and Hired after L8 are Act III's setup and payoff. A new leve
 **Hard rule: levels unlock in order (user, 2026-11-29).** A level opens only once the level before it in season order
 is delivered (`requires` lets both eras open after Crest Valley), and a delivered level stays open. `isLevelUnlocked`
 (`src/levels/progress.ts`) is the one check: Work Orders, the trophy room's "Go get it" and `Game.toMemo`/`toFlight`
-use it. No build, path or save flag opens more; preprod unlocks like production. The trophy room shows a locked,
+use it. No build, path or save flag opens more; preprod unlocks like production. The one exception is preprod's
+opt-in "Preprod: open all levels" switch in Options (user, 2026-11-30): preprod build only, off on every load, session
+only and never saved; it opens levels through `isLevelUnlocked` itself, never a second path. The trophy room shows a locked,
 never-flown level as a locked work order: no name, order number, item, silhouette or route, and no "Go get it".
 `tests/levels-unlock-order.test.ts` walks every level in `LEVELS` (C27).
 

@@ -8,7 +8,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Shell } from '../src/core/shell';
 import { LANGS, setLang, tr } from '../src/i18n';
 import { LEVELS, formatOrderNumber, workOrderNumber } from '../src/levels/levels';
-import { dispatchRequirements, isLevelUnlocked } from '../src/levels/progress';
+import { dispatchRequirements, isLevelUnlocked, preprodOpenAllOn, setPreprodOpenAll } from '../src/levels/progress';
+import { Game } from '../src/core/game';
+import { SaveSession } from '../src/core/save-session';
 import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
 import { TrophiesScene } from '../src/ui/trophies';
 import {
@@ -18,12 +20,15 @@ import {
 } from '../src/ui/trophy-data';
 import { CARD_GRID, WorkOrdersScene } from '../src/ui/workorders';
 
-const raw = import.meta.glob(['../src/core/game.ts', '../src/ui/trophies.ts', '../src/levels/progress.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const raw = import.meta.glob(['../src/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const gameSource = raw['../src/core/game.ts']!;
 const trophiesSource = raw['../src/ui/trophies.ts']!;
 const progressSource = raw['../src/levels/progress.ts']!;
 
-afterEach(() => setLang('en'));
+afterEach(() => {
+  setLang('en');
+  setPreprodOpenAll(false);
+});
 
 /** A save where exactly LEVELS[0..k] are delivered (k = -1: a fresh save). */
 function clearedThrough(k: number): SaveData {
@@ -104,7 +109,7 @@ describe('levels unlock in order (C27)', () => {
     });
   });
 
-  it('no build, path or flag opens a level: the preprod switch is gone and production drops the fixture flag', () => {
+  it('no build, path or flag opens a level: no preprod unlock-all on load, and production drops the fixture flag', () => {
     expect(progressSource).not.toMatch(/unlockEverything|setUnlockEverything/);
     expect(gameSource).not.toMatch(/setUnlockEverything/);
     expect(progressSource).not.toMatch(/legacyDispatch|bridgeAccess &&[^\n]*level3/);
@@ -122,6 +127,59 @@ describe('levels unlock in order (C27)', () => {
     expect(gameSource).toMatch(/private openFlight\(/);
     expect(gameSource.match(/\bopenMemo\(/g)?.length).toBe(4);
     expect(gameSource.match(/\bopenFlight\(/g)?.length).toBe(4);
+  });
+
+  // C27 follow-up (user, 2026-11-30): preprod's opt-in "open all levels" switch (Options, preprod build only, session
+  // only; tests/shell-preprod.test.ts covers off by default, not persisted and absent in production).
+  it('the preprod switch is off by default and, when on, opens every level through the same gate', () => {
+    expect(preprodOpenAllOn()).toBe(false);
+    const fresh = clearedThrough(-1);
+    expect(workOrdersEntered(fresh)).toEqual([0]);
+    setPreprodOpenAll(true);
+    for (let k = -1; k < LEVELS.length; k++) {
+      const save = clearedThrough(k);
+      expect(LEVELS.map((_, i) => isLevelUnlocked(save, i)).every(Boolean), `switch on after ${k}`).toBe(true);
+    }
+    expect(workOrdersEntered(fresh), 'Work Orders enters every order').toEqual(LEVELS.map((_, i) => i));
+    // the trophy room follows the same check: nothing locked, a hunt into every level with an unfound exhibit
+    const scene = new TrophiesScene(fakeShell(fresh), 'workorders');
+    const souvenirs = buildShelfState(fresh).slots;
+    const town = buildTownShelfState(fresh).slots;
+    expect([...souvenirs, ...town, ...buildSpecimenShelfState(fresh).slots].some((s) => s.locked)).toBe(false);
+    const hunted = new Set<number>();
+    for (const s of souvenirs) if (scene.debug.select(s.slot.itemId) && scene.huntLaunch) hunted.add(scene.huntLaunch.index);
+    for (const s of town) if (scene.debug.selectTown(s.slot.id) && scene.huntLaunch) hunted.add(scene.huntLaunch.index);
+    expect(hunted.size, 'Go get it reaches past the first order').toBeGreaterThan(LEVELS.length / 2);
+    // the Game's own gates (memo and flight) open through it too, and close again when it goes off
+    const calls: string[] = [];
+    const store = new Map<string, string>();
+    const g = Object.create(Game.prototype) as InstanceType<typeof Game>;
+    Object.assign(g, {
+      preprod: true,
+      saves: new SaveSession({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) }),
+      toWorkOrders: () => calls.push('workorders'),
+      openMemo: (i: number) => calls.push(`memo ${i}`),
+      openFlight: (i: number) => calls.push(`flight ${i}`),
+    });
+    const last = LEVELS.length - 1;
+    g.toMemo(last);
+    g.toFlight(last);
+    setPreprodOpenAll(false);
+    g.toMemo(last);
+    g.toFlight(last);
+    expect(calls).toEqual([`memo ${last}`, `flight ${last}`, 'workorders', 'workorders']);
+  });
+
+  it('one check: only progress.ts reads the switch, and only Game (preprod) and Options touch it', () => {
+    for (const [file, src] of Object.entries(raw)) {
+      const name = file.replace('../', '');
+      // the flag itself (the i18n key of the same name is copy, read as `o.preprodOpenAll`)
+      if (name !== 'src/levels/progress.ts' && !name.startsWith('src/i18n/')) expect(src, `${name} reads the switch's flag`).not.toMatch(/(?<!\.)\bpreprodOpenAll\b(?!On)/);
+      if (name !== 'src/levels/progress.ts' && name !== 'src/core/game.ts') expect(src, `${name} sets or reads the switch directly`).not.toMatch(/setPreprodOpenAll|preprodOpenAllOn/);
+      if (!['src/core/game.ts', 'src/core/shell.ts', 'src/ui/options.ts', 'src/levels/progress.ts'].includes(name)) expect(src, `${name} branches on the switch`).not.toMatch(/openAllLevels|setOpenAllLevels/);
+    }
+    expect(progressSource).toMatch(/if \(preprodOpenAll \|\| save\.allUnlocked \|\| save\.levels\[level\.id\]\?\.delivered\) return true;/);
+    expect(gameSource).toMatch(/setOpenAllLevels\(on: boolean\): void \{\s*if \(!this\.preprod\) return;\s*setPreprodOpenAll\(on\);/);
   });
 
   for (const lang of LANGS) {

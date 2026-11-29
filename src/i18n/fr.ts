@@ -3308,6 +3308,8 @@ export const fr: Strings = {
     whereRoom: 'PIÈCES',
     whereFlight: 'VOL',
     shopNote: 'Les améliorations de jeu sont en vente à la Boutique, depuis les Ordres de mission.',
+    // v4 unlocks (2026-11-29): preprod's opt-in testing switch (off on every load, never saved; C27)
+    preprodOpenAll: 'Préprod : ouvrir tous les niveaux · {state}',
     list: {
       beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens ballottent environ 30 % de moins.' },
       hush_drive: { name: 'Moteur Feutré', effect: 'Les jauges de réveil montent 25 % moins vite.' },

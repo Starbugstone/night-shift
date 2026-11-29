@@ -40,6 +40,7 @@ const { setLang, tr } = await import('../src/i18n');
 
 type GameT = InstanceType<typeof Game>;
 type SaveT = ReturnType<typeof defaultSave>;
+type LevelIdT = import('../src/levels/save').LevelId;
 
 const noop = (): void => {};
 /** Every audio call is a no-op (the routes only cue sounds). */
@@ -58,7 +59,7 @@ interface Harness {
 function openFor(levelIndex: number): SaveT {
   const save = defaultSave();
   for (const l of LEVELS.slice(0, levelIndex)) {
-    const id = l.id as keyof SaveT['levels'];
+    const id = l.id as LevelIdT;
     save.levels[id] = { ...save.levels[id], delivered: true, attempts: 1, stars: [true, false, false, false] };
   }
   return save;

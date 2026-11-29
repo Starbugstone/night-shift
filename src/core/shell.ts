@@ -21,6 +21,10 @@ export interface Shell {
   readonly assets: AssetLoader;
   /** Running on the preprod deploy (/night-shift/preprod/): testing tools show. */
   readonly preprod: boolean;
+  /** Preprod's "open all levels" switch: off on every load, session only, never saved; always false in production. */
+  readonly openAllLevels: boolean;
+  /** Turn preprod's "open all levels" switch on or off (does nothing in production). */
+  setOpenAllLevels(on: boolean): void;
   /** Replace the save (and persist). */
   setSave(s: SaveData): void;
   toggleMute(): void;

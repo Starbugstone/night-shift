@@ -7,7 +7,7 @@ import { SynthAudio } from '../audio/sfx';
 import { DeepFlightScene } from '../flight/deep-scene';
 import { FIELD_CHECK, FIELD_CHECK_INDEX, FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../levels/field-check';
 import { LEVELS, deepSlot, isRoomId, isTraining, levelIndexForRoom, levelRooms, roomRulesOf } from '../levels/levels';
-import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked } from '../levels/progress';
+import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked, preprodOpenAllOn, setPreprodOpenAll } from '../levels/progress';
 import { DeepRun, runOfAttempt, type ChoiceRecord } from '../levels/run';
 import type { DeepLevelDef, LevelDef } from '../levels/types';
 import { clearSave, loadSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
@@ -148,6 +148,8 @@ export class Game implements Shell {
     this.input = new PointerInput(gfx.canvas, viewport);
     // Preprod: its own save. Levels unlock in order there too (hard rule, user 2026-11-29; REGRESSIONS C27).
     this.preprod = isPreprodPath(window.location.pathname);
+    // preprod's "open all levels" switch is off on every load (session only, never saved; Options turns it on)
+    setPreprodOpenAll(false);
     this.storage = this.preprod ? preprodStorage(browserStorage()) : browserStorage();
     this.saves = new SaveSession(this.storage);
     // C27: `allUnlocked` is the dev/e2e `?unlock=1` fixture; a player's save never keeps it (levels unlock in order)
@@ -802,6 +804,17 @@ export class Game implements Shell {
         }
       },
     };
+  }
+
+  /** Preprod's "open all levels" switch (Options, preprod build only): on for this session, never saved. */
+  get openAllLevels(): boolean {
+    return this.preprod && preprodOpenAllOn();
+  }
+
+  /** Production never has the switch: there this does nothing. */
+  setOpenAllLevels(on: boolean): void {
+    if (!this.preprod) return;
+    setPreprodOpenAll(on);
   }
 
   /** Exposed for the debug panel / tests. */
