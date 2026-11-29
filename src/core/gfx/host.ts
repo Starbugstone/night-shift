@@ -6,7 +6,7 @@ import { autoDetectRenderer, Container, Graphics, type Renderer } from 'pixi.js'
 import 'pixi.js/prepare';
 import { VIEW_H, VIEW_W } from '../../contracts';
 import { LETTERBOX_COLOR, bitmapScaleOf, type Viewport } from '../viewport';
-import { applyPixiFixes } from './pixi-fixes';
+import { applyPixiFixes, dropStaleTextTextures } from './pixi-fixes';
 import { paintedCanvasLost, repaintTextures, setCanvasRestoreListener, setTextureScale } from './textures';
 import { runRestorers } from './restore';
 import { tickShapeClock } from './shapes';
@@ -36,6 +36,8 @@ export interface RenderHost {
   restore(): GraphicsRestore;
   /** Restores run so far (debug and browser checks). */
   readonly restores: number;
+  /** What the last restore re-made (null before the first one; browser checks). */
+  readonly lastRestore: GraphicsRestore | null;
 }
 
 /** What a restore re-made. */
@@ -46,6 +48,11 @@ export interface GraphicsRestore {
   readonly restorers: number;
   /** Whether Pixi's text pipe was asked to re-rasterise every Text. */
   readonly texts: boolean;
+  /**
+   * Text textures still cached once every Text was unloaded, dropped so no Text gets one back. Each is
+   * a leaked reference (REGRESSIONS E27), so a browser check fails when this is not 0.
+   */
+  readonly staleTexts: number;
   readonly ms: number;
 }
 
@@ -74,8 +81,10 @@ function restoreGraphics(renderer: Renderer): GraphicsRestore {
   const pipe = (renderer.renderPipes as unknown as { text?: TextPipeLike }).text;
   const texts = typeof pipe?.contextChange === 'function';
   if (texts) pipe.contextChange!();
+  const staleTexts = texts ? dropStaleTextTextures(renderer) : 0;
+  if (staleTexts > 0) console.warn(`[night-shift] ${staleTexts} text textures outlived their Text (REGRESSIONS E27)`);
   const restorers = runRestorers();
-  return { textures, restorers, texts, ms: performance.now() - t0 };
+  return { textures, restorers, texts, staleTexts, ms: performance.now() - t0 };
 }
 
 /** Same gate as the game's test fixtures: production builds don't patch Pixi just to count. */
@@ -144,6 +153,7 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
   /** When the pending restore started waiting for painted canvases. */
   let waitFrom = 0;
   let restores = 0;
+  let lastRestore: GraphicsRestore | null = null;
   const ask = (): void => {
     if (!pending) waitFrom = performance.now();
     pending = true;
@@ -166,7 +176,8 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
   const restore = (): GraphicsRestore => {
     pending = false;
     restores++;
-    return restoreGraphics(renderer);
+    lastRestore = restoreGraphics(renderer);
+    return lastRestore;
   };
 
   const host: RenderHost = {
@@ -203,6 +214,9 @@ export async function createRenderHost(canvas: HTMLCanvasElement, viewport: View
     restore,
     get restores() {
       return restores;
+    },
+    get lastRestore() {
+      return lastRestore;
     },
   };
   host.resize(viewport);

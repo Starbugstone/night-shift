@@ -1,7 +1,7 @@
 // Workarounds for PixiJS 8.22 bugs, applied once when the renderer starts: the batching bug below,
-// the prepare queue (`patchPrepare`) and solo Graphics redraws (`patchGraphicsPipe`). Remove the
-// batching one when the pinned Pixi includes the upstream fix (pixijs/pixijs#12382 or #12319, for
-// #12295).
+// the prepare queue (`patchPrepare`), solo Graphics redraws (`patchGraphicsPipe`) and prepare
+// leaking text textures (`patchTextPrepare`). Remove the batching one when the pinned Pixi includes
+// the upstream fix (pixijs/pixijs#12382 or #12319, for #12295).
 //
 // The bug: when a container stops being part of the instruction build (hidden, unmasked, a mask
 // whose owner went away...), Pixi can still call `updateRenderable` for its batched children on the
@@ -128,11 +128,63 @@ function patchGraphicsPipe(renderer: Renderer): void {
   };
 }
 
+interface TextGpuPipe {
+  initGpuText(text: { _gpuData: Record<number, unknown> }): unknown;
+}
+
+/** The pipes whose `initGpuText` `renderer.prepare` calls (PrepareUpload.uploadText and friends). */
+export const TEXT_PIPES = ['text', 'htmlText', 'bitmapText'] as const;
+
+/**
+ * `renderer.prepare` calls `initGpuText` on every Text in its queue, even one already drawn, and
+ * that replaces the Text's GPU record without releasing the shared text texture it held. The
+ * texture's reference count then never reaches 0: it outlives its Text, and after a context loss
+ * the next Text with the same string and style gets that texture back, re-uploaded from a canvas
+ * the pool has already cleared, so it draws nothing (REGRESSIONS E27: blank back button, title and
+ * button labels on Work Orders and the trophy room). Big views always hit this: their queue outlasts
+ * the scene manager's upload hold, so they are drawn while it still drains. Keep the record a Text
+ * already has.
+ */
+export function patchTextPrepare(renderer: Renderer): void {
+  const pipes = renderer.renderPipes as unknown as Partial<Record<(typeof TEXT_PIPES)[number], TextGpuPipe>>;
+  const uid = renderer.uid;
+  for (const name of TEXT_PIPES) {
+    const pipe = pipes[name];
+    if (!pipe || typeof pipe.initGpuText !== 'function') continue;
+    const init = pipe.initGpuText.bind(pipe);
+    pipe.initGpuText = (text) => text._gpuData[uid] ?? init(text);
+  }
+}
+
+/** Pixi 8.22's shared text textures, one per string + style + resolution, counted by the Texts using it. */
+interface TextCacheLike {
+  _activeTextures?: Record<string, { usageCount: number } | null>;
+}
+
+/**
+ * Forget every text texture still cached after every Text was unloaded (the restore after a context
+ * loss calls this right after the text pipe's `contextChange`). Nothing alive holds one: its count
+ * leaked. Kept, it would come back to the next Text with the same key, re-uploaded from a
+ * canvas the pool cleared after the first upload, so it would draw nothing. Returns how many.
+ */
+export function dropStaleTextTextures(renderer: Renderer): number {
+  const cache = (renderer as unknown as { canvasText?: TextCacheLike }).canvasText?._activeTextures;
+  if (!cache) return 0;
+  let n = 0;
+  for (const key in cache) {
+    if (!cache[key]) continue;
+    cache[key] = null;
+    n++;
+  }
+  return n;
+}
+
 /** Apply the workarounds to a freshly created renderer. */
 export function applyPixiFixes(renderer: Renderer): void {
   patchBatcher();
   patchPrepare(renderer);
   patchGraphicsPipe(renderer);
+  patchTextPrepare(renderer);
   // the text pipe reads `_batcher.updateElement` itself, so a never-batched text throws before the
   // batcher can ignore it
   const text = (renderer.renderPipes as unknown as { text?: TextPipe }).text;
