@@ -16,8 +16,9 @@
 //    swings, gates and fans on their own clocks) every active collider of a moving solid lies inside one of its rims,
 //    and every shown rim holds one of its colliders.
 // The mutation checks at the end break each rule on a real room and expect the guard to say so.
+// Rules 5 to 7 (decor that looks like a rim: Mabel's flour print) and their mutation checks follow those.
 import './pixi-headless';
-import { Container, Point, Sprite } from 'pixi.js';
+import { Container, Graphics, Point, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { createAbductScene } from '../src/abduct';
 import type { HazardState } from '../src/abduct/interior';
@@ -26,8 +27,11 @@ import { ROOMS } from '../src/abduct/rooms';
 import type { Room, Sprite as RoomSprite } from '../src/abduct/rooms/layout';
 import type { AbductSimulation } from '../src/abduct/simulation';
 import { isSolidFurniture } from '../src/abduct/solid-props';
+import { FLOUR_PRINT_LABEL } from '../src/abduct/views/birch';
 import { RIM_WIDTH, SOLID_RIM_LABEL, SolidRims, hazardRimOwner, isSolidRim, rimInfo } from '../src/abduct/views/solid-rim';
 import type { GameContext, RoomId } from '../src/contracts';
+import { PARTICLE_COLORS, PC } from '../src/core/fx';
+import { ParticleView } from '../src/core/gfx/particles';
 import { FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../src/levels/field-check';
 import { SIM_BUDGET } from './budget';
 
@@ -398,5 +402,401 @@ describe('the rim guard catches each break (mutation checks)', () => {
     fake.label = SOLID_RIM_LABEL;
     b.scene.view.addChild(fake);
     expect(inspect(b).join('\n')).toMatch(/a rim not made by SolidRims/);
+  });
+});
+
+// --- Decor that looks like a rim (REGRESSIONS A3, 2026-11-29 phone report) -------------------------------------
+// Mabel's flour print on the bakery bench was drawn as a pale chalk line round a body shape: "what is the white
+// outline on the bed?". A pale line round a shape is how solid obstacles are marked, so decor that draws one lies
+// about what is solid. Only `SolidRims` may draw that line:
+// 5. no room art file draws its own: a closed shape, about the size of the prop, stroked at line weight in a colour
+//    close to the rim's (solid props get their rim from `SolidRims`, so a baked-in one would be wrong there too);
+// 6. nothing in a room's world layer strokes a closed shape in a rim-like colour outside a `SolidRims` rim (the
+//    primitive fallbacks and the decor drawn in code; an open line, like the shine on the soup, is no outline);
+// 7. the flour print itself has no line at all, every flour shape is feathered, it stays hidden while Mabel sleeps,
+//    and it shows with a puff of flour as she leaves the bench (still, with no puff, under reduced motion).
+
+const ROOM_ART = import.meta.glob('../public/art/room/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const RIM_RGB = [0xff, 0xf0, 0xd2] as const;
+/**
+ * How close (RGB distance) a colour must be to the rim's to pass for it. In an art file: the creams, the warm whites
+ * and white. In code only the creams and warm whites: a Graphics stroked pure white is a shape made to be tinted
+ * (the mint reticle, a HUD panel), so its stroke colour is not the colour it shows.
+ */
+const RIM_LIKE_ART = 50;
+const RIM_LIKE_CODE = 40;
+/** Line weights (logical px) a rim could be mistaken at: thinner is a hair, wider is a body (a lifebuoy's ring). */
+const LINE_MIN = 1.5;
+const LINE_MAX = 8;
+/** A line fainter than this is not a tell. */
+const LINE_ALPHA = 0.3;
+/** An outline spans at least this share of the art's longer side (lettering and small highlights do not). */
+const OUTLINE_SPAN = 0.4;
+
+function rgbOfHex(color: string): [number, number, number] | null {
+  let c = color.trim().toLowerCase();
+  if (c === 'white') c = '#ffffff';
+  if (/^#[0-9a-f]{3}$/.test(c)) c = '#' + [...c.slice(1)].map(x => x + x).join('');
+  if (!/^#[0-9a-f]{6}$/.test(c)) return null;
+  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+}
+
+const rimLike = (rgb: readonly number[], within: number): boolean =>
+  Math.hypot(rgb[0]! - RIM_RGB[0], rgb[1]! - RIM_RGB[1], rgb[2]! - RIM_RGB[2]) <= within;
+
+/** Width and height of a path's end points (control points left out), and whether every sub-path is closed. */
+function pathBox(d: string): { w: number; h: number; closed: boolean } {
+  const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) ?? [];
+  const ARGS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  let [x, y, sx, sy] = [0, 0, 0, 0];
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+  let subs = 0;
+  let closes = 0;
+  let cmd = '';
+  let i = 0;
+  const see = (): void => {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  };
+  while (i < tokens.length) {
+    if (/[a-zA-Z]/.test(tokens[i]!)) cmd = tokens[i++]!;
+    const lower = cmd.toLowerCase();
+    const n = ARGS[lower];
+    if (n === undefined) break;
+    if (lower === 'z') {
+      closes++;
+      x = sx;
+      y = sy;
+      continue;
+    }
+    const a = tokens.slice(i, i + n).map(Number);
+    if (a.length < n || a.some(Number.isNaN)) break;
+    i += n;
+    const rel = cmd === lower;
+    if (lower === 'h') x = rel ? x + a[0]! : a[0]!;
+    else if (lower === 'v') y = rel ? y + a[0]! : a[0]!;
+    else {
+      x = rel ? x + a[n - 2]! : a[n - 2]!;
+      y = rel ? y + a[n - 1]! : a[n - 1]!;
+    }
+    if (lower === 'm') {
+      subs++;
+      sx = x;
+      sy = y;
+      cmd = rel ? 'l' : 'L';
+    }
+    see();
+  }
+  return { w: maxX - minX, h: maxY - minY, closed: subs > 0 && closes >= subs };
+}
+
+/**
+ * Every closed, prop-sized shape in an SVG that is stroked at line weight in a rim-like colour (rule 5). Strokes,
+ * widths, opacity and scale are inherited through `<g>`; `defs` (masks, gradients) paint nothing by themselves.
+ */
+function rimLikeOutlines(svg: string): string[] {
+  const view = svg.match(/viewBox="([^"]+)"/)?.[1]?.split(/[\s,]+/).map(Number);
+  const longer = view ? Math.max(view[2]!, view[3]!) : 0;
+  const bad: string[] = [];
+  interface Inherited { stroke?: string; width: number; alpha: number; sx: number; sy: number }
+  const stack: Inherited[] = [{ width: 1, alpha: 1, sx: 1, sy: 1 }];
+  const attr = (a: string, name: string): string | undefined => a.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
+  for (const tag of svg.replace(/<defs>[\s\S]*?<\/defs>/g, '').matchAll(/<(\/?)([a-zA-Z]+)\b([^>]*?)(\/?)>/g)) {
+    const [, end, name, a, selfClosing] = tag as unknown as [string, string, string, string, string];
+    if (name !== 'g' && !['path', 'rect', 'ellipse', 'circle', 'polygon'].includes(name)) continue;
+    if (end) {
+      if (name === 'g' && stack.length > 1) stack.pop();
+      continue;
+    }
+    const up = stack[stack.length - 1]!;
+    const scale = attr(a, 'transform')?.match(/scale\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+))?/);
+    const own: Inherited = {
+      stroke: attr(a, 'stroke') ?? up.stroke,
+      width: Number(attr(a, 'stroke-width') ?? up.width),
+      alpha: up.alpha * Number(attr(a, 'opacity') ?? 1),
+      sx: up.sx * Math.abs(Number(scale?.[1] ?? 1)),
+      sy: up.sy * Math.abs(Number(scale?.[2] ?? scale?.[1] ?? 1)),
+    };
+    if (name === 'g') {
+      if (!selfClosing) stack.push(own);
+      continue;
+    }
+    const rgb = own.stroke ? rgbOfHex(own.stroke) : null;
+    if (!rgb || !rimLike(rgb, RIM_LIKE_ART)) continue;
+    const fixed = attr(a, 'vector-effect') === 'non-scaling-stroke';
+    const weight = own.width * (fixed ? 1 : Math.min(own.sx, own.sy));
+    const alpha = own.alpha * Number(attr(a, 'stroke-opacity') ?? 1);
+    if (weight < LINE_MIN || weight > LINE_MAX || alpha < LINE_ALPHA) continue;
+    const num = (n: string): number => Number(attr(a, n) ?? 0);
+    const box = name === 'path' ? pathBox(attr(a, 'd') ?? '')
+      : name === 'rect' ? { w: num('width'), h: num('height'), closed: true }
+        : name === 'polygon' ? { ...pathBox('M' + (attr(a, 'points') ?? '')), closed: true }
+          : { w: 2 * num(name === 'circle' ? 'r' : 'rx'), h: 2 * num(name === 'circle' ? 'r' : 'ry'), closed: true };
+    if (!box.closed || Math.max(box.w * own.sx, box.h * own.sy) < OUTLINE_SPAN * longer) continue;
+    bad.push(`a closed ${name} ${Math.round(box.w * own.sx)}x${Math.round(box.h * own.sy)} stroked ${own.stroke} at ${weight} px`);
+  }
+  return bad;
+}
+
+interface StrokeStyle { color: number; width: number; alpha: number; closed: boolean }
+
+/** Path steps that draw a closed shape. */
+const CLOSED_STEPS = new Set(['rect', 'roundRect', 'circle', 'ellipse', 'regularPoly', 'roundPoly', 'roundShape', 'filletRect', 'chamferRect', 'closePath']);
+
+/** The strokes a Graphics draws, with their style and whether the stroked path holds a closed shape. */
+function strokesOf(g: Graphics): StrokeStyle[] {
+  return g.context.instructions.filter(ins => ins.action === 'stroke').map((ins) => {
+    const { style, path } = ins.data as { style: Omit<StrokeStyle, 'closed'>; path: { instructions: { action: string; data: unknown[] }[] } };
+    const closed = path.instructions.some(step => CLOSED_STEPS.has(step.action) || (step.action === 'poly' && step.data[1] !== false));
+    return { color: style.color, width: style.width, alpha: style.alpha, closed };
+  });
+}
+
+/** A closed cream line smaller than this (px) is a detail, not the outline of a prop. */
+const OUTLINE_MIN = 24;
+
+/** Rule 6: every Graphics in the room's world layer, outside the shared rims, that strokes in a rim-like colour. */
+function rimLookalikes(b: Built): string[] {
+  const bad: string[] = [];
+  const walk = (o: Container, path: string, world: boolean): void => {
+    if (o.label === SOLID_RIM_LABEL && isSolidRim(o)) return;
+    const here = `${path}/${o.label || o.constructor.name}`;
+    if (world && o instanceof Graphics) {
+      for (const s of strokesOf(o)) {
+        const rgb = [s.color >> 16, (s.color >> 8) & 255, s.color & 255];
+        const size = o.getLocalBounds();
+        if (s.closed && rimLike(rgb, RIM_LIKE_CODE) && s.width >= LINE_MIN && s.width <= LINE_MAX && s.alpha * o.alpha >= LINE_ALPHA
+          && Math.max(size.width, size.height) >= OUTLINE_MIN) {
+          bad.push(`${here} strokes #${s.color.toString(16)} at ${s.width} px: only SolidRims draws a cream line round a shape`);
+        }
+      }
+    }
+    for (const c of o.children) walk(c as Container, here, world || o.isRenderGroup);
+  };
+  walk(b.scene.view, '', false);
+  return [...new Set(bad)];
+}
+
+function find(root: Container, test: (o: Container) => boolean): Container | undefined {
+  if (test(root)) return root;
+  for (const c of root.children) {
+    const hit = find(c as Container, test);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+const flourPrint = (b: Built): Container => {
+  const print = find(b.scene.view, o => o.label === FLOUR_PRINT_LABEL);
+  if (!print) throw new Error('no flour print in this room');
+  return print;
+};
+
+/** Every stroke drawn inside the flour print. */
+function printStrokes(print: Container): StrokeStyle[] {
+  const out: StrokeStyle[] = [];
+  const walk = (o: Container): void => {
+    if (o instanceof Graphics) out.push(...strokesOf(o));
+    for (const c of o.children) walk(c as Container);
+  };
+  walk(print);
+  return out;
+}
+
+/** Flour puffs on screen now: the room's particles in the flour's colour (a bump's stars and dust are others). */
+function flourPuffs(b: Built): number {
+  const view = find(b.scene.view, o => o instanceof ParticleView);
+  const flour = parseInt(PARTICLE_COLORS[PC.paper].slice(1), 16);
+  // an empty pool hides the whole view and leaves its sprites as they were
+  return view?.visible ? view.children.filter(s => s.alpha > 0 && s.tint === flour).length : 0;
+}
+
+/** Play `frames` frames, drawing each one: the view's own clock (particles, fades) only runs on drawn frames. */
+function play(b: Built, frames: number): void {
+  for (let i = 0; i < frames; i++) runTo(b, b.frame + 1);
+}
+
+/** Press on Mabel's chest and draw the beam straight up for `frames` frames, as a thumb would. */
+function liftMabel(b: Built, frames: number): void {
+  const { pointer } = b.ctx;
+  const { body, screenOrigin } = b.sim;
+  pointer.x = body.chestX - screenOrigin.x;
+  pointer.y = body.chestY - screenOrigin.y;
+  pointer.down = true;
+  pointer.pressed = true;
+  runTo(b, b.frame + 1);
+  pointer.pressed = false;
+  for (let i = 0; i < frames; i++) {
+    pointer.y = Math.max(140, pointer.y - 2);
+    runTo(b, b.frame + 1);
+  }
+}
+
+/** The chalk outline the player reported (public/art/room/bakery_flour_imprint.svg before 2026-11-29), kept as a mutant. */
+const CHALK_OUTLINE = '<svg xmlns="http://www.w3.org/2000/svg" width="190" height="64" viewBox="0 0 190 64"><g transform="translate(2 32) scale(1 .5)">'
+  + '<path d="M37-9 52-25 42-41 28-52 22-59 13-53 31-33 58-19 102-23 114-23 150-39 172-46 179-33 157-24 127-4 158 12 179 19 176 33 148 29 112 25 60 21 71 39 83 49 74 59 55 45 47 26 37 9A17.5 17.5 0 1 1 37-9Z" '
+  + 'fill="#fff4e2" fill-opacity=".28" stroke="#fff7ea" stroke-width="4.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>';
+
+const MABEL_ROOMS = Object.keys(ROOMS).filter(id => ROOMS[id as RoomId].human === 'mabel');
+
+describe('decor never looks rimmed: only SolidRims draws a cream line round a shape', () => {
+  it('no room art file draws its own rim', () => {
+    expect(Object.keys(ROOM_ART).length).toBeGreaterThan(300);
+    const bad = Object.entries(ROOM_ART).flatMap(([path, svg]) => rimLikeOutlines(svg).map(line => `${path.replace('../public/art/', '')}: ${line}`));
+    expect(bad).toEqual([]);
+  });
+
+  it.each(Object.keys(ROOMS).map(id => [id] as const))('room %s strokes nothing in a rim-like colour outside its rims', (id) => {
+    const room = ROOMS[id as RoomId];
+    const b = build(id, room, Boolean(room.interior));
+    runTo(b, 30);
+    expect(rimLookalikes(b)).toEqual([]);
+    b.scene.dispose?.();
+  }, SIM_BUDGET);
+
+  it('the Field Check strokes nothing in a rim-like colour outside its rims', () => {
+    const b = build('dave_patio', FIELD_CHECK_ROOM, true, FIELD_CHECK_RULES);
+    runTo(b, 30);
+    expect(rimLookalikes(b)).toEqual([]);
+  });
+
+  it('the flour print art has no line, and every flour shape in it is feathered', () => {
+    const svg = ROOM_ART['../public/art/room/bakery_flour_imprint.svg']!;
+    expect(svg).toMatch(/viewBox="0 0 190 64"/);
+    expect([...svg.matchAll(/\sstroke="([^"]*)"/g)].map(m => m[1]).filter(s => s !== 'none')).toEqual([]);
+    expect(svg).toMatch(/<feGaussianBlur /);
+    // outside the feathered groups only loose grains are left: under 2 px across each way
+    let depth = 0;
+    const crisp: string[] = [];
+    for (const tag of svg.replace(/<defs>[\s\S]*?<\/defs>/, '').matchAll(/<(\/?)(g|ellipse|circle|rect|path|polygon)\b([^>]*?)\/?>/g)) {
+      const [whole, end, name, a] = tag as unknown as [string, string, string, string];
+      if (name === 'g') {
+        if (end) depth = Math.max(0, depth - 1);
+        else if (depth > 0 || /\s(filter|mask)="/.test(a)) depth++;
+        continue;
+      }
+      if (depth > 0) continue;
+      const r = Math.max(Number(a.match(/\srx="([^"]+)"/)?.[1] ?? Infinity), Number(a.match(/\sry="([^"]+)"/)?.[1] ?? Infinity));
+      if (!(r < 2)) crisp.push(whole);
+    }
+    expect(crisp).toEqual([]);
+  });
+
+  it.each(MABEL_ROOMS.map(id => [id] as const))('%s: the flour print stays hidden while Mabel sleeps and has no line', (id) => {
+    const b = build(id, ROOMS[id as RoomId], true);
+    const print = flourPrint(b);
+    for (const frame of [1, 60, 300, 600]) {
+      runTo(b, frame);
+      expect(print.visible, `frame ${frame}`).toBe(false);
+    }
+    expect(flourPuffs(b)).toBe(0);
+    expect(printStrokes(print)).toEqual([]);
+  }, SIM_BUDGET);
+
+  it.each(MABEL_ROOMS.map(id => [id] as const))('%s: lifting her off the bench puffs flour and shows the print', (id) => {
+    const b = build(id, ROOMS[id as RoomId], true);
+    const print = flourPrint(b);
+    runTo(b, 30);
+    liftMabel(b, 45);
+    expect(print.visible).toBe(true);
+    expect(flourPuffs(b)).toBeGreaterThanOrEqual(8);
+    expect(print.alpha).toBeLessThan(1); // it shows through the puff
+    play(b, 60);
+    b.ctx.pointer.down = false;
+    expect(print.alpha).toBe(1);
+    // decor: it stays where it lies and is no rim
+    expect(rimsIn(print)).toEqual([]);
+    expect(rimLookalikes(b)).toEqual([]);
+    // the puff is short
+    play(b, 60);
+    expect(flourPuffs(b)).toBe(0);
+    expect(print.visible).toBe(true);
+  }, SIM_BUDGET);
+
+  it.each(MABEL_ROOMS.map(id => [id] as const))('%s: reduced motion shows the print at once, with no puff', (id) => {
+    const b = build(id, ROOMS[id as RoomId], true);
+    b.ctx.reducedMotion = true;
+    const print = flourPrint(b);
+    runTo(b, 30);
+    const { pointer } = b.ctx;
+    pointer.x = b.sim.body.chestX - b.sim.screenOrigin.x;
+    pointer.y = b.sim.body.chestY - b.sim.screenOrigin.y;
+    pointer.down = true;
+    pointer.pressed = true;
+    runTo(b, b.frame + 1);
+    pointer.pressed = false;
+    let puffs = 0;
+    let shownAt = -1;
+    for (let i = 0; i < 45; i++) {
+      pointer.y = Math.max(140, pointer.y - 2);
+      runTo(b, b.frame + 1);
+      puffs = Math.max(puffs, flourPuffs(b));
+      if (print.visible && shownAt < 0) {
+        shownAt = b.frame;
+        // still: there at once, at full strength
+        expect(print.alpha).toBe(1);
+      }
+    }
+    expect(shownAt).toBeGreaterThan(0);
+    expect(puffs).toBe(0);
+  }, SIM_BUDGET);
+});
+
+describe('the decor-rim guard catches each break (mutation checks)', () => {
+  it('the reported chalk outline', () => {
+    expect(rimLikeOutlines(CHALK_OUTLINE).join('\n')).toMatch(/a closed path .* stroked #fff7ea at 4\.5 px/);
+  });
+
+  it('a cream line round any decor art, whatever the tag or the group it inherits from', () => {
+    const art = (inner: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">${inner}</svg>`;
+    expect(rimLikeOutlines(art('<rect x="4" y="4" width="70" height="50" fill="none" stroke="#fff0d2" stroke-width="3"/>'))).toHaveLength(1);
+    expect(rimLikeOutlines(art('<g stroke="#ffedc9" stroke-width="2.5"><ellipse cx="40" cy="30" rx="30" ry="20" fill="#735"/></g>'))).toHaveLength(1);
+    expect(rimLikeOutlines(art('<path d="M5 5h60v40h-60z" fill="#234" stroke="#FFF" stroke-width="2"/>'))).toHaveLength(1);
+  });
+
+  it('but not a highlight, a letter, a body or an ink outline', () => {
+    const art = (inner: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">${inner}</svg>`;
+    // an open highlight stroke
+    expect(rimLikeOutlines(art('<path d="M5 5h60" fill="none" stroke="#fff0d2" stroke-width="3"/>'))).toEqual([]);
+    // a small closed glyph (lettering on a pennant)
+    expect(rimLikeOutlines(art('<ellipse cx="20" cy="20" rx="5" ry="6" fill="none" stroke="#ffedc9" stroke-width="2.6"/>'))).toEqual([]);
+    // a thick cream body with its ink line round it (the lifebuoy's ring)
+    expect(rimLikeOutlines(art('<ellipse cx="40" cy="30" rx="21" ry="21" fill="none" stroke="#ffedc9" stroke-width="12"/>'))).toEqual([]);
+    // the house ink outline
+    expect(rimLikeOutlines(art('<rect x="4" y="4" width="70" height="50" fill="#ffedc9" stroke="#1b1433" stroke-width="3"/>'))).toEqual([]);
+    // a mask in defs paints nothing
+    expect(rimLikeOutlines(art('<defs><mask id="m"><rect width="80" height="60" fill="none" stroke="#fff" stroke-width="3"/></mask></defs>'))).toEqual([]);
+  });
+
+  it('decor drawn in code with a cream line round it', () => {
+    const b = build('mabel_stockroom', ROOMS.mabel_stockroom, true);
+    runTo(b, 10);
+    expect(rimLookalikes(b)).toEqual([]);
+    const print = flourPrint(b);
+    print.parent!.addChild(new Graphics().ellipse(148, 572, 90, 30).stroke({ color: '#fff7ea', width: 4.5 }));
+    expect(rimLookalikes(b).join('\n')).toMatch(/strokes #fff7ea at 4\.5 px/);
+  });
+
+  it('a line drawn in the flour print fallback', () => {
+    const b = build('mabel_stockroom', ROOMS.mabel_stockroom, true);
+    runTo(b, 10);
+    const print = flourPrint(b);
+    expect(printStrokes(print)).toEqual([]);
+    print.addChild(new Graphics().circle(0, 0, 20).stroke({ color: '#3a2a3c', width: 2 }));
+    expect(printStrokes(print)).toHaveLength(1);
+  });
+
+  it('a print that shows with no lift (the hidden check is live)', () => {
+    const b = build('mabel_stockroom', ROOMS.mabel_stockroom, true);
+    const print = flourPrint(b);
+    runTo(b, 2);
+    expect(print.visible).toBe(false);
+    // the bug shape: lift-off judged from a place the sleeping body is not at
+    const { body } = b.sim;
+    for (let i = 0; i < body.y.length; i++) body.y[i] = body.y[i]! - 40;
+    b.scene.render();
+    expect(print.visible).toBe(true);
   });
 });

@@ -103,7 +103,7 @@ Use six seeds for the release gate. Use floors of 6/6 delivered, 6/6 skilled Gho
 
 Start both routes from the same settled pose. Seat the chest, hips and heels on the bench or leave them clear of the supports. Separate the paws, rack and souvenir from the initial body envelope. No timed object crosses the spawn. Use the existing hard interior rules with the normal release-to-hold behaviour. The first screen should show the sleeper and the lift direction so a player can recover by looking at the room.
 
-The dough swells over its bowl as Mabel sleeps. Scale its sprite above a fixed bowl and use a static overflowing pose in reduced motion. Show her floury outline on the bench when the body clears it for the first time. The roll bag, dough and flour imprint are scenery with no collider, wake or pickup.
+The dough swells over its bowl as Mabel sleeps. Scale its sprite above a fixed bowl and use a static overflowing pose in reduced motion. Show her print in the flour on the bench when she first leaves it: soft powder lying on the bench top with a bare patch in her shape, never a drawn outline (a pale line round a shape marks a solid obstacle). A short puff of flour goes with it; under reduced motion the print appears with no puff. The roll bag, dough and flour imprint are scenery with no collider, wake or pickup.
 
 ### Evidence Locker
 

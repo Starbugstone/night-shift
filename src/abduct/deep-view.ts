@@ -555,7 +555,7 @@ class BuildingStage implements RoomStage {
     this.staff?.sync(body, !!sim.interior?.staffSpark?.tell, !!sim.failure || sim.delivered);
     this.grail?.sync(body, sim.elapsed, rm, !!sim.failure || sim.delivered);
     this.crestValley?.sync(deepShift.elapsed ?? t, rm);
-    this.birch?.sync(rm);
+    this.birch?.sync(dt, rm);
     this.exit.sync(cx, cy, rm);
     for (const view of this.hazards) view.sync(t, rm, cx, cy, body);
     this.swell.sync(t, rm, cx, cy, VIEW_W, VIEW_H);
@@ -608,7 +608,9 @@ class BuildingStage implements RoomStage {
     }
   }
 
-  burst(): void {}
+  burst(fx: Particles, rm: boolean): void {
+    this.birch?.burst(fx, rm);
+  }
 
   dispose(): void {}
 
