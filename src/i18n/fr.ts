@@ -3236,7 +3236,7 @@ export const fr: Strings = {
       title: 'La pièce manquante',
       sub: 'Saison 1 · Barnacle Bay',
       lines: {
-        front_page: 'Ce matin, la photo de Mme Pruitt fait la une. Elle a acheté tout le tirage.',
+        front_page: 'Mme Pruitt, qui veille depuis 1994, a sa photo en une. Elle a acheté tout le tirage.',
         signature_line: 'Six missions à Grimsby. J\'ai signé tous les rapports. Ma paupière tremble.',
         except_one: 'J\'ai vérifié le registre de Nigel ! Tout est coché, sauf cette pièce.',
         out_the_back: 'Un « cabinet offshore » a acheté la pierre noire. Nigel a signé en dormant.',

@@ -3298,7 +3298,7 @@ export const en = {
       title: 'The Missing Exhibit',
       sub: 'Season 1 · Barnacle Bay, next',
       lines: {
-        front_page: 'Mrs. Pruitt\'s photo made the morning edition. Front page. She bought every copy.',
+        front_page: 'Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.',
         signature_line: 'Six shifts in Grimsby. I signed every report. My eye is twitching.',
         except_one: 'I checked Nigel\'s ledger! There\'s a tick next to everything except this one.',
         out_the_back: 'An "offshore consultancy" bought the black rock. Nigel signed in his sleep.',
