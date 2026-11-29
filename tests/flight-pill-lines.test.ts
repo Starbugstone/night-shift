@@ -14,7 +14,7 @@ import { RING_R } from '../src/flight/sim';
 import { LINE_DRAWN, lineObstacles, placePills, segmentHitsBox, type Box, type PillAsk } from '../src/flight/views/clear-of';
 import { RING_CLEAR, routePillWidth } from '../src/flight/views/craft';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
@@ -92,7 +92,7 @@ function pills(s: Sample): { box: Box; roomId: string }[] {
   return outs.flatMap((o, i) => moved[i] === 2 ? [] : [{ box: { x: o.x, y: o.y, w: asks[i]!.w, h: 40 }, roomId: shown[i]!.roomId }]);
 }
 
-const deep = LEVELS.filter((l): l is DeepLevelDef => l.kind === 'deep');
+const deep = LEVELS.filter((l): l is DeepLevelDef => !isTraining(l));
 
 describe('route pills keep off solid lines', () => {
   it('walks every deep level, and some of them have solid lines', () => {

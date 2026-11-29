@@ -182,7 +182,6 @@ const LAMPS = [
 ];
 
 export const LEVEL5: DeepLevelDef = {
-  kind: 'deep',
   id: 'level5',
   title: 'Pier Pressure',
   location: 'Barnacle Bay · seaside',

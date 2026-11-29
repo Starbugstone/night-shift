@@ -65,6 +65,11 @@ describe('season flow: a delivered shift goes straight on to the next order', ()
     expect(reportSource).toMatch(/if \(this\.nextIndex !== null\) return this\.shell\.toMemo\(this\.nextIndex\);/);
     expect(gameSource).not.toMatch(/playFilm\([^;]*toWorkOrders/);
     expect(gameSource).toMatch(/private continueAfter\(levelIndex: number\): void \{\s*const next = continueIndex\(this\.save, levelIndex\);/);
-    expect(gameSource.match(/this\.continueAfter\(/g)?.length, 'tutorial and deep films').toBeGreaterThanOrEqual(2);
+    // one report route since the engine merge (docs/ENGINE-MERGE.md G2): every film it rolls goes on through continueAfter
+    const routes = gameSource.match(/this\.scenes\.go\('report'/g)?.length ?? 0;
+    expect(routes, 'report routes').toBeGreaterThanOrEqual(1);
+    const filmRoutes = gameSource.match(/this\.filmAfter\(/g)?.length ?? 0;
+    expect(filmRoutes, 'report routes that roll an after-level film').toBeGreaterThanOrEqual(1);
+    expect(gameSource.match(/this\.continueAfter\(/g)?.length, 'every film route').toBeGreaterThanOrEqual(filmRoutes);
   });
 });

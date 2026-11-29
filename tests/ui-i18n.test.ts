@@ -6,7 +6,7 @@ import { en } from '../src/i18n/en';
 import { fmt, getLang, gt, isSingular, langFromLocale, localArt, placeholders, plural, resolveLang, setLang, TABLES, tr } from '../src/i18n';
 import { ART } from '../src/art-manifest';
 import { abductFailLine, deepComment, itemsPhrase, sunriseMemo, vrellComment } from '../src/levels/humor';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { RANKS, UPGRADES } from '../src/levels/progress';
 import { defaultSave, loadSave, validateSave, writeSave, type KeyValueStore } from '../src/levels/save';
 import simulationSource from '../src/abduct/simulation.ts?raw';
@@ -123,8 +123,7 @@ describe('string tables', () => {
     expect(TABLES.fr.missionConcepts.length).toBe(en.missionConcepts.length);
     expect(TABLES.fr.memo.deepGoals.length).toBe(3);
     expect(TABLES.fr.memo.tutorialGoals.length).toBe(3);
-    expect(TABLES.fr.starLabels.tutorial.length).toBe(3);
-    expect(TABLES.fr.starLabels.deep.length).toBe(3);
+    expect(Object.keys(TABLES.fr.starLabels).sort()).toEqual(['asleep', 'delivered', 'deliveredAll', 'ghost', 'nightOwl']);
   });
 });
 
@@ -163,7 +162,7 @@ describe('game data is covered', () => {
     for (const lv of LEVELS) {
       walk(lv.map);
       // engine merge (F5): a training shift's deep form names its target for the flight HUD
-      if (lv.kind === 'tutorial') walk(lv.shift.map);
+      if (isTraining(lv)) walk(lv.map);
     }
     expect(missing).toEqual([]);
   });
@@ -175,7 +174,7 @@ describe('game data is covered', () => {
       expect(lv.location, lv.id).toBe(t.location);
       expect(lv.human, lv.id).toBe(t.human);
       expect(lv.memo, lv.id).toEqual({ re: t.re, body: t.body, joke: t.joke });
-      const entries = isDeep(lv) ? lv.map.targets.flatMap((tg) => tg.entries) : lv.map.entries;
+      const entries = !isTraining(lv) ? lv.map.targets.flatMap((tg) => tg.entries) : lv.map.targets.flatMap((t) => t.entries);
       for (const e of entries) expect({ route: e.route, difficulty: e.difficulty }, e.roomId).toEqual(en.routes[e.roomId]);
     }
     expect(RANKS.map((r) => r.title)).toEqual(en.ranks.map((r) => r.title));

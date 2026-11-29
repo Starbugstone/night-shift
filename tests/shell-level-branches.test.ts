@@ -38,11 +38,6 @@ const ALLOWED: Allowed = {
     level12: { n: 1, why: '2199 practice badge "Try the fork"' },
   },
   'flight/views/hazards.ts': { birch_neighbours: { n: 1, why: "Mrs. Pruitt's binoculars art" } },
-  'flight/views/tutorial.ts': { level2: { n: 2, why: 'L2 tutorial: the power-line crossing band and its wire-gap lesson' } },
-  'ui/deep-abduct.ts': {
-    birch_bakery: { n: 1, why: 'Birch Lane on-ramp: the shared shift clock replaces the room timer' },
-    birch_neighbours: { n: 1, why: 'Birch Lane on-ramp: the shared shift clock replaces the room timer' },
-  },
   'ui/field-check.ts': { level2: { n: 1, why: 'Field Check runs inside the L2 work order' } },
   'ui/memo.ts': {
     birch_bakery: { n: 1, why: 'Birch goals line names Mabel and the pie' },

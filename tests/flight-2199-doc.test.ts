@@ -61,7 +61,7 @@ function clockFields(docs: Record<string, string>): { stated: number; wrong: str
     const level = id ? LEVELS.find(l => l.id === id) : undefined;
     for (const m of text.matchAll(/`(budgetSec|parMarginSec)`(?: is)? (\d+)/g)) {
       stated++;
-      if (!level || level.kind !== 'deep') { wrong.push(`${file}: ${m[0]} without a deep level's Stable ID`); continue; }
+      if (!level || level.card === 'training') { wrong.push(`${file}: ${m[0]} without a deep level's Stable ID`); continue; }
       const shipped = level[m[1] as 'budgetSec' | 'parMarginSec'];
       if (Number(m[2]) !== shipped) wrong.push(`${file}: ${m[0]}, but ${id} ships ${shipped}`);
     }
@@ -87,7 +87,7 @@ describe('every GDD that names a clock field states the shipped value', () => {
 // the prose that states it: `<!-- shipped clock: levelN budgetSec=… parMarginSec=… -->` (or `elapsedParSec=…` for an
 // elapsed-clock level). Every deep level in LEVELS has exactly one, each matches the level data, and the paragraph it
 // sits in still states that clock in words: the budget (or the elapsed par) and the Night owl margin or elapsed time.
-type ClockLevel = { id: string; kind: string; budgetSec?: number; parMarginSec?: number; elapsedParSec?: number };
+type ClockLevel = { id: string; card?: string; budgetSec?: number; parMarginSec?: number; elapsedParSec?: number };
 const CLOCK_FIELDS = ['budgetSec', 'parMarginSec', 'elapsedParSec'] as const;
 
 /** Seconds a paragraph states in words: `183 s`, `25 seconds`, `**1:07**` (not a time of day like 10:05:42). */
@@ -115,7 +115,7 @@ function shippedClocks(docs: Record<string, string>, levels: readonly ClockLevel
         const id = m[1]!;
         seen.set(id, [...seen.get(id) ?? [], file]);
         const level = levels.find(l => l.id === id);
-        if (!level || level.kind !== 'deep') { wrong.push(`${file}: shipped clock for ${id}, which is not a deep level in LEVELS`); continue; }
+        if (!level || level.card === 'training') { wrong.push(`${file}: shipped clock for ${id}, which is not a deep level in LEVELS`); continue; }
         const stated = Object.fromEntries([...m[2]!.matchAll(/(\w+)=(\d+)/g)].map(f => [f[1]!, Number(f[2])]));
         const elapsed = level.elapsedParSec !== undefined;
         const want = elapsed ? ['elapsedParSec'] : ['budgetSec', 'parMarginSec'];
@@ -147,7 +147,7 @@ function shippedClocks(docs: Record<string, string>, levels: readonly ClockLevel
     }
   }
   for (const level of levels) {
-    if (level.kind !== 'deep') continue;
+    if (level.card === 'training') continue;
     const files = seen.get(level.id) ?? [];
     if (files.length !== 1) wrong.push(`${level.id}: ${files.length} shipped clock lines (${files.join(', ') || 'none'}); its GDD states it once`);
   }
@@ -159,7 +159,7 @@ describe('every deep level\'s GDD states its shipped clock (round 5, Fable)', ()
 
   it('walks every deep level in LEVELS', () => {
     const { lines, wrong } = shippedClocks(GDDS, levels);
-    expect(lines).toBe(levels.filter(l => l.kind === 'deep').length);
+    expect(lines).toBe(levels.filter(l => l.card !== 'training').length);
     expect(wrong).toEqual([]);
   });
 
@@ -208,7 +208,7 @@ function featureMapClocks(map: string, levels: readonly ClockLevel[]): string[] 
   for (const level of levels) {
     const kind = rows.get(level.id);
     if (kind === undefined) { wrong.push(`${level.id}: no row in the feature map`); continue; }
-    if (level.kind !== 'deep') continue;
+    if (level.card === 'training') continue;
     const said = clockSeconds(kind)[0]?.n;
     if (level.elapsedParSec !== undefined) {
       if (!/elapsed clock/.test(kind) || said !== undefined) wrong.push(`${level.id}: the feature map says "${kind}", not an elapsed clock`);
@@ -226,6 +226,6 @@ describe('the verify skill\'s feature map states every shipped clock (round 6, S
   it('catches a stale clock, a missing row and a new level (mutation check)', () => {
     expect(featureMapClocks(featureMap.replace('| deep, 183 s, needs `level9` |', '| deep, 330 s, needs `level9` |'), levels).join()).toMatch(/level10: the feature map says 330 s, but level10 ships 183 s/);
     expect(featureMapClocks(featureMap.replace('| deep, 220 s demolition clock,', '| deep, 175 s demolition clock,'), levels).join()).toMatch(/level12: the feature map says 175 s, but level12 ships 220 s/);
-    expect(featureMapClocks(featureMap, [...levels, { id: 'level13', kind: 'deep', budgetSec: 300, parMarginSec: 100 }]).join()).toMatch(/level13: no row/);
+    expect(featureMapClocks(featureMap, [...levels, { id: 'level13', budgetSec: 300, parMarginSec: 100 }]).join()).toMatch(/level13: no row/);
   });
 });

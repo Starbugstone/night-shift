@@ -1,19 +1,17 @@
-// Headless flights of the two training shifts (L1, L2) through both flight engines, with the same hand:
-// the tutorial `FlightScene` they still play on, and the `DeepFlightScene` they move to at the switch
-// (docs/ENGINE-MERGE.md F6). The parity tests of units F1–F5 are built on it; F7 deletes the tutorial half.
+// Headless flights of the two training shifts (L1, L2) on the one engine: their deep form in a `DeepRun` and a
+// `DeepFlightScene`, as the game routes them since docs/ENGINE-MERGE.md F6. The tutorial flight it was once compared
+// with is gone (F7); tests/flight-tutorial-parity.ts keeps its recorded behaviour as the golden.
 import type { FlightAutopilotIntent, GameContext, PointerState, RoomId, SfxName, Vec2 } from '../src/contracts';
 import { DeepFlightScene, SPOT_SKIP } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
 import { flightLesson } from '../src/flight/views/progression-hint';
-import { tr } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { EntryDef, TutorialLevelDef } from '../src/levels/types';
+import type { DeepMap, EntryDef, LevelDef } from '../src/levels/types';
 
 export const DT = 1 / 60;
 
 /** The training shifts, in `LEVELS` order (found by their data, not a list of ids). */
-export const TRAINING: readonly TutorialLevelDef[] = LEVELS.filter((l): l is TutorialLevelDef => l.kind === 'tutorial');
+export const TRAINING: readonly LevelDef[] = LEVELS.filter((l): l is LevelDef => isTraining(l));
 
 /**
  * The safe way to each training ring, as waypoints before the ring: the routes scripts/e2e-playthrough.cjs and the
@@ -34,7 +32,7 @@ export function flightContext(firstPlay = false, heard?: Heard[], clock?: { fram
     assets: { get: () => undefined },
     audio: { sfx(name: SfxName, intensity?: number) { heard?.push({ name, intensity, frame: clock?.frame ?? 0 }); } },
     upgrades: new Set(),
-    tutorial: firstPlay,
+    firstPlay,
     time: 0,
     reducedMotion: false,
   };
@@ -124,7 +122,7 @@ export interface Flight {
   room: RoomId | null;
   spotted: number;
   heard: Heard[];
-  /** Seconds the engine charges the flight: the tutorial's attempt clock, or the shift clock. */
+  /** Seconds the shift clock charged the flight. */
   seconds: number;
 }
 
@@ -137,57 +135,16 @@ export interface FlyOptions {
   stopOnSpot?: boolean;
 }
 
-/** The lesson prompt of the tutorial view, as `TutorialFlightView.sync` picks it (the view itself needs a canvas). */
-function tutorialPrompt(s: FlightScene): string {
-  if (s.state !== 'fly') return '';
-  const tutorial = s.ctx.tutorial && s.tutStep < 3;
-  const crossing = s.level.id === 'level2' ? s.saucer.y > 940 && s.saucer.y < 1280 : s.ctx.tutorial && s.saucer.y > 1240 && s.saucer.y < 1450;
-  if (!tutorial && !crossing) return '';
-  const w = tr().flight;
-  return crossing ? s.level.id === 'level2' ? tr().lessons.wireGap : tr().lessons.farmVerge
-    : s.tutStep === 0 ? w.tutDrag : s.tutStep === 1 ? w.tutRelease : w.tutHold;
-}
-
-/** Fly the tutorial engine: `hand` steers while flying; a sighting is tapped away as soon as the card allows. */
-export function flyTutorial(level: TutorialLevelDef, hand: (c: Cockpit) => FlightAutopilotIntent, opts: FlyOptions = {}): Flight {
+/** Fly the one engine: the level's deep form in a `DeepRun` and a `DeepFlightScene`, as the game routes it. */
+export function flyDeep(level: LevelDef, hand: (c: Cockpit) => FlightAutopilotIntent, opts: FlyOptions = {}): Flight & { run: DeepRun } {
   const heard: Heard[] = [];
   const clock = { frame: 0 };
   const ctx = flightContext(opts.firstPlay, heard, clock);
-  const out: Flight = { frames: [], lockedAt: -1, room: null, spotted: 0, heard, seconds: 0 };
-  let done = false;
-  const scene = new FlightScene({
-    ctx, level, spotted: 0,
-    onLocked: (r) => { done = true; out.room = r.roomId; out.seconds = r.timeSec; },
-    onQuit() { throw new Error('the hand quit the flight'); },
-  });
-  const cockpit = { get x() { return scene.saucer.x; }, get y() { return scene.saucer.y; }, get vx() { return scene.saucer.vx; }, get vy() { return scene.saucer.vy; }, get camX() { return scene.camX; }, get camY() { return scene.camY; } };
-  const wait = Math.round((opts.delay ?? 0) / DT);
-  for (let f = 0; f < (opts.limitSec ?? 90) / DT && !done; f++) {
-    clock.frame = f;
-    if (scene.state === 'fly') press(ctx.pointer, f < wait ? undefined : hand(cockpit));
-    else press(ctx.pointer, scene.state === 'spotted' && scene.st > 0.9 && !ctx.pointer.down ? { down: true, x: 270, y: 480 } : undefined);
-    ctx.time += DT;
-    const was = scene.state;
-    scene.update(DT);
-    if (was !== 'locking' && scene.state === 'locking') out.lockedAt = f;
-    out.frames.push({ x: scene.saucer.x, y: scene.saucer.y, sus: scene.suspicion, state: scene.state, prompt: tutorialPrompt(scene), zib: scene.zibT > 0 ? scene.zibText : '' });
-    if (scene.state === 'spotted' && opts.stopOnSpot) break;
-  }
-  out.spotted = scene.spotted + (scene.state === 'spotted' ? 1 : 0);
-  if (!done) out.seconds = scene.time;
-  return out;
-}
-
-/** Fly the one engine: the level's deep form in a `DeepRun` and a `DeepFlightScene`, as F6 will route it. */
-export function flyDeep(level: TutorialLevelDef, hand: (c: Cockpit) => FlightAutopilotIntent, opts: FlyOptions = {}): Flight & { run: DeepRun } {
-  const heard: Heard[] = [];
-  const clock = { frame: 0 };
-  const ctx = flightContext(opts.firstPlay, heard, clock);
-  const run = new DeepRun(level.shift, LEVELS.indexOf(level));
+  const run = new DeepRun(level, LEVELS.indexOf(level));
   const out: Flight & { run: DeepRun } = { frames: [], lockedAt: -1, room: null, spotted: 0, heard, seconds: 0, run };
   let done = false;
   const scene = new DeepFlightScene({
-    ctx, level: level.shift, run,
+    ctx, level: level, run,
     onLocked: (target, entry) => { done = true; out.room = run.startAbduct(target, entry); },
     onSunrise() { throw new Error('a training shift has no deadline'); },
     onQuit() { throw new Error('the hand quit the flight'); },
@@ -218,4 +175,23 @@ export function routeTo(entry: EntryDef): Vec2[] {
   const approach = APPROACHES[entry.roomId];
   if (!approach) throw new Error(`no approach to ${entry.roomId}`);
   return [...approach, { x: entry.x, y: entry.y }];
+}
+
+/** A power line's segment (the tutorial flight's `PowerLineDef`). */
+export interface Segment { ax: number; ay: number; bx: number; by: number }
+
+/**
+ * A training map's parts under the names the tutorial flight gave them (`FlightMap`, gone since G2): the one target's
+ * building and rings, and the hazards by kind. For the layout checks written against those names.
+ */
+export function trainingParts(map: DeepMap) {
+  const target = map.targets[0];
+  return {
+    target: target.building,
+    entries: target.entries,
+    dogs: map.hazards.flatMap(h => h.type === 'dog' ? [h] : []),
+    neons: map.hazards.flatMap(h => h.type === 'neon' ? [h] : []),
+    vehicles: map.hazards.flatMap(h => h.type === 'car' ? [h] : []),
+    powerLines: map.hazards.flatMap((h): Segment[] => h.type === 'wire' && h.kind === 'power' ? [{ ax: h.ax, ay: h.ay, bx: h.bx, by: h.by }] : []),
+  };
 }

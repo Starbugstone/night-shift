@@ -119,7 +119,7 @@ function mouseRoute(id: RoomId, delay: number, shift: number): AbductSimulation 
   const ctx: GameContext = {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false, kind: 'mouse' },
     assets: { get: () => undefined }, audio: { sfx: vi.fn() }, upgrades: new Set(),
-    tutorial: false, reducedMotion: true, time: 0,
+    firstPlay: false, reducedMotion: true, time: 0,
   };
   const scene = createAbductScene(ctx, { roomId: id, levelId: 'headless', rules: { wakeFails: true, hard: true } }, onDone);
   const sim = (scene as unknown as { debug: AbductSimulation }).debug;

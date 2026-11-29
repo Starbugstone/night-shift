@@ -323,7 +323,7 @@ function dispatchRoute(save: Shell['save'], recommended: number): Graphics {
     const unlocked = isLevelUnlocked(save, i);
     if (i > 0) {
       const next = LEVELS[i]!;
-      const color = next.kind === 'deep' && next.clockMode === 'countdown' ? C.amber : C.mint; // a time trial's route is amber
+      const color = next.clockMode === 'countdown' ? C.amber : C.mint; // a time trial's route is amber
       for (let t = y - stride + 12; t < y - 9; t += 11) route.circle(x, t, 1.9).fill({ color, alpha: unlocked ? 0.65 : 0.28 });
     }
     const delivered = save.levels[LEVELS[i]!.id].delivered;
@@ -343,7 +343,7 @@ class LevelCard {
     const { assets, save } = shell;
     const lv = LEVELS[index]!;
     const unlocked = isLevelUnlocked(save, index);
-    const training = lv.kind === 'tutorial';
+    const training = lv.card === 'training';
     const prog = save.levels[lv.id];
     const { workOrders: strings, levels } = tr();
     const lt = levels[lv.id];
@@ -355,7 +355,7 @@ class LevelCard {
     if (lv.id === 'birch_neighbours') {
       this.photos.push(new Mugshot(assets, 'human/len_head', CARD_W - 47, 52, unlocked, index + 1, 29));
       this.photos.push(new Mugshot(assets, lv.mugshot, CARD_W - 82, 64, unlocked, index, 37));
-    } else if (lv.kind === 'deep' && lv.map.targets.length === 3) {
+    } else if (lv.map.targets.length === 3) {
       const cx = CARD_W - 66;
       const anchors = [[cx - 26, 46], [cx + 24, 44], [cx - 2, 84]] as const;
       for (const [i, target] of lv.map.targets.entries()) {
@@ -389,7 +389,7 @@ class LevelCard {
     this.root.addChild(new Label({ size: 16, color: unlocked ? C.muted : C.amber, align: 'left', weight: 700 })
       .set(lt.location, 34, 56 + lines * 28, CARD_W - 150));
 
-    this.sun = unlocked && lv.kind === 'deep' && endsAtSunrise(lv) ? new SunIcon(5.5, 8, 11.5) : null;
+    this.sun = unlocked && endsAtSunrise(lv) ? new SunIcon(5.5, 8, 11.5) : null;
     this.arrow = unlocked ? this.openBadge(training) : null;
     if (!unlocked) {
       this.root.addChild(
@@ -411,7 +411,7 @@ class LevelCard {
       star.position.set(52 + i * 44, CARD_H - 32);
       this.root.addChild(star);
     }
-    if (lv.kind === 'deep' && lv.clockMode !== 'elapsed') {
+    if (lv.clockMode !== 'elapsed') {
       const label = deadlineLabel(lv, fmtTime(lv.budgetSec), 'card');
       this.root.addChild(new Label({ size: 16, color: C.amberHi, align: 'right', weight: 800 }).set(label, CARD_W - 24, CARD_H - 44, CARD_W - 230));
       if (this.sun) {

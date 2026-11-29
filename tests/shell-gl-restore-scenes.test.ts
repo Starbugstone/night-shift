@@ -11,10 +11,9 @@ import { ROOMS } from '../src/abduct/rooms';
 import type { GameContext, RoomId } from '../src/contracts';
 import { isPaintedSource } from '../src/core/gfx/textures';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { LevelDef } from '../src/levels/types';
 
 const DT = 1 / 60;
 /** Frames run before the walk (the opening banners, first hazards and HUD come up). */
@@ -24,7 +23,7 @@ function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion: false, tutorial: false, time: 0,
+    reducedMotion: false, firstPlay: false, time: 0,
   };
 }
 
@@ -44,11 +43,10 @@ function unrestorable(root: Container, at: string): string[] {
   return out;
 }
 
-function flight(level: TutorialLevelDef | DeepLevelDef): string[] {
+function flight(level: LevelDef): string[] {
   const ctx = context();
-  const scene = isDeep(level)
-    ? new DeepFlightScene({ ctx, level, run: new DeepRun(level, workOrderNumber(level.id) - 1), onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} })
-    : new FlightScene({ ctx, level, spotted: 0, onLocked() {}, onQuit() {} });
+  const shift = level;
+  const scene = new DeepFlightScene({ ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1), onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} });
   const out: string[] = [];
   for (let f = 0; f < FRAMES; f++) {
     ctx.time += DT;

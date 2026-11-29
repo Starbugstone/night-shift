@@ -1,19 +1,16 @@
-// Engine-merge parity, unit F1 (docs/ENGINE-MERGE.md): the hazards of the two training maps, written as hazard
-// data, move as the tutorial flight's own vehicles, dogs and neon signs do.
+// Engine merge, units F1 and F6 (docs/ENGINE-MERGE.md): the hazards of the two training maps are hazard data in the
+// one engine's `HazardField`.
 //
-// The oracle is the real `FlightScene`, idling at its launch for two minutes. Dogs, neon and the headlight sweep
-// are pure functions of the hazard clock in both engines and must agree to 1e-9. The car cannot: the tutorial's
-// `PathFollower` steps with the frame, loses up to one step each time it stops (at exactly 60 fps, a 1.6 s dwell
-// lasts 97 frames, not 96: a float residue) and starts each turn one step early. `TurnTrack` is that motion with
-// the step taken to zero, so the car is held to "never more than one frame per stop apart", and a follower
-// stepped 64 times finer must close in by the same factor. F7 deletes this file with the tutorial flight.
+// Until F7 the oracle was the real `FlightScene`; F7 deleted it. tests/flight-tutorial-parity.test.ts now holds every
+// car, dog and neon sign to the tutorial flight's recorded golden (every 0.25 s for 60 s). What stays here: the dogs
+// and neon signs are the tutorial flight's own pure functions of the hazard clock (`barkRadius`, `neonOn`,
+// `neonScramble`), the cars are `TurnTrack`s (a pure function of time, with the heading `turnLead` ahead of the route),
+// the wires are the same segments, and every detector names its SPOTTED card.
 import { describe, expect, it } from 'vitest';
-import { ART } from '../src/art-manifest';
 import { wrapAngle } from '../src/flight/geometry';
 import { HazardField, Route, TurnTrack, type CarHazard, type DogHazard, type NeonHazard } from '../src/flight/hazards';
-import { FlightScene } from '../src/flight/scene';
-import { PathFollower, barkRadius, neonOn, neonScramble } from '../src/flight/sim';
-import { DT, TRAINING, flightContext } from './training-flight-harness';
+import { barkRadius, neonOn, neonScramble } from '../src/flight/sim';
+import { TRAINING, trainingParts } from './training-flight-harness';
 
 const SECONDS = 120;
 const EXACT = 1e-9;
@@ -24,90 +21,46 @@ function carsOf(field: HazardField): { def: CarHazard; index: number }[] {
   return field.defs.flatMap((def, index) => def.type === 'car' ? [{ def, index }] : []);
 }
 
-/** Stops the car has begun by time t: the opening wait, then one at each end it reaches. */
-function stops(def: CarHazard, t: number): number {
-  const run = new Route(def.path, false).total / def.speed;
-  return 1 + Math.floor(t / (run + def.dwell));
-}
-
 describe.each(TRAINING)('$id hazards as hazard data', (level) => {
-  const hazards = level.shift.map.hazards;
+  const hazards = level.map.hazards;
 
-  it('has the tutorial flight idle safely at its launch for the whole comparison', () => {
-    const scene = new FlightScene({ ctx: flightContext(), level, spotted: 0, onLocked() {}, onQuit() {} });
-    for (let n = 0; n < SECONDS * 60; n++) scene.update(DT);
-    expect(scene.state).toBe('fly');
-    expect(scene.hazT).toBeCloseTo(SECONDS, 6);
-  });
-
-  it('drives each car along the same route, never more than one frame per stop from the tutorial vehicle', () => {
-    const scene = new FlightScene({ ctx: flightContext(), level, spotted: 0, onLocked() {}, onQuit() {} });
+  it('turns each car on its TurnTrack, the heading turnLead ahead of the route', () => {
     const field = new HazardField(hazards);
     const cars = carsOf(field);
-    expect(cars.length).toBe(level.map.vehicles.length);
     expect(cars.length).toBeGreaterThan(0);
-    let moved = 0;
-    for (let n = 1; n <= SECONDS * 60; n++) {
-      scene.update(DT);
-      field.sample(n / 60);
-      for (const [k, { def, index }] of cars.entries()) {
-        const old = scene.vehicles[k]!;
-        const car = field.cars[index]![0]!;
-        const slip = stops(def, n / 60);
-        const apart = Math.hypot(old.path.x - car.x, old.path.y - car.y);
-        moved = Math.max(moved, Math.hypot(old.path.x - def.path[0]!.x, old.path.y - def.path[0]!.y));
-        expect(apart, `frame ${n}: position`).toBeLessThanOrEqual(def.speed * DT * slip + 1e-6);
-        expect(turn(old.path.heading, car.heading), `frame ${n}: heading`).toBeLessThanOrEqual(def.turnRate! * DT * (slip + 1) + 1e-6);
-        // the headlights: the same sweep about the heading, from the same point ahead of the centre
-        expect(turn(old.coneAngle - old.path.heading, car.cone - car.heading), `frame ${n}: sweep`).toBeLessThan(EXACT);
-        const nose = (ART[def.key]?.h ?? 150) * 0.45;
-        expect(Math.hypot(car.ox - car.x, car.oy - car.y), `frame ${n}: nose`).toBeCloseTo(nose, 9);
-        expect(Math.hypot(old.ox - old.path.x, old.oy - old.path.y), `frame ${n}: tutorial nose`).toBeCloseTo(nose, 9);
-      }
-    }
-    // the comparison saw the cars drive: two cars parked at the start would pass every line above
-    expect(moved).toBeGreaterThan(500);
-  });
-
-  it('is the tutorial follower with its step taken to zero', () => {
-    const field = new HazardField(hazards);
-    const SUB = 64;
-    for (const { def, index } of carsOf(field)) {
-      const follower = new PathFollower(def.path, def.speed, def.dwell, def.turnRate);
-      follower.update(0); // as FlightScene.reset does: the car begins by waiting at the start of its route
+    for (const { def, index } of cars) {
+      expect(def.turnRate, 'a training car turns at a capped rate').toBeDefined();
+      const track = new TurnTrack(new Route(def.path, def.loop), def.speed, def.dwell, def.turnRate!);
+      const at = { x: 0, y: 0 };
       let moved = 0;
       for (let n = 1; n <= SECONDS * 60; n++) {
-        for (let k = 0; k < SUB; k++) follower.update(DT / SUB);
         field.sample(n / 60);
         const car = field.cars[index]![0]!;
-        const slip = stops(def, n / 60);
+        track.place(n / 60, at);
+        expect(Math.hypot(car.x - at.x, car.y - at.y), `frame ${n}: position`).toBeLessThan(EXACT);
+        expect(turn(car.heading, track.heading(n / 60 + (def.turnLead ?? 0))), `frame ${n}: heading`).toBeLessThan(EXACT);
         moved = Math.max(moved, Math.hypot(car.x - def.path[0]!.x, car.y - def.path[0]!.y));
-        expect(Math.hypot(follower.x - car.x, follower.y - car.y), `frame ${n}: position`).toBeLessThanOrEqual(def.speed * DT / SUB * slip + 1e-6);
-        expect(turn(follower.heading, car.heading), `frame ${n}: heading`).toBeLessThanOrEqual(def.turnRate! * DT / SUB * (slip + 1) + 1e-6);
       }
       expect(moved).toBeGreaterThan(500);
     }
   });
 
-  it('pulses each dog and flickers each neon sign exactly as the tutorial flight does', () => {
-    const scene = new FlightScene({ ctx: flightContext(), level, spotted: 0, onLocked() {}, onQuit() {} });
+  it('pulses each dog and flickers each neon sign as the tutorial flight did, on one clock', () => {
     const field = new HazardField(hazards);
     const dogs = field.defs.flatMap((def, index) => def.type === 'dog' ? [{ def: def as DogHazard, index }] : []);
     const neons = field.defs.flatMap((def, index) => def.type === 'neon' ? [{ def: def as NeonHazard, index }] : []);
-    expect(dogs.length).toBe(level.map.dogs.length);
-    expect(neons.length).toBe(level.map.neons.length);
+    expect(dogs.length).toBeGreaterThan(0);
     let off = 0;
     for (let n = 1; n <= SECONDS * 60; n++) {
-      scene.update(DT);
-      field.sample(n / 60);
-      for (const [k, { index }] of dogs.entries()) {
-        const d = level.map.dogs[k]!;
-        expect(Math.abs(field.a[index]! - barkRadius(scene.hazT, d.rMin, d.rMax, d.period)), `frame ${n}: bark radius`).toBeLessThan(EXACT);
+      const t = n / 60;
+      field.sample(t);
+      for (const { def, index } of dogs) {
+        expect(Math.abs(field.a[index]! - barkRadius(t, def.rMin, def.rMax, def.period)), `frame ${n}: bark radius`).toBeLessThan(EXACT);
       }
       for (const { index } of neons) {
-        // the tutorial flight flickers every sign on one clock, with no offset
-        expect(field.on[index] === 1, `frame ${n}: neon lit`).toBe(neonOn(n / 60));
-        expect(Math.abs(field.a[index]! - neonScramble(scene.hazT)), `frame ${n}: scramble`).toBeLessThan(EXACT);
+        // the tutorial flight flickered every sign on one clock, with no offset
+        expect(field.on[index] === 1, `frame ${n}: neon lit`).toBe(neonOn(t));
+        expect(Math.abs(field.a[index]! - neonScramble(t)), `frame ${n}: scramble`).toBeLessThan(EXACT);
         if (!field.on[index]) off++;
       }
     }
@@ -116,7 +69,7 @@ describe.each(TRAINING)('$id hazards as hazard data', (level) => {
 
   it('gives the saucer the same wires to bump into', () => {
     const wires = hazards.flatMap(h => h.type === 'wire' ? [{ ax: h.ax, ay: h.ay, bx: h.bx, by: h.by }] : []);
-    expect(wires).toEqual(level.map.powerLines);
+    expect(wires).toEqual(trainingParts(level.map).powerLines);
     for (const h of hazards) if (h.type === 'wire') expect(h.kind).toBe('power');
   });
 

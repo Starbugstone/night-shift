@@ -20,7 +20,8 @@
 // A wrapper scene (it takes an `inner` scene and runs `this.inner.update`) dresses the phase's one engine, like the
 // deep shift clock over a room; it and the views it builds are not a second engine.
 //
-// The tutorial engine (L1, L2) is still waiting to be merged: its modules sit in PENDING_ENGINE, which only shrinks.
+// The tutorial engine (L1, L2) is merged (docs/ENGINE-MERGE.md, 2026-11-29): no module waits any more, so any second
+// scene, view, simulation, builder or level shape fails.
 import { describe, expect, it } from 'vitest';
 
 const RAW = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -66,26 +67,6 @@ const ENGINE: Readonly<Partial<Record<`${Phase}/${Role}`, string>>> = {
   'report/outcome': 'applyDeepRun',
   'level/shape': 'DeepLevelDef',
 };
-
-interface Pending {
-  phase: Phase;
-  role: Role;
-  name: string;
-  /** Path under src/ ('' for a scene name). */
-  file: string;
-  /** The unit of docs/ENGINE-MERGE.md that deletes it. */
-  unit: string;
-}
-
-/**
- * The tutorial engine (L1 Farmer Doyle, L2 Larry's laundry), still waiting to be merged into the engine above.
- * Only shrinks: an entry whose module is gone fails until it is taken off; nothing new may be added.
- */
-const PENDING_ENGINE: readonly Pending[] = [
-  { phase: 'flight', role: 'scene', name: 'FlightScene', file: 'flight/scene.ts', unit: 'F7' },
-  { phase: 'flight', role: 'view', name: 'TutorialFlightView', file: 'flight/views/tutorial.ts', unit: 'F7' },
-  { phase: 'level', role: 'shape', name: 'TutorialLevelDef', file: 'levels/types.ts', unit: 'G2' },
-];
 
 interface Found {
   phase: Phase;
@@ -241,7 +222,7 @@ export function inventory(raw: Readonly<Record<string, string>>): { found: Found
 }
 
 /** What breaks the one-engine rule. */
-export function problems(raw: Readonly<Record<string, string>>, pending: readonly Pending[] = PENDING_ENGINE): string[] {
+export function problems(raw: Readonly<Record<string, string>>): string[] {
   const { found, unplaced } = inventory(raw);
   const out = [...unplaced];
   const groups = new Map<string, Found[]>();
@@ -249,9 +230,7 @@ export function problems(raw: Readonly<Record<string, string>>, pending: readonl
     const key = `${f.phase}/${f.role}`;
     groups.set(key, [...(groups.get(key) ?? []), f]);
   }
-  const isPending = (f: Found): boolean => pending.some(p => p.phase === f.phase && p.role === f.role && p.name === f.name && p.file === f.file);
-  for (const [key, members] of groups) {
-    const live = members.filter(f => !isPending(f));
+  for (const [key, live] of groups) {
     const engine = ENGINE[key as keyof typeof ENGINE];
     if (live.length > 1) {
       out.push(`${key}: ${live.map(f => `${f.name} (${f.file || 'scene name'}, ${f.by})`).join(', ')} — one engine per phase: ` +
@@ -261,10 +240,6 @@ export function problems(raw: Readonly<Record<string, string>>, pending: readonl
   }
   for (const [key, engine] of Object.entries(ENGINE)) {
     if (!groups.get(key)?.some(f => f.name === engine)) out.push(`${key}: the engine ${engine} is missing (update ENGINE if it was renamed)`);
-  }
-  for (const p of pending) {
-    const at = found.find(f => f.phase === p.phase && f.role === p.role && f.name === p.name && f.file === p.file);
-    if (!at) out.push(`PENDING_ENGINE: ${p.name} (${p.phase}/${p.role}, ${p.file || 'scene name'}) is gone: take it off the list`);
   }
   return out;
 }
@@ -276,18 +251,8 @@ describe('one engine per phase (E25)', () => {
     for (const engine of Object.values(ENGINE)) expect(found.map(f => f.name)).toContain(engine);
   });
 
-  it('every phase has one scene, view, simulation and report builder (the tutorial engine waits in PENDING_ENGINE)', () => {
+  it('every phase has one scene, view, simulation and report builder, and there is one level shape', () => {
     expect(problems(RAW)).toEqual([]);
-  });
-
-  it('PENDING_ENGINE only names the tutorial engine, once each, with the unit that removes it', () => {
-    const keys = PENDING_ENGINE.map(p => `${p.phase}/${p.role}/${p.name}`);
-    expect(new Set(keys).size).toBe(keys.length);
-    for (const p of PENDING_ENGINE) {
-      expect(p.unit, p.name).toMatch(/^[RAFG]\d$/);
-      expect(Object.values(ENGINE), p.name).not.toContain(p.name);
-    }
-    expect(PENDING_ENGINE.length).toBeLessThanOrEqual(3);
   });
 
   describe('mutation checks', () => {
@@ -344,17 +309,30 @@ describe('one engine per phase (E25)', () => {
       expect(bad.some(p => p.startsWith('report/model:') && p.includes('arcadeReport'))).toBe(true);
     });
 
-    it('a pending module that is gone but still listed fails (the list only shrinks)', () => {
-      const view = RAW['../src/flight/views/tutorial.ts']!;
-      const merged = view.replace(/export class TutorialFlightView implements SceneView/, 'export class RetiredMapPainter');
-      expect(merged).not.toBe(view);
-      const bad = problems({ ...RAW, '../src/flight/views/tutorial.ts': merged });
-      expect(bad).toContain('PENDING_ENGINE: TutorialFlightView (flight/view, flight/views/tutorial.ts) is gone: take it off the list');
+    it('a second level shape fails (G2 merged the tutorial one)', () => {
+      const types = RAW['../src/levels/types.ts']!;
+      const bad = problems({ ...RAW, '../src/levels/types.ts': `${types}\nexport interface TutorialLevelDef extends LevelBase {\n  map: unknown;\n}\n` });
+      expect(bad.some(p => p.startsWith('level/shape:') && p.includes('TutorialLevelDef'))).toBe(true);
     });
 
-    it('taking a live duplicate off the list fails', () => {
-      const bad = problems(RAW, PENDING_ENGINE.filter(p => p.name !== 'FlightScene'));
-      expect(bad.some(p => p.startsWith('flight/scene:') && p.includes('FlightScene'))).toBe(true);
+    it('renaming the one engine away fails', () => {
+      const types = RAW['../src/levels/types.ts']!;
+      const renamed = types.replace(/interface DeepLevelDef extends LevelBase/, 'interface ShiftLevelDef extends LevelBase');
+      expect(renamed).not.toBe(types);
+      const bad = problems({ ...RAW, '../src/levels/types.ts': renamed });
+      expect(bad).toContain('level/shape: the engine is DeepLevelDef, found ShiftLevelDef');
+    });
+
+    it('the tutorial flight put back fails (F7 deleted FlightScene and TutorialFlightView)', () => {
+      const fake = 'import type { Scene } from "../contracts";\nimport { ViewSlot } from "../core/gfx/scene";\n' +
+        'export class FlightScene implements Scene {\n  private readonly look = new ViewSlot(() => new TutorialFlightView(this));\n' +
+        '  update(dt: number): void {}\n  get view() { return this.look.get().root; }\n  render(): void {}\n}\n' +
+        'class TutorialFlightView implements SceneView {\n  readonly root = null;\n  sync(): void {}\n}\n';
+      const game = RAW['../src/core/game.ts']!;
+      const routed = `${game}\nfunction tutorial(this: Game) { this.scenes.go('flight', () => new FlightScene()); }\n`;
+      const bad = problems({ ...RAW, '../src/flight/scene.ts': fake, '../src/core/game.ts': routed });
+      expect(bad.some(p => p.startsWith('flight/scene:') && p.includes('FlightScene (flight/scene.ts'))).toBe(true);
+      expect(bad.some(p => p.startsWith('flight/view:') && p.includes('TutorialFlightView'))).toBe(true);
     });
 
     it('a wrapper around the room engine is not a second engine', () => {

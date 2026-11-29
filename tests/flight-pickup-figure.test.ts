@@ -96,7 +96,7 @@ describe('town pickup art', () => {
         const along = r.dir === 'h' ? box.l < r.to && box.r > r.from : box.t < r.to && box.b > r.from;
         expect(across && along, `${lv.id} pickup art on the road at ${r.dir} ${r.at}`).toBe(false);
       }
-      const solid = 'targets' in m ? [...m.props, ...m.targets.map((tg) => tg.building)] : [...m.props, m.target];
+      const solid = [...m.props, ...m.targets.map((tg) => tg.building)];
       for (const prop of solid) {
         const spec = ART[prop.key];
         if (!spec) continue;
@@ -106,7 +106,7 @@ describe('town pickup art', () => {
         const hit = box.l < prop.x + hw && box.r > prop.x - hw && box.t < prop.y + hh && box.b > prop.y - hh;
         expect(hit, `${lv.id} pickup art over ${prop.key} at (${prop.x},${prop.y})`).toBe(false);
       }
-      const entries = 'targets' in m ? m.targets.flatMap((tg) => tg.entries) : m.entries;
+      const entries = m.targets.flatMap((tg) => tg.entries);
       for (const e of entries) {
         const dx = Math.max(box.l - e.x, 0, e.x - box.r);
         const dy = Math.max(box.t - e.y, 0, e.y - box.b);

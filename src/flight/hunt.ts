@@ -1,6 +1,6 @@
 import { ROOMS } from '../abduct/rooms';
 import type { MapCollectibleId, RoomId, Vec2 } from '../contracts';
-import { deepSlot, LEVELS, levelRooms } from '../levels/levels';
+import { LEVELS, levelRooms } from '../levels/levels';
 import type { EntryDef, LevelDef } from '../levels/types';
 import type { TrophySlot, TownTrophySlot } from '../ui/trophy-data';
 import { pickupRingR } from './pickup-look';
@@ -26,13 +26,6 @@ export function trophyHunt(slot: TrophySlot | TownTrophySlot, playable: (index: 
   if (index < 0 || !playable(index)) return null;
   const target: HuntTarget = { kind: 'town', id: slot.id };
   return { index, target };
-}
-
-export function huntEntry(level: LevelDef, hunt: HuntTarget | undefined): Vec2 | undefined {
-  if (hunt?.kind !== 'souvenir') return;
-  if (level.kind !== 'deep') return level.map.entries.find(entry => entry.roomId === hunt.room);
-  const slot = deepSlot(level, hunt.room);
-  if (slot) return level.map.targets[slot.target]?.entries[slot.entry];
 }
 
 export function huntPickup(
@@ -105,15 +98,10 @@ export function huntBadgeSpot(level: LevelDef, entry: EntryDef, out: { dx: numbe
     const x = entry.x + dx, y = entry.y + dy;
     if (x - r < 8 || x + r > map.w - 8 || y - r < 8 || y + r > map.h - 8) continue;
     let free = true;
-    if (level.kind === 'deep') {
-      for (const target of level.map.targets) {
-        for (const e of target.entries) if (e !== entry && Math.hypot(e.x - x, e.y - y) < RING_R + 15 + 2 + r) free = false;
-      }
-      for (const d of level.map.hazards) if (d.type === 'wire' && nearLine(x, y, d.ax, d.ay, d.bx, d.by, r + 16)) free = false;
-    } else {
-      for (const e of level.map.entries) if (e !== entry && Math.hypot(e.x - x, e.y - y) < RING_R + 15 + 2 + r) free = false;
-      for (const l of level.map.powerLines) if (nearLine(x, y, l.ax, l.ay, l.bx, l.by, r + 16)) free = false;
+    for (const target of level.map.targets) {
+      for (const e of target.entries) if (e !== entry && Math.hypot(e.x - x, e.y - y) < RING_R + 15 + 2 + r) free = false;
     }
+    for (const d of level.map.hazards) if (d.type === 'wire' && nearLine(x, y, d.ax, d.ay, d.bx, d.by, r + 16)) free = false;
     const pickup = map.collectible;
     if (pickup) {
       const [w, h] = PICKUP_SIZE[pickup.id];
@@ -135,7 +123,7 @@ export function huntMark(level: LevelDef, hunt: HuntTarget | undefined): HuntMar
     const [w, h] = PICKUP_SIZE[hunt.id];
     return { kind: 'town', r: pickupRingR(w, h), art: null, dx: 0, dy: 0 };
   }
-  const entries = level.kind === 'deep' ? level.map.targets.flatMap(target => target.entries) : level.map.entries;
+  const entries = level.map.targets.flatMap(target => target.entries);
   const entry = entries.find(e => e.roomId === hunt.room);
   const room = ROOMS[hunt.room];
   if (!entry || !room) return null;

@@ -5,12 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../src/contracts';
 import { readSeconds } from '../src/core/read-time';
 import { DeepFlightScene, SPOT_HOLD } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
 import { tr } from '../src/i18n';
 import { LEVEL9 } from '../src/levels/deep-1955';
 import { LEVEL3 } from '../src/levels/deep-levels';
 import { LEVELS } from '../src/levels/levels';
-import type { TutorialLevelDef } from '../src/levels/types';
 import { DeepRun, SUNRISE_WARN } from '../src/levels/run';
 
 const DT = 1 / 60;
@@ -18,7 +16,7 @@ function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(),
-    reducedMotion: true, tutorial: false, time: 0,
+    reducedMotion: true, firstPlay: false, time: 0,
   };
 }
 function tap(ctx: GameContext, update: () => void): void {
@@ -46,17 +44,21 @@ describe('SPOTTED card', () => {
     expect(scene.state).toBe('fly');
   });
 
-  it('waits for a tap in a tutorial flight', () => {
+  it('waits for a tap on a training shift too, which flies the one engine (F6)', () => {
     const ctx = context();
-    const scene = new FlightScene({ ctx, level: LEVELS[0] as TutorialLevelDef, spotted: 0, onLocked: vi.fn(), onQuit: vi.fn() });
+    const level = LEVELS[0]!;
+    const run = new DeepRun(level, 0);
+    const scene = new DeepFlightScene({ run, level, ctx, onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn() });
     scene.update(DT);
-    scene.state = 'spotted';
-    scene.st = 0;
+    scene.sim.phase = 'spotted';
+    scene.update(DT);
     for (let i = 0; i < 10 * 60; i++) scene.update(DT);
     expect(scene.state).toBe('spotted');
+    expect(run.spotted).toBe(1);
     tap(ctx, () => scene.update(DT));
     expect(scene.state).toBe('fly');
-    expect(scene.spotted).toBe(1);
+    // back at the launch, the checkpoint of a one-target shift
+    expect(scene.sim.saucer).toMatchObject(level.map.start);
   });
 });
 

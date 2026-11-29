@@ -203,7 +203,7 @@ class MemoView implements SceneView {
     for (let i = 0; i < Math.min(2, reLines.length); i++) {
       this.paper.addChild(new Label(subject).set(reLines[i]!, PX + 148, PAPER_Y + 98 + i * 22));
     }
-    const entries = lv.kind === 'deep' ? lv.map.targets.flatMap((target) => target.entries) : lv.map.entries;
+    const entries = lv.map.targets.flatMap((target) => target.entries);
     const first = entries.find((entry) => entry.recommended);
     if (first) {
       const hint = fmt(m.recommended, { route: tr().routes[first.roomId].route, tip: routeAdvice(first.roomId) });
@@ -232,8 +232,9 @@ class MemoView implements SceneView {
       : lv.id === 'level12' ? [tr().dispatch2199.deliverGoal, m.deepGoals[1]!, tr().dispatch2199.owlGoal]
       : lv.id === 'level9' ? [words.deliverGoal, m.deepGoals[1]!, words.owlGoal]
       : lv.id === 'level8' ? [tr().timeTrial.deliverGoal, tr().timeTrial.ghost, m.deepGoals[2]!] : m.deepGoals;
-    const lines = [...(lv.kind === 'deep' ? deepGoals : m.tutorialGoals), lv.id === 'level9' ? words.carGoal : m.pickupGoal];
-    const times = lv.kind === 'deep' && lv.clockMode !== 'elapsed'
+    // the goal lines follow the star they name: Still asleep (the training shifts) or Ghost
+    const lines = [...(lv.secondStar === 'asleep' ? m.tutorialGoals : deepGoals), lv.id === 'level9' ? words.carGoal : m.pickupGoal];
+    const times = lv.clockMode !== 'elapsed'
       ? [fmtTime(lv.budgetSec), '', fmtTime(lv.parMarginSec), '']
       : ['', '', fmtTime(deepPar(lv)), ''];
     const best = save.levels[lv.id].stars;

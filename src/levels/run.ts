@@ -13,7 +13,6 @@ import { MapCollectible } from '../flight/collectible';
 import { GrailSpeech } from '../flight/grail';
 import { crestValleyClock } from '../flight/time-car';
 import { troopTallies, type TroopTally } from '../flight/roam';
-import { isDeep, levelRooms, targetCount } from './levels';
 import { specimenForTarget, type DeepSummary, type SpecimenFind, type TrophyFind } from './progress';
 import type { DeepLevelDef, LevelDef } from './types';
 
@@ -78,10 +77,7 @@ export interface RoomAttempt {
   readonly result: AbductResult;
 }
 
-/**
- * What the report reads from a finished shift (docs/ENGINE-MERGE.md R2): the read-only part of `DeepRun`. The L1/L2
- * scenes, which still fly one attempt outside a `DeepRun` until F6, build one with `recordOfAttempt`.
- */
+/** What the report reads from a finished shift (docs/ENGINE-MERGE.md R2): the read-only part of `DeepRun`. */
 export interface ShiftRecord {
   readonly level: LevelDef;
   readonly levelIndex: number;
@@ -106,11 +102,7 @@ export interface ShiftRecord {
   readonly collectible: { readonly collectedId: MapCollectibleId | undefined } | null;
 }
 
-/**
- * What the room-choice card reads once a room failed or was abandoned (docs/ENGINE-MERGE.md G1): the read-only part of
- * `DeepRun`. The L1/L2 scenes, which still fly one attempt outside a `DeepRun` until F6, build one with
- * `choiceOfAttempt`.
- */
+/** What the room-choice card reads once a room failed or was abandoned (docs/ENGINE-MERGE.md G1): the read-only part of `DeepRun`. */
 export interface ChoiceRecord {
   readonly level: LevelDef;
   readonly lastFail: RunFail | null;
@@ -355,67 +347,23 @@ export class DeepRun implements ShiftRecord, ChoiceRecord {
 }
 
 /**
- * One flight and one room (the L1/L2 scenes until docs/ENGINE-MERGE.md F6) as the record a report reads: the
- * level's specimens delivered or not (one on L1/L2), the room's own counts, the flight's sightings and pickup.
- * Agrees with `summaryOfAttempt`.
+ * One flight and one room played into a fresh `DeepRun` (the debug report and tests): the flight's seconds, sightings
+ * and town pickup, then the room on the route `flight.roomId` names. A level with more targets goes on to deliver
+ * each of them by its first route with the same result. The run ends 'done', or waits on its room choice.
  */
-export function recordOfAttempt(level: LevelDef, levelIndex: number, abduct: AbductResult, flight: FlightResult): ShiftRecord {
-  const ok = abduct.delivered && !abduct.aborted;
-  const elapsed = flight.timeSec + abduct.timeSec;
-  const budget = isDeep(level) ? level.budgetSec : Infinity;
-  const delivered = ok ? targetCount(level) : 0;
-  return {
-    level,
-    levelIndex,
-    phase: 'done',
-    elapsed,
-    flightSec: flight.timeSec,
-    budget,
-    remaining: Math.max(0, budget - elapsed),
-    order: Array.from({ length: delivered }, (_, i) => i),
-    deliveredCount: delivered,
-    specimenCount: delivered,
-    spotted: flight.spotted,
-    failedAbductions: ok || abduct.aborted ? 0 : 1,
-    aborts: abduct.aborted ? 1 : 0,
-    totals: {
-      bonks: abduct.bonks,
-      snores: abduct.snores,
-      items: ok ? [...abduct.itemsStolen] : [],
-      rooms: ok ? [flight.roomId] : [],
-      dignity: ok ? abduct.dignity : 0,
-      beamSec: abduct.timeSec,
-    },
-    lastRoom: { roomId: flight.roomId, result: abduct },
-    photo: abduct.photo,
-    probeReadings: ok ? abduct.probeReadings ?? [] : [],
-    collectible: { collectedId: flight.mapCollectible },
-  };
-}
-
-/**
- * A failed or abandoned L1/L2 room as the room-choice card reads it (docs/ENGINE-MERGE.md G1, Q4): the specimen still
- * to deliver, the route that failed, and the attempt's flight time on a stopwatch with no deadline. The abandoned room's
- * own time is not charged, as before: the attempt's time is its flight plus the room that delivers.
- */
-export function choiceOfAttempt(level: LevelDef, abduct: AbductResult, flight: FlightResult): ChoiceRecord {
-  const entry = Math.max(0, levelRooms(level).indexOf(flight.roomId));
-  const elapsed = flight.timeSec;
-  return {
-    level,
-    lastFail: {
-      target: 0,
-      entry,
-      roomId: flight.roomId,
-      reason: abduct.aborted ? undefined : abduct.failReason ?? 'woke',
-      by: abduct.failBy,
-    },
-    failedAbductions: abduct.aborted ? 0 : 1,
-    delivered: Array.from({ length: targetCount(level) }, () => false),
-    elapsed,
-    budget: Infinity,
-    remaining: Infinity,
-    deadlineWarning: 0,
-    clockText: () => stopwatchText(elapsed),
-  };
+export function runOfAttempt(level: DeepLevelDef, levelIndex: number, abduct: AbductResult, flight: FlightResult): DeepRun {
+  const run = new DeepRun(level, levelIndex);
+  run.tick(flight.timeSec);
+  for (let k = 0; k < flight.spotted; k++) run.onSpotted();
+  if (run.collectible && flight.mapCollectible === run.collectible.def.id) run.collectible.collected = true;
+  const slots = level.map.targets.flatMap((t, target) => t.entries.map((e, entry) => ({ target, entry, roomId: e.roomId })));
+  const first = slots.find(s => s.roomId === flight.roomId) ?? slots[0];
+  if (!first) return run;
+  const order = [first, ...level.map.targets.flatMap((_, target) => target === first.target ? [] : slots.filter(s => s.target === target).slice(0, 1))];
+  for (const slot of order) {
+    run.startAbduct(slot.target, slot.entry);
+    run.tick(abduct.timeSec);
+    if (run.finishAbduct(abduct) !== 'flight') break;
+  }
+  return run;
 }

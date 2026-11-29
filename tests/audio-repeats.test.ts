@@ -10,10 +10,9 @@ import { GEIGER, WitnessReactions } from '../src/abduct/invasion1953';
 import { ROOMS } from '../src/abduct/rooms';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { playAbduction, PROFILES, simulationHost, type RoomSetup } from './difficulty/human';
 
 declare const process: { stdout: { write(s: string): void } };
@@ -101,7 +100,7 @@ function casualRun(id: RoomId, seed: number): { audio: Recorder; delivered: bool
 function context(audio: Audio): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
-    assets: { get: () => undefined }, audio, upgrades: new Set(), reducedMotion: true, tutorial: false, time: 0,
+    assets: { get: () => undefined }, audio, upgrades: new Set(), reducedMotion: true, firstPlay: false, time: 0,
   };
 }
 
@@ -145,13 +144,17 @@ function deepFlight(level: DeepLevelDef, park: number, limit: number): Recorder 
   return audio;
 }
 
-/** A tutorial flight: parked for `park` s, then a finger held toward each ring in turn (it may be spotted). */
-function tutorialFlight(level: TutorialLevelDef, park: number, limit: number): Recorder {
+/** A training flight (on the one engine since F6): parked for `park` s, then a finger held toward each ring in turn (it may be spotted). */
+function tutorialFlight(level: LevelDef, park: number, limit: number): Recorder {
   const audio = new Recorder();
   const ctx = context(audio);
   let locked = false;
-  const scene = new FlightScene({ ctx, level, spotted: 0, onLocked: () => { locked = true; }, onQuit: () => { locked = true; } });
-  const rings = level.map.entries;
+  const shift = level;
+  const scene = new DeepFlightScene({
+    ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1),
+    onLocked: () => { locked = true; }, onSunrise: () => { locked = true; }, onQuit: () => { locked = true; },
+  });
+  const rings = level.map.targets.flatMap((t) => t.entries);
   for (let f = 0; f < limit / DT && !locked; f++) {
     audio.t = f * DT;
     ctx.time += DT;
@@ -159,8 +162,8 @@ function tutorialFlight(level: TutorialLevelDef, park: number, limit: number): R
     else if (audio.t < park) press(ctx.pointer, false, 270, 480);
     else {
       const ring = rings[Math.floor((audio.t - park) / 30) % rings.length]!;
-      const dx = ring.x - scene.saucer.x;
-      const dy = ring.y - scene.saucer.y;
+      const dx = ring.x - scene.sim.saucer.x;
+      const dy = ring.y - scene.sim.saucer.y;
       const d = Math.hypot(dx, dy) || 1;
       press(ctx.pointer, true, 270 + (dx / d) * 120, 480 + (dy / d) * 120);
     }
@@ -171,7 +174,7 @@ function tutorialFlight(level: TutorialLevelDef, park: number, limit: number): R
 
 function flight(id: string, park: number, limit: number): Recorder {
   const level = LEVELS.find(l => l.id === id)!;
-  return isDeep(level) ? deepFlight(level, park, limit) : tutorialFlight(level as TutorialLevelDef, park, limit);
+  return !isTraining(level) ? deepFlight(level, park, limit) : tutorialFlight(level as LevelDef, park, limit);
 }
 
 const fmt = (m: Map<SfxName, number>): string => [...m].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}×${c}`).join(' ') || 'silent';
@@ -212,7 +215,7 @@ describe('no cue repeats like an ambient loop', () => {
     const parked = flight(id, 60, 60);
     const route = flight(id, 0, 300);
     process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
-    expect({ parked: over(parked.peaks()), route: over(route.peaks(), isDeep(level) ? undefined : EXPOSURE) })
+    expect({ parked: over(parked.peaks()), route: over(route.peaks(), !isTraining(level) ? undefined : EXPOSURE) })
       .toEqual({ parked: [], route: [] });
   }, 120_000);
 

@@ -179,6 +179,8 @@ class DeepHud {
       const clock = Math.floor(second / 60) + ':' + String(second % 60).padStart(2, '0');
       this.timer.sync(318, HUD_ROW.y, 96, HUD_ROW.h, clock);
     }
+    // inside a shift with a shared clock (the training shifts' stopwatch), the room has no timer of its own
+    this.timer.visible = !deepShift.sharedTimer;
     const m = this.wakeMeter;
     const ab = tr().abduct;
     m.label = body.gripActive ? ab.holdingOn : wake.awake > 0 ? ab.awake : ab.wake;

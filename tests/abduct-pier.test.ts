@@ -26,7 +26,7 @@ function sceneFor(id: RoomId, kind?: 'touch') {
   const ctx: GameContext = {
     pointer: { x: FINGER_X, y: FINGER_Y, down: false, pressed: false, released: false, ...(kind ? { kind } : {}) },
     assets: { get: () => undefined }, audio: { sfx: vi.fn() }, upgrades: new Set(),
-    tutorial: false, reducedMotion: true, time: 0,
+    firstPlay: false, reducedMotion: true, time: 0,
   };
   const scene = createAbductScene(ctx, { roomId: id, levelId: 'headless', rules: HARD }, onDone);
   const frame = (dt = 1 / 60): void => {

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import recorded from './fixtures/hazard-field-frames.json';
 import { HazardField } from '../src/flight/hazards';
 import { FIELD_CHECK } from '../src/levels/field-check';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 
 const SECONDS = 60;
@@ -19,7 +19,7 @@ interface Entry { defs: string; frames: string }
 
 /** Every map the deep engine flew before the merge: the deep levels in `LEVELS`, and the Field Check. */
 function maps(): { id: string; level: DeepLevelDef }[] {
-  return [...LEVELS.filter(isDeep).map(level => ({ id: level.id, level })), { id: 'field_check', level: FIELD_CHECK }];
+  return [...LEVELS.filter((l) => !isTraining(l)).map(level => ({ id: level.id, level })), { id: 'field_check', level: FIELD_CHECK }];
 }
 
 /** Two 32-bit running hashes over 32-bit words: 64 bits, as 16 hex digits. */

@@ -30,7 +30,7 @@ function fakeShell(economy: Economy, start: SaveData = defaultSave()) {
   const went: string[] = [];
   const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
   const audio = { sfx() {}, speak() {}, hush() {}, setMuted() {} };
-  const ctx = { pointer, assets: { get: () => undefined }, audio, upgrades: activeAids(save, economy), saucerLook: lookOf(save.cosmetics), tutorial: false, time: 0, reducedMotion: false };
+  const ctx = { pointer, assets: { get: () => undefined }, audio, upgrades: activeAids(save, economy), saucerLook: lookOf(save.cosmetics), firstPlay: false, time: 0, reducedMotion: false };
   const apply = (s: SaveData): void => {
     save = s;
     ctx.upgrades = activeAids(s, economy);

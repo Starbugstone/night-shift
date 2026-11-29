@@ -30,7 +30,7 @@ import { EntryRingView } from '../src/flight/views/craft';
 import { readSeconds } from '../src/core/read-time';
 import { HUD_ROW } from '../src/ui/hud';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 
@@ -61,7 +61,7 @@ function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion: true, tutorial: false, time: 0,
+    reducedMotion: true, firstPlay: false, time: 0,
   };
 }
 
@@ -315,7 +315,7 @@ function flyDeep(level: DeepLevelDef, limit: number, out: Check, tamper?: Tamper
   if (steer && steer.target >= 0 && !locked && ap?.last.mode === 'hold' && ap.last.go >= 1) out.unreached.add(`${getLang()} ${steer.target}:${steer.entry}`);
 }
 
-const deep = LEVELS.filter(isDeep);
+const deep = LEVELS.filter((l) => !isTraining(l));
 const fresh = (): Check => ({ frames: 0, pills: 0, delivered: 0, covers: [], far: [], seen: new Map(), onScreen: new Map(), locks: [], flickers: [], unreached: new Set() });
 /**
  * The locks whose pill showed for less than its read time (sampled every EVERY frames). The autopilot sometimes reaches

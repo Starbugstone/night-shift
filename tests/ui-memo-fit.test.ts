@@ -2,7 +2,7 @@
 // The L4 and L7 memos (EN and FR) once overflowed after new teaching lines, unchecked.
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang, tr, type Lang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { MEMO_BODY_FLOOR, memoBodyLayout } from '../src/ui/memo';
 
 const LANGS: Lang[] = ['en', 'fr'];
@@ -16,7 +16,7 @@ describe('memo fit', () => {
       setLang(lang);
       for (const lv of LEVELS) {
         const lt = tr().levels[lv.id];
-        const entries = lv.kind === 'deep' ? lv.map.targets.flatMap((t) => t.entries) : lv.map.entries;
+        const entries = !isTraining(lv) ? lv.map.targets.flatMap((t) => t.entries) : lv.map.targets.flatMap((t) => t.entries);
         const offset = entries.some((e) => e.recommended) ? 24 : 0;
         const fit = memoBodyLayout(lt.body, lt.joke, offset);
         expect(fit.bodySize).toBeGreaterThanOrEqual(MEMO_BODY_FLOOR);

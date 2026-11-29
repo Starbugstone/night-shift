@@ -90,13 +90,14 @@ const POLL_MS = Number(process.env.POLL_MS || 8);
     await waitScene('flight');
     await installDriver();
     await sleep(600);
-    const ring = await page.evaluate((i) => { const a = window.__nightShift.active; return a.ringPts[i]; }, ringIndex);
+    // every level flies the one engine (docs/ENGINE-MERGE.md F6): the rings, saucer and camera are the scene's sim
+    const ring = await page.evaluate((i) => { const r = window.__nightShift.active.sim.rings[i]; return { x: r.x, y: r.y }; }, ringIndex);
     const pts = [...via, ring];
     let down = false;
     const t0 = Date.now();
     let wp = 0;
     while (Date.now() - t0 < 90000) {
-      const s = await page.evaluate(() => { const a = window.__nightShift.active; if (!a || !a.saucer) return null; return { x: a.saucer.x, y: a.saucer.y, vx: a.saucer.vx, vy: a.saucer.vy, cx: a.camX, cy: a.camY, state: a.state, scene: window.__nightShift.scene }; });
+      const s = await page.evaluate(() => { const a = window.__nightShift.active; const m = a && a.sim; if (!m || !m.saucer) return null; return { x: m.saucer.x, y: m.saucer.y, vx: m.saucer.vx, vy: m.saucer.vy, cx: m.camX, cy: m.camY, state: a.state, scene: window.__nightShift.scene }; });
       if (!s || s.scene !== 'flight') break;
       if (s.state === 'spotted') {
         // the SPOTTED card waits for a tap

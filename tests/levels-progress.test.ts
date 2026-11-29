@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import {
   DELIVERY_PAY,
   NEW_STAR_PAY,
@@ -9,7 +9,6 @@ import {
   buyUpgrade,
   canBuy,
   computeStars,
-  summaryOfAttempt,
   isLevelUnlocked,
   meterMultiplier,
   nextRank,
@@ -19,6 +18,7 @@ import {
   totalStars,
 } from '../src/levels/progress';
 import { defaultSave } from '../src/levels/save';
+import { runOfAttempt } from '../src/levels/run';
 import { commentKey, itemsPhrase, vrellComment, VRELL_COMMENTS } from '../src/levels/humor';
 import { applyAttempt } from './levels-attempt-harness';
 
@@ -40,7 +40,7 @@ describe('stars', () => {
     // L1 (secondStar 'asleep') with its elapsed par set to `par`, scoring one attempt
     const stars = (par: number, a: AbductResult, f: FlightResult) => {
       const level = { ...LEVELS[0]!, elapsedParSec: par };
-      return computeStars(level, summaryOfAttempt(level, a, f));
+      return computeStars(level, runOfAttempt(level, 0, a, f).summary());
     };
     expect(stars(50, abduct(), flight())).toEqual([true, true, true, false]);
     expect(stars(30, abduct(), flight())).toEqual([true, true, false, false]);
@@ -108,7 +108,7 @@ describe('unlocks', () => {
       if (level.requires) continue;
       expect(nextDispatchIndex(save)).toBe(index);
       expect(LEVELS.map((_, i) => isLevelUnlocked(save, i))).toEqual(LEVELS.map((lv, i) => lv.requires ? lv.requires.every(id => save.levels[id]?.delivered) : i <= index));
-      const outcome = level.kind === 'tutorial'
+      const outcome = isTraining(level)
         ? applyAttempt(save, level.id, abduct({ woke: true, timeSec: 999 }), flight())
         : applyDeepRun(save, level.id, { delivered: 3, spotted: 1, failedAbductions: 1, elapsedSec: level.budgetSec - 1, sunrise: false });
       expect(outcome.stars).toEqual([true, false, false, false]);

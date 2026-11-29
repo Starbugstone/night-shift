@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang, tr, type Lang } from '../src/i18n';
 import { deepComment } from '../src/levels/humor';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 
 afterEach(() => setLang('en'));
 
@@ -12,7 +12,7 @@ describe('report seconds', () => {
     for (const lang of ['en', 'fr'] as Lang[]) {
       setLang(lang);
       const unit = tr().humor.deepComments.units.seconds;
-      for (const lv of LEVELS.filter(isDeep)) {
+      for (const lv of LEVELS.filter((l) => !isTraining(l))) {
         for (const remaining of [10.7, 3.5, 1.9]) {
           const seen = new Set<string>();
           for (let rotation = 0; rotation < 24; rotation++) {

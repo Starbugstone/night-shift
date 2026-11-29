@@ -9,7 +9,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { STEP } from '../src/abduct/ragdoll';
 import { setLang, TABLES, tr, type Lang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave } from '../src/levels/save';
 import type { RunOutcome } from '../src/levels/progress';
@@ -290,7 +290,7 @@ describe('report scene', () => {
   it('deep reports carry the run photo, readings and a headline, on every deep level (L5–L7 included)', () => {
     for (let li = 0; li < LEVELS.length; li++) {
       const lv = LEVELS[li]!;
-      if (lv.kind !== 'deep') continue;
+      if (isTraining(lv)) continue;
       const run = new DeepRun(lv, li);
       // L8 time trial: the troops are beamed from the map (no entries), only Echo has a room
       const rooms = lv.map.targets.map((t, i) => (t.entries.length > 0 ? i : -1)).filter((i) => i >= 0);

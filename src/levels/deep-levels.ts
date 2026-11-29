@@ -220,7 +220,6 @@ const L3_HAZARDS: HazardDef[] = [
 ];
 
 export const LEVEL3 = {
-  kind: 'deep',
   id: 'level3',
   title: 'Cul-de-Sac Sweep',
   location: 'Maple Court · suburbia',
@@ -523,7 +522,6 @@ const L4_LAMPS = [
 ];
 
 export const LEVEL4 = {
-  kind: 'deep',
   id: 'level4',
   title: 'Downtown Graveyard Shift',
   location: 'Grimsby city centre',

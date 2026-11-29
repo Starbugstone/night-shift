@@ -12,7 +12,7 @@ import runner from '../scripts/e2e-playthrough.cjs?raw';
 import deliverySource from '../scripts/e2e-delivery.cjs?raw';
 import game from '../src/core/game.ts?raw';
 import { SLOWEST_HONEST_PACE } from '../src/abduct/autopilot';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { createAbductScene } from '../src/abduct';
 import { ROOMS } from '../src/abduct/rooms';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
@@ -45,8 +45,8 @@ describe('the e2e runner plays at an honest pace', () => {
 describe('the tutorial approaches match the registered tutorial rings', () => {
   const runs = approaches();
   it('every tutorial ring in LEVELS has exactly one approach, and every approach names one', () => {
-    const want = LEVELS.flatMap((level, i) => level.kind === 'tutorial'
-      ? level.map.entries.map((e, ring) => `${i + 1}/${ring}/${e.roomId}`) : []);
+    const want = LEVELS.flatMap((level, i) => isTraining(level)
+      ? level.map.targets.flatMap((t) => t.entries).map((e, ring) => `${i + 1}/${ring}/${e.roomId}`) : []);
     expect(want.length).toBeGreaterThan(0);
     expect(runs.map(r => `${r.level}/${r.ring}/${r.room}`).sort()).toEqual(want.sort());
     expect(new Set(runs.map(r => r.name)).size).toBe(runs.length);
@@ -96,7 +96,7 @@ describe('every run enters the ring it meant to (round 3, Sol P2)', () => {
     const ctx: GameContext = {
       pointer: { down: false, pressed: false, released: false, x: 270, y: 480 },
       assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(),
-      time: 0, reducedMotion: false, tutorial: false,
+      time: 0, reducedMotion: false, firstPlay: false,
     } as unknown as GameContext;
     const ids = Object.keys(ROOMS) as RoomId[];
     expect(ids.length).toBeGreaterThan(10);

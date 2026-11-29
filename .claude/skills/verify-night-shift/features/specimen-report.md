@@ -7,7 +7,7 @@ best time when you return or reload.
 ## Sub-features
 
 - `report-stamp`: `delivered`, `failed`, or the deadline that ran out (`sunrise`, `storm` for 1955, `demolition` for 2199). The model is `active.model` while the scene is `report`.
-- `report-stars`: four stars, scored by `computeStars(level, summary)` in `src/levels/progress.ts` (a tutorial attempt goes through `summaryOfAttempt`), in this order:
+- `report-stars`: four stars, scored by `computeStars(level, summary)` in `src/levels/progress.ts` from the shift's `DeepRun.summary()` (every level, L1/L2 included), in this order:
   1. **Delivered** (deep: every specimen delivered before the deadline; L8: quota met).
   2. **Still asleep** (`secondStar: 'asleep'`, L1/L2: the delivered specimen never woke) or **Ghost** (the default: no sighting and no failed room; L8 counts sightings only).
   3. **Night owl**: within `elapsedParSec` (L1/L2, Birch Bakery) or with at least `parMarginSec` left on the clock.
@@ -19,7 +19,7 @@ best time when you return or reload.
 ## How to get to it (user POV)
 
 - Finish a tutorial room, or the last specimen of a deep shift, or let a deep shift's clock run out.
-- A room fixture (`?room=<id>`) files a genuine tutorial report with zero flight time and sightings.
+- A room fixture (`?room=<id>`) runs the room in a fresh shift, with zero flight time and sightings; on L1/L2 it files the one-specimen (training) report.
 
 ## Driving it with Playwright
 

@@ -1,7 +1,6 @@
-// Flight simulation pieces: saucer steering, suspicion, lock-on, path following.
+// Flight simulation pieces: saucer steering, the suspicion constants, lock-on and the hazard pulses.
 // DOM-free so it can be unit tested.
 import type { Vec2 } from '../contracts';
-import { wrapAngle } from './geometry';
 
 export interface Saucer {
   x: number;
@@ -118,34 +117,6 @@ export const SUSPICION = {
   grace: 0.25,
 };
 
-/** 0..1 meter: rises while exposed, decays after a short grace period. */
-export class SuspicionMeter {
-  value = 0;
-  cool = 0;
-
-  /** `rate` = rise per second this frame (0 when not exposed); `mult` = upgrade multiplier. */
-  update(dt: number, rate: number, mult = 1): void {
-    if (rate > 0) {
-      this.value += rate * mult * dt;
-      this.cool = SUSPICION.grace;
-    } else if (this.cool > 0) {
-      this.cool -= dt;
-    } else {
-      this.value -= SUSPICION.decay * dt;
-    }
-    this.value = this.value < 0 ? 0 : this.value > 1 ? 1 : this.value;
-  }
-
-  get full(): boolean {
-    return this.value >= 1;
-  }
-
-  reset(): void {
-    this.value = 0;
-    this.cool = 0;
-  }
-}
-
 /**
  * v0.2 helpers & bay: the Lower Town Detection helper makes the spotting fuse last `fuse` times as long. Detectors'
  * geometry, timing and tells never change; only the meter fills slower.
@@ -228,101 +199,6 @@ export class LockOn {
   reset(): void {
     this.progress = 0;
     this.ring = -1;
-  }
-}
-
-/** Drives a polyline back and forth, pausing (and turning round) at each end. */
-export class PathFollower {
-  x = 0;
-  y = 0;
-  /** Facing, radians (atan2 convention; -PI/2 = north). */
-  heading = 0;
-  private s = 0;
-  private dir = 1;
-  private dwellT = 0;
-  private readonly lens: number[] = [];
-  readonly total: number;
-
-  constructor(
-    private readonly pts: readonly Vec2[],
-    private readonly speed: number,
-    private readonly dwell: number,
-    private readonly turnRate = 2.6,
-  ) {
-    let t = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1]!;
-      const b = pts[i]!;
-      const l = Math.hypot(b.x - a.x, b.y - a.y);
-      this.lens.push(l);
-      t += l;
-    }
-    this.total = t;
-    this.place();
-    this.heading = this.travelHeading();
-  }
-
-  update(dt: number): void {
-    if (this.dwellT > 0) {
-      this.dwellT -= dt;
-    } else {
-      this.s += this.dir * this.speed * dt;
-      if (this.s >= this.total) {
-        this.s = this.total;
-        this.dir = -1;
-        this.dwellT = this.dwell;
-      } else if (this.s <= 0) {
-        this.s = 0;
-        this.dir = 1;
-        this.dwellT = this.dwell;
-      }
-    }
-    this.place();
-    const target = this.travelHeading();
-    const diff = wrapAngle(target - this.heading);
-    const step = this.turnRate * dt;
-    this.heading = wrapAngle(this.heading + (Math.abs(diff) <= step ? diff : Math.sign(diff) * step));
-  }
-
-  private segIndex(): number {
-    let acc = 0;
-    for (let i = 0; i < this.lens.length; i++) {
-      const l = this.lens[i]!;
-      // when driving backwards, prefer the earlier segment at a shared vertex
-      if (this.s < acc + l || (this.dir < 0 && this.s <= acc + l) || i === this.lens.length - 1) return i;
-      acc += l;
-    }
-    return 0;
-  }
-
-  private place(): void {
-    if (this.pts.length === 1 || this.total === 0) {
-      this.x = this.pts[0]?.x ?? 0;
-      this.y = this.pts[0]?.y ?? 0;
-      return;
-    }
-    let acc = 0;
-    for (let i = 0; i < this.lens.length; i++) {
-      const l = this.lens[i]!;
-      if (this.s <= acc + l || i === this.lens.length - 1) {
-        const t = l > 0 ? (this.s - acc) / l : 0;
-        const a = this.pts[i]!;
-        const b = this.pts[i + 1]!;
-        this.x = a.x + (b.x - a.x) * t;
-        this.y = a.y + (b.y - a.y) * t;
-        return;
-      }
-      acc += l;
-    }
-  }
-
-  private travelHeading(): number {
-    if (this.pts.length < 2) return -Math.PI / 2;
-    const i = this.segIndex();
-    const a = this.pts[i]!;
-    const b = this.pts[i + 1]!;
-    const h = Math.atan2(b.y - a.y, b.x - a.x);
-    return this.dir > 0 ? h : wrapAngle(h + Math.PI);
   }
 }
 

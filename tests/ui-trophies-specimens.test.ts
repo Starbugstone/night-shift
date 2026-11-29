@@ -15,7 +15,7 @@ import { setLang, tr, type Lang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { FIELD_CHECK_ROOM } from '../src/levels/field-check';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { applyDeepRun, backfillSpecimens, recordSpecimens } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, validateSave, type SaveData } from '../src/levels/save';
@@ -64,7 +64,7 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
   for (const room of Object.values(ROOMS)) expectedIds.add(room.human);
   expectedIds.add(FIELD_CHECK_ROOM.human);
   for (const lv of LEVELS) {
-    if (isDeep(lv)) {
+    if (!isTraining(lv)) {
       for (const t of lv.map.targets) {
         if (t.entries.length > 0) {
           for (const e of t.entries) {
@@ -78,7 +78,7 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
         }
       }
     } else {
-      for (const e of lv.map.entries) {
+      for (const e of lv.map.targets.flatMap((t) => t.entries)) {
         const room = ROOMS[e.roomId];
         if (room) expectedIds.add(room.human);
       }
@@ -375,7 +375,7 @@ describe('specimen save round-trip, validation, probe accumulation & cosmetic in
 
   it('collects indoor specimens and L8 outdoor ape troops via DeepRun.summary()', () => {
     const l8 = LEVELS.find((l) => l.id === 'level8')!;
-    if (!isDeep(l8)) throw new Error('expected deep level8');
+    if (isTraining(l8)) throw new Error('expected deep level8');
     const run = new DeepRun(l8, LEVELS.indexOf(l8));
 
     // Catch 2 apes from Flint's troop (target 0)
@@ -434,7 +434,7 @@ describe('specimen save round-trip, validation, probe accumulation & cosmetic in
     const { TrophiesScene } = await import('../src/ui/trophies');
     const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
     const shell = {
-      ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: true },
+      ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: true },
       save,
       audio: { sfx() {} },
       input: { wheelDy: 0 },
@@ -448,8 +448,6 @@ describe('specimen save round-trip, validation, probe accumulation & cosmetic in
       toTrophies() {},
       toMemo() {},
       toFlight() {},
-      toAbduct() {},
-      toReport() {},
     } as unknown as import('../src/core/shell').Shell;
 
     const tap = (scene: InstanceType<typeof TrophiesScene>, x: number, y: number) => {

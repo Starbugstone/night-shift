@@ -47,6 +47,9 @@ export interface FlightState {
   cause: number;
   /** Hazard index bumped this step (respecting the bump cooldown), or -1. */
   bump: number;
+  /** Q8 (docs/ENGINE-MERGE.md): the unit normal of that bump, from the obstacle to the saucer (the sparks fly from the contact point). */
+  bumpNx: number;
+  bumpNy: number;
   /** Porch light that clicked on this step, or -1. */
   click: number;
 }
@@ -66,6 +69,8 @@ export function newFlightState(porches: number, ambulances = 0, photographers = 
     bumpCd: 0,
     cause: -1,
     bump: -1,
+    bumpNx: 0,
+    bumpNy: 0,
     click: -1,
   };
 }
@@ -88,6 +93,8 @@ export function copyFlightState(dst: FlightState, src: FlightState): void {
   dst.bumpCd = src.bumpCd;
   dst.cause = src.cause;
   dst.bump = src.bump;
+  dst.bumpNx = src.bumpNx;
+  dst.bumpNy = src.bumpNy;
   dst.click = src.click;
 }
 
@@ -125,6 +132,8 @@ export function stepFlight(
   const hit = field.collide(s, scratchHit);
   if (hit >= 0 && st.bumpCd <= 0) {
     st.bump = hit;
+    st.bumpNx = scratchHit.nx;
+    st.bumpNy = scratchHit.ny;
     st.bumpCd = 0.4;
     s.stun = field.defs[hit]!.type === 'wire' ? 0.4 : BUMP_STUN;
   }
@@ -137,13 +146,20 @@ export function stepFlight(
     st.safe = Math.max(0, st.safe - dt);
     st.cause = -1;
   } else st.cause = field.detect(s.x, s.y, st.porchLit);
+  stepFuse(st, st.cause >= 0, mult, dt);
+}
 
-  if (st.cause >= 0) {
-    st.sus += SUSPICION.rate * mult * dt;
-    st.cool = SUSPICION.grace;
-  } else if (st.cool > 0) st.cool -= dt;
-  else st.sus -= SUSPICION.decay * dt;
-  st.sus = st.sus < 0 ? 0 : st.sus > 1 ? 1 : st.sus;
+/**
+ * The suspicion fuse (`SUSPICION`): while a detector sees the saucer it fills at `rate × mult` per second (1 s from
+ * empty to SPOTTED, longer with an aid); out of sight it holds for `grace` s, then drains at `decay` per second.
+ */
+export function stepFuse(f: { sus: number; cool: number }, exposed: boolean, mult: number, dt: number): void {
+  if (exposed) {
+    f.sus += SUSPICION.rate * mult * dt;
+    f.cool = SUSPICION.grace;
+  } else if (f.cool > 0) f.cool -= dt;
+  else f.sus -= SUSPICION.decay * dt;
+  f.sus = f.sus < 0 ? 0 : f.sus > 1 ? 1 : f.sus;
 }
 
 export interface RingRef {

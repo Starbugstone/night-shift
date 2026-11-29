@@ -34,7 +34,6 @@ const source = (path: string): string => {
 
 /** Fields that hold how long a line of speech stays up, by file. */
 const SPEECH_TIMERS: Readonly<Record<string, readonly string[]>> = {
-  'src/flight/scene.ts': ['zibT', 'zibFor', 'collectibleToastT'],
   'src/flight/deep-scene.ts': ['zibT', 'zibFor', 'verseT', 'queueBarkT', 'collectibleToastT'],
   'src/flight/grail.ts': ['until'],
   'src/flight/views/invasion1953.ts': ['blessFor'],
@@ -113,7 +112,6 @@ const CAMEL_TIMER = /^(\w*[a-z0-9])(T|For|Until|Timer|Left|Hold|Secs|Seconds|Tim
 const CONST_TIMER = /^([A-Z0-9_]+?)_(T|FOR|UNTIL|SECONDS|SECS|HOLD|TIME|DUR|DURATION|LIFE|STAY)$/;
 /** Speech-sounding timers that are not speech, with the reason (`file:name`). */
 const NOT_SPEECH: Readonly<Record<string, string>> = {
-  'src/flight/scene.ts:barkT': 'how often the dog bark sfx repeats while it sees you',
   'src/flight/deep-scene.ts:barkT': 'how often the dog bark sfx repeats while it sees you',
   'src/flight/deep-scene.ts:bannerT': 'the work-order title card; the opener line waits on it, and the line itself uses readSeconds',
   'src/flight/deep-scene.ts:deliverT': 'the delivered-count pop animation on the HUD',
@@ -143,7 +141,8 @@ function literalTimers(): Map<string, string[]> {
 
 // 6. rooms and UI scenes
 
-const FLIGHT_SCENES = ['src/flight/scene.ts', 'src/flight/deep-scene.ts'];
+// F7 deleted the tutorial flight (src/flight/scene.ts): the one flight scene is left
+const FLIGHT_SCENES = ['src/flight/deep-scene.ts'];
 /** Views that must each read a scene's speech timers (`file:Class`): the one room view shows the mumble. */
 const VIEWS_OF: Readonly<Record<string, readonly string[]>> = {
   'src/abduct/simulation.ts': ['src/abduct/deep-view.ts:DeepAbductView'],
@@ -242,7 +241,7 @@ describe('speech timers read the line', () => {
   it('shows each flight scene speech line from its timer, in a view', () => {
     const views = files.filter(f => f.path.startsWith('src/flight/views/'));
     const unread: string[] = [];
-    for (const path of ['src/flight/scene.ts', 'src/flight/deep-scene.ts']) {
+    for (const path of FLIGHT_SCENES) {
       for (const field of SPEECH_TIMERS[path]!) {
         if (!views.some(v => new RegExp(`\\.${field}\\b`).test(v.text))) unread.push(`${path}:${field}`);
       }
@@ -288,7 +287,7 @@ describe('speech timers read the line', () => {
     expect(viewReaders('mumbleFx', 'src/abduct/simulation.ts')).toContain('src/abduct/deep-view.ts:DeepAbductView');
   });
   it('lets a flavour line wait FRESH_LINE_SECONDS before it replaces a line', () => {
-    for (const path of ['src/flight/scene.ts', 'src/flight/deep-scene.ts']) {
+    for (const path of FLIGHT_SCENES) {
       const guards = source(path).split('\n').filter(l => /FLAVOUR\.has\(/.test(l));
       expect(guards.length, path).toBeGreaterThan(0);
       // the line on screen has been up for less than FRESH_LINE_SECONDS: the flavour line waits

@@ -8,7 +8,7 @@ import type { HazardDef } from '../src/flight/hazards';
 
 const hazardsOf = (levelId: string): readonly HazardDef[] => {
   const level = LEVELS.find(l => l.id === levelId);
-  return level?.kind === 'deep' ? level.map.hazards : [];
+  return level ? level.map.hazards : [];
 };
 
 function scene(levelId: string, x: number, y: number, extra: Partial<{ practice: boolean; inRing: number }> = {}): DeepFlightScene {

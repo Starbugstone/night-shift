@@ -70,7 +70,7 @@ export class HudPanel extends Container {
 const METER_LABEL: LabelStyle = { size: 14, color: C.muted, weight: 900, align: 'left' };
 const METER_LABEL_HOT: LabelStyle = { size: 14, color: C.red, weight: 900, align: 'left' };
 
-/** Icon + label + bar: Suspicion (tutorial flight) and Wake (abduction). Place with `position`. */
+/** Icon + label + bar: the room meters (Wake, a sleeper, moisture, the camera). Place with `position`. */
 export class HudMeter extends Container {
   private readonly panel = new HudPanel();
   private readonly eye = new Shape();

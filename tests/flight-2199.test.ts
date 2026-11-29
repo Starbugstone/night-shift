@@ -172,7 +172,7 @@ describe('2199 opener', () => {
   it('Zib names the poets when the first one comes on screen, not at the launch', () => {
     const ctx = {
       pointer: { down: false, x: 0, y: 0, pressed: false, released: false }, assets: { get: () => undefined },
-      audio: { sfx() {} }, upgrades: new Set<never>(), tutorial: false, time: 0, reducedMotion: true,
+      audio: { sfx() {} }, upgrades: new Set<never>(), firstPlay: false, time: 0, reducedMotion: true,
     };
     const scene = new DeepFlightScene({ ctx, level: LEVEL12, run: new DeepRun(LEVEL12, index), onLocked() {}, onSunrise() {}, onQuit() {} });
     const line = tr().humor.deepZib.start12[0];

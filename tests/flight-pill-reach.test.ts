@@ -17,7 +17,7 @@ import craftSource from '../src/flight/views/craft.ts?raw';
 import deepSource from '../src/flight/views/deep.ts?raw';
 import { RING_CLEAR, routePillWidth } from '../src/flight/views/craft';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
@@ -99,7 +99,7 @@ function pills(s: Sample): { box: Box; roomId: string; key: string; reach: numbe
   }]);
 }
 
-const deep = LEVELS.filter((l): l is DeepLevelDef => l.kind === 'deep');
+const deep = LEVELS.filter((l): l is DeepLevelDef => !isTraining(l));
 
 /** Every pill the view shows along a shift, with its reach, applying the view's show rule and state per ring. */
 function shownAlong(samples: Sample[]): { t: number; roomId: string; reach: number }[] {

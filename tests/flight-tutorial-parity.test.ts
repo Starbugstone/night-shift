@@ -1,35 +1,26 @@
 // F6 parity (docs/ENGINE-MERGE.md, "How to run the F6 parity check"): the L1/L2 flight must keep doing what it did at
-// preprod 4dd9bcc, except for the user's Q2-Q8 picks listed in ALLOWED_DIFFS. The golden was recorded from
-// `FlightScene`; after the switch `PARITY_ENGINE` flies the deep engine through the same scripts.
-// Record again (only with a reason in the F6 report): PARITY_RECORD=1 npx vitest run tests/flight-tutorial-parity.test.ts
+// preprod 4dd9bcc, except for the user's Q2-Q8 picks listed in ALLOWED_DIFFS. The golden was recorded from the
+// tutorial `FlightScene`; `PARITY_ENGINE` flies the one engine through the same scripts. F7 deleted `FlightScene`, so
+// the golden cannot be recorded again: it is the reference for good.
 import './pixi-headless';
 import { describe, expect, it } from 'vitest';
 import {
-  ALLOWED_DIFFS, diffParity, LEGACY_ENGINE, PARITY_ENGINE, PARITY_LEVELS, recordParity,
+  ALLOWED_DIFFS, diffParity, gameRecord, PARITY_ENGINE, PARITY_LEVELS, recordParity,
   type ParityRecord, type RunRecord,
 } from './flight-tutorial-parity';
 
-declare const process: { env: Record<string, string | undefined> };
 // node modules by name: the project has no node types (tests/levels-difficulty.test.ts does the same)
 type Bytes = { toString(enc: 'utf8'): string };
 const nodeFs = 'node:fs';
 const nodeZlib = 'node:zlib';
-const { readFileSync, writeFileSync } = await import(/* @vite-ignore */ nodeFs) as { readFileSync(p: URL): Bytes; writeFileSync(p: URL, d: Bytes): void };
-const { gunzipSync, gzipSync } = await import(/* @vite-ignore */ nodeZlib) as { gunzipSync(b: Bytes): Bytes; gzipSync(s: string, o: { level: number }): Bytes };
+const { readFileSync } = await import(/* @vite-ignore */ nodeFs) as { readFileSync(p: URL): Bytes };
+const { gunzipSync } = await import(/* @vite-ignore */ nodeZlib) as { gunzipSync(b: Bytes): Bytes };
 const FIXTURE = new URL('./fixtures/flight-tutorial-parity.json.gz', import.meta.url);
 const load = (): ParityRecord => JSON.parse(gunzipSync(readFileSync(FIXTURE)).toString('utf8')) as ParityRecord;
-const copy = (r: ParityRecord): ParityRecord => JSON.parse(JSON.stringify(r)) as ParityRecord;
+/** A copy of the record as the old game could show it (`gameRecord`): what a matching engine records. */
+const copy = (r: ParityRecord): ParityRecord => JSON.parse(JSON.stringify(gameRecord(r))) as ParityRecord;
 
 describe('F6 parity: the tutorial flight', () => {
-  if (process.env.PARITY_RECORD === '1') {
-    it('records the golden', () => {
-      expect(PARITY_ENGINE).toBe(LEGACY_ENGINE); // the golden is the old engine's behaviour, never the new one's
-      const record = recordParity(LEGACY_ENGINE);
-      writeFileSync(FIXTURE, gzipSync(JSON.stringify(record), { level: 9 }));
-    }, 600_000);
-    return;
-  }
-
   const golden = load();
   const actual = recordParity(PARITY_ENGINE);
 
@@ -119,6 +110,28 @@ describe('F6 parity: the tutorial flight', () => {
       const deep = copy(golden);
       run(deep).text = run(deep).text.map(t => [t[0], t[1], t[2] ? 'humor.deepZib.dog.0' : '']);
       expect(diffParity(golden, deep).join('\n')).toMatch(/not a tutorial line/);
+    });
+
+    it('a new Zib event that is no first encounter (F6: this check had compared event names with keys and never fired)', () => {
+      const chatty = copy(golden);
+      const r = chatty.levels.level1.runs['route:farm_window']!;
+      r.text = [...r.text, [r.endFrame - 5, '', 'humor.zib.respawn.0']];
+      expect(diffParity(golden, chatty).join('\n')).toMatch(/Zib voices 'respawn' \(golden does not\)/);
+      const encounter = copy(golden);
+      const e = encounter.levels.level1.runs['route:farm_window']!;
+      e.text = [...e.text, [e.endFrame - 5, '', 'humor.zib.cone.0']];
+      expect(diffParity(golden, encounter)).toEqual([]);
+    });
+
+    it('a training level whose first play never taught the steering steps does not start teaching them', () => {
+      // the golden's L2 first play was flown with the old flag that only L1 ever had in the game (OLD_FIRST_PLAY)
+      const taught = copy(golden);
+      taught.levels.level2.runs['route-first:laundry_skylight'] = golden.levels.level2.runs['route-first:laundry_skylight']!;
+      expect(diffParity(golden, taught).join('\n')).toMatch(/level2 route-first:laundry_skylight: lesson at frame \d+: '' → 'flight.tutDrag'/);
+      // L1's first play still has to teach them
+      const silent = copy(golden);
+      silent.levels.level1.runs['route-first:farm_window'] = golden.levels.level1.runs['route:farm_window']!;
+      expect(diffParity(golden, silent).join('\n')).toMatch(/level1 route-first:farm_window: lesson at frame/);
     });
 
     it('a sound dropped or added before the first sighting', () => {

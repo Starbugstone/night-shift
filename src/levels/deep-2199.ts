@@ -10,7 +10,7 @@ const recital = (x: number, y: number, range: number, half: number, base: number
   ({ type: 'camera', skin: 'reciter2199_top', x, y, range, half, base, amp, rate, phase });
 
 export const LEVEL12: DeepLevelDef = {
-  kind: 'deep', id: 'level12', requires: ['level10', 'level11'], title: words.title,
+  id: 'level12', requires: ['level10', 'level11'], title: words.title,
   location: words.location, blurb: words.blurb, human: words.human, mugshot: 'human/artie_head',
   memo: { re: words.re, body: words.body, joke: words.joke },
   clockMode: 'demolition', // v0.2 presentation

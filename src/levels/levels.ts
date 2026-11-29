@@ -18,16 +18,16 @@ import { LEVEL11 } from './deep-1953';
 import { LEVEL12 } from './deep-2199';
 // L7 cruise code
 import { LEVEL7 } from './deep-ship';
-import type { DeepLevelDef, LevelDef, TutorialLevelDef } from './types';
-import { TRAINING_FARM, TRAINING_TOWN, trainingLevel } from './training'; // engine merge (F5)
+import type { DeepLevelDef, LevelDef } from './types';
+import { TRAINING_FARM, TRAINING_TOWN } from './training'; // engine merge (F5)
 
 /** Room rules of a shift that plays the deep way: waking the specimen fails the room, hard bumps count. */
 export const DEEP_RULES: AbductRules = { wakeFails: true, hard: true };
 
 export const LEVELS: readonly LevelDef[] = [
-  // engine merge (F5): the training shifts are deep-map data (src/levels/training.ts); until F6 they fly the tutorial form
-  trainingLevel(TRAINING_FARM),
-  trainingLevel(TRAINING_TOWN),
+  // engine merge (F5, G2): the training shifts are level data like every other (src/levels/training.ts)
+  TRAINING_FARM,
+  TRAINING_TOWN,
   // v4 Birch Lane
   BIRCH_BAKERY,
   BIRCH_NEIGHBOURS,
@@ -60,12 +60,9 @@ export function formatOrderNumber(num: number): string {
   return String(num).padStart(4, '0');
 }
 
-export function isDeep(l: LevelDef): l is DeepLevelDef {
-  return l.kind === 'deep';
-}
-
-export function isTutorial(l: LevelDef): l is TutorialLevelDef {
-  return l.kind === 'tutorial';
+/** A training shift (`card: 'training'`): its own Work Orders card and the evaluator's training tier. */
+export function isTraining(l: LevelDef): boolean {
+  return l.card === 'training';
 }
 
 export const ROOM_IDS: readonly RoomId[] = [
@@ -128,22 +125,19 @@ export function roomRulesOf(l: LevelDef): AbductRules {
   return l.roomRules ?? DEEP_RULES;
 }
 
-/** Specimens a level asks for: its targets (one on a single-target map). */
+/** Specimens a level asks for: its targets. */
 export function targetCount(l: LevelDef): number {
-  return isDeep(l) ? l.map.targets.length : 1;
+  return l.map.targets.length;
 }
 
-/**
- * The specimens a level asks for, as the shift screens show them: the map's targets, or the one specimen of a training
- * map (until docs/ENGINE-MERGE.md F5 gives it `map.targets`).
- */
+/** The specimens a level asks for, as the shift screens show them: the map's targets. */
 export function shiftTargets(l: LevelDef): readonly { readonly short: string; readonly head?: string }[] {
-  return isDeep(l) ? l.map.targets : [{ short: l.human, head: l.mugshot }];
+  return l.map.targets;
 }
 
 /** Active interior routes. Outdoor pickups have no room entry. */
 export function levelRooms(l: LevelDef): RoomId[] {
-  return isDeep(l) ? l.map.targets.flatMap((t) => t.entries.map((e) => e.roomId)) : l.map.entries.map((e) => e.roomId);
+  return l.map.targets.flatMap((t) => t.entries.map((e) => e.roomId));
 }
 
 export function levelIndexForRoom(room: RoomId): number {
@@ -163,7 +157,7 @@ export function deepSlot(l: DeepLevelDef, room: RoomId): { target: number; entry
 /** Route label ("Window", "Roof hatch"...) for a room in any level. */
 export function routeName(room: RoomId): string {
   for (const l of LEVELS) {
-    const entries = isDeep(l) ? l.map.targets.flatMap((t) => t.entries) : l.map.entries;
+    const entries = l.map.targets.flatMap((t) => t.entries);
     const e = entries.find((x) => x.roomId === room);
     if (e) return e.route;
   }

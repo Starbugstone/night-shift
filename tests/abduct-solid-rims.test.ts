@@ -32,7 +32,7 @@ function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion: false, tutorial: false, time: 0,
+    reducedMotion: false, firstPlay: false, time: 0,
   };
 }
 

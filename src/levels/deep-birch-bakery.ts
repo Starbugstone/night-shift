@@ -16,7 +16,7 @@ export function birchEntry(roomId: RoomId, x: number, y: number, labelSide: Entr
 
 const copy = en.levels.birch_bakery;
 export const BIRCH_BAKERY: DeepLevelDef = {
-  kind: 'deep', id: 'birch_bakery', ...copy, mugshot: 'human/mabel_head',
+  id: 'birch_bakery', ...copy, mugshot: 'human/mabel_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
   clockMode: 'elapsed', hours: [2, 2], budgetSec: Infinity, parMarginSec: 0, elapsedParSec: 56,
   map: {

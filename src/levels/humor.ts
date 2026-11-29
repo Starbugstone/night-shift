@@ -4,7 +4,7 @@ import type { AbductResult, FlightResult, RoomId } from '../contracts';
 import { en } from '../i18n/en';
 import { fmt, gt, isSingular, plural, tr } from '../i18n';
 import type { LevelId, SaveData } from './save'; // v4 story
-import { isDeep, LEVELS } from './levels'; // v0.2 copy
+import { LEVELS } from './levels'; // v0.2 copy
 // v4 items & recap humour
 import { offeredItems, souvenirTurn } from './souvenir-quips';
 
@@ -309,7 +309,7 @@ type CountedPools = (typeof en.humor.deepComments.bySpecimens)[1];
 /** v0.2 copy: the count-specific lines for a deep level's specimen count, or null when the level is unknown. */
 function countedLines(levelId: string): CountedPools | null {
   const level = LEVELS.find(l => l.id === levelId);
-  if (!level || !isDeep(level)) return null;
+  if (!level) return null;
   const pools = tr().humor.deepComments.bySpecimens as Readonly<Record<number, CountedPools>>;
   return pools[level.map.targets.length] ?? null;
 }

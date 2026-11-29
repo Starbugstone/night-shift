@@ -2,7 +2,7 @@ import { describe as group, expect as want, it as check } from 'vitest';
 // Saves from before the Specimen Archive fill it from their trophies and delivered levels.
 import { backfillSpecimens as backfill } from '../src/levels/progress';
 import { defaultSave as freshSave } from '../src/levels/save';
-import { LEVELS as ALL_LEVELS, isDeep as deepLevel } from '../src/levels/levels';
+import { LEVELS as ALL_LEVELS, isTraining } from '../src/levels/levels';
 import { buildSpecimenCatalog } from '../src/ui/trophy-data';
 
 group('specimen back-fill for older saves', () => {
@@ -35,6 +35,6 @@ group('specimen back-fill for older saves', () => {
     const s = freshSave();
     backfill(s);
     want(s.specimens).toEqual({});
-    want(ALL_LEVELS.some(deepLevel)).toBe(true);
+    want(ALL_LEVELS.some((l) => !isTraining(l))).toBe(true);
   });
 });

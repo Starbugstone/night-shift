@@ -588,9 +588,13 @@ export const fr: Strings = {
     ],
   },
 
+  // engine merge (G2): named by star, not by engine (src/ui/star-labels.ts picks them from the level's data)
   starLabels: {
-    tutorial: ['Livré', 'Pas réveillé', 'Oiseau de nuit'],
-    deep: ['Les 3 livrés', 'Fantôme', 'Oiseau de nuit'],
+    delivered: 'Livré',
+    deliveredAll: 'Les 3 livrés',
+    asleep: 'Pas réveillé',
+    ghost: 'Fantôme',
+    nightOwl: 'Oiseau de nuit',
   },
 
   shop: {

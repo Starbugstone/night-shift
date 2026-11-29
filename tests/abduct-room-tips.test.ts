@@ -2,7 +2,7 @@
 // `RoomLessons` in src/abduct/room-lessons.ts, not a tutorial flag. "Point the beam" shows on a level's first play
 // until the first drag moves the beam; the souvenir hint shows from SOUVENIR_HINT.delay after the first lift for
 // SOUVENIR_HINT.seconds, until the item is grabbed. Before the merge, L1's first play turned the first on through
-// `ctx.tutorial`, and the training-room view showed the second in every single-screen room.
+// `ctx.firstPlay`, and the training-room view showed the second in every single-screen room.
 //
 // Walks every level in LEVELS and every room it plays, through the real room scene, played by the room's own
 // autopilot finger, on a first play and a replay.

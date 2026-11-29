@@ -4,14 +4,14 @@
 // pay change moves it; the casual figure is measured by the evaluator's release sweep (see CASUAL_SEASON).
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE_TOTAL, COSMETICS, isStock } from '../src/levels/cosmetics';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { DEEP_PAY_MULT, DELIVERY_PAY, NEW_STAR_PAY, levelStarCount } from '../src/levels/progress';
 
 const pay = (deep: boolean): number => (deep ? DEEP_PAY_MULT : 1);
 /** Every star of every level, earned on its first delivery. */
-const SEASON_MAX = LEVELS.reduce((n, l) => n + (DELIVERY_PAY + NEW_STAR_PAY * levelStarCount(l)) * pay(isDeep(l)), 0);
+const SEASON_MAX = LEVELS.reduce((n, l) => n + (DELIVERY_PAY + NEW_STAR_PAY * levelStarCount(l)) * pay(!isTraining(l)), 0);
 /** Every level delivered once, with no other star. */
-const DELIVERIES_ONLY = LEVELS.reduce((n, l) => n + (DELIVERY_PAY + NEW_STAR_PAY) * pay(isDeep(l)), 0);
+const DELIVERIES_ONLY = LEVELS.reduce((n, l) => n + (DELIVERY_PAY + NEW_STAR_PAY) * pay(!isTraining(l)), 0);
 /**
  * Measured 2026-11-28 (20-seed `npm run difficulty:release`, helpers off): the casual model's first pass of every deep
  * shift banks 712 Glorbs from its delivery, Ghost and Night owl rates (no pickups, no replays); the two tutorials add

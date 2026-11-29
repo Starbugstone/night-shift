@@ -5,7 +5,7 @@
 import { ROOMS } from '../src/abduct/rooms';
 import { gt, setLang, tr, type Lang } from '../src/i18n';
 import { deepStartEvent, loadingTips } from '../src/levels/humor';
-import { isDeep, LEVELS, levelRooms } from '../src/levels/levels';
+import { isTraining, LEVELS, levelRooms } from '../src/levels/levels';
 import { levelStarCount, RANKS } from '../src/levels/progress';
 import { defaultSave, type LevelId } from '../src/levels/save';
 import { buildSpecimenCatalog, buildTownCatalog, buildTrophyCatalog } from '../src/ui/trophy-data';
@@ -95,7 +95,7 @@ export function tiedStrings(lang: Lang): TiedString[] {
     add(id, 'after', `reportExtras.causes.${id}`, (t.reportExtras.causes as Record<string, unknown>)[id]);
     add(id, 'after', `humor.storyFirstClear.${id}`, (t.humor.storyFirstClear as Record<string, unknown>)[id]);
     add(id, 'after', `souvenirs.levels.${id}`, (t.souvenirs.levels as Record<string, unknown>)[id]);
-    const shorts = isDeep(lv) ? lv.map.targets.map((tg) => tg.short) : [];
+    const shorts = !isTraining(lv) ? lv.map.targets.map((tg) => tg.short) : [];
     for (const s of shorts) add(id, 'during', `flight.missed.${s}`, (t.flight.missed as Record<string, unknown>)[s]);
     for (const roomId of levelRooms(lv)) {
       const it = ROOMS[roomId]?.interior;

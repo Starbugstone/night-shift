@@ -1,9 +1,9 @@
 # One engine: merging the tutorial engine into the deep engine
 
-Status: R1, A1, R2, A2, A3, A4, G1 and F1–F5 done (2026-11-28): one star rule, room rules as level data, one report
-builder, room tips as lesson data, one room view, one room choice, and the tutorial flight's hazards, themes,
-sightings, lessons, voice and maps as deep-engine data (L1/L2 still fly the tutorial flight). F6 parity harness ready.
-Next: F6 (the switch; see "What F6 flips"), then F7 and G2.
+Status: **merged** (2026-11-29). Every unit is done: R1, A1, R2, A2–A4, G1 and F1–F5 (2026-11-28), then F6 (L1/L2 fly
+the one engine), F7 (the tutorial flight deleted) and G2 (one level shape) on 2026-11-29. `PENDING_ENGINE` is gone and
+`tests/shell-one-engine.test.ts` fails on any second scene, view, simulation, builder or level shape. The tables below
+describe the code before the merge.
 
 > "Merge them into one engine and a hard rule to not duplicate engines, add to the existing engine if extra
 > elements or gameplay needs something." (user, 2026-11-28)
@@ -360,8 +360,8 @@ there is no `hazardsOf` converter (F5 writes the hazards as deep data and derive
 ### F2. Farm and town on the deep map
 
 **Done (2026-11-28).** See the decision log. The pole list: no deep map has a wire end on a streetlight, so "none on
-a streetlight" is live for every map and changes none. Shared ends (L3 ×3, L4 ×2, L5 ×1) still draw their pole twice in
-the same place, as before: removing the double would change those six spots' edge pixels, so it waits for the user's OK.
+a streetlight" is live for every map and changes none. Shared ends (L3 ×3, L4 ×2, L5 ×1) drew their pole twice in the
+same place until the user's OK on 2026-11-29; since G2 each is drawn once (`wirePoles`).
 
 - **Goal:** the deep view can draw the tutorial maps.
 - **Files:** `src/flight/views/deep.ts`, `src/flight/views/hazards.ts`, `src/flight/views/sky.ts`,
@@ -432,6 +432,8 @@ forms (`map`, the derived `FlightMap`, and `shift`, its `DeepLevelDef`) until G2
 
 ### F6. The switch: L1 and L2 fly the deep engine
 
+**Done (2026-11-29).** See the decision log.
+
 - **Goal:** `toFlight` builds a `DeepRun` + `DeepFlightScene` for every level, and L1/L2 rooms run inside
   `DeepAbductScene`.
 - **Files:** `src/core/game.ts`, `src/flight/deep-scene.ts` (data hooks only), `src/ui/deep-abduct.ts` (the shared
@@ -470,9 +472,8 @@ Everything below is ready and tested headless; F6 is the routing, the evaluator 
    hands and seeds) instead of `tutorialAttempt`; in tests/difficulty/beeline.ts, `cleanTutorialBeeline` flies
    `runHeadless(shiftOf(level).map, …)` with `steerTo` like the deep matrix. Expected numbers: "Par re-measure" below.
    tests/levels-training-switch.test.ts and tests/levels-training-data.test.ts already hold both.
-4. **Pars.** Keep 42 s / 48 s (in the floors on the one engine), or add 1 s to each so the same play earns the same
-   Night owl (the clock now runs through the 0.9 s lock). The user's call: the table below has the unchanged pars,
-   and the test's log line also prints each Night owl count with one more second of par.
+4. **Pars.** The user added 1 s to each (2026-11-29): 43 s and 49 s, so the same play earns the same Night owl (the
+   clock now runs through the 0.9 s lock). At 20 seeds every Night owl count equals the tutorial flight's.
 5. **Scripts.** scripts/e2e-playthrough.cjs `fly()` and the verify skill read `active.sim.rings`, `sim.saucer`,
    `sim.camX/camY` and `active.state` for every level; `workOrders[].rings` stays. scripts/pixi/check-bubbles.mjs reads
    `a.opts.level`; scripts/pixi/gl-restore.mjs drops its `tutorial` screen.
@@ -481,8 +482,7 @@ Everything below is ready and tested headless; F6 is the routing, the evaluator 
 7. **Q8, contact-point sparks (every level).** In `DeepFlightScene.update`, the bump stars and sparks spawn at
    `s.x, s.y - 30`; move them to the contact point (`stepFlight` knows the hit normal: add it to `FlightState`). This is
    the one F1–F5 item left out on purpose, because it changes what deep levels show.
-8. **Q6, the lock tick on every level.** Set `LOCK_TICK_EVERYWHERE = true` once the user approves the mp3, and turn
-   round the "stays off on every other level" case in tests/flight-training-lessons.test.ts.
+8. **Q6, the lock tick on every level.** Done: the user approved it (2026-11-29); `LOCK_TICK_EVERYWHERE = true`.
 9. **What the player will see change on L1/L2** (captures go with the F6 report, Q7; a first look, tutorial flight
    beside the one engine in EN and FR, is in review/engine-merge/f/preview-f6/, made by swapping the two levels for
    their deep forms in the page at run time): the deep HUD (stopwatch,
@@ -547,6 +547,9 @@ every window sighting, lock and trace). L1's dog period changed from 3.2 to 3.25
 
 ### F7. Delete the tutorial flight
 
+**Done (2026-11-29).** See the decision log. Not as planned: `flightMapOf` went with G2 (the tutorial level shape still
+read it until then).
+
 - **Files:** delete `src/flight/scene.ts` and `src/flight/views/tutorial.ts`. In `src/flight/sim.ts`, keep only the
   shared primitives (steering, `LockOn`, `ringUnder`, constants) and delete `SuspicionMeter`, `PathFollower` and
   the tutorial vehicle runtime once no caller is left. Delete `huntEntry` from `src/flight/hunt.ts`, and
@@ -589,6 +592,8 @@ every window sighting, lock and trace). L1's dog period changed from 3.2 to 3.25
     and `goto('report')` demo still read the tutorial map.
 
 ### G2. One level shape
+
+**Done (2026-11-29).** See the decision log.
 
 - **Goal:** `TutorialLevelDef`, `FlightMap` and the `kind` discriminant go. Every level is a `DeepLevelDef`.
   `PENDING_ENGINE` is empty.
@@ -646,7 +651,8 @@ hands, seeds and rooms), on the tutorial flight and on the one engine, 40 attemp
 | L2 | casual | 40 → 40 | 40 → 40 | 39 → 39 | 0 → 0 | 39.6 → 40.5 | 83% → 84% |
 
 The one engine reads about 0.9 s longer for the same play: its shift clock runs through the lock. Every star stays
-far inside the training floors (Night owl: skilled ≥ 2/3, casual ≥ 1/2), so the pars can stay at 42 s and 48 s. The
+far inside the training floors (Night owl: skilled ≥ 2/3, casual ≥ 1/2), so the pars could stay at 42 s and 48 s; the user
+added a second to each instead (43 s, 49 s, 2026-11-29), which gives back exactly the tutorial flight's Night owl counts. The
 flight itself is the same: on every safe approach the saucer's path, the fuse and the lock frame are identical frame
 for frame, and all 16 straight holds are caught on the same frame (tests/levels-training-data.test.ts).
 
@@ -681,7 +687,7 @@ encounter is what teaches.
 
 Q6. **The lock tick (`lock_progress`).** Today only L1/L2 tick as the lock fills. Play it on every level, or drop
 it? *Pick: every level.* It pairs with the segmented mint lock ring of the one pickup presentation. An mp3
-preview goes to the user before it ships (sound preferences).
+preview goes to the user before it ships (sound preferences). *Approved 2026-11-29: it ticks on every level.*
 
 Q7. **The flight HUD and decor.** Keep the bare training HUD (fuse, timer, small banner, an arrow to the target),
 or adopt the deep HUD exactly as Birch Bakery ships it for one target and an elapsed clock (its stopwatch, minimap,
@@ -731,3 +737,7 @@ right before editing.
 | 2026-11-28 | **A2 done.** The room tips are lesson data: `LevelBase.lessons` (L1 `['pointBeam', 'souvenirHint']`, L2 `['souvenirHint']`) and `LESSONS` in src/abduct/room-lessons.ts, which says whether each shows on a first play only. `AbductStart.firstPlay` (`!save.levels[id].delivered`, set by `toAbduct` and `toDeepAbduct`) replaces `ctx.tutorial` in the room; `ctx.tutorial` now only reaches the flight. One `RoomLessons` per room attempt is built by the scene (`RoomLessons.forStart`) and handed to the view in `AbductViewInput.lessons`: it holds the hazard prompts and the room tips, the scene tells it the first drag (`drag()`) and steps it after each room update (`step()`, the first-lift time), and the turn-hint wait asks it (`turnHintWait`) instead of `simulation.interior` | Parity: a headless recorder plays the four tutorial rooms through the real scene and view (update + render each frame) idle for 20 s, on the scene's autopilot finger (mouse, with and without reduced motion), and on the casual and skilled models (3 seeds in EN, 1 in FR, one seed on the souvenir detour), for L1 first play and replay, EN and FR: 78 runs. Every frame's simulation state, visible text with screen position, and a hash of every visible leaf (global transform, alpha, tint, texture size, text, graphics bounds) match the old code at e9db09e: 0 differences in 119,796 frames. New guard `tests/abduct-room-tips.test.ts` walks every level in LEVELS and every room it plays, first play and replay, and reads the tip the view shows. Not as planned: the first-lift time is taken after the room step in the scene instead of in the view's render; identical while one update runs per render, as in the game |
 | 2026-11-28 | **A3 done.** src/abduct/views/single-screen.ts holds `SingleScreenStage` (backdrop, floor shadow, flue, masonry, exit and `ExitFrame`, furniture through the shared `SolidRims`, the glows), `RoomFixtures` (cart, cat with its wake burst, fan, sign), `EmitterBeam` (with its FillGradient restorer) + `RoomSaucer`, and `DreamBubble`; src/abduct/views/room-art.ts holds the room art painters (`art`, `prop`, the painted fallbacks, `roundBox`, `ellipse`) that draw.ts's `HumanArt` also uses | Parity: the recorder above, 0 differences; browser captures (below) of the A3 build pixel-identical to the before build: 32 frames, 0 px. `abduct-solid-rims` follows `this.rims.wrap(` to single-screen.ts; `shell-hot-alloc` scans it (it is under src/abduct/views/) and `shell-gl-restore*` pass |
 | 2026-11-28 | **A4 done.** `AbductView` is deleted (`PENDING_ENGINE` 7 → 6); `createAbductScene` builds `DeepAbductView` for every room. The view builds the pieces every room shares (specimen, item and sparkle, speech, wake burst, snore, reticle, turn tell, delivery, particles and their events, souvenir marker and pop, snooze, vignette, failure card, HUD) and a `RoomStage` (src/abduct/views/stage.ts) picked from `Room.interior`: `BuildingStage` in deep-view.ts (the night sky, building, decor, hazards, sleepers, exit and tag, beam, wet and paperwork layers, the way to the exit, the camera fuse, dawn; every `sim.interior!` read is in it) or `SingleScreenStage`. The stage lays the layers out back to front and owns its own item placement, extras and events. The small look differences of the shared pieces are one table, `LOOKS` (shake, bonk squash and star life, shrink into the exit, turn-tell radius, vignette, breath after delivery, wake-burst restart), so neither stage changed look. `DeepHud` has two layouts: single-screen (wake meter with "holding on", room timer always shown, restart, turn, the prompt at y 909 with the grip / room tip / turn hint) and building. draw.ts keeps `HumanArt`, `SpecimenArt` and `RESTART`. The tutorial rooms stay single-screen rooms, not one-room buildings | Parity: the recorder, now with four interior rooms too (mabel_stockroom, dave_roof, bubbles_roof, hank_front: idle, autopilot, casual), 90 runs, 0 differences in 143,416 frames. Browser captures (deterministic: seeded `Math.random`, frames stepped by hand at 1/60 s, the room's autopilot finger on a held mouse; 375×690, DPR 2) of the four tutorial rooms in EN and FR at spawn, 1 s into the lift, mid-route and the exit slurp at 0.3: in 26 of 32 frames no pixel is more than 1 level off, and the 6 lift frames each have one pixel off by 5 to 22 levels (the single-screen world is now a render group, as the building's always was, and one beam mote rounds differently); three interior rooms at the same moments: 12 of 12 identical. Captures and diff images: review/engine-merge/a4/ (`before`, `a3`, `after`, `before-interior`, `after-interior`, `diff`). `DIFFICULTY_LEVELS=level1,level2 npm run difficulty:release` equals the baseline above. Unified without a look change: the particle events now run item pop, then bonk, then the stage's (the cat), then wake (the old single-screen view ran the bonk first; no run differed); a failure freezes the particles in every room (single-screen rooms cannot fail under their rules); the room scene passes `firstPlay` to deep rooms too (no deep level has room tips) |
+| 2026-11-29 | User answers: Q1–Q8 as picked; the lock tick on every level; the training pars +1 s (43 s, 49 s); a shared wire end draws its pole once on every map | The same play earns the same Night owl on the one engine; the pole was drawn twice in the same place on L3 (×3 points), L4 (×2) and L5 (×1) |
+| 2026-11-29 | **F6 done.** `Game.toFlight` builds a `DeepRun` for every level and goes through `toDeepFlight`; L1/L2 rooms run in `DeepAbductScene`, a failed or abandoned room opens the choice card from the run, and `toDeepReport` files the training form. `ctx.tutorial` (renamed `firstPlay` in G2) is the level's first play. The rooms of a stopwatch shift show the shift clock alone (`sharedClock`, default `clockLook(level).timer`; Birch Neighbours sets it), so the Birch ids left deep-abduct.ts (`shell-level-branches` −2). Q8: the bump stars and sparks fly from the contact point on every level (`FlightState.bumpNx/bumpNy`). The evaluator scores L1/L2 with `trainingShiftAttempt` and their beeline is the every-ring matrix of the deep map. The scripts (e2e, verify, check-bubbles, gl-restore: screens `farm` and `farmroom`) read `active.sim` | Parity: `tests/flight-tutorial-parity.test.ts` green against the unchanged golden. The first deep run gave 354 violations; each was removed by engine or level data, none by an allowed difference: the L1 pickup waits 97/60 s (the 97 frames the tutorial car really waited) and its heading runs one 60 fps frame ahead (`CarHazard.turnLead`, the tutorial car turned on the frame it reached a corner), so every car sample matches for 60 s; contact-point sparks; the training dogs bark every 1.0 s and again as their ring catches the saucer (`DogHazard.barkEvery`, `barkOnEntry`; deep dogs unchanged at 0.9 s); the opener at 0.6 s (`openerAt`, under the banner, as the tutorial said it; a quick sighting no longer swallows it); the neon line waits until Zib is free (as the tutorial did); the alert tick reads the fuse as the frame began (every level, ≤ 1 frame). Harness fixes, both made stricter or truer, not looser: the "new Zib event" check compared event names with keys and never fired, so it now fires for anything but a detector's first encounter (Q5); the golden's L2 `route-first` runs were flown with the old `ctx.tutorial` that the game only ever set on L1, so they are compared with L2's repeat play (`gameRecord`, `OLD_FIRST_PLAY`; the user's call, see the F6 report). Difficulty, 20 seeds: L1/L2 equal the baseline exactly (L1 40/40 on every star; L2 Night owl skilled 37/40, casual 39/40; beeline 4/4). Captures: review/engine-merge/f6-before (6ec6954) and f6-after, launch, mid-flight, lock and SPOTTED, EN and FR |
+| 2026-11-29 | **F7 done.** `FlightScene` (src/flight/scene.ts) and `TutorialFlightView` (src/flight/views/tutorial.ts) are deleted, with `SuspicionMeter` (the fuse is `stepFuse` in deep-sim.ts, its tests kept), `PathFollower`, `TargetArrow`, `huntEntry` and the parity harness's `LEGACY_ENGINE` (`PENDING_ENGINE` 3 → 1). The tests that compared the two engines compare the one engine with the tutorial flight's recorded output instead: tests/fixtures/flight-training-lessons.json (lesson timelines of the steady, skilled and casual hands, lock ticks and lock frames) and tests/fixtures/training-switch.json (the evaluator's 20-seed attempts), both recorded from `FlightScene` at 6ec6954 | The golden of the parity test can no longer be recorded again: it is the reference. The equal-frame checks of levels-training-data are covered by the golden's routes and straight holds |
+| 2026-11-29 | **G2 done.** `TutorialLevelDef`, `FlightMap` (and its vehicle, dog, neon and power-line defs), `kind`, `isDeep`/`isTutorial`, `flightMapOf`, `trainingLevel`, `shiftOf`, `summaryOfAttempt`, `recordOfAttempt` and `choiceOfAttempt` are gone (`PENDING_ENGINE` 1 → 0, then removed: the guard fails on any second engine). `LevelDef` is `DeepLevelDef`; L1/L2 are `TRAINING_FARM`/`TRAINING_TOWN` in `LEVELS`. A training level is data: `card: 'training'` (the Work Orders card, and `isTraining` for the evaluator's training tier and the deep-only guards, which keep the same level sets). The memo goals follow `secondStar`; the star labels are named by star (`starLabels.delivered/deliveredAll/asleep/ghost/nightOwl`); `ctx.tutorial` is `ctx.firstPlay`. The debug report plays one flight and room into a real run (`runOfAttempt`) | Save format unchanged: every level keeps its `LevelProgress` under its id; `backfillSpecimens` gives the same specimen and room for L1/L2 from the target as it did from the ring list. Same levels covered by every guard. The pole rule: `wirePoles` in src/flight/views/sky.ts draws a shared pole once, by the last span that ends there (above every wire it holds); tests/flight-wire-poles.test.ts walks every map; captures in review/engine-merge/poles |

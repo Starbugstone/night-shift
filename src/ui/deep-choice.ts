@@ -6,7 +6,7 @@ import { VIEW_W } from '../contracts';
 import type { Shell } from '../core/shell';
 import { abductFailLine } from '../levels/humor';
 import { endsAtSunrise, type ChoiceRecord } from '../levels/run';
-import { isDeep, shiftTargets } from '../levels/levels';
+import { shiftTargets } from '../levels/levels';
 import { easeOutBack } from '../core/fx';
 import { GLOW, ScreenTint } from '../core/gfx/glow';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
@@ -68,15 +68,15 @@ export class DeepChoiceScene implements Scene {
     const sec = Math.floor(left % 60);
     const level = run.level;
     // a deadline clock shows the time left; a stopwatch (an elapsed level, a training shift) the time against par
-    this.status = isDeep(level) && level.clockMode !== 'elapsed'
+    this.status = level.clockMode !== 'elapsed'
       ? deadlineLabel(level, `${m}:${sec < 10 ? '0' : ''}${sec}`, 'retry')
       : fmt(tr().birch.timeAgainstPar, { used: run.clockText(), par: fmtTime(deepPar(level)) });
-    this.sunIcon = isDeep(level) && endsAtSunrise(level);
+    this.sunIcon = endsAtSunrise(level);
   }
 
   /** The deadline bar is drawn (a stopwatch shows its status line only). */
   get deadlineBar(): boolean {
-    return isDeep(this.run.level) && this.run.level.clockMode !== 'elapsed';
+    return this.run.level.clockMode !== 'elapsed';
   }
 
   update(dt: number): void {

@@ -5,18 +5,19 @@ import { describe, expect, it } from 'vitest';
 import type { GameContext, Vec2 } from '../src/contracts';
 import { ART } from '../src/art-manifest';
 import { EGGS, EggCues, eggOf } from '../src/flight/easter-eggs';
-import { FlightScene } from '../src/flight/scene';
+import { DeepFlightScene } from '../src/flight/deep-scene';
+import { DeepRun } from '../src/levels/run';
 import { LEVEL7 } from '../src/levels/deep-ship';
 import { SHIP_LEFT } from '../src/flight/ship-hull';
-import { LEVELS } from '../src/levels/levels';
-import type { DeepMap, PropDef, TutorialLevelDef } from '../src/levels/types';
+import { LEVELS, isTraining } from '../src/levels/levels';
+import type { DeepLevelDef, DeepMap, PropDef } from '../src/levels/types';
 import { en } from '../src/i18n/en';
 import { targetHeadKey } from '../src/ui/draw';
 import { autopilotController, runHeadless } from './flight-deep-harness';
 import { humanFlightController, PROFILES } from './difficulty/human';
 
 const DT = 1 / 60;
-const LEVEL2 = LEVELS.find((l) => l.id === 'level2') as TutorialLevelDef;
+const LEVEL2 = LEVELS.find((l) => l.id === 'level2')!;
 const noEggs = (props: readonly PropDef[]): PropDef[] => props.filter((p) => !eggOf(p));
 
 describe('the eggs are on the maps', () => {
@@ -27,7 +28,7 @@ describe('the eggs are on the maps', () => {
     // map-car scale, and its cabin glow sits inside the sprite
     expect(EGGS.timecar.glow!.x).toBeLessThan(144);
     expect(EGGS.timecar.glow!.y).toBeLessThan(80);
-    for (const e of LEVEL2.map.entries) expect(Math.hypot(e.x - car.x, e.y - car.y), e.roomId).toBeGreaterThan(160);
+    for (const e of LEVEL2.map.targets.flatMap((t) => t.entries)) expect(Math.hypot(e.x - car.x, e.y - car.y), e.roomId).toBeGreaterThan(160);
   });
 
   it('L7 floats the iceberg in open water off the bow, clear of the rings', () => {
@@ -62,19 +63,26 @@ describe('decor only: same detection and collision with and without the eggs', (
   }, 30_000);
 
   /** Fly L2 up the east yard, over the car, to the loading door; every frame's state. */
-  function flyL2(level: TutorialLevelDef): { frames: string[]; zib: string[]; locked: string | null } {
+  function flyL2(level: DeepLevelDef): { frames: string[]; zib: string[]; locked: string | null } {
     const ctx: GameContext = {
       pointer: { down: false, x: 270, y: 480, pressed: false, released: false },
-      assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, tutorial: false,
+      assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, firstPlay: false,
     };
     let locked: string | null = null;
-    const scene = new FlightScene({ ctx, level, spotted: 0, onLocked: (r) => { locked = r.roomId; }, onQuit() { throw new Error('quit'); } });
+    const run = new DeepRun(level, LEVELS.findIndex((l) => l.id === level.id));
+    const scene = new DeepFlightScene({
+      ctx, level, run,
+      onLocked: (t, e) => { locked = level.map.targets[t]!.entries[e]!.roomId; },
+      onSunrise() { throw new Error('sunrise'); },
+      onQuit() { throw new Error('quit'); },
+    });
+    const { sim } = scene;
     const route: Vec2[] = [{ x: 975, y: 1200 }, { x: 975, y: 1010 }, { x: 975, y: 800 }, { x: 1010, y: 620 }, { x: 900, y: 470 }, { x: 865, y: 436 }];
     const frames: string[] = [];
     const zib: string[] = [];
     let wp = 0;
     for (let f = 0; f < 60 * 60 && !locked; f++) {
-      const s = scene.saucer;
+      const s = sim.saucer;
       const aim = route[wp]!;
       const d = Math.hypot(aim.x - s.x, aim.y - s.y);
       const last = wp === route.length - 1;
@@ -85,11 +93,11 @@ describe('decor only: same detection and collision with and without the eggs', (
       p.pressed = down && !p.down;
       p.released = !down && p.down;
       p.down = down;
-      p.x = s.x - scene.camX + ((aim.x - s.x) / Math.max(1, d)) * Math.min(160, d) - s.vx * 0.2;
-      p.y = s.y - scene.camY + ((aim.y - s.y) / Math.max(1, d)) * Math.min(160, d) - s.vy * 0.2;
+      p.x = s.x - sim.camX + ((aim.x - s.x) / Math.max(1, d)) * Math.min(160, d) - s.vx * 0.2;
+      p.y = s.y - sim.camY + ((aim.y - s.y) / Math.max(1, d)) * Math.min(160, d) - s.vy * 0.2;
       scene.update(DT);
       if (scene.state === 'spotted') wp = 0;
-      frames.push(`${s.x.toFixed(2)},${s.y.toFixed(2)} ${scene.state} sus ${scene.suspicion.toFixed(4)} exp ${scene.exposed} spotted ${scene.spotted}`);
+      frames.push(`${s.x.toFixed(2)},${s.y.toFixed(2)} ${scene.state} sus ${sim.suspicion.toFixed(4)} exp ${sim.st.cause >= 0} spotted ${run.spotted}`);
       if (scene.zibT === scene.zibFor) zib.push(scene.zibText);
     }
     return { frames, zib, locked };
@@ -141,7 +149,7 @@ describe('once per run, never over a hazard line', () => {
 describe('deep target portraits', () => {
   it('every deep target names a head that is in the manifest', () => {
     for (const lv of LEVELS) {
-      if (lv.kind !== 'deep') continue;
+      if (isTraining(lv)) continue;
       for (const t of lv.map.targets) expect(ART[targetHeadKey(t)], `${lv.id} ${t.short}`).toBeDefined();
     }
   });

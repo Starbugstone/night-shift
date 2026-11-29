@@ -8,7 +8,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import { SOUVENIR_ART } from '../src/abduct/souvenir-art';
 import { SOUVENIR_SWAPS } from '../src/abduct/souvenir-items';
 import { deepComment, vrellComment, type DeepCommentInput } from '../src/levels/humor';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { offeredItems, souvenirQuip, souvenirTurn } from '../src/levels/souvenir-quips';
 import { setLang, tr, type Lang } from '../src/i18n';
 import { en } from '../src/i18n/en';
@@ -24,7 +24,7 @@ const COVERED = LEVELS.filter((lv) => /^level[1-7]$/.test(lv.id));
 /** The two routes into each building of level `i`. */
 const routesOf = (i: number): RoomId[][] => {
   const lv = COVERED[i]!;
-  return lv.kind === 'deep' ? lv.map.targets.map((t) => t.entries.map((e) => e.roomId)) : [lv.map.entries.map((e) => e.roomId)];
+  return !isTraining(lv) ? lv.map.targets.map((t) => t.entries.map((e) => e.roomId)) : [lv.map.targets.flatMap((t) => t.entries).map((e) => e.roomId)];
 };
 const COVERED_ROOMS = COVERED.flatMap((_, i) => routesOf(i).flat());
 
@@ -155,7 +155,7 @@ describe('deep-shift recap (three rooms)', () => {
   });
 
   it('every deep level has its own all / none lines, and they match the level', () => {
-    for (const lv of COVERED.filter((l) => l.kind === 'deep')) {
+    for (const lv of COVERED.filter((l) => !isTraining(l))) {
       const rooms = routesOf(COVERED.indexOf(lv)).map((pair) => pair[0]!);
       const none = souvenirQuip({ levelId: lv.id, offered: offeredItems(rooms), got: [] }, 0);
       expect(en.souvenirs.levels[lv.id as 'level3'].none, lv.id).toContain(none);

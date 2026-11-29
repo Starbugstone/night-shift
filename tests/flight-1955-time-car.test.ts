@@ -24,7 +24,7 @@ function flightAt(elapsed: number, audio: GameContext['audio']): DeepFlightScene
   run.tick(elapsed);
   const ctx: GameContext = {
     pointer: { ...CLOSED }, assets: { get: () => undefined }, audio, upgrades: new Set(),
-    reducedMotion: true, tutorial: false, time: 0,
+    reducedMotion: true, firstPlay: false, time: 0,
   };
   return new DeepFlightScene({ ctx, level: LEVEL9, run, onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn() });
 }

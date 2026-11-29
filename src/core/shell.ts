@@ -1,6 +1,6 @@
 import type { HuntTarget } from '../flight/hunt';
 import type { TrophyRoomTab } from '../ui/trophy-data';
-import type { AbductResult, AidId, FlightResult, GameContext, HelperId, RoomId } from '../contracts';
+import type { AidId, GameContext, HelperId } from '../contracts';
 import type { SaveData, SaveStatus } from '../levels/save';
 import type { Economy } from '../levels/economy';
 import type { Lang } from '../i18n';
@@ -53,6 +53,4 @@ export interface Shell {
   toTrophies(from?: 'title' | 'workorders', view?: { preview: boolean; room: TrophyRoomTab }): void;
   toMemo(levelIndex: number, hunt?: HuntTarget): void;
   toFlight(levelIndex: number, spotted?: number, hunt?: HuntTarget): void;
-  toAbduct(levelIndex: number, room: RoomId, flight: FlightResult): void;
-  toReport(levelIndex: number, abduct: AbductResult, flight: FlightResult): void;
 }

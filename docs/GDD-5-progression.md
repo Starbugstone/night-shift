@@ -55,7 +55,7 @@ Abduction sources by shift are [tutorial rooms](../src/abduct/rooms/index.ts), [
 
 ### Scoring, shop and dispatch
 
-- L1 and L2 score **Delivered**, **Still asleep** and **Night owl**. The par is 42 s and 48 s respectively. A flight sighting restarts the approach. It does not directly revoke Still asleep.
+- L1 and L2 score **Delivered**, **Still asleep** and **Night owl**. The par is 43 s and 49 s respectively (one engine, 2026-11-29: the shift clock runs through the 0.9 s lock, so each par gained a second and the same play earns the same star). A flight sighting respawns the saucer at the launch under the spawn shield while the clock keeps running. It does not directly revoke Still asleep.
 - L3–L7 score **Delivered all 3**, **Ghost** (zero sightings and failed abductions) and **Night owl** (finished before par within the sunrise budget). L8 scores **Quota met** (both troop quotas and Echo before the 100 s run out), **Ghost** (no full flight sighting) and **Night owl** (at least 25 s left). Delivery and stars grant Glorbs, with higher deep-shift pay. Rank tracks lifetime stars. The Beam Dampener reduces swing, Hush Drive lengthens the flight fuse and reduces Wake gain, and the Snooze Ray calms the specimen and second sleepers by 40 once per attempt with a double tap. These purchases are optional.
 - Current unlock logic gives L1 and L3–L7 at the start, L2 after Doyle, and L8 after the cruise. A fresh player can bypass both tutorials on most of the campaign. Star goals and Glorbs therefore offer an economy, with little control over the order in which mechanics arrive. See [progress.ts](../src/levels/progress.ts) and [the Work Orders view](../src/ui/workorders.ts).
 

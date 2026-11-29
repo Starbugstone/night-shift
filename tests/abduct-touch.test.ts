@@ -19,7 +19,7 @@ function touchScene(id: RoomId) {
   const ctx: GameContext = {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false, kind: 'touch' },
     assets: { get: () => undefined }, audio: { sfx: vi.fn() }, upgrades: new Set(),
-    tutorial: false, reducedMotion: true, time: 0,
+    firstPlay: false, reducedMotion: true, time: 0,
   };
   const scene = createAbductScene(ctx, { roomId: id, levelId: 'headless', rules: HARD }, onDone);
   const sim = scene.debug;

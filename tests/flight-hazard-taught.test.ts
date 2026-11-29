@@ -15,7 +15,7 @@ import { FLIGHT_LESSONS } from '../src/flight/views/progression-hint';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { setLang } from '../src/i18n';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
 
 interface Teach {
@@ -67,14 +67,13 @@ const NOT_A_MECHANIC: Readonly<Record<string, string>> = {
 };
 
 /** Tutorial maps list their hazards by field instead of `hazards`. */
-const TUTORIAL_KINDS = { vehicles: 'car', dogs: 'dog', neons: 'neon', powerLines: 'wire' } as const;
 
 /** Every hazard kind a level's map uses, and the optional fields some defs of a kind carry and others don't. */
 const OPTIONAL = (() => {
   const count = new Map<string, number>();
   const fields = new Map<string, Map<string, number>>();
   for (const l of LEVELS) {
-    if (!isDeep(l)) continue;
+    if (isTraining(l)) continue;
     for (const h of l.map.hazards) {
       count.set(h.type, (count.get(h.type) ?? 0) + 1);
       const m = fields.get(h.type) ?? new Map<string, number>();
@@ -89,10 +88,9 @@ const OPTIONAL = (() => {
 
 function featuresOf(level: LevelDef): Set<string> {
   const out = new Set<string>();
-  if (!isDeep(level)) {
-    for (const [field, kind] of Object.entries(TUTORIAL_KINDS)) {
-      if ((level.map[field as keyof typeof TUTORIAL_KINDS] as readonly unknown[]).length > 0) out.add(`hazard.${kind}`);
-    }
+  if (isTraining(level)) {
+    // a training shift teaches the kinds it flies, not their optional fields (as when it had its own map shape)
+    for (const h of level.map.hazards) out.add(`hazard.${h.type}`);
     return out;
   }
   for (const h of level.map.hazards) {
@@ -188,7 +186,7 @@ describe('a flight hazard is taught where it is first met', () => {
 
   it('fails a new level that brings an untaught hazard (mutation check)', () => {
     // A copy of a deep level with a hazard kind nothing teaches, played first.
-    const deep = LEVELS.find(isDeep)!;
+    const deep = LEVELS.find((l) => !isTraining(l))!;
     const fake = { ...deep, id: 'new_level', map: { ...deep.map, hazards: [...deep.map.hazards, { type: 'crane', x: 0, y: 0, len: 1, rate: 1, a0: 0, width: 1 }] } };
     const f = firstUse([fake as LevelDef, ...LEVELS]);
     expect(verdict('hazard.crane', f.get('hazard.crane')!, f)).toMatch(/first appears in new_level, but is taught in level4/);

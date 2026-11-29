@@ -46,7 +46,7 @@ describe('1953 · Route 9 Drive-In', () => {
     const run = new DeepRun(LEVEL11, LEVELS.indexOf(LEVEL11));
     const ctx = {
       pointer: { ...idle }, assets: { get: () => undefined }, audio: { sfx() {} },
-      upgrades: new Set<never>(), tutorial: false, time: 0, reducedMotion: true,
+      upgrades: new Set<never>(), firstPlay: false, time: 0, reducedMotion: true,
     };
     const opts = { ctx, level: LEVEL11, run, onLocked() {}, onSunrise() {}, onQuit() {} };
     const first = new DeepFlightScene(opts);

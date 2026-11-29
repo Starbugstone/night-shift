@@ -8,9 +8,9 @@ export function shownStarLabels(lv: LevelDef): string[] {
   const { starLabels, timeTrial } = tr();
   const base = lv.id === 'level8' ? timeTrial.stars : [
     // "Delivered" for one or two specimens, "Delivered all 3" for three
-    (targetCount(lv) < 3 ? starLabels.tutorial : starLabels.deep)[0]!,
-    (lv.secondStar === 'asleep' ? starLabels.tutorial : starLabels.deep)[1]!,
-    starLabels.deep[2]!,
+    targetCount(lv) < 3 ? starLabels.delivered : starLabels.deliveredAll,
+    lv.secondStar === 'asleep' ? starLabels.asleep : starLabels.ghost,
+    starLabels.nightOwl,
   ];
   const id = lv.map.collectible?.id;
   if (id === 'bypass_towel') return [...base, tr().dispatch2199.towel];

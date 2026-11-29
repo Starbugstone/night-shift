@@ -12,8 +12,7 @@ import type { AbductResult, GameContext, PointerState, RoomId } from '../src/con
 import { createAbductScene } from '../src/abduct';
 import type { AbductSimulation } from '../src/abduct/simulation';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { Button } from '../src/ui/widgets';
 import { FILMS } from '../src/ui/films';
@@ -134,7 +133,7 @@ describe('Zib has no voice in play', () => {
   function context(speak: () => void): GameContext {
     return {
       pointer: { ...CLOSED }, assets: { get: () => undefined }, audio: { sfx() {}, speak, hush() {} },
-      upgrades: new Set(), reducedMotion: true, tutorial: false, time: 0,
+      upgrades: new Set(), reducedMotion: true, firstPlay: false, time: 0,
     };
   }
 
@@ -142,9 +141,8 @@ describe('Zib has no voice in play', () => {
   it.each(LEVELS.map(l => [l.id, l] as const))('says Zib lines on screen but never aloud in flight (%s)', (_id, level) => {
     const speak = vi.fn();
     const ctx = context(speak);
-    const scene = isDeep(level)
-      ? new DeepFlightScene({ ctx, level, run: new DeepRun(level, workOrderNumber(level.id) - 1), onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn() })
-      : new FlightScene({ ctx, level, spotted: 0, onLocked: vi.fn(), onQuit: vi.fn() });
+    const shift = level;
+    const scene = new DeepFlightScene({ ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1), onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn() });
     const lines = new Set<string>();
     for (let i = 0; i < 8 * 60; i++) {
       ctx.time += 1 / 60;
@@ -161,7 +159,7 @@ describe('Zib has no voice in play', () => {
 
   it('keeps the sleepers mumbling on screen but never voices anyone in an abduction', () => {
     const speak = vi.fn();
-    const rooms = [...new Set(LEVELS.flatMap(l => isDeep(l) ? l.map.targets.flatMap(t => t.entries.map(e => e.roomId)) : l.map.entries.map(e => e.roomId)))];
+    const rooms = [...new Set(LEVELS.flatMap(l => !isTraining(l) ? l.map.targets.flatMap(t => t.entries.map(e => e.roomId)) : l.map.targets.flatMap((t) => t.entries).map(e => e.roomId)))];
     let mumbles = 0;
     for (const roomId of rooms.slice(0, 8) as RoomId[]) {
       const ctx = context(speak);

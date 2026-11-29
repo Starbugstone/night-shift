@@ -1,13 +1,12 @@
 // Drive the flight scenes without a view, then score their full attempts with the game's star rules.
-import type { FlightAutopilotIntent, FlightResult, GameContext, PointerState, RoomId, Vec2 } from '../../src/contracts';
+import type { FlightAutopilotIntent, GameContext, PointerState, RoomId, Vec2 } from '../../src/contracts';
 import { FlightAutopilot } from '../../src/flight/autopilot';
 import { DeepFlightScene, SPOT_HOLD } from '../../src/flight/deep-scene';
-import { FlightScene } from '../../src/flight/scene';
-import { computeStars, summaryOfAttempt } from '../../src/levels/progress';
-import { LEVELS, roomRulesOf } from '../../src/levels/levels';
+import { computeStars } from '../../src/levels/progress';
+import { LEVELS, roomRulesOf, isTraining } from '../../src/levels/levels';
 import { DeepRun } from '../../src/levels/run';
 import type { Stars } from '../../src/levels/save';
-import type { DeepLevelDef, LevelDef, TutorialLevelDef } from '../../src/levels/types';
+import type { DeepLevelDef, EntryDef, LevelDef } from '../../src/levels/types';
 import { BakeryFirstRead, BirchPickupFirst, isBirch, NeighboursCut } from './birch';
 import { shrubberyDetour } from './grail';
 import { towelDetour } from './towel';
@@ -54,7 +53,7 @@ function flightContext(): GameContext {
     assets: { get: () => undefined },
     audio: { sfx() {} },
     upgrades: new Set(),
-    tutorial: false,
+    firstPlay: false,
     time: 0,
     reducedMotion: false,
   };
@@ -182,89 +181,29 @@ const APPROACHES: Partial<Record<RoomId, Vec2[]>> = {
   laundry_loading: [{ x: 300, y: 1500 }, { x: 300, y: 785 }, { x: 640, y: 785 }, { x: 640, y: 330 }],
 };
 
-function tutorialAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], profile: HumanProfile, seed: number): StarRun {
-  const approach = APPROACHES[entry.roomId];
-  if (!approach) throw new Error(`Missing tutorial approach to ${entry.roomId}`);
-  const route = [...approach, entry];
-  const ctx = flightContext();
-  const completed: FlightResult[] = [];
-  const hand = humanSteering(profile, seed);
-  const scene = new FlightScene({
-    ctx, level, spotted: 0,
-    onLocked: (result) => completed.push(result),
-    onQuit() { throw new Error('Difficulty player quit tutorial flight'); },
-  });
-  for (let f = Math.floor(rng(seed)() * 9 / DT); f > 0; f--) scene.update(DT);
-  scene.time = 0;
-  let waypoint = 0;
-  let t = 0;
-  let peakSuspicion = 0;
-  while (!completed.length && t < 120) {
-    if (scene.state === 'fly') {
-      const s = scene.saucer;
-      const aim = route[waypoint]!;
-      const sx = s.x - scene.camX;
-      const sy = s.y - scene.camY;
-      const dx = aim.x - s.x;
-      const dy = aim.y - s.y;
-      const d = Math.hypot(dx, dy);
-      const last = waypoint === route.length - 1;
-      const lead = last ? Math.min(170, d * 0.9) : 170;
-      const damp = last ? 0.35 : 0.1;
-      const down = !last || d >= 22;
-      steer(ctx.pointer, hand({
-        down,
-        x: sx + dx / Math.max(1, d) * lead - s.vx * damp,
-        y: sy + dy / Math.max(1, d) * lead - s.vy * damp,
-      }, t, sx, sy, down ? String(waypoint) : 'hover'));
-      if (!last && d < 50) waypoint++;
-    } else {
-      // the SPOTTED card waits for a tap: the player taps when it used to close by itself (3.4 s)
-      steer(ctx.pointer, scene.state === 'spotted' && scene.st >= TUTORIAL_RETRY_TAP_SEC ? RETRY_TAP : undefined);
-      if (scene.state === 'spotted') waypoint = 0;
-    }
-    t += DT;
-    scene.update(DT);
-    peakSuspicion = Math.max(peakSuspicion, scene.suspicion);
-  }
-  const flight = completed[0];
-  const room = flight && playAbduction(flight.roomId, profile, seed, roomRulesOf(level));
-  return {
-    seed,
-    stars: room && flight ? computeStars(level, summaryOfAttempt(level, room.result, flight)) : [false, false, false, false],
-    seconds: flight ? flight.timeSec + (room ? room.result.timeSec : 0) : t,
-    rooms: flight ? [flight.roomId] : [],
-    sightings: [],
-    roomFailures: room && !room.delivered ? [`${flight.roomId}: ${room.failReason}`] : [],
-    tutorialSpots: scene.spotted,
-    tutorialObstacle: room?.approachedObstacle,
-    peakSuspicion,
-  };
-}
-
 /**
- * Engine merge (docs/ENGINE-MERGE.md F3, F6): the same attempt as `tutorialAttempt`, flown on the one engine. The
- * same hand follows the same waypoints through a `DeepFlightScene` over the level's deep form, a sighting respawns
- * at the launch (the checkpoint of a one-target shift) with the world and the shift clock still running, and the
- * room charges the shift clock as `DeepAbductScene` does. The stars come from the shift's summary.
+ * One attempt of a training shift (docs/ENGINE-MERGE.md F3, F6): a hand follows the safe waypoints to one ring through
+ * a `DeepFlightScene` over the level's deep form, a sighting respawns at the launch (the checkpoint of a one-target
+ * shift) with the world and the shift clock still running, and the room charges the shift clock as `DeepAbductScene`
+ * does. The stars come from the shift's summary.
  *
- * The random wait before the hand starts is not charged, as in `tutorialAttempt` (it resets the attempt clock after
- * its warm-up): it stands for when the player happens to set off, not for time they played.
+ * The random wait before the hand starts is not charged (the tutorial flight reset its attempt clock after the same
+ * warm-up): it stands for when the player happens to set off, not for time they played.
  *
- * Until F6 only tests/levels-training-switch.test.ts calls it, to measure the Night owl pars. F6 makes
- * `evaluateStars` call it for every level with an approach, and deletes `tutorialAttempt`.
+ * `evaluateStars` scores the training shifts with it (F6); tests/levels-training-switch.test.ts compares it with the
+ * tutorial flight's recorded attempts.
  */
-export function trainingShiftAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], profile: HumanProfile, seed: number): StarRun {
+export function trainingShiftAttempt(level: LevelDef, entry: EntryDef, profile: HumanProfile, seed: number): StarRun {
   const approach = APPROACHES[entry.roomId];
   if (!approach) throw new Error(`Missing tutorial approach to ${entry.roomId}`);
   const route = [...approach, entry];
   const ctx = flightContext();
   const hand = humanSteering(profile, seed);
-  const shift = new DeepRun(level.shift, LEVELS.findIndex(l => l.id === level.id));
+  const shift = new DeepRun(level, LEVELS.findIndex(l => l.id === level.id));
   const warm = Math.floor(rng(seed)() * 9 / DT) * DT;
   let locked = false;
   const scene = new DeepFlightScene({
-    ctx, level: level.shift, run: shift,
+    ctx, level: level, run: shift,
     onLocked: (target, slot) => { shift.startAbduct(target, slot); locked = true; },
     onSunrise() { throw new Error('A training shift has no deadline'); },
     onQuit() { throw new Error('Difficulty player quit the training flight'); },
@@ -330,11 +269,6 @@ export function trainingShiftAttempt(level: TutorialLevelDef, entry: TutorialLev
   };
 }
 
-/** One attempt of a training shift on the tutorial flight, as the release evaluator scores it until F6. */
-export function tutorialFlightAttempt(level: TutorialLevelDef, entry: TutorialLevelDef['map']['entries'][number], profile: HumanProfile, seed: number): StarRun {
-  return tutorialAttempt(level, entry, profile, seed);
-}
-
 export function evaluateBirchDetours(level: DeepLevelDef, profile: HumanProfile, seeds: number, play: FirstAbduction) {
   const runs = Array.from({ length: seeds }, (_, i) => deepShift(level, profile, i + 1, play, 'birch'));
   return {
@@ -357,8 +291,8 @@ export interface StarReport {
 export function evaluateStars(level: LevelDef, profile: HumanProfile, seeds: number, firstAbduction: FirstAbduction, order?: number[]): StarReport {
   const runs: StarRun[] = [];
   for (let seed = 1; seed <= seeds; seed++) {
-    if (level.kind === 'deep') runs.push(deepShift(level, profile, seed, firstAbduction, undefined, order));
-    else for (const entry of level.map.entries) runs.push(tutorialAttempt(level, entry, profile, seed));
+    if (!isTraining(level)) runs.push(deepShift(level, profile, seed, firstAbduction, undefined, order));
+    else for (const entry of level.map.targets.flatMap((t) => t.entries)) runs.push(trainingShiftAttempt(level, entry, profile, seed));
   }
   const earned: StarReport['earned'] = [0, 0, 0];
   for (const run of runs) {

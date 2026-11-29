@@ -13,7 +13,7 @@ function plainDrag(roomId: RoomId, path: readonly (readonly [number, number])[],
   const ctx = {
     pointer: { x: path[0]![0], y: path[0]![1], down: false, pressed: false, released: false, kind },
     assets: { get: () => undefined }, audio: { sfx: vi.fn() }, upgrades: new Set(),
-    tutorial: false, reducedMotion: true, time: 0,
+    firstPlay: false, reducedMotion: true, time: 0,
   } as unknown as GameContext;
   const scene = createAbductScene(ctx, { roomId, levelId: 'headless', rules: { wakeFails: false, hard: false } }, vi.fn());
   const sim = (scene as unknown as { debug: AbductSimulation }).debug;

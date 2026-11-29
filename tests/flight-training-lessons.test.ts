@@ -2,11 +2,12 @@
 // are level data that the one engine reads.
 //
 // - Lessons: the prompt on screen is the same as the tutorial flight's, frame for frame, on every safe approach, on
-//   a first play and on a replay, for a steady hand and for the evaluator's human hands.
+//   a first play and on a replay, for a steady hand and for the evaluator's human hands. The tutorial flight is gone
+//   (F7): its timelines and lock ticks are frozen in tests/fixtures/flight-training-lessons.json, recorded from
+//   `FlightScene` at preprod 6ec6954 with the same hands.
 // - Zib (Q5): the engine's cadence (one line per cause per flight), in the training wording.
-// - The lock tick (Q6): on the training shifts as before; on every other level only once LOCK_TICK_EVERYWHERE is on.
+// - The lock tick (Q6): on the training shifts as before, and on every other level (LOCK_TICK_EVERYWHERE, approved 2026-11-29).
 // - No level that already flew the deep engine sets any of the new fields, and its lines are worded as before.
-// F7 deletes the tutorial half with the tutorial flight.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FlightAutopilotIntent } from '../src/contracts';
 import { DeepFlightScene, LOCK_TICK_EVERYWHERE } from '../src/flight/deep-scene';
@@ -14,16 +15,20 @@ import { flightLesson, lessonIcon, stepLessons, stepLessonsDone } from '../src/f
 import { LANGS, setLang, tr } from '../src/i18n';
 import { FIELD_CHECK } from '../src/levels/field-check';
 import { deepZibLine, flightZibLine, hasOwnLine, type DeepZibEvent, type FlightCue, type ZibEvent } from '../src/levels/humor';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { TutorialLevelDef } from '../src/levels/types';
+import type { LevelDef } from '../src/levels/types';
 import { PROFILES, humanSteering } from './difficulty/human';
-import { DT, TRAINING, beelineHand, flightContext, flyDeep, flyTutorial, press, routeTo, waypointHand, type Cockpit, type Flight, type Heard } from './training-flight-harness';
+import { DT, TRAINING, beelineHand, flightContext, flyDeep, press, routeTo, waypointHand, type Cockpit, type Flight, type Heard } from './training-flight-harness';
+import tutorial from './fixtures/flight-training-lessons.json';
+
+/** The tutorial flight at 6ec6954: each prompt change (`frame:text`) by `room|first or replay|hand|lang`, the lock ticks and lock frame by room. */
+const OLD = tutorial as { prompts: Record<string, string[]>; ticks: Record<string, string[]>; locks: Record<string, number> };
 
 afterEach(() => setLang('en'));
 
 /** The game shows first-play lessons on the first level only, until it is delivered (src/core/game.ts). */
-const firstPlays = (level: TutorialLevelDef): boolean[] => LEVELS.indexOf(level) === 0 ? [true, false] : [false];
+const firstPlays = (level: LevelDef): boolean[] => LEVELS.indexOf(level) === 0 ? [true, false] : [false];
 
 /** The evaluator's hand: the waypoint plan through a human's lag, tremor and drift. */
 function humanHand(route: ReturnType<typeof routeTo>, profile: keyof typeof PROFILES, seed: number): (c: Cockpit) => FlightAutopilotIntent {
@@ -54,46 +59,47 @@ const lines = (flight: Flight): string[] => changes(flight, f => f.zib).map(c =>
 
 describe.each(TRAINING)('$id flight lessons as level data', (level) => {
   const hands = [
-    { hand: 'a steady hand', make: (route: ReturnType<typeof routeTo>) => waypointHand(route).intent },
-    { hand: 'the skilled model', make: (route: ReturnType<typeof routeTo>) => humanHand(route, 'skilled', 3) },
-    { hand: 'the casual model', make: (route: ReturnType<typeof routeTo>) => humanHand(route, 'casual', 5) },
+    { hand: 'a steady hand', key: 'steady', make: (route: ReturnType<typeof routeTo>) => waypointHand(route).intent },
+    { hand: 'the skilled model', key: 'skilled', make: (route: ReturnType<typeof routeTo>) => humanHand(route, 'skilled', 3) },
+    { hand: 'the casual model', key: 'casual', make: (route: ReturnType<typeof routeTo>) => humanHand(route, 'casual', 5) },
   ];
-  const cases = level.map.entries.flatMap(entry => firstPlays(level).flatMap(firstPlay => hands.map(h => ({ entry, room: entry.roomId, firstPlay, ...h }))));
+  const cases = level.map.targets.flatMap((t) => t.entries).flatMap(entry => firstPlays(level).flatMap(firstPlay => hands.map(h => ({ entry, room: entry.roomId, firstPlay, ...h }))));
 
-  it.each(cases)('$room, first play $firstPlay, $hand: the same prompt every frame', ({ entry, firstPlay, make }) => {
+  it.each(cases)('$room, first play $firstPlay, $hand: the same prompt every frame', ({ entry, firstPlay, make, key }) => {
     for (const lang of LANGS) {
       setLang(lang);
-      const old = flyTutorial(level, make(routeTo(entry)), { firstPlay });
+      const old = OLD.prompts[`${entry.roomId}|${firstPlay ? 'first' : 'replay'}|${key}|${lang}`];
+      expect(old, 'recorded from the tutorial flight').toBeDefined();
       const deep = flyDeep(level, make(routeTo(entry)), { firstPlay });
-      expect(old.room, 'the tutorial flight locks the ring').toBe(entry.roomId);
-      expect(old.spotted + deep.spotted, 'a safe approach').toBe(0);
-      expect(changes(deep, f => f.prompt)).toEqual(changes(old, f => f.prompt));
+      expect(deep.room).toBe(entry.roomId);
+      expect(deep.spotted, 'a safe approach').toBe(0);
+      expect(changes(deep, f => f.prompt)).toEqual(old);
     }
     setLang('en');
     // the lessons were on screen: an empty timeline on both sides would pass
     const shown = changes(flyDeep(level, make(routeTo(entry)), { firstPlay }), f => f.prompt);
-    if (firstPlay || level.shift.map.lessonZones?.some(z => !z.firstPlay)) expect(shown.length).toBeGreaterThan(1);
+    if (firstPlay || level.map.lessonZones?.some(z => !z.firstPlay)) expect(shown.length).toBeGreaterThan(1);
     else expect(shown).toEqual([]);
   });
 
   it('shows each lesson with the gesture it asks for', () => {
     const ctx = flightContext(true);
-    const run = new DeepRun(level.shift, LEVELS.indexOf(level));
-    const scene = new DeepFlightScene({ ctx, level: level.shift, run, onLocked() {}, onSunrise() {}, onQuit() {} });
+    const run = new DeepRun(level, LEVELS.indexOf(level));
+    const scene = new DeepFlightScene({ ctx, level: level, run, onLocked() {}, onSunrise() {}, onQuit() {} });
     const words = tr();
     if (level.flightLessons) {
       expect(lessonIcon(scene, words.flight.tutDrag)).toBe('drag');
       expect(lessonIcon(scene, words.flight.tutRelease)).toBe('release');
       expect(lessonIcon(scene, words.flight.tutHold)).toBe('hold');
     }
-    for (const zone of level.shift.map.lessonZones ?? []) expect(lessonIcon(scene, words.lessons[zone.lesson])).toBe('drag');
+    for (const zone of level.map.lessonZones ?? []) expect(lessonIcon(scene, words.lessons[zone.lesson])).toBe('drag');
   });
 
   it('keeps each area lesson to its zone', () => {
-    for (const zone of level.shift.map.lessonZones ?? []) {
+    for (const zone of level.map.lessonZones ?? []) {
       const ctx = flightContext(true);
-      const run = new DeepRun(level.shift, LEVELS.indexOf(level));
-      const scene = new DeepFlightScene({ ctx, level: level.shift, run, onLocked() {}, onSunrise() {}, onQuit() {} });
+      const run = new DeepRun(level, LEVELS.indexOf(level));
+      const scene = new DeepFlightScene({ ctx, level: level, run, onLocked() {}, onSunrise() {}, onQuit() {} });
       const tip = tr().lessons[zone.lesson];
       const at = (x: number, y: number): string => {
         scene.sim.saucer.x = x;
@@ -154,7 +160,7 @@ describe.each(TRAINING)('$id: Zib in the training wording, at the engine’s cad
   it('words every cause on its map and the moments of every flight', () => {
     expect(level.zib).toBeDefined();
     for (const cue of ['start', 'highSus', 'nearRing', 'locked', 'respawn'] as const) expect(hasOwnLine(level, cue), cue).toBe(true);
-    const causes = new Set<string>(level.shift.map.hazards.map(h => h.type === 'car' ? h.role : h.type === 'wire' ? 'wire' : h.type));
+    const causes = new Set<string>(level.map.hazards.map(h => h.type === 'car' ? h.role : h.type === 'wire' ? 'wire' : h.type));
     for (const cause of causes) expect(hasOwnLine(level, cause as FlightCue), cause).toBe(true);
     for (const lang of LANGS) {
       setLang(lang);
@@ -165,7 +171,7 @@ describe.each(TRAINING)('$id: Zib in the training wording, at the engine’s cad
     }
   });
 
-  it.each(level.map.entries.map(entry => ({ entry, room: entry.roomId })))('a safe approach to $room says only training lines, each cause once, the opener after the banner', ({ entry }) => {
+  it.each(level.map.targets.flatMap((t) => t.entries).map(entry => ({ entry, room: entry.roomId })))('a safe approach to $room says only training lines, each cause once, the opener at the level\'s openerAt', ({ entry }) => {
     const deep = flyDeep(level, waypointHand(routeTo(entry)).intent);
     const said = lines(deep);
     expect(said.length).toBeGreaterThan(0);
@@ -173,13 +179,16 @@ describe.each(TRAINING)('$id: Zib in the training wording, at the engine’s cad
     for (const cue of Object.keys(level.zib!) as FlightCue[]) {
       expect(said.filter(line => pool(cue).includes(line)).length, `${cue} said more than once`).toBeLessThanOrEqual(1);
     }
-    // the opener waits for the dispatch banner (3 s, less its 0.4 s fade), unless a warning spoke first
+    // F6: the training opener comes at 0.6 s, under the banner, as the tutorial flight said it (`openerAt`)
     const first = changes(deep, f => f.zib)[0]!;
-    if (pool('start').includes(said[0]!)) expect(Number(first.split(':')[0]) * DT).toBeGreaterThan(2.5);
+    expect(pool('start')).toContain(said[0]!);
+    const at = Number(first.split(':')[0]) * DT;
+    expect(at).toBeGreaterThanOrEqual(level.openerAt! - DT);
+    expect(at).toBeLessThanOrEqual(level.openerAt! + 2 * DT);
   });
 
   it('says a respawn line after a sighting, and the high-suspicion line once on the way to it', () => {
-    const entry = level.map.entries[0]!;
+    const entry = level.map.targets.flatMap((t) => t.entries)[0]!;
     // a straight hold is caught; the tap sends the saucer back to the launch, and Zib shrugs it off
     const caught = flyDeep(level, beelineHand(entry), { limitSec: 12 });
     expect(caught.spotted).toBeGreaterThan(0);
@@ -195,19 +204,19 @@ describe.each(TRAINING)('$id: Zib in the training wording, at the engine’s cad
 describe('the lock tick', () => {
   const ticks = (heard: Heard[]): string[] => heard.filter(h => h.name === 'lock_progress').map(h => `${h.frame}@${h.intensity!.toFixed(3)}`);
 
-  it.each(TRAINING.flatMap(level => level.map.entries.map(entry => ({ level, entry, room: entry.roomId }))))('$room ticks as on the tutorial flight: each quarter, never on the lock frame', ({ level, entry }) => {
-    const old = flyTutorial(level, waypointHand(routeTo(entry)).intent);
+  it.each(TRAINING.flatMap(level => level.map.targets.flatMap((t) => t.entries).map(entry => ({ level, entry, room: entry.roomId }))))('$room ticks as on the tutorial flight: each quarter, never on the lock frame', ({ level, entry }) => {
+    const old = OLD.ticks[entry.roomId]!;
     const deep = flyDeep(level, waypointHand(routeTo(entry)).intent);
-    expect(ticks(old.heard).length).toBe(3);
-    expect(ticks(deep.heard)).toEqual(ticks(old.heard));
+    expect(old.length).toBe(3);
+    expect(ticks(deep.heard)).toEqual(old);
+    expect(deep.lockedAt).toBe(OLD.locks[entry.roomId]);
     expect(deep.heard.filter(h => h.name === 'lock_on').map(h => h.frame)).toEqual([deep.lockedAt]);
     expect(deep.heard.some(h => h.name === 'lock_progress' && h.frame === deep.lockedAt)).toBe(false);
   });
 
-  it('stays off on every other level until the user has approved the preview', () => {
-    // Q6: flip LOCK_TICK_EVERYWHERE once review/engine-merge/f4/lock-tick.mp3 is approved, then turn this around
-    expect(LOCK_TICK_EVERYWHERE).toBe(false);
-    for (const level of [...LEVELS.filter(isDeep), FIELD_CHECK]) {
+  it('ticks on every other level too (Q6, approved 2026-11-29)', () => {
+    expect(LOCK_TICK_EVERYWHERE).toBe(true);
+    for (const level of [...LEVELS.filter((l) => !isTraining(l)), FIELD_CHECK]) {
       expect(level.lockTick, level.id).toBeUndefined();
       const heard: Heard[] = [];
       const ctx = flightContext(false, heard);
@@ -220,13 +229,13 @@ describe('the lock tick', () => {
       for (let f = 0; f < 90 && scene.state === 'fly'; f++) scene.update(DT);
       const names = new Set(heard.map(h => h.name));
       expect(names.has('lock_on') || scene.sim.justCaught >= 0 || run.specimenCount > 0, `${level.id}: the hover locked`).toBe(true);
-      expect(names.has('lock_progress'), `${level.id} ticks`).toBe(false);
+      expect(names.has('lock_progress'), `${level.id} ticks`).toBe(true);
     }
   });
 });
 
 describe('levels that already flew the deep engine', () => {
-  const flown = [...LEVELS.filter(isDeep), FIELD_CHECK];
+  const flown = [...LEVELS.filter((l) => !isTraining(l)), FIELD_CHECK];
 
   it('set none of the new fields', () => {
     expect(flown.length).toBeGreaterThan(10);
@@ -234,12 +243,13 @@ describe('levels that already flew the deep engine', () => {
       expect(level.flightLessons, `${level.id} flightLessons`).toBeUndefined();
       expect(level.zib, `${level.id} zib`).toBeUndefined();
       expect(level.lockTick, `${level.id} lockTick`).toBeUndefined();
+      expect(level.openerAt, `${level.id} openerAt`).toBeUndefined();
       expect(level.map.lessonZones, `${level.id} lessonZones`).toBeUndefined();
       expect(level.map.theme === 'farm' || level.map.theme === 'town', `${level.id} theme`).toBe(false);
       for (const h of level.map.hazards) {
-        if (h.type === 'car') expect(h.role === 'driver' || h.turnRate !== undefined || h.noseLen !== undefined, `${level.id} car`).toBe(false);
+        if (h.type === 'car') expect(h.role === 'driver' || h.turnRate !== undefined || h.noseLen !== undefined || h.turnLead !== undefined, `${level.id} car`).toBe(false);
         if (h.type === 'neon') expect(h.flicker !== undefined || h.letters !== undefined, `${level.id} neon`).toBe(false);
-        if (h.type === 'dog') expect(h.dozing, `${level.id} dog`).toBeUndefined();
+        if (h.type === 'dog') expect([h.dozing, h.barkEvery, h.barkOnEntry], `${level.id} dog`).toEqual([undefined, undefined, undefined]);
       }
     }
   });

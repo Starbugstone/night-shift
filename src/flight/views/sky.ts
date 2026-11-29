@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Assets } from '../../contracts';
+import type { DeepMap } from '../../levels/types';
 import { GLOW, glowTexture, Glow } from '../../core/gfx/glow';
 import { C } from '../../ui/theme';
 import { artSprite } from '../../ui/views/art';
@@ -178,4 +179,18 @@ export function cameraHead(assets: Assets, x: number, y: number, mount: 'roof' |
   root.addChild(artSprite(assets, 'flight/security_cam_top', 40, 40) ?? new Graphics()
     .roundRect(-9, -16, 18, 28, 4).fill('#c9cbd8').stroke({ color: C.ink, width: 3 }).circle(0, -14, 4).fill(RED));
   return root;
+}
+
+/**
+ * Which ends of wire hazard `i` get a pole of their own (engine merge F2, the user's OK on 2026-11-29): none where the
+ * end hangs from a streetlight, and a pole two spans share is drawn once, by the last span that ends there (each span
+ * draws above the ones before it, so the pole sits on top of every wire it holds).
+ */
+export function wirePoles(map: Pick<DeepMap, 'props' | 'hazards'>, i: number): [boolean, boolean] {
+  const d = map.hazards[i]!;
+  if (d.type !== 'wire') return [false, false];
+  const lit = (x: number, y: number): boolean => map.props.some((p) => p.kind === 'streetlight' && Math.hypot(p.x - x, p.y - y) < 8);
+  const shared = (x: number, y: number): boolean => map.hazards.slice(i + 1).some((h) => h.type === 'wire' &&
+    (Math.hypot(h.ax - x, h.ay - y) < 1 || Math.hypot(h.bx - x, h.by - y) < 1));
+  return [!lit(d.ax, d.ay) && !shared(d.ax, d.ay), !lit(d.bx, d.by) && !shared(d.bx, d.by)];
 }

@@ -71,66 +71,6 @@ export interface EntryDef {
   labelSide: 'above' | 'below';
 }
 
-export interface VehicleDef {
-  key: 'flight/pickup_top' | 'flight/van_top';
-  kind: 'pickup' | 'van';
-  /** Polyline driven back and forth. */
-  path: Vec2[];
-  speed: number;
-  /** Seconds paused (turning round, headlights sweeping) at each end. */
-  dwell: number;
-  coneRange: number;
-  /** Half-angle of the headlight cone, radians. */
-  coneHalf: number;
-  /** Extra side-to-side sweep, radians. */
-  sweepAmp: number;
-  sweepRate: number;
-}
-
-export interface DogDef {
-  x: number;
-  y: number;
-  rMin: number;
-  rMax: number;
-  /** Seconds per pulse. */
-  period: number;
-}
-
-export interface NeonDef {
-  x: number;
-  y: number;
-  r: number;
-  text: string;
-}
-
-export interface PowerLineDef {
-  ax: number;
-  ay: number;
-  bx: number;
-  by: number;
-}
-
-export interface FlightMap {
-  theme: 'farm' | 'town';
-  collectible?: MapCollectibleDef;
-  fuseSec?: number;
-  w: number;
-  h: number;
-  start: Vec2;
-  roads: RoadDef[];
-  /** Drawn first (fields, ground-level stuff). */
-  groundProps: PropDef[];
-  props: PropDef[];
-  target: PropDef;
-  entries: [EntryDef, EntryDef];
-  vehicles: VehicleDef[];
-  dogs: DogDef[];
-  neons: NeonDef[];
-  powerLines: PowerLineDef[];
-  /** Warm light pools (decor). */
-  lamps: Vec2[];
-}
-
 interface LevelBase {
   id: LevelId;
   /** All listed orders must be delivered. Omit to use the preceding order. */
@@ -171,6 +111,14 @@ interface LevelBase {
    * engine's: one line per cause per flight.
    */
   zib?: Readonly<Partial<Record<FlightCue, ZibEvent>>>;
+  /**
+   * Seconds into the shift's first flight at which Zib says the level's opener. Default: as the dispatch banner
+   * clears. Engine merge (F6): the training shifts speak it at 0.6 s, under the banner, so a quick sighting cannot
+   * swallow it.
+   */
+  openerAt?: number;
+  /** The rooms show the shift clock alone, without their own room timer. Default: only on a stopwatch (`clockLook(level).timer`). */
+  sharedClock?: boolean;
   /** The lock ticks as it fills (`lock_progress`, once per quarter). Default: `LOCK_TICK_EVERYWHERE` in src/flight/deep-scene.ts. */
   lockTick?: boolean;
   /**
@@ -180,6 +128,11 @@ interface LevelBase {
   practiceAfter?: 'fieldCheck';
   /** Lessons this level teaches (`LESSONS` in src/abduct/room-lessons.ts says when each one shows). Default none. */
   lessons?: readonly LessonId[];
+  /**
+   * Work Orders card style: 'training' (the mint stripe, the Training tag, the L-plate and a par label) for the first
+   * shifts; the difficulty evaluator scores such a level on its training tier. Default: the card from `clockMode`.
+   */
+  card?: 'training';
 }
 
 /** The steering steps a first shift teaches, in order. */
@@ -203,16 +156,6 @@ export interface LessonZone {
  * (the loose item, just after the first lift).
  */
 export type LessonId = 'pointBeam' | 'souvenirHint';
-
-/** L1, L2: one target, one flight, one room. */
-export interface TutorialLevelDef extends LevelBase {
-  kind: 'tutorial';
-  elapsedParSec: number;
-  /** Derived from `shift.map` (`flightMapOf`, src/levels/training.ts) for the tutorial flight, until docs/ENGINE-MERGE.md F7. */
-  map: FlightMap;
-  /** Engine merge (F5): this level as the one engine flies it, and the one source of its map data. */
-  shift: DeepLevelDef;
-}
 
 /** One specimen's building in a deep level. */
 export interface DeepTarget<Entries extends EntryDef[] = [EntryDef, EntryDef]> {
@@ -254,9 +197,8 @@ export interface DeepMap {
   lessonZones?: readonly LessonZone[];
 }
 
-/** A live shift with one to three targets and an elapsed or deadline clock. */
+/** Every level: a live shift with one to three targets and an elapsed or deadline clock (the one level shape). */
 export interface DeepLevelDef extends LevelBase {
-  kind: 'deep';
   /**
    * What the shift clock shows and what ends the shift (v0.2 presentation). Omitted: a time-of-day clock
    * that runs from hours[0] to sunrise at hours[1].
@@ -277,7 +219,8 @@ export interface DeepLevelDef extends LevelBase {
 
 /** The Night owl time: the elapsed par, or the deadline less its margin. */
 export function deepPar(level: LevelDef): number {
-  return level.kind === 'tutorial' ? level.elapsedParSec : level.elapsedParSec ?? level.budgetSec - level.parMarginSec;
+  return level.elapsedParSec ?? level.budgetSec - level.parMarginSec;
 }
 
-export type LevelDef = TutorialLevelDef | DeepLevelDef;
+/** A level (docs/ENGINE-MERGE.md G2: one shape for every level). */
+export type LevelDef = DeepLevelDef;

@@ -11,7 +11,7 @@
 // is no longer stretched anywhere fails the test until it is taken off the list.
 import { describe, expect, it } from 'vitest';
 import { ART } from '../src/art-manifest';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { PropDef } from '../src/levels/types';
 import { placements } from './abduct-guard-helpers';
 
@@ -83,9 +83,7 @@ describe('flight props that declare a size keep the manifest shape', () => {
   const out = new Map<string, string[]>();
   const missing: string[] = [];
   for (const l of LEVELS) {
-    const props: PropDef[] = isDeep(l)
-      ? [...l.map.groundProps, ...l.map.props, ...l.map.targets.map(t => t.building)]
-      : [...l.map.groundProps, ...l.map.props, l.map.target];
+    const props: PropDef[] = [...l.map.groundProps, ...l.map.props, ...l.map.targets.map(t => t.building)];
     for (const p of props) {
       if (p.w === undefined && p.h === undefined) continue;
       const a = ART[p.key];

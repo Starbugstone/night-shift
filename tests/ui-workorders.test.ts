@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { ART } from '../src/art-manifest';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { targetHeadKey } from '../src/ui/draw';
 
 for (const level of LEVELS) {
-  if (level.kind !== 'deep' || level.map.targets.length !== 3) continue;
+  if (isTraining(level) || level.map.targets.length !== 3) continue;
 
   it(`resolves three distinct Work Orders portraits for ${level.id}`, () => {
     const keys = level.map.targets.map(targetHeadKey);

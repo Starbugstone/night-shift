@@ -10,7 +10,7 @@ const entry = (roomId: RoomId, x: number, y: number, labelSide: EntryDef['labelS
 const copy = en.levels.level10;
 
 export const LEVEL10: DeepLevelDef = {
-  kind: 'deep', id: 'level10', requires: ['level9'], title: copy.title, location: copy.location,
+  id: 'level10', requires: ['level9'], title: copy.title, location: copy.location,
   blurb: copy.blurb, human: copy.human, mugshot: 'human/rodney_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
   // v0.2 council round 2: the slowest honest hand (SLOWEST_HONEST_PACE) needs 171 s, so dawn moves 172 → 183 s

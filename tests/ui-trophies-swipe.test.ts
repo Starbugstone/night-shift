@@ -38,7 +38,7 @@ function rig(opts: { reducedMotion?: boolean; capacity?: number } = {}) {
   const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
   const sfx: string[] = [];
   const shell = {
-    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: opts.reducedMotion ?? false },
+    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: opts.reducedMotion ?? false },
     save: mixedSave(),
     preprod: false,
     audio: { sfx(name: string) { sfx.push(name); } },

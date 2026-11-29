@@ -35,11 +35,11 @@ import { Button } from '../ui/widgets';
 import { Ambient, catSayFor } from './ambient';
 import { FlightAutopilot } from './autopilot';
 import { DeepFlightSim, SAFE_WINDOW } from './deep-sim';
-import { saucerSpeed } from './sim';
+import { SAUCER, saucerSpeed } from './sim';
 import { stepLessons } from './views/progression-hint';
 import { groundSpeckles } from './draw-common';
 import { nearHumOnset } from './monolith';
-import type { SpotCause } from './hazards';
+import { BARK_EVERY, type SpotCause } from './hazards';
 // L6 clinic code
 import { ambulanceScrambled } from './ambulance-draw';
 // L7 cruise code
@@ -55,10 +55,10 @@ export const LOCK_ANIM = 0.9;
 export const SPOT_HOLD = 1.35;
 export const SPOT_SKIP = 0.9;
 /**
- * Q6 (docs/ENGINE-MERGE.md F4): the lock ticks as it fills, on every level. Off until the user has heard the preview
- * (review/engine-merge/f4/lock-tick.mp3): set it to true to ship it. A level with `lockTick: true` ticks either way.
+ * Q6 (docs/ENGINE-MERGE.md F4): the lock ticks as it fills, on every level (the user approved
+ * review/engine-merge/f4/lock-tick.mp3 on 2026-11-29). A level may still turn it off with `lockTick: false`.
  */
-export const LOCK_TICK_EVERYWHERE = false;
+export const LOCK_TICK_EVERYWHERE = true;
 const TAU = Math.PI * 2;
 
 export interface DeepFlightOptions {
@@ -95,7 +95,7 @@ export class DeepFlightScene implements Scene {
   readonly level: DeepLevelDef;
   readonly run: DeepRun;
   readonly practice: boolean;
-  /** The level's first play (`ctx.tutorial`): its first-play lessons show (src/flight/views/progression-hint.ts). */
+  /** The level's first play (`ctx.firstPlay`): its first-play lessons show (src/flight/views/progression-hint.ts). */
   readonly firstPlay: boolean;
   /** Engine merge (F4): what this level's data switches on. */
   private readonly lockTick: boolean;
@@ -128,6 +128,8 @@ export class DeepFlightScene implements Scene {
   zibPanic = false;
   private alertT = 0;
   private barkT = 0;
+  /** A dog's ring held the saucer last frame (`DogHazard.barkOnEntry`). */
+  private barkHeld = false;
   private flashT = 0;
   private exposedT = 0;
   private wasExposed = false;
@@ -165,7 +167,7 @@ export class DeepFlightScene implements Scene {
     this.level = opts.level;
     this.run = opts.run;
     this.practice = opts.practice ?? false;
-    this.firstPlay = this.ctx.tutorial;
+    this.firstPlay = this.ctx.firstPlay;
     this.lockTick = this.level.lockTick ?? LOCK_TICK_EVERYWHERE;
     this.neonLine = hasOwnLine(this.level, 'neon');
     this.highSusLine = hasOwnLine(this.level, 'highSus');
@@ -304,8 +306,8 @@ export class DeepFlightScene implements Scene {
     this.shake = Math.max(0, this.shake - dt * 3);
     this.flashT = Math.max(0, this.flashT - dt);
     this.bannerT = Math.max(0, this.bannerT - dt);
-    // v4 story: Zib's shift opener lands once the dispatch banner clears
-    if (this.pendingOpener && this.bannerT <= 0.4) {
+    // v4 story: Zib's shift opener lands once the dispatch banner clears (or at the level's own `openerAt`)
+    if (this.pendingOpener && (this.level.openerAt === undefined ? this.bannerT <= 0.4 : this.run.elapsed >= this.level.openerAt)) {
       const opener = this.pendingOpener;
       this.pendingOpener = null;
       if (this.zibT <= 0 && this.state === 'fly') this.say(opener, true);
@@ -363,6 +365,8 @@ export class DeepFlightScene implements Scene {
     }
     const previousTime = sim.st.t;
     const lockBefore = sim.lock.fraction;
+    // the alert tick reads the fuse as the frame began (the step below fills it)
+    const susBefore = sim.suspicion;
     const speedBefore = this.firstPlay ? saucerSpeed(sim.saucer) : 0;
     sim.update(dt, p, !this.quit.pressedDown);
     // engine merge (F4): the lock ticks once per quarter as it fills (not on the frame it locks)
@@ -474,10 +478,13 @@ export class DeepFlightScene implements Scene {
       const cause = field.bumpCause(st.bump);
       this.lineFlash[st.bump] = 1;
       audio.sfx('bonk', 0.8);
-      this.fx.burst(P_STAR, s.x, s.y - 30, rm ? 2 : 4, 120, 260, 0.55, 11, PC.amber, 0, 2.2);
+      // Q8 (docs/ENGINE-MERGE.md): the stars and sparks fly from where the saucer's rim touched
+      const cx = s.x - st.bumpNx * SAUCER.radius * 0.7;
+      const cy = s.y - st.bumpNy * SAUCER.radius * 0.7;
+      this.fx.burst(P_STAR, cx, cy, rm ? 2 : 4, 120, 260, 0.55, 11, PC.amber, 0, 2.2);
       if (!rm) {
         this.shake = 1;
-        this.fx.burst(P_SPARK, s.x, s.y, 8, 200, 420, 0.3, 3.5, PC.white, 0, 3);
+        this.fx.burst(P_SPARK, cx, cy, 8, 200, 420, 0.3, 3.5, PC.white, 0, 3);
       }
       this.say(cause, !this.seen.has(cause), true);
       this.seen.add(cause);
@@ -537,21 +544,25 @@ export class DeepFlightScene implements Scene {
         if (cause === 'police' || cause === 'patrol' || cause === 'heli') audio.sfx('siren', 0.5);
       }
       // F20: a dog whose ring holds the saucer barks, even when another detector saw it first
-      if (this.barkT <= 0 && field.barkingDog(s.x, s.y) >= 0) {
+      const dog = field.barkingDog(s.x, s.y);
+      const def = dog >= 0 ? field.defs[dog] : undefined;
+      if (def?.type === 'dog' && (this.barkT <= 0 || (!this.barkHeld && def.barkOnEntry))) {
         audio.sfx('bark', 0.8);
-        this.barkT = 0.9;
+        this.barkT = def.barkEvery ?? BARK_EVERY;
       }
+      this.barkHeld = dog >= 0;
       this.alertT -= dt;
       if (this.alertT <= 0) {
         // rising tick: louder and higher as the fuse burns
-        audio.sfx('alert', 0.4 + st.sus * 0.8);
-        this.alertT = 0.2 - st.sus * 0.1;
+        audio.sfx('alert', 0.4 + susBefore * 0.8);
+        this.alertT = 0.2 - susBefore * 0.1;
       }
       // caught in something's sight: a red snap round the saucer
       if (!this.wasExposed) this.fx.spawn(P_RING, s.x, s.y, 0, 0, 0.28, 96, PC.red);
     } else {
       this.exposedT = 0;
       this.alertT = 0;
+      this.barkHeld = false;
     }
     this.wasExposed = exposed;
     this.barkT -= dt;
@@ -560,9 +571,10 @@ export class DeepFlightScene implements Scene {
       this.seen.add('highSus');
       this.say('highSus', true, true);
     }
-    if (this.neonLine && !this.seen.has('neon') && field.scramble(s.x, s.y) !== 0) {
+    // the scramble is no alarm: Zib mentions it once Zib is free to talk, as the tutorial flight did
+    if (this.neonLine && !this.seen.has('neon') && this.zibCd <= 0 && field.scramble(s.x, s.y) !== 0) {
       this.seen.add('neon');
-      this.say('neon', true);
+      this.say('neon');
     }
 
     if (sim.phase === 'spotted') {

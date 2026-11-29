@@ -6,10 +6,11 @@ import { ART } from '../src/art-manifest';
 import { ROOMS } from '../src/abduct/rooms';
 import { circleSegment } from '../src/flight/geometry';
 import { FLIGHT_HUD, LOCK, POWER_LINE, RING_R, SAUCER, maxWireOffset } from '../src/flight/sim';
-import { LEVELS, isTutorial } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 
-const TUTORIALS = LEVELS.filter(isTutorial);
-import type { FlightMap, PowerLineDef } from '../src/levels/types';
+const TUTORIALS = LEVELS.filter(isTraining);
+import type { DeepMap, EntryDef } from '../src/levels/types';
+import { trainingParts as parts, type Segment as PowerLineDef } from './training-flight-harness';
 
 const LOCK_R = RING_R * LOCK.insideFrac;
 const HIT_R = SAUCER.radius * POWER_LINE.hitFrac;
@@ -22,11 +23,11 @@ function segDist(px: number, py: number, l: PowerLineDef): number {
 }
 
 /** Grid flood fill over saucer-centre positions the power lines and world edges allow. */
-function reachable(m: FlightMap, to: { x: number; y: number }, extraWalls: PowerLineDef[] = []): boolean {
+function reachable(m: DeepMap, to: { x: number; y: number }, extraWalls: PowerLineDef[] = []): boolean {
   const CELL = 8;
   const cols = Math.ceil(m.w / CELL);
   const rows = Math.ceil(m.h / CELL);
-  const walls = [...m.powerLines, ...extraWalls];
+  const walls = [...parts(m).powerLines, ...extraWalls];
   const hit = { nx: 0, ny: 0, depth: 0 };
   const free = (c: number, r: number): boolean => {
     const x = c * CELL + CELL / 2;
@@ -67,9 +68,9 @@ function reachable(m: FlightMap, to: { x: number; y: number }, extraWalls: Power
 describe('entry rings', () => {
   it('sit on their target building footprint', () => {
     for (const lv of TUTORIALS) {
-      const t = lv.map.target;
+      const t = parts(lv.map).target;
       const { w, h } = ART[t.key]!;
-      for (const e of lv.map.entries) {
+      for (const e of lv.map.targets.flatMap((t) => t.entries)) {
         expect(e.x, `${e.roomId} x`).toBeGreaterThanOrEqual(t.x - w / 2 - 4);
         expect(e.x, `${e.roomId} x`).toBeLessThanOrEqual(t.x + w / 2 + 4);
         expect(e.y, `${e.roomId} y`).toBeGreaterThanOrEqual(t.y - h / 2 - 12);
@@ -80,14 +81,14 @@ describe('entry rings', () => {
 
   it("keep the whole lock-on circle outside every dog's biggest bark", () => {
     for (const lv of TUTORIALS)
-      for (const e of lv.map.entries)
-        for (const d of lv.map.dogs) expect(Math.hypot(e.x - d.x, e.y - d.y), e.roomId).toBeGreaterThanOrEqual(d.rMax + LOCK_R);
+      for (const e of lv.map.targets.flatMap((t) => t.entries))
+        for (const d of parts(lv.map).dogs) expect(Math.hypot(e.x - d.x, e.y - d.y), e.roomId).toBeGreaterThanOrEqual(d.rMax + LOCK_R);
   });
 
   it('are at least 120 px from every power line (capsule never reaches the lock circle)', () => {
     for (const lv of TUTORIALS)
-      for (const e of lv.map.entries)
-        for (const l of lv.map.powerLines) {
+      for (const e of lv.map.targets.flatMap((t) => t.entries))
+        for (const l of parts(lv.map).powerLines) {
           const d = segDist(e.x, e.y, l);
           expect(d, `${e.roomId} vs line ${JSON.stringify(l)}`).toBeGreaterThanOrEqual(120);
           expect(d - HIT_R).toBeGreaterThan(LOCK_R);
@@ -96,21 +97,21 @@ describe('entry rings', () => {
 
   it('are not inside a neon scramble zone', () => {
     for (const lv of TUTORIALS)
-      for (const e of lv.map.entries) for (const n of lv.map.neons) expect(Math.hypot(e.x - n.x, e.y - n.y)).toBeGreaterThan(n.r + LOCK_R);
+      for (const e of lv.map.targets.flatMap((t) => t.entries)) for (const n of parts(lv.map).neons) expect(Math.hypot(e.x - n.x, e.y - n.y)).toBeGreaterThan(n.r + LOCK_R);
   });
 
   it('are reachable from the spawn', () => {
-    for (const lv of TUTORIALS) for (const e of lv.map.entries) expect(reachable(lv.map, e), e.roomId).toBe(true);
+    for (const lv of TUTORIALS) for (const e of lv.map.targets.flatMap((t) => t.entries)) expect(reachable(lv.map, e), e.roomId).toBe(true);
   });
 });
 
 describe('level 2 power lines', () => {
   const m = TUTORIALS[1]!.map;
-  const [skylight, loading] = m.entries;
+  const [skylight, loading] = parts(m).entries as [EntryDef, EntryDef];
 
   it('draw within a few px of their collision segment, with poles fully on the map', () => {
     expect(maxWireOffset()).toBeLessThanOrEqual(8);
-    for (const l of m.powerLines)
+    for (const l of parts(m).powerLines)
       for (const x of [l.ax, l.bx]) {
         expect(x).toBeGreaterThanOrEqual(POWER_LINE.poleR);
         expect(x).toBeLessThanOrEqual(m.w - POWER_LINE.poleR);
@@ -119,7 +120,7 @@ describe('level 2 power lines', () => {
 
   it('every pole is a streetlight or a free-standing pole, never stranded mid-air off a lamp', () => {
     const lights = m.props.filter((p) => p.kind === 'streetlight');
-    for (const l of m.powerLines)
+    for (const l of parts(m).powerLines)
       for (const [x, y] of [
         [l.ax, l.ay],
         [l.bx, l.by],
@@ -138,7 +139,7 @@ describe('level 2 power lines', () => {
     const eastYard: PowerLineDef = { ax: 840, ay: 950, bx: 1080, by: 950 };
     expect(reachable(m, skylight, [eastYard])).toBe(true);
     // The east gap is a proper corridor, not a squeeze past a pole.
-    const east = Math.max(...m.powerLines.filter((l) => l.ay > 900).map((l) => Math.max(l.ax, l.bx)));
+    const east = Math.max(...parts(m).powerLines.filter((l) => l.ay > 900).map((l) => Math.max(l.ax, l.bx)));
     expect(m.w - SAUCER.radius - (east + HIT_R)).toBeGreaterThanOrEqual(130);
   });
 });
@@ -163,14 +164,14 @@ describe('par times', () => {
   it('need a clean, decisive run but are achievable', () => {
     for (const lv of TUTORIALS) {
       const m = lv.map;
-      const fastestFlight = Math.min(...m.entries.map((e) => Math.hypot(e.x - m.start.x, e.y - m.start.y) / SAUCER.maxSpeed)) + LOCK.time;
-      const fastestRoom = Math.min(...m.entries.map((e) => ROOMS[e.roomId].route.reduce((s, w) => s + w.seconds, 0)));
+      const fastestFlight = Math.min(...parts(m).entries.map((e) => Math.hypot(e.x - m.start.x, e.y - m.start.y) / SAUCER.maxSpeed)) + LOCK.time;
+      const fastestRoom = Math.min(...parts(m).entries.map((e) => ROOMS[e.roomId].route.reduce((s, w) => s + w.seconds, 0)));
       const floor = fastestFlight + fastestRoom;
       // room for a ~15 s flight and a slightly slower-than-scripted abduction…
       expect(lv.elapsedParSec, lv.id).toBeGreaterThanOrEqual(floor + 12);
       // …but not so generous that dawdling earns Night owl
       expect(lv.elapsedParSec, lv.id).toBeLessThanOrEqual(floor + 26);
     }
-    expect(TUTORIALS.map((l) => l.elapsedParSec)).toEqual([42, 48]);
+    expect(TUTORIALS.map((l) => l.elapsedParSec)).toEqual([43, 49]);
   });
 });

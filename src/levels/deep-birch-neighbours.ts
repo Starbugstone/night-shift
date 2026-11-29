@@ -13,9 +13,11 @@ export const birchWatcher = { x: 870, y: 965 };
  */
 export const BIRCH_CUT = { from: { x: 1470, y: 660 }, to: { x: 1130, y: 815 } };
 export const BIRCH_NEIGHBOURS: DeepLevelDef = {
-  kind: 'deep', id: 'birch_neighbours', ...copy, mugshot: 'human/nora_head',
+  id: 'birch_neighbours', ...copy, mugshot: 'human/nora_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
   hours: [2, 6], budgetSec: 210, parMarginSec: 110,
+  // the Birch Lane on-ramp: the shift clock alone, no room timer beside it
+  sharedClock: true,
   map: {
     // Zib comes in from the east along Birch Lane (zone E-south).
     theme: 'suburb', w: 1960, h: 1680, start: { x: 1890, y: 1550 }, fuseSec: 0.95,

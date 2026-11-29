@@ -5,7 +5,6 @@ import { CELL, FlightAutopilot, exposureGrid, findPath } from '../src/flight/aut
 import { MapCollectible } from '../src/flight/collectible';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { inLighthouseShadow, type LighthouseHazard } from '../src/flight/lighthouse';
-import { FlightScene } from '../src/flight/scene';
 import { LOCK, RING_R, SAUCER, type Saucer } from '../src/flight/sim';
 import { setLang, tr } from '../src/i18n';
 import { BIRCH_BAKERY } from '../src/levels/deep-birch-bakery';
@@ -15,7 +14,7 @@ import { LEVEL5 } from '../src/levels/deep-pier';
 import { LEVEL6 } from '../src/levels/deep-clinic';
 import { LEVEL7 } from '../src/levels/deep-ship';
 import { LEVEL8 } from '../src/levels/deep-monolith';
-import { isDeep, isTutorial, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { applyDeepRun } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, loadSave, SAVE_KEY, validateSave, writeSave } from '../src/levels/save';
@@ -25,7 +24,7 @@ import { applyAttempt, attemptReport } from './levels-attempt-harness';
 
 const DT = 1 / 60;
 const tutorial = LEVELS[1]!;
-if (!isTutorial(tutorial) || !tutorial.map.collectible) throw new Error('The L2 tutorial needs a map pickup');
+if (!isTraining(tutorial) || !tutorial.map.collectible) throw new Error('The L2 tutorial needs a map pickup');
 const level = tutorial;
 const flyer = tutorial.map.collectible;
 
@@ -42,38 +41,48 @@ function context(): GameContext {
     audio: { sfx: vi.fn() },
     upgrades: new Set(),
     reducedMotion: true,
-    tutorial: false,
+    firstPlay: false,
     time: 0,
   };
 }
 
+/** L2 on the one engine (F6): its deep form in a shift, read back as the flight's result. */
 function flyL2(detour: boolean): FlightResult {
   const ctx = context();
+  const shift = level;
+  const run = new DeepRun(shift, 1);
   const onLocked = vi.fn<(result: FlightResult) => void>();
-  const flight = new FlightScene({ ctx, level, spotted: 0, onLocked, onQuit: vi.fn() });
+  const flight = new DeepFlightScene({
+    ctx, level: shift, run, onSunrise: vi.fn(), onQuit: vi.fn(),
+    onLocked: (t, e) => {
+      const mapCollectible = run.collectible?.collectedId;
+      onLocked({ roomId: shift.map.targets[t]!.entries[e]!.roomId, timeSec: run.elapsed, spotted: run.spotted, ...(mapCollectible ? { mapCollectible } : {}) });
+    },
+  });
+  const { sim } = flight;
   const route = [
     // from the Route 9 launch: up the west side, through the gap by the diner, east under the EAT neon
     { point: { x: 300, y: 1400 }, hover: false },
     { point: { x: 300, y: 785 }, hover: false },
     { point: { x: 640, y: 785 }, hover: false },
     ...(detour ? [{ point: flyer, hover: true }] : []),
-    { point: level.map.entries[0], hover: true },
+    { point: level.map.targets[0].entries[0]!, hover: true },
   ];
   let waypoint = 0;
   for (let frame = 0; frame < 60 * 30; frame++) {
     if (flight.state === 'spotted') throw new Error('The L2 pilot was caught');
     const aim = route[waypoint]!;
-    const s = flight.saucer;
+    const s = sim.saucer;
     const dx = aim.point.x - s.x;
     const dy = aim.point.y - s.y;
     const distance = Math.hypot(dx, dy);
     const lead = aim.hover ? Math.min(170, distance * 0.9) : 170;
     const damp = aim.hover ? 0.35 : 0.1;
     ctx.pointer.down = flight.state === 'fly' && (!aim.hover || distance >= 22);
-    ctx.pointer.x = s.x - flight.camX + (dx / Math.max(1, distance)) * lead - s.vx * damp;
-    ctx.pointer.y = s.y - flight.camY + (dy / Math.max(1, distance)) * lead - s.vy * damp;
+    ctx.pointer.x = s.x - sim.camX + (dx / Math.max(1, distance)) * lead - s.vx * damp;
+    ctx.pointer.y = s.y - sim.camY + (dy / Math.max(1, distance)) * lead - s.vy * damp;
     flight.update(DT);
-    if (aim.point === flyer ? flight.collectible?.collected : !aim.hover && distance < 50) waypoint++;
+    if (aim.point === flyer ? sim.collectible?.collected : !aim.hover && distance < 50) waypoint++;
     const result = onLocked.mock.calls[0]?.[0];
     if (result) {
       expect(ctx.audio.sfx).toHaveBeenCalledWith('lock_on');
@@ -424,7 +433,7 @@ describe('optional map collectibles', () => {
     // Every deep level's collectible id round-trips and stays recorded on skipped replays
     let cur = reloaded;
     for (const lv of LEVELS) {
-      if (!isDeep(lv) || !lv.map.collectible) continue;
+      if (isTraining(lv) || !lv.map.collectible) continue;
       const id = lv.map.collectible.id;
       const got = applyDeepRun(cur, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: id });
       expect(writeSave(store, got.save)).toBe(true);

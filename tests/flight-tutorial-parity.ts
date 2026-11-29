@@ -7,8 +7,9 @@
 // the real view, as keys into the i18n tables). `diffParity(golden, actual)` compares two records and allows only
 // the differences in ALLOWED_DIFFS, the user's Q2-Q8 picks; everything else is a violation.
 //
-// Today `LEGACY_ENGINE` adapts `FlightScene`. F6 adds a `ParityEngine` for `DeepRun` + `DeepFlightScene` and points
-// `PARITY_ENGINE` at it; the golden (tests/fixtures/flight-tutorial-parity.json, recorded at preprod 4dd9bcc) stays.
+// The golden (tests/fixtures/flight-tutorial-parity.json.gz) was recorded from the tutorial `FlightScene` at preprod
+// 4dd9bcc. Since F6 `PARITY_ENGINE` flies the one engine (`DEEP_ENGINE`: `DeepRun` + `DeepFlightScene`); F7 deleted the
+// tutorial flight, so the golden can no longer be recorded again and stays the reference.
 // Import tests/pixi-headless.ts before this module (the screen reader builds the real view).
 import type { Container, ContainerChild } from 'pixi.js';
 import { ROOMS } from '../src/abduct/rooms';
@@ -16,14 +17,15 @@ import type { GameContext, PointerState, RoomId, SfxName, Vec2 } from '../src/co
 import { P_STAR, type Particles } from '../src/core/fx';
 import { Paragraph } from '../src/core/gfx/text';
 import type { HuntTarget } from '../src/flight/hunt';
-import { FlightScene } from '../src/flight/scene';
-import { barkRadius, neonOn } from '../src/flight/sim';
+import { DeepFlightScene } from '../src/flight/deep-scene';
+import type { CarHazard } from '../src/flight/hazards';
 import { ZIB_BUBBLE } from '../src/flight/views/overlays';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { setLang, type Lang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
-import type { TutorialLevelDef } from '../src/levels/types';
+import { LEVELS, isTraining } from '../src/levels/levels';
+import { DeepRun } from '../src/levels/run';
+import type { LevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { HudPrompt } from '../src/ui/views/hud';
 
@@ -88,29 +90,52 @@ export interface ParityHooks {
   onQuit(): void;
 }
 
-export type ParityEngine = (level: TutorialLevelDef, ctx: GameContext, hooks: ParityHooks) => ParityFlight;
+export type ParityEngine = (level: LevelDef, ctx: GameContext, hooks: ParityHooks) => ParityFlight;
 
-/** The tutorial flight as it ships at 4dd9bcc. F7 deletes it with `FlightScene`. */
-export const LEGACY_ENGINE: ParityEngine = (level, ctx, hooks) => {
-  const scene = new FlightScene({ ctx, level, spotted: 0, onLocked: hooks.onLocked, onQuit: hooks.onQuit });
+/**
+ * The one engine (F6): the level's deep form in a `DeepRun` and a `DeepFlightScene`, as `Game.toFlight` routes it.
+ * The hazards are read from the `HazardField` the detectors use, not recomputed.
+ */
+export const DEEP_ENGINE: ParityEngine = (level, ctx, hooks) => {
+  const shift = level;
+  const run = new DeepRun(shift, LEVELS.indexOf(level));
+  const scene = new DeepFlightScene({
+    ctx, level: shift, run,
+    onLocked: (target, entry) => hooks.onLocked({ roomId: shift.map.targets[target]!.entries[entry]!.roomId, timeSec: run.elapsed }),
+    onSunrise() { throw new Error(`${level.id}: a training shift has no deadline`); },
+    onQuit: () => hooks.onQuit(),
+  });
+  const { sim } = scene;
+  const field = sim.field;
+  const index = (type: string): number[] => field.defs.flatMap((d, i) => (d.type === type ? [i] : []));
+  const cars = index('car');
+  const dogs = index('dog');
+  const neons = index('neon');
   return {
     update: (dt) => scene.update(dt),
     get phase() { return scene.state; },
-    saucer: scene.saucer,
-    get camX() { return scene.camX; },
-    get camY() { return scene.camY; },
-    get suspicion() { return scene.suspicion; },
-    get lockRing() { return scene.lock.ring; },
-    get lockFraction() { return scene.lock.fraction; },
-    rings: () => level.map.entries.map(e => ({ roomId: e.roomId, x: e.x, y: e.y })),
+    get saucer() { return sim.saucer; },
+    get camX() { return sim.camX; },
+    get camY() { return sim.camY; },
+    get suspicion() { return sim.suspicion; },
+    get lockRing() { return sim.lock.ring; },
+    get lockFraction() { return sim.lock.fraction; },
+    rings: () => sim.rings.map((r, i) => {
+      const ref = sim.ringRef[i]!;
+      return { roomId: shift.map.targets[ref.target]!.entries[ref.entry]!.roomId, x: r.x, y: r.y };
+    }),
     hazards: () => ({
-      cars: scene.vehicles.map(v => [v.path.x, v.path.y, v.path.heading, v.ox, v.oy, v.coneAngle, v.def.coneHalf, v.def.coneRange]),
-      dogs: level.map.dogs.map(d => barkRadius(scene.hazT, d.rMin, d.rMax, d.period)),
-      neons: level.map.neons.map(() => (neonOn(scene.hazT) ? 1 : 0)),
+      cars: cars.map(i => {
+        const c = field.cars[i]![0]!;
+        const d = field.defs[i] as CarHazard;
+        return [c.x, c.y, c.heading, c.ox, c.oy, c.cone, d.coneHalf, d.coneRange];
+      }),
+      dogs: dogs.map(i => field.a[i]!),
+      neons: neons.map(i => field.on[i]!),
     }),
     huntPosition: () => scene.huntPosition,
     huntMark: () => scene.huntMark,
-    collected: () => scene.collectible?.collectedId,
+    collected: () => sim.collectible?.collectedId,
     fx: scene.fx,
     get view() { return scene.view; },
     render: () => scene.render(),
@@ -118,8 +143,8 @@ export const LEGACY_ENGINE: ParityEngine = (level, ctx, hooks) => {
   };
 };
 
-/** The engine the parity test flies. F6 points this at the deep adapter. */
-export const PARITY_ENGINE: ParityEngine = LEGACY_ENGINE;
+/** The engine the parity test flies: the one engine since F6. */
+export const PARITY_ENGINE: ParityEngine = DEEP_ENGINE;
 
 // ------------------------------------------------------------------------------------------- the screen reader
 
@@ -239,7 +264,7 @@ function context(firstPlay: boolean, reducedMotion: boolean, sfx: [number, SfxNa
     assets: { get: () => undefined },
     audio: { sfx: (name) => { sfx.push([frame(), name]); }, speak() {}, hush() {} },
     upgrades: new Set(),
-    tutorial: firstPlay,
+    firstPlay,
     time: 0,
     reducedMotion,
     ...(hunt ? { hunt } : {}),
@@ -329,7 +354,7 @@ interface Script {
   seconds?: number;
 }
 
-function fly(engine: ParityEngine, level: TutorialLevelDef, script: Script): RunRecord {
+function fly(engine: ParityEngine, level: LevelDef, script: Script): RunRecord {
   let frame = 0;
   const sfx: [number, SfxName][] = [];
   const ctx = context(script.firstPlay ?? false, script.reducedMotion ?? false, sfx, () => frame, script.hunt);
@@ -397,9 +422,9 @@ function fly(engine: ParityEngine, level: TutorialLevelDef, script: Script): Run
   return out;
 }
 
-const tutorial = (id: ParityLevelId): TutorialLevelDef => {
+const tutorial = (id: ParityLevelId): LevelDef => {
   const level = LEVELS.find(l => l.id === id);
-  if (!level || level.kind !== 'tutorial') throw new Error(`${id} is not a tutorial level`);
+  if (!level || !isTraining(level)) throw new Error(`${id} is not a tutorial level`);
   return level;
 };
 
@@ -414,9 +439,9 @@ const APPROACHES: Record<string, Waypoint[]> = {
 export const BEELINE_DELAYS = [0, 2.5, 5, 8] as const;
 
 /** Every script flown on one level, by name. */
-function scripts(level: TutorialLevelDef): Record<string, Script> {
+function scripts(level: LevelDef): Record<string, Script> {
   const out: Record<string, Script> = {};
-  const entries = level.map.entries;
+  const entries = level.map.targets.flatMap((t) => t.entries);
   const route = (room: RoomId): Waypoint[] => [...APPROACHES[room]!, entries.find(e => e.roomId === room)!];
   const recommended = entries.find(e => e.recommended) ?? entries[0]!;
   for (const e of entries) {
@@ -429,7 +454,7 @@ function scripts(level: TutorialLevelDef): Record<string, Script> {
   out['straight:northwest'] = { driver: () => straightDriver(-120, -120), stopAtSighting: true, text: true, seconds: 30 };
   out['straight:northeast'] = { driver: () => straightDriver(120, -120), stopAtSighting: true, text: true, seconds: 30 };
   // fly onto the dog and sit there until spotted, take the card, then fly the recommended route
-  const dog = level.map.dogs[0]!;
+  const dog = level.map.hazards.find(h => h.type === 'dog')!;
   out['spotted'] = { driver: () => routeDriver([{ x: dog.x, y: dog.y, hover: 'spot' }, ...route(recommended.roomId)]), firstPlay: level.id === 'level1', text: true };
   out['quit-locking'] = { driver: () => routeDriver(route(recommended.roomId)), quitWhileLocking: true };
   const pickup = level.map.collectible;
@@ -444,7 +469,7 @@ function scripts(level: TutorialLevelDef): Record<string, Script> {
   return out;
 }
 
-function hazardsFromColdStart(engine: ParityEngine, level: TutorialLevelDef): HazardSample[] {
+function hazardsFromColdStart(engine: ParityEngine, level: LevelDef): HazardSample[] {
   const ctx = context(false, false, [], () => 0);
   const f = engine(level, ctx, { onLocked() {}, onQuit() {} });
   const out: HazardSample[] = [];
@@ -466,9 +491,9 @@ function hazardsFromColdStart(engine: ParityEngine, level: TutorialLevelDef): Ha
   return out;
 }
 
-function hunts(engine: ParityEngine, level: TutorialLevelDef): LevelRecord['hunts'] {
+function hunts(engine: ParityEngine, level: LevelDef): LevelRecord['hunts'] {
   const out: LevelRecord['hunts'] = {};
-  const targets: [string, HuntTarget][] = level.map.entries.map(e => [`souvenir:${e.roomId}`, { kind: 'souvenir', room: e.roomId, itemId: ROOMS[e.roomId].item.name }]);
+  const targets: [string, HuntTarget][] = level.map.targets.flatMap((t) => t.entries).map(e => [`souvenir:${e.roomId}`, { kind: 'souvenir', room: e.roomId, itemId: ROOMS[e.roomId].item.name }]);
   if (level.map.collectible) targets.push([`town:${level.map.collectible.id}`, { kind: 'town', id: level.map.collectible.id }]);
   for (const [key, hunt] of targets) {
     const f = engine(level, context(false, false, [], () => 0, hunt), { onLocked() {}, onQuit() {} });
@@ -566,7 +591,7 @@ export const ALLOWED_DIFFS = [
     id: 'Q5-zib-cadence',
     pick: 'Q5',
     covers: "Zib's line timeline before the first sighting: when each line shows, how long, and which line of an event's pool",
-    rule: "every line shown must be a tutorial line (humor.zib.<event>.<n>) or a scenery line (easterEggs.zib.*); the set of events voiced before the first sighting must match",
+    rule: "every line shown must be a tutorial line (humor.zib.<event>.<n>) or a scenery line (easterEggs.zib.*); every event the golden voices before the first sighting must be voiced, and a new one may only be a detector's first encounter (FIRST_ENCOUNTER), which the deep cadence always voices where the tutorial's cooldown could swallow it",
     reason: 'the deep cadence (one line per cause per scene) with the tutorial wording on those causes',
   },
   {
@@ -604,6 +629,39 @@ export type AllowedDiffId = (typeof ALLOWED_DIFFS)[number]['id'];
 /** Numeric noise allowed everywhere (not a behaviour change): rounding and one frame of update order. */
 export const TOLERANCE = { px: 0.5, fuse: 0.01, angle: 0.003, radius: 0.05, frames: 1 } as const;
 
+/** Zib events of a detector's first encounter: the deep cadence voices each one, panicked, the first time (Q5). */
+export const FIRST_ENCOUNTER: ReadonlySet<string> = new Set(['cone', 'bark', 'powerline']);
+
+/**
+ * The levels whose first play the old game could fly: it set `ctx.firstPlay` only on the first order
+ * (src/core/game.ts at 4dd9bcc: `ctx.firstPlay = i === 0 && !level1.delivered`). The golden's `route-first` runs on
+ * the other levels were flown with that flag set anyway, a state no player reached: the old flight showed the
+ * steering steps there because it read the flag alone. In the game their first play was the repeat play, so they
+ * are compared with the golden `route:` run, which has the same trace, fuse, lock, sounds and Zib (only the steps
+ * differ). tests/flight-training-lessons.test.ts flew first plays on L1 only for the same reason.
+ */
+export const OLD_FIRST_PLAY: readonly ParityLevelId[] = ['level1'];
+
+/** The record as the old game could show it: each `route-first` run of a level outside OLD_FIRST_PLAY is its `route:` run. */
+export function gameRecord(r: ParityRecord): ParityRecord {
+  const levels = { ...r.levels };
+  const french = r.french ? { ...r.french } : undefined;
+  for (const id of PARITY_LEVELS) {
+    if (OLD_FIRST_PLAY.includes(id)) continue;
+    const runs = { ...levels[id].runs };
+    const text = french ? { ...french[id] } : undefined;
+    for (const name of Object.keys(runs)) {
+      if (!name.startsWith('route-first:')) continue;
+      const repeat = name.replace('route-first:', 'route:');
+      runs[name] = runs[repeat]!;
+      if (text?.[repeat]) text[name] = text[repeat];
+    }
+    levels[id] = { ...levels[id], runs };
+    if (french && text) french[id] = text;
+  }
+  return { ...r, levels, ...(french ? { french } : {}) };
+}
+
 const LOCK_ANIM_FRAMES = 54;
 const REDUCED_LOCK_FRAMES = 30;
 
@@ -616,7 +674,8 @@ export interface ParityOptions {
 
 const close = (a: number, b: number, tol: number): boolean => (Number.isNaN(a) && Number.isNaN(b)) || Math.abs(a - b) <= tol + 1e-9;
 
-export function diffParity(golden: ParityRecord, actual: ParityRecord, opts: ParityOptions = {}): string[] {
+export function diffParity(recorded: ParityRecord, actual: ParityRecord, opts: ParityOptions = {}): string[] {
+  const golden = gameRecord(recorded);
   const allow = new Set<AllowedDiffId>(opts.allow ?? ALLOWED_DIFFS.map(d => d.id));
   const out: string[] = [];
   const T = TOLERANCE;
@@ -640,12 +699,13 @@ export function diffParity(golden: ParityRecord, actual: ParityRecord, opts: Par
     for (const name of Object.keys(g.runs)) {
       const b = a.runs[name];
       if (!b) { out.push(at(`${name}: not flown`)); continue; }
-      diffRun(g.runs[name]!, b, (what) => at(`${name}: ${what}`), name, allow, out);
+      const gr = g.runs[name]!;
+      diffRun(gr, b, (what) => at(`${name}: ${what}`), name, allow, out);
       const gf = golden.french?.[id]?.[name];
       if (gf) {
         const af = actual.french?.[id]?.[name];
         if (!af) out.push(at(`${name}: not flown in French`));
-        else diffText({ ...g.runs[name]!, text: gf }, { ...b, text: af }, cutOf(g.runs[name]!, allow), (what) => at(`${name} (fr): ${what}`), allow.has('Q5-zib-cadence'), out);
+        else diffText({ ...gr, text: gf }, { ...b, text: af }, cutOf(gr, allow), (what) => at(`${name} (fr): ${what}`), allow.has('Q5-zib-cadence'), out);
       }
     }
     for (const name of Object.keys(a.runs)) if (!g.runs[name]) out.push(at(`${name}: not in the golden (record it again)`));
@@ -812,5 +872,5 @@ function diffText(g: RunRecord, a: RunRecord, cut: number, at: (w: string) => st
   const ge = events(gz);
   const ae = events(az);
   for (const e of ge) if (!ae.has(e)) out.push(at(`Zib never voices '${e}' (golden does)`));
-  for (const e of ae) if (!ge.has(e) && zibEvent(e) !== null) out.push(at(`Zib voices '${e}' (golden does not)`));
+  for (const e of ae) if (!ge.has(e) && !FIRST_ENCOUNTER.has(e)) out.push(at(`Zib voices '${e}' (golden does not)`));
 }

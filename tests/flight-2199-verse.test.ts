@@ -8,7 +8,7 @@ import { DeepRun } from '../src/levels/run';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { RecitalView } from '../src/flight/views/recital';
 import { CameraView } from '../src/flight/views/world';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import type { CameraHazard, HazardDef } from '../src/flight/hazards';
 import { readSeconds } from '../src/core/read-time';
@@ -17,12 +17,12 @@ import { setLang, type Lang } from '../src/i18n';
 const DT = 1 / 60;
 const isReciter = (d: HazardDef): d is CameraHazard => d.type === 'camera' && d.skin === 'reciter2199_top';
 /** Every level whose map has a poet reading verses. */
-const RECITAL_LEVELS = (LEVELS.filter(isDeep) as DeepLevelDef[]).filter(l => l.map.hazards.some(isReciter));
+const RECITAL_LEVELS = (LEVELS.filter((l) => !isTraining(l)) as DeepLevelDef[]).filter(l => l.map.hazards.some(isReciter));
 
 function ctx() {
   return {
     pointer: { down: false, x: 0, y: 0, pressed: false, released: false }, assets: { get: () => undefined },
-    audio: { sfx() {}, speak() {}, hush() {} }, upgrades: new Set<never>(), tutorial: false, time: 0, reducedMotion: true,
+    audio: { sfx() {}, speak() {}, hush() {} }, upgrades: new Set<never>(), firstPlay: false, time: 0, reducedMotion: true,
   };
 }
 

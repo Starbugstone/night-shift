@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import type { Box } from './clear-of';
-import type { Assets, Vec2 } from '../../contracts';
+import type { Assets } from '../../contracts';
 import { VIEW_H, VIEW_W } from '../../contracts';
 import { GLOW, glowTexture, Glow, ScreenTint } from '../../core/gfx/glow';
 import { Shape, batched, keyOf, panelPath } from '../../core/gfx/shapes';
@@ -14,8 +14,6 @@ import { dashedArc } from './tells';
 import { plate, paintedSprite, TAU } from './world';
 
 const ZIB = { size: 19, color: C.paperInk, align: 'left', weight: 700, lineHeight: 24 } as const;
-const ARROW = { size: 15, color: C.mint, weight: 800 } as const;
-const DEEP_ARROW = { ...ARROW, italic: true } as const;
 const LETTER = { size: 26, color: '#ffe6f7', outline: '#ff4fc8', weight: 900 } as const;
 const LETTER_OFF = { ...LETTER, color: '#5a3a5a', outline: undefined } as const;
 const LETTER_BUZZ = { ...LETTER_OFF, color: '#8a4a80' } as const;
@@ -135,34 +133,6 @@ export class ZibBubble {
     out.y = Math.min(this.portrait.y - 45, VIEW_H - 28 - height) - 4;
     out.w = VIEW_W - 24 + 4 - out.x;
     out.h = VIEW_H - out.y;
-  }
-}
-
-export class TargetArrow {
-  readonly root = new Container();
-  private readonly marker = new Container();
-  private readonly words: Label;
-
-  constructor(assets: Assets, word: string, art = true) {
-    const sprite = art ? artSprite(assets, 'ui/target_marker', 48, 48) : null;
-    if (sprite) sprite.rotation = Math.PI / 2;
-    this.marker.addChild(sprite ?? new Graphics().poly([22, 0, -12, -18, -4, 0, -12, 18]).fill(C.mint).stroke({ color: C.ink, width: 3 }));
-    this.words = new Label(art ? DEEP_ARROW : ARROW, word);
-    this.root.addChild(this.marker, this.words);
-  }
-
-  sync(p: Vec2, cx: number, cy: number, t: number, rm: boolean, top: number, bottom: number): void {
-    const tx = p.x - cx;
-    const ty = p.y - cy;
-    const ang = Math.atan2(ty - VIEW_H / 2, tx - VIEW_W / 2);
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
-    const x = clamp(VIEW_W / 2 + ux * 400, 40, VIEW_W - 40);
-    const y = clamp(VIEW_H / 2 + uy * 600, top, VIEW_H - bottom);
-    const bounce = rm ? 0 : Math.sin(t * 6) * 5;
-    this.marker.position.set(x + ux * bounce, y + uy * bounce);
-    this.marker.rotation = ang;
-    this.words.position.set(x, y + (uy < 0 ? 34 : -34));
   }
 }
 

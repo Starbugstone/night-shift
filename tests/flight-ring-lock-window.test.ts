@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import type { HazardDef } from '../src/flight/hazards';
 import { LOCK, LockOn, RING_R } from '../src/flight/sim';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 
 const DT = 1 / 60;
@@ -101,7 +101,7 @@ const faults = (map: DeepLevelDef['map']): string[] => {
   return out;
 };
 
-const deep = LEVELS.filter(isDeep);
+const deep = LEVELS.filter((l) => !isTraining(l));
 
 describe('every entry ring has a lock window without upgrades', () => {
   it('walks every deep level in LEVELS', () => {

@@ -1,13 +1,11 @@
 // The two training shifts, L1 (Farmer Doyle) and L2 (Larry's laundromat), as deep-map data: one target with two
 // entry rings, an elapsed clock with a par, and the hazards as `HazardDef`s (docs/ENGINE-MERGE.md F5).
 //
-// This is the one source of their map data. Until the switch (F6) they still fly the tutorial engine, which reads
-// the `FlightMap` that `flightMapOf` derives from the same data; `trainingLevel` wraps both forms into the level
-// `LEVELS` lists. F7 deletes `flightMapOf`, `trainingLevel` and the `FlightMap` type.
+// They fly the one engine like every level (F6); G2 made them plain level data, with no tutorial form beside it.
 import type { AbductRules, Vec2 } from '../contracts';
 import type { CarHazard } from '../flight/hazards';
 import { en } from '../i18n/en';
-import type { DeepLevelDef, DeepMap, FlightMap, TutorialLevelDef, VehicleDef } from './types';
+import type { DeepLevelDef } from './types';
 
 const PI = Math.PI;
 
@@ -19,14 +17,15 @@ const TRAINING_RULES: AbductRules = { wakeFails: false, hard: false };
  * end at `TURN_RATE` (the headlights swing with it) and lights the road from the front of its own bonnet.
  */
 const TURN_RATE = 2.6;
+/** It starts each turn one 60 fps frame early, as the tutorial car did (it turned on the frame it reached a corner). */
+const TURN_LEAD = 1 / 60;
 
 function driver(key: 'flight/pickup_top' | 'flight/van_top', path: Vec2[], rest: Pick<CarHazard, 'speed' | 'dwell' | 'coneRange' | 'coneHalf' | 'sweepAmp' | 'sweepRate'>, noseLen?: number): CarHazard {
-  return { type: 'car', key, role: 'driver', path, loop: false, phase: 0, barR: 0, turnRate: TURN_RATE, ...(noseLen ? { noseLen } : {}), ...rest };
+  return { type: 'car', key, role: 'driver', path, loop: false, phase: 0, barR: 0, turnRate: TURN_RATE, turnLead: TURN_LEAD, ...(noseLen ? { noseLen } : {}), ...rest };
 }
 
 const l1 = en.levels.level1;
 export const TRAINING_FARM: DeepLevelDef = {
-  kind: 'deep',
   mugshot: 'human/doyle_head',
   id: 'level1',
   title: l1.title,
@@ -34,11 +33,12 @@ export const TRAINING_FARM: DeepLevelDef = {
   blurb: l1.blurb,
   human: l1.human,
   // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
-  elapsedParSec: 42,
+  elapsedParSec: 43,
   secondStar: 'asleep',
   payMult: 1,
   roomRules: TRAINING_RULES,
   reportForm: 'single',
+  card: 'training',
   // its room tips are lessons (A2)
   lessons: ['pointBeam', 'souvenirHint'],
   // the first shift teaches the stick: drag, let go, hold over a ring (first play only)
@@ -46,6 +46,7 @@ export const TRAINING_FARM: DeepLevelDef = {
   // Q5: the engine's cadence (one line per cause per flight), in the training wording
   zib: { start: 'start', driver: 'cone', dog: 'bark', highSus: 'highSus', nearRing: 'nearRing', locked: 'locked', respawn: 'respawn' },
   lockTick: true,
+  openerAt: 0.6,
   memo: { re: l1.re, body: l1.body, joke: l1.joke },
   // a stopwatch and a par, no deadline (the Birch Bakery shape)
   clockMode: 'elapsed',
@@ -109,9 +110,10 @@ export const TRAINING_FARM: DeepLevelDef = {
         { x: 60, y: 1240 },
         { x: 620, y: 1240 },
         { x: 620, y: 820 },
-      ], { speed: 120, dwell: 1.6, coneRange: 300, coneHalf: 0.36, sweepAmp: 0.38, sweepRate: 0.9 }),
+      // dwell: 97 frames at 60 fps, as the tutorial car waited (a float residue kept its 1.6 s wait one frame longer)
+      ], { speed: 120, dwell: 97 / 60, coneRange: 300, coneHalf: 0.36, sweepAmp: 0.38, sweepRate: 0.9 }),
       // v4 difficulty curve: a slightly bigger dog keeps the straight run caught on the kinder 1 s fuse
-      { type: 'dog', x: 440, y: 880, rMin: 225, rMax: 250, period: 3.2, phase: 0, dozing: true },
+      { type: 'dog', x: 440, y: 880, rMin: 225, rMax: 250, period: 3.2, phase: 0, dozing: true, barkEvery: 1, barkOnEntry: true },
     ],
     // light spilling from the lit west bedroom window and the two south windows
     lamps: [
@@ -126,7 +128,6 @@ export const TRAINING_FARM: DeepLevelDef = {
 
 const l2 = en.levels.level2;
 export const TRAINING_TOWN: DeepLevelDef = {
-  kind: 'deep',
   mugshot: 'human/larry_head',
   id: 'level2',
   title: l2.title,
@@ -134,11 +135,12 @@ export const TRAINING_TOWN: DeepLevelDef = {
   blurb: l2.blurb,
   human: l2.human,
   // the training shifts (docs/ENGINE-MERGE.md Q1, Q4): Still asleep, ×1 pay, gentle rooms, the one-specimen report
-  elapsedParSec: 48,
+  elapsedParSec: 49,
   secondStar: 'asleep',
   payMult: 1,
   roomRules: TRAINING_RULES,
   reportForm: 'single',
+  card: 'training',
   // the Field Check card opens from this report's Next on the first delivery (docs/ENGINE-MERGE.md G1)
   practiceAfter: 'fieldCheck',
   lessons: ['souvenirHint'],
@@ -147,6 +149,7 @@ export const TRAINING_TOWN: DeepLevelDef = {
     nearRing: 'nearRing', locked: 'locked', respawn: 'respawn',
   },
   lockTick: true,
+  openerAt: 0.6,
   memo: { re: l2.re, body: l2.body, joke: l2.joke },
   clockMode: 'elapsed',
   hours: [2, 2],
@@ -208,7 +211,7 @@ export const TRAINING_TOWN: DeepLevelDef = {
         { x: 1030, y: 860 },
       ], { speed: 150, dwell: 1.1, coneRange: 290, coneHalf: 0.4, sweepAmp: 0.18, sweepRate: 1.4 }, 170),
       // the east house's dog sleeps by the end of the long span: a hold that slides off the wire wakes it
-      { type: 'dog', x: 880, y: 1080, rMin: 100, rMax: 140, period: 3.2, phase: 0, dozing: true },
+      { type: 'dog', x: 880, y: 1080, rMin: 100, rMax: 140, period: 3.2, phase: 0, dozing: true, barkEvery: 1, barkOnEntry: true },
       // EAT sign high on the diner's east wall: its glow sits just north of the way out of the wire gap
       { type: 'neon', x: 420, y: 560, r: 145, text: 'EAT', billboard: false, flicker: 0, letters: true },
       // Strung along the south kerb of Main St's first block, pole to streetlight.
@@ -232,62 +235,3 @@ export const TRAINING_TOWN: DeepLevelDef = {
     lessonZones: [{ lesson: 'wireGap', x: 0, y: 940, w: 1080, h: 340 }],
   },
 };
-
-const VEHICLE_KIND: Readonly<Record<VehicleDef['key'], VehicleDef['kind']>> = { 'flight/pickup_top': 'pickup', 'flight/van_top': 'van' };
-
-/**
- * The tutorial engine's map of a training shift, derived from its deep-map data, so both engines fly the same
- * numbers until F6. It reads only what the tutorial flight can fly: one target, `driver` cars that drive there and
- * back, dogs, neon signs and power lines. Anything else on the map throws, so a training map cannot quietly
- * outgrow the old engine. Deleted with it (F7).
- */
-export function flightMapOf(map: DeepMap): FlightMap {
-  if (map.theme !== 'farm' && map.theme !== 'town') throw new Error(`flightMapOf: no tutorial theme for ${map.theme}`);
-  const target = map.targets[0];
-  const [first, second, ...more] = target.entries;
-  if (map.targets.length !== 1 || !first || !second || more.length) throw new Error('flightMapOf: the tutorial flight has one target with two rings');
-  const out: FlightMap = {
-    theme: map.theme,
-    ...(map.collectible ? { collectible: map.collectible } : {}),
-    ...(map.fuseSec !== undefined ? { fuseSec: map.fuseSec } : {}),
-    w: map.w,
-    h: map.h,
-    start: map.start,
-    roads: map.roads,
-    groundProps: map.groundProps,
-    props: map.props,
-    target: target.building,
-    entries: [first, second],
-    vehicles: [],
-    dogs: [],
-    neons: [],
-    powerLines: [],
-    lamps: map.lamps,
-  };
-  for (const h of map.hazards) {
-    if (h.type === 'car' && h.role === 'driver' && !h.loop && h.phase === 0 && h.barR === 0 && (h.key === 'flight/pickup_top' || h.key === 'flight/van_top')) {
-      out.vehicles.push({
-        key: h.key, kind: VEHICLE_KIND[h.key], path: h.path, speed: h.speed, dwell: h.dwell,
-        coneRange: h.coneRange, coneHalf: h.coneHalf, sweepAmp: h.sweepAmp, sweepRate: h.sweepRate,
-      });
-    } else if (h.type === 'dog' && h.phase === 0) out.dogs.push({ x: h.x, y: h.y, rMin: h.rMin, rMax: h.rMax, period: h.period });
-    else if (h.type === 'neon') out.neons.push({ x: h.x, y: h.y, r: h.r, text: h.text });
-    else if (h.type === 'wire' && h.kind === 'power') out.powerLines.push({ ax: h.ax, ay: h.ay, bx: h.bx, by: h.by });
-    else throw new Error(`flightMapOf: the tutorial flight cannot fly a ${h.type} like this one`);
-  }
-  // the tutorial staggers its cars' headlight sweeps by index; a second car would need that as hazard data
-  if (out.vehicles.length > 1) throw new Error('flightMapOf: one car per training map');
-  return out;
-}
-
-/** A training shift as `LEVELS` lists it until G2: the tutorial form, with the deep form it comes from. */
-export function trainingLevel(shift: DeepLevelDef): TutorialLevelDef {
-  if (shift.elapsedParSec === undefined) throw new Error(`${shift.id}: a training shift has an elapsed par`);
-  const { kind: _kind, map, clockMode: _clockMode, budgetSec: _budgetSec, parMarginSec: _parMarginSec, hours: _hours, ...base } = shift;
-  return { ...base, kind: 'tutorial', elapsedParSec: shift.elapsedParSec, map: flightMapOf(map), shift };
-}
-
-/** The level as the one engine flies it: itself, or a training shift's deep form. What F6 hands to `DeepRun`. */
-export function shiftOf(level: DeepLevelDef | TutorialLevelDef): DeepLevelDef {
-  return level.kind === 'deep' ? level : level.shift;
-}

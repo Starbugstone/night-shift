@@ -14,7 +14,7 @@ function fakeShell(save: SaveData) {
   const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
   const calls = { reset: 0, workOrders: 0, trophies: 0 };
   const shell = {
-    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: false },
+    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: false },
     save,
     audio: { sfx() {} },
     input: {},

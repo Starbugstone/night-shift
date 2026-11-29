@@ -27,7 +27,7 @@ describe.each(Object.keys(ROOMS) as RoomId[])('beam cue in %s', roomId => {
     const played: SfxName[] = [];
     const ctx: GameContext = {
       pointer: { ...CLOSED }, assets: { get: () => undefined }, audio: { sfx: n => { played.push(n); }, speak() {}, hush() {} },
-      upgrades: new Set(), reducedMotion: true, tutorial: false, time: 0,
+      upgrades: new Set(), reducedMotion: true, firstPlay: false, time: 0,
     };
     const scene = createAbductScene(ctx, { roomId, levelId: 'headless', rules: { wakeFails: false, hard: false } }, (_r: AbductResult) => {});
     const sim = (scene as unknown as { debug: AbductSimulation }).debug;
@@ -60,7 +60,7 @@ describe.each(Object.keys(ROOMS) as RoomId[])('snore audio in %s', roomId => {
     const ctx: GameContext = {
       pointer: { ...CLOSED }, assets: { get: () => undefined },
       audio: { sfx: (n, volume = 1) => { if (n === 'snore') heard.push({ at: ctx.time, volume }); }, speak() {}, hush() {} },
-      upgrades: new Set(), reducedMotion: true, tutorial: false, time: 0,
+      upgrades: new Set(), reducedMotion: true, firstPlay: false, time: 0,
     };
     const scene = createAbductScene(ctx, { roomId, levelId: 'headless', rules: { wakeFails: false, hard: false } }, (_r: AbductResult) => {});
     const sim = (scene as unknown as { debug: AbductSimulation }).debug;

@@ -15,7 +15,7 @@ import { DriveInDetectorView, SpectatorView } from './invasion1953';
 import { MonolithView } from './monolith';
 import { LighthouseView } from './lighthouse';
 import { NeonView } from './overlays';
-import { cameraHead, CraneView, FlockView, HelicopterView, post, SkyWire } from './sky';
+import { cameraHead, CraneView, FlockView, HelicopterView, post, SkyWire, wirePoles } from './sky';
 import { AmbulanceView, FlashBar, PhotographerView, StewardView } from './special-hazards';
 import { arc, ConeView, dashedLine, lamp } from './tells';
 import { drawVehicleFallback } from '../props';
@@ -366,9 +366,8 @@ export class HazardViews {
         };
       }
       case 'wire': {
-        // engine merge (F2): an end that hangs from a streetlight needs no pole of its own (no deep map has one)
-        const lit = (x: number, y: number): boolean => s.level.map.props.some((p) => p.kind === 'streetlight' && Math.hypot(p.x - x, p.y - y) < 8);
-        const wire = new SkyWire(d, !lit(d.ax, d.ay), !lit(d.bx, d.by));
+        const [poleA, poleB] = wirePoles(s.level.map, i);
+        const wire = new SkyWire(d, poleA, poleB);
         this.sky.addChild(wire.root);
         return (cam, t, rm) => wire.sync(cam, s.lineFlash[i]!, t, rm);
       }

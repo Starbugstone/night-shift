@@ -64,7 +64,7 @@ export class DeepAbductScene implements Scene {
     deepShift.dawn = this.run.dawn;
     deepShift.delivered = this.run.deliveredCount;
     deepShift.total = this.run.level.map.targets.length;
-    deepShift.sharedTimer = this.run.level.id === 'birch_bakery' || this.run.level.id === 'birch_neighbours';
+    deepShift.sharedTimer = this.run.level.sharedClock ?? clockLook(this.run.level).timer;
     deepShift.elapsed = this.run.elapsed;
     this.inner.render();
     this.look.peek()?.sync();

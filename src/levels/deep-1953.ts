@@ -41,7 +41,7 @@ const EVACUATION: TrafficHazard[] = [
 ];
 
 export const LEVEL11: DeepLevelDef = {
-  kind: 'deep', id: 'level11', requires: ['level9'], title: copy.title, location: copy.location,
+  id: 'level11', requires: ['level9'], title: copy.title, location: copy.location,
   blurb: copy.blurb, human: copy.human, mugshot: 'human/forester_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
   // Night owl at 165 s elapsed (was 174), so the par bites a clean skilled shift. Dawn stays at 292 s:

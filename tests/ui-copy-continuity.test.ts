@@ -34,7 +34,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { fmt, setLang, TABLES, tr, type Lang } from '../src/i18n';
-import { formatOrderNumber, isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { formatOrderNumber, isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { isLevelUnlocked, RANKS, type RunOutcome } from '../src/levels/progress';
 import { clockFace, DeepRun, endsAtSunrise } from '../src/levels/run';
 import { photoClock, photoStampFor } from '../src/flight/spotted';
@@ -197,7 +197,7 @@ const TIME_TRIAL: Readonly<Record<string, string>> = {
 
 function dawnDeadline(id: string): boolean {
   const lv = LEVELS.find((l) => l.id === id)!;
-  return isDeep(lv) && lv.clockMode !== 'elapsed' && lv.hours[1] === 6 && !(id in NOT_DAWN);
+  return !isTraining(lv) && lv.clockMode !== 'elapsed' && lv.hours[1] === 6 && !(id in NOT_DAWN);
 }
 
 /** `${lang} ${path}` copy with a deadline word in a level without a dawn deadline. */
@@ -213,7 +213,7 @@ function stubCtx() {
     audio: { sfx() {}, speak() {}, hush() {} },
     upgrades: new Set(),
     reducedMotion: true,
-    tutorial: false,
+    firstPlay: false,
     time: 0,
   };
 }
@@ -253,7 +253,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
   it('NOT_DAWN only lists levels whose clock would otherwise read as dawn', () => {
     for (const id of Object.keys(NOT_DAWN)) {
       const lv = LEVELS.find((l) => l.id === id)!;
-      expect(isDeep(lv) && lv.clockMode !== 'elapsed' && lv.hours[1] === 6, id).toBe(true);
+      expect(!isTraining(lv) && lv.clockMode !== 'elapsed' && lv.hours[1] === 6, id).toBe(true);
     }
   });
 
@@ -271,7 +271,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const lv of LEVELS) {
-        if (!isDeep(lv)) continue;
+        if (isTraining(lv)) continue;
         for (const [screen, label] of Object.entries(deadlineLabels(lv))) {
           const key = `${lang} ${screen} ${lv.id}`;
           const bad = !dawnDeadline(lv.id) && DAWN_WORDS[lang].test(label);
@@ -287,7 +287,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
   // v0.2 presentation: "Collect all three before dawn" under a DEMOLITION clock, a sun on the 2199 retry
   // bar, "0:55 AM" stamped on a countdown. Each level's clock comes from its data (clockMode).
   it('clockMode matches the hours: sunrise levels run to 6:00, the others have no dawn', () => {
-    for (const lv of LEVELS) if (isDeep(lv)) expect(endsAtSunrise(lv), lv.id).toBe(dawnDeadline(lv.id));
+    for (const lv of LEVELS) if (!isTraining(lv)) expect(endsAtSunrise(lv), lv.id).toBe(dawnDeadline(lv.id));
   });
 
   // v0.2: the three-specimen "home before dawn" report line reached 2199's demolition shift.
@@ -296,7 +296,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const lv of LEVELS) {
-        if (!isDeep(lv) || dawnDeadline(lv.id)) continue;
+        if (isTraining(lv) || dawnDeadline(lv.id)) continue;
         const shapes = [
           { stars: 3, spotted: 0, failed: 0, remaining: 60 },
           { stars: 2, spotted: 0, failed: 0, remaining: 60 },
@@ -318,7 +318,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
 
   it('the retry screen shows a sun only when the deadline is sunrise', () => {
     for (const lv of LEVELS) {
-      if (!isDeep(lv)) continue;
+      if (isTraining(lv)) continue;
       const failed = new DeepRun(lv, workOrderNumber(lv.id) - 1);
       const target = lv.map.targets.findIndex((tg) => tg.entries.length > 0);
       const tg = lv.map.targets[target]!;
@@ -333,7 +333,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const lv of LEVELS) {
-        if (!isDeep(lv)) continue;
+        if (isTraining(lv)) continue;
         for (const at of [0, 45, 100]) {
           const run = new DeepRun(lv, workOrderNumber(lv.id) - 1);
           run.tick(Math.min(at, run.budget - 1));
@@ -350,7 +350,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
   });
 
   // Every countdown level in LEVELS is a time trial; TIME_TRIAL only carries each one's story reason.
-  const COUNTDOWN = LEVELS.filter((l) => isDeep(l) && l.clockMode === 'countdown').map((l) => l.id as string);
+  const COUNTDOWN = LEVELS.filter((l) => !isTraining(l) && l.clockMode === 'countdown').map((l) => l.id as string);
 
   it('TIME_TRIAL names every countdown level (a new one needs its story reason)', () => {
     expect(Object.keys(TIME_TRIAL).sort()).toEqual([...COUNTDOWN].sort());
@@ -362,7 +362,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
       setLang(lang);
       for (const id of COUNTDOWN) {
         const lv = LEVELS.find((l) => l.id === id)!;
-        if (!isDeep(lv)) { wrong.push(`${id} is not a deep level`); continue; }
+        if (isTraining(lv)) { wrong.push(`${id} is not a deep level`); continue; }
         const labels = {
           card: deadlineLabel(lv, '1:40', 'card'),
           retry: deadlineLabel(lv, '1:40', 'retry'),
@@ -387,7 +387,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const lv of LEVELS) {
-        if (!isDeep(lv)) continue;
+        if (isTraining(lv)) continue;
         const look = clockLook(lv);
         const dawn = dawnDeadline(lv.id);
         const at = `${lang} ${lv.id} (${lv.clockMode ?? 'dawn'})`;
@@ -435,7 +435,7 @@ function eras(): Map<string, string> {
   const out = new Map<string, string>();
   for (const lv of LEVELS) {
     const year = /\b(\d{4})\b/.exec(TABLES.en.levels[lv.id as LevelId].location)?.[1];
-    if (isDeep(lv) && year) out.set(lv.id, year);
+    if (!isTraining(lv) && year) out.set(lv.id, year);
   }
   return out;
 }
@@ -511,7 +511,7 @@ describe('4. work order numbers print four digits', () => {
           expect(out, `${lang} ${lv.id}: ${tpl}`).not.toMatch(/(?:#|n°\s*)\d{5}/i);
         }
       }
-      if (isDeep(LEVELS[LEVELS.length - 1]!)) {
+      if (!isTraining(LEVELS[LEVELS.length - 1]!)) {
         const last = LEVELS[LEVELS.length - 1] as DeepLevelDef;
         const scene = new DeepFlightScene({ run: new DeepRun(last, LEVELS.length - 1), level: last, onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn(), ctx: stubCtx() } as never);
         expect(scene.bannerHeading, lang).toContain(formatOrderNumber(LEVELS.length));

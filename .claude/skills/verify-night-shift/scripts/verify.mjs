@@ -201,7 +201,7 @@ async function flyRing(game, roomId) {
   await game.expectScene('flight', 40);
   await game.capture(roomId + '-flight-start');
   const end = await game.page.evaluate((index) => {
-    const { x, y } = window.__nightShift.active.ringPts[index];
+    const { x, y } = window.__nightShift.active.sim.rings[index];
     return [x, y];
   }, ring);
   const waypoints = [...via, end];
@@ -212,8 +212,8 @@ async function flyRing(game, roomId) {
     const flight = await game.observe(() => {
       const { scene, active } = window.__nightShift;
       if (scene !== 'flight') return null;
-      const { x, y, vx, vy } = active.saucer;
-      return { x, y, vx, vy, camX: active.camX, camY: active.camY, state: active.state };
+      const { x, y, vx, vy } = active.sim.saucer;
+      return { x, y, vx, vy, camX: active.sim.camX, camY: active.sim.camY, state: active.state };
     });
     if (!flight) break;
     if (flight.state !== 'fly') {

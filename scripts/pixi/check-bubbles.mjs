@@ -17,12 +17,12 @@ for (const order of orders) {
   await page.waitForFunction(id => {
     const ns = window.__nightShift;
     const a = ns.active;
-    return ns.scene === 'flight' && !ns.transitioning && (a.level?.id ?? a.opts?.level?.id) === id;
+    return ns.scene === 'flight' && !ns.transitioning && a.level?.id === id;
   }, order.id, { timeout: 90000 });
   const r = await page.evaluate(() => {
     const ns = window.__nightShift;
     const a = ns.active;
-    const id = (a.level && a.level.id) || (a.opts && a.opts.level && a.opts.level.id) || '?';
+    const id = (a.level && a.level.id) || '?';
     const layers = [];
     const walk = (c) => { if (c.label === 'flight-bubbles') layers.push(c); for (const k of c.children ?? []) walk(k); };
     walk(ns.stage);

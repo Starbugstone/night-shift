@@ -29,16 +29,15 @@ import { DeepFlightScene } from '../src/flight/deep-scene';
 import { HUNT_BADGE, huntMark, trophyHunt, type HuntMark, type HuntTarget } from '../src/flight/hunt';
 import { pickupRingR } from '../src/flight/pickup-look';
 import { PICKUP_SIZE } from '../src/flight/pickup-rig';
-import { FlightScene } from '../src/flight/scene';
 import { RING_R } from '../src/flight/sim';
 import { DETECTOR_TELLS, ROUTE_PILLS } from '../src/flight/views/craft';
 import { DeepFlightHud } from '../src/flight/views/deep-hud';
 import { HUNT_BADGE_LABEL, HUNT_ICON, HUNT_MARKER, HUNT_SPARKLES, HuntMarker, huntIconSize, paintHuntBadge } from '../src/flight/views/hunt-marker';
 import { FLIGHT_PLAYER, ZIB_BUBBLE } from '../src/flight/views/overlays';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { LEVELS, levelRooms } from '../src/levels/levels';
+import { LEVELS, levelRooms, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, LevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { LevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { buildTownCatalog, buildTrophyCatalog } from '../src/ui/trophy-data';
 import { paintTrophyFallback, trophyArtTexture } from '../src/ui/views/trophy-art';
@@ -56,18 +55,17 @@ function context(hunt: HuntTarget, reducedMotion: boolean): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: ASSETS, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion, tutorial: false, time: 0, hunt,
+    reducedMotion, firstPlay: false, time: 0, hunt,
   };
 }
 
-type Flight = FlightScene | DeepFlightScene;
+type Flight = DeepFlightScene;
 
 function flight(level: LevelDef, hunt: HuntTarget, reducedMotion = false): { scene: Flight; ctx: GameContext } {
   const ctx = context(hunt, reducedMotion);
   const callbacks = { onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} };
-  const scene = level.kind === 'deep'
-    ? new DeepFlightScene({ ctx, level, run: new DeepRun(level as DeepLevelDef, LEVELS.indexOf(level)), ...callbacks })
-    : new FlightScene({ ctx, level: level as TutorialLevelDef, spotted: 0, ...callbacks });
+  const shift = level;
+  const scene = new DeepFlightScene({ ctx, level: shift, run: new DeepRun(shift, LEVELS.indexOf(level)), ...callbacks });
   return { scene, ctx };
 }
 
@@ -225,11 +223,7 @@ function tellsUnder(view: Container, mark: Container, box: Rect): number {
 
 /** Puts the saucer at world (x, y), stopped and unseen, for the frames that follow. */
 function park(scene: Flight, x: number, y: number): void {
-  if (scene instanceof DeepFlightScene) scene.sim.place(x, y, 3);
-  else {
-    Object.assign(scene.saucer, { x, y, vx: 0, vy: 0, stun: 0 });
-    scene.sus.value = 0;
-  }
+  scene.sim.place(x, y, 3);
 }
 
 /** Problems of one hunt's marker in the current language. */
@@ -303,7 +297,7 @@ function checkHunt(hunt: Hunt, stats: Stats, tamper: Tamper = {}): string[] {
     if (disc.y < HUD_ROW.y + HUD_ROW.h) bad.push(`${at}: at the launch the badge is under the top bar`);
     const zib = find(view, ZIB_BUBBLE);
     if (zib && shown(zib) && meet(disc, bounds(zib))) bad.push(`${at}: at the launch the badge is under Zib's speech bubble`);
-    const hud = scene instanceof DeepFlightScene ? new DeepFlightHud(scene).avoid : [];
+    const hud = new DeepFlightHud(scene).avoid;
     for (const box of hud) if (meet(disc, box)) bad.push(`${at}: at the launch the badge is under a HUD box at (${box.x}, ${box.y})`);
   }
 
@@ -314,7 +308,6 @@ function checkHunt(hunt: Hunt, stats: Stats, tamper: Tamper = {}): string[] {
     park(scene, Math.min(map.w - 60, Math.max(60, spot.x + dx)), Math.min(map.h - 60, Math.max(60, spot.y + dy)));
     for (let f = 0; f < 40; f++) {
       ctx.time += DT;
-      if (!(scene instanceof DeepFlightScene)) scene.sus.value = 0;
       scene.update(DT);
       if (scene.state !== 'fly') break;
       scene.render();
@@ -452,7 +445,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
 
   // mutation checks: each rule switched off must fail the same check
   const FARM = HUNTS.find((h) => h.label === 'farm_chimney')!;
-  const DEEP = HUNTS.find((h) => h.level.kind === 'deep' && h.target.kind === 'souvenir')!;
+  const DEEP = HUNTS.find((h) => !isTraining(h.level) && h.target.kind === 'souvenir')!;
   const scratch: Stats = { launchOnScreen: 0, pillFrames: 0, frames: 0 };
 
   it('mutation: an amber fringe on the glint fails', () => {
@@ -491,7 +484,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
     // the badge moved onto its ring's pill: the pill must give way, as it does for a ring
     const onPill = (mark: HuntMark, level: LevelDef, hunt: HuntTarget): void => {
       if (hunt.kind !== 'souvenir') return;
-      const entries = level.kind === 'deep' ? level.map.targets.flatMap((t) => t.entries) : level.map.entries;
+      const entries = !isTraining(level) ? level.map.targets.flatMap((t) => t.entries) : level.map.targets.flatMap((t) => t.entries);
       const entry = entries.find((e) => e.roomId === hunt.room)!;
       Object.assign(mark, { dx: 0, dy: (entry.labelSide === 'above' ? -1 : 1) * HUNT_BADGE.reach });
     };

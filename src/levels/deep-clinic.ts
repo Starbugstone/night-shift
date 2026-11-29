@@ -194,7 +194,6 @@ const L6_LAMPS = [
 ];
 
 export const LEVEL6: DeepLevelDef = {
-  kind: 'deep',
   id: 'level6',
   title: 'Probe Compliance',
   location: "St. Mildred's General · Endoscopy Wing",

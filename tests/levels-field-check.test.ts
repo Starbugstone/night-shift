@@ -15,7 +15,7 @@ const DT = 1 / 60;
 it('locks onto the single practice ring without starting a sunrise clock', () => {
   const ctx: GameContext = {
     pointer: { down: false, x: 270, y: 480, pressed: false, released: false },
-    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, tutorial: false,
+    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, firstPlay: false,
   };
   const run = new DeepRun(FIELD_CHECK, FIELD_CHECK_INDEX);
   const flight = new DeepFlightScene({
@@ -79,7 +79,7 @@ it.each(BEELINE_DELAYS)('the porch catches the straight approach starting at %s 
 it('clatters as soon as the beam moves under reduced motion (the clipboard is drawn already down)', () => {
   const ctx: GameContext = {
     pointer: { down: false, pressed: false, released: false, x: 270, y: 480 },
-    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, tutorial: false,
+    assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion: true, time: 0, firstPlay: false,
   };
   const inner = createAbductScene(ctx, { levelId: 'level3', roomId: 'dave_patio', rules: FIELD_CHECK_RULES }, () => {}, FIELD_CHECK_ROOM);
   const room = new FieldCheckAbduction(inner, ctx);

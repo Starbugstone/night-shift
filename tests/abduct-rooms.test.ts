@@ -225,7 +225,7 @@ describe('abduction rooms', () => {
       pointer: { x: 469, y: 50, down: true, pressed: true, released: false },
       assets: { get: () => undefined },
       audio: { sfx: vi.fn() },
-      upgrades: new Set(), time: 0, tutorial: true, reducedMotion: true,
+      upgrades: new Set(), time: 0, firstPlay: true, reducedMotion: true,
     };
     const onDone = vi.fn();
     const scene = createAbductScene(ctx, { roomId: 'farm_window', levelId: 'demo' }, onDone);

@@ -23,7 +23,7 @@ it('keeps both wake meters at zero for ten untouched seconds in the playable Fie
   const ctx: GameContext = {
     pointer: { down: false, pressed: false, released: false, x: 270, y: 480 },
     assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(),
-    time: 0, reducedMotion: false, tutorial: false,
+    time: 0, reducedMotion: false, firstPlay: false,
   };
   const inner = createAbductScene(ctx, { levelId: 'level3', roomId: 'dave_patio', rules: FIELD_CHECK_RULES }, () => {}, FIELD_CHECK_ROOM);
   const scene = new FieldCheckAbduction(inner, ctx);

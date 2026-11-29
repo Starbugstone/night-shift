@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW_H, VIEW_W } from '../src/contracts';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { LANGS, TABLES } from '../src/i18n';
 import { RING_R } from '../src/flight/sim';
 import { placePill, placePills, type Box, type PillAsk } from '../src/flight/views/clear-of';
@@ -96,7 +96,7 @@ describe('route pill placement', () => {
   it('places disjoint entry labels while panning every work order in English and French', () => {
     for (const level of LEVELS) {
       const map = level.map;
-      const entries = isDeep(level) ? level.map.targets.flatMap(t => t.entries) : level.map.entries;
+      const entries = !isTraining(level) ? level.map.targets.flatMap(t => t.entries) : level.map.targets.flatMap((t) => t.entries);
       for (const lang of LANGS) {
         const strings = TABLES[lang];
         for (const entry of entries) {
@@ -128,7 +128,7 @@ describe('route pill placement', () => {
   it('keeps every deep-level pill clear of the HUD, of every ring and of every other pill on screen', () => {
     const misses: string[] = [];
     for (const level of LEVELS) {
-      if (!isDeep(level)) continue;
+      if (isTraining(level)) continue;
       const m = level.map;
       const entries = m.targets.flatMap((tg) => tg.entries);
       for (const e of entries) {

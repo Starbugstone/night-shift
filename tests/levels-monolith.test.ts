@@ -88,7 +88,7 @@ describe('Prior Contact', () => {
       ctx: {
         pointer: { x: 0, y: 0, down: false, pressed: false, released: false },
         assets: { get: () => undefined }, audio: { sfx } as never, upgrades: new Set(),
-        reducedMotion, tutorial: false, time: 0,
+        reducedMotion, firstPlay: false, time: 0,
       },
     });
   }
@@ -222,7 +222,7 @@ describe('Prior Contact', () => {
       const scene = new DeepFlightScene({
         run, level: LEVEL8, onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn(),
         ctx: { pointer: { x: 0, y: 0, down: false, pressed: false, released: false },
-          assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion, tutorial: false, time: 0 },
+          assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), reducedMotion, firstPlay: false, time: 0 },
       });
       const ring = scene.sim.ringRef.findIndex(r => r.ape && r.target === 1 && r.entry === 1);
       scene.sim.place(scene.sim.rings[ring]!.x, scene.sim.rings[ring]!.y);

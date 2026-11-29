@@ -5,7 +5,7 @@
 // Tested by tests/ui-trophies.test.ts and tests/ui-trophies-specimens.test.ts.
 import { VIEW_W, type MapCollectibleId, type RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
-import { LEVELS, isDeep, levelRooms, workOrderNumber } from '../levels/levels';
+import { LEVELS, levelRooms, workOrderNumber } from '../levels/levels';
 import { cloneSave, type LevelId, type SaveData, type SpecimenEntry, type TrophyEntry } from '../levels/save';
 import { fmt, gt, tr } from '../i18n';
 
@@ -188,12 +188,8 @@ export interface TrophyProgress {
 /** Specimen display name (English source key for `gt()`) that owns `roomId`. */
 export function specimenForRoom(roomId: RoomId): string {
   for (const lv of LEVELS) {
-    if (isDeep(lv)) {
-      for (const target of lv.map.targets) {
-        if (target.entries.some((e) => e.roomId === roomId)) return target.human;
-      }
-    } else if (lv.map.entries.some((e) => e.roomId === roomId)) {
-      return lv.human;
+    for (const target of lv.map.targets) {
+      if (target.entries.some((e) => e.roomId === roomId)) return target.human;
     }
   }
   return '';
@@ -307,30 +303,22 @@ export function buildSpecimenCatalog(): readonly SpecimenSection[] {
 
   for (const lv of LEVELS) {
     const slots: SpecimenSlot[] = [];
-    if (isDeep(lv)) {
-      for (const target of lv.map.targets) {
-        const entryRooms = target.entries.map((e) => e.roomId);
-        let id: string | null = null;
-        for (const rId of entryRooms) {
-          const room = ROOMS[rId];
-          if (room) {
-            id = room.human;
-            break;
-          }
-        }
-        if (!id) {
-          const head = target.head ?? `human/${target.short.toLowerCase()}_head`;
-          const m = /^human\/(.+)_head$/.exec(head);
-          if (m) id = m[1]!;
-        }
-        if (id) pushSpecimen(slots, id, lv.id, workOrderNumber(lv.id), entryRooms);
-      }
-    } else {
-      const entryRooms = lv.map.entries.map((e) => e.roomId);
+    for (const target of lv.map.targets) {
+      const entryRooms = target.entries.map((e) => e.roomId);
+      let id: string | null = null;
       for (const rId of entryRooms) {
         const room = ROOMS[rId];
-        if (room) pushSpecimen(slots, room.human, lv.id, workOrderNumber(lv.id), entryRooms);
+        if (room) {
+          id = room.human;
+          break;
+        }
       }
+      if (!id) {
+        const head = target.head ?? `human/${target.short.toLowerCase()}_head`;
+        const m = /^human\/(.+)_head$/.exec(head);
+        if (m) id = m[1]!;
+      }
+      if (id) pushSpecimen(slots, id, lv.id, workOrderNumber(lv.id), entryRooms);
     }
     if (slots.length > 0) sections.push({ levelId: lv.id, levelNum: workOrderNumber(lv.id), slots });
   }

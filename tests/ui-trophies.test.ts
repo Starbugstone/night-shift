@@ -356,7 +356,7 @@ describe('TrophiesScene headless navigation, room switching & modal interaction'
     const calls: string[] = [];
     const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
     const makeShell = (save: SaveData) => ({
-      ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: true },
+      ctx: { pointer, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: true },
       save,
       audio: { sfx() {} },
       input: { wheelDy: 0 },
@@ -370,8 +370,6 @@ describe('TrophiesScene headless navigation, room switching & modal interaction'
       toTrophies() {},
       toMemo() {},
       toFlight() {},
-      toAbduct() {},
-      toReport() {},
     }) as unknown as import('../src/core/shell').Shell;
 
     const tap = (scene: InstanceType<typeof TrophiesScene>, x: number, y: number) => {

@@ -23,7 +23,6 @@ import { CAT_MRRP_GAP, CAT_NOTICE, CAT_REARM, catPos } from '../src/flight/ambie
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { COW, COW_EARSHOT } from '../src/flight/grail';
 import { HazardField, type HazardDef } from '../src/flight/hazards';
-import { FlightScene } from '../src/flight/scene';
 import { CAT_BUBBLE, CAT_CRITTER, catLine } from '../src/flight/views/ambient';
 import { DETECTOR_TELLS } from '../src/flight/views/craft';
 import { FLIGHT_BUBBLES } from '../src/flight/views/overlays';
@@ -31,9 +30,9 @@ import { RED } from '../src/flight/views/tells';
 import { getLang, LANGS, setLang, tr } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { DeepLevelDef } from '../src/levels/types';
 import { C } from '../src/ui/theme';
 
 declare const process: { stdout: { write(s: string): void } };
@@ -59,7 +58,7 @@ class Recorder implements Audio {
 function context(audio: Audio): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
-    assets: { get: () => undefined }, audio, upgrades: new Set(), reducedMotion: false, tutorial: false, time: 0,
+    assets: { get: () => undefined }, audio, upgrades: new Set(), reducedMotion: false, firstPlay: false, time: 0,
   };
 }
 
@@ -272,33 +271,6 @@ function checkDeepDog(level: DeepLevelDef, k: number, alone: boolean, out: Anima
   if (!woof) out.problems.push(`${at}: no WOOF shown`);
 }
 
-function checkTutorialDog(level: TutorialLevelDef, k: number, out: AnimalCheck, drop: readonly SfxName[] = []): void {
-  const d = level.map.dogs[k]!;
-  const at = `${level.id} ${getLang()} dog ${k}`;
-  const audio = new Recorder(drop);
-  const scene = new FlightScene({ ctx: context(audio), level, spotted: 0, onLocked() {}, onQuit() {} });
-  out.animals++;
-  let sus = 0;
-  let ring = false;
-  let woof = false;
-  for (let f = 0; f < 48 && scene.state === 'fly'; f++) {
-    scene.saucer.x = d.x;
-    scene.saucer.y = d.y;
-    scene.saucer.vx = scene.saucer.vy = 0;
-    scene.update(DT);
-    sus = Math.max(sus, scene.sus.value);
-    if (f % 6 === 5) {
-      const view = draw(scene);
-      ring ||= ringShown(view, worldOf(view), d.x, d.y, d.rMin, d.rMax);
-      woof ||= findAll(view, (o) => o instanceof Text && o.text === tr().flight.woof && shown(o)).length > 0;
-    }
-  }
-  if (audio.count('bark') < 1) out.problems.push(`${at}: no bark while the saucer sat in its ring`);
-  if (sus <= 0 && scene.state !== 'spotted') out.problems.push(`${at}: its ring never raised suspicion`);
-  if (!ring) out.problems.push(`${at}: no ring drawn round it`);
-  if (!woof) out.problems.push(`${at}: no WOOF shown`);
-}
-
 /** A cow: from inside earshot (outside its ring) it moos and shows its amber ring each throw; landing on you fills the fuse. */
 function checkCow(level: DeepLevelDef, k: number, out: AnimalCheck): void {
   const d = level.map.hazards.filter((h) => h.type === 'cow')[k]!;
@@ -359,12 +331,7 @@ function checkFlock(level: DeepLevelDef, k: number, out: AnimalCheck): void {
   if (sus > 0) out.problems.push(`${at}: raised suspicion (${sus.toFixed(2)}): flocks are obstacles, not detectors`);
 }
 
-function checkAnimals(level: (typeof LEVELS)[number], out: AnimalCheck): void {
-  if (!isDeep(level)) {
-    const t = level as TutorialLevelDef;
-    for (let k = 0; k < t.map.dogs.length; k++) checkTutorialDog(t, k, out);
-    return;
-  }
+function checkAnimals(level: DeepLevelDef, out: AnimalCheck): void {
   const hz = level.map.hazards;
   const count = (type: HazardDef['type']): number => hz.filter((h) => h.type === type).length;
   for (let k = 0; k < count('dog'); k++) {
@@ -377,12 +344,13 @@ function checkAnimals(level: (typeof LEVELS)[number], out: AnimalCheck): void {
 
 describe('decor critters and detector animals (F20)', () => {
   it('walks every level, EN and FR, and every animal kind is met somewhere', () => {
-    expect(LEVELS.filter(isDeep).length).toBeGreaterThan(10);
+    expect(LEVELS.filter((l) => !isTraining(l)).length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
-    const deep = LEVELS.filter(isDeep);
+    const deep = LEVELS.filter((l) => !isTraining(l));
     expect(deep.some((l) => new DeepFlightScene({ ctx: context(new Recorder()), level: l, run: new DeepRun(l, 0), onLocked() {}, onSunrise() {}, onQuit() {} }).ambient.catCount > 0)).toBe(true);
     for (const type of ['dog', 'cow', 'flock'] as const) expect(deep.some((l) => l.map.hazards.some((h) => h.type === type)), type).toBe(true);
-    expect(LEVELS.some((l) => !isDeep(l) && (l as TutorialLevelDef).map.dogs.length > 0)).toBe(true);
+    // the training shifts fly the one engine (F6): their dogs are checked as every dog is
+    expect(LEVELS.filter((l) => isTraining(l)).every((l) => l.map.hazards.some((h) => h.type === 'dog'))).toBe(true);
   });
 
   it('every cat line has EN and FR text', () => {
@@ -399,7 +367,7 @@ describe('decor critters and detector animals (F20)', () => {
       const cats: CatCheck = { cats: 0, problems: [] };
       const animals: AnimalCheck = { animals: 0, problems: [] };
       inLangs(() => {
-        if (isDeep(level)) checkCats(level, cats);
+        checkCats(level, cats);
         checkAnimals(level, animals);
       });
       process.stdout.write(`[critters ${level.id}] ${cats.cats} cat checks, ${animals.animals} animal checks, ${cats.problems.length + animals.problems.length} problems\n`);
@@ -408,8 +376,8 @@ describe('decor critters and detector animals (F20)', () => {
   }
 
   describe('mutation checks', () => {
-    const birch = LEVELS.filter(isDeep).find((l) => l.map.theme === 'suburb' && !l.map.hazards.some((h) => h.type === 'dog'))!;
-    const dogLevel = LEVELS.filter(isDeep).find((l) => l.map.hazards.some((h) => h.type === 'dog'))!;
+    const birch = LEVELS.filter((l) => !isTraining(l)).find((l) => l.map.theme === 'suburb' && !l.map.hazards.some((h) => h.type === 'dog'))!;
+    const dogLevel = LEVELS.filter((l) => !isTraining(l)).find((l) => l.map.hazards.some((h) => h.type === 'dog'))!;
 
     it('catches a cat that is really a detector (a bark ring on its walk)', () => {
       const out: CatCheck = { cats: 0, problems: [] };
@@ -443,8 +411,8 @@ describe('decor critters and detector animals (F20)', () => {
     it('catches a dog that does not bark', () => {
       const out: AnimalCheck = { animals: 0, problems: [] };
       checkDeepDog(dogLevel, 0, true, out, ['bark']);
-      const tut = LEVELS.find((l) => !isDeep(l)) as TutorialLevelDef;
-      checkTutorialDog(tut, 0, out, ['bark']);
+      // a training dog too (L1's, on the one engine since F6)
+      checkDeepDog(LEVELS.find((l) => isTraining(l))!, 0, true, out, ['bark']);
       expect(out.problems.filter((p) => p.includes('no bark')).length).toBe(2);
     });
 
@@ -458,7 +426,7 @@ describe('decor critters and detector animals (F20)', () => {
           const c = this.detect(x, y, lit);
           return c >= 0 && this.defs[c]!.type === 'dog' ? c : -1;
         };
-        for (const level of LEVELS.filter(isDeep)) {
+        for (const level of LEVELS.filter((l) => !isTraining(l))) {
           const dogs = level.map.hazards.filter((h) => h.type === 'dog').length;
           for (let k = 0; k < dogs; k++) {
             const alone: AnimalCheck = { animals: 0, problems: [] };

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameContext, PointerState, RoomId } from '../src/contracts';
 import { createAbductScene } from '../src/abduct';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
@@ -26,7 +26,7 @@ function gameHost(level: DeepLevelDef, target: number, entry: number) {
     const pointer: PointerState = { x: 270, y: 480, down: false, pressed: false, released: false, kind: 'touch' };
     const ctx: GameContext = {
       pointer, assets: { get: () => undefined }, audio: setup.audio, upgrades: setup.upgrades,
-      tutorial: false, time: 0, reducedMotion: false,
+      firstPlay: false, time: 0, reducedMotion: false,
     };
     const roomId = level.map.targets[target]!.entries[entry]!.roomId;
     // the room takes its randomness from Math.random: hand it the model's seeded one
@@ -57,7 +57,7 @@ function gameHost(level: DeepLevelDef, target: number, entry: number) {
   };
 }
 
-const deep = LEVELS.filter((level): level is DeepLevelDef => level.kind === 'deep');
+const deep = LEVELS.filter((level): level is DeepLevelDef => !isTraining(level));
 
 describe('the difficulty model charges room time like the game', () => {
   it('walks every deep level', () => {

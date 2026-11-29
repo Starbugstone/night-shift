@@ -10,7 +10,7 @@ import { Container } from 'pixi.js';
 import type { GameContext } from '../src/contracts';
 import { DeepFlightScene, SPOT_SKIP } from '../src/flight/deep-scene';
 import { tr } from '../src/i18n';
-import { isDeep, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun, SUNRISE_WARN } from '../src/levels/run';
 import { deepStartEvent } from '../src/levels/humor';
 import { readSeconds } from '../src/core/read-time';
@@ -18,13 +18,13 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
 
 const DT = 1 / 60;
-const DEEP = LEVELS.filter(isDeep) as DeepLevelDef[];
+const DEEP = LEVELS.filter((l) => !isTraining(l)) as DeepLevelDef[];
 
 function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion: true, tutorial: false, time: 0,
+    reducedMotion: true, firstPlay: false, time: 0,
   };
 }
 

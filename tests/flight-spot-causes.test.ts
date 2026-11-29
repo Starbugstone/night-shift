@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import hazardsSource from '../src/flight/hazards.ts?raw';
 import { HazardField, SPOT_CAUSES, type HazardDef, type SpotCause } from '../src/flight/hazards';
 import { LANGS, table } from '../src/i18n';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef, DeepMap } from '../src/levels/types';
 
 type Theme = DeepMap['theme'];
@@ -61,7 +61,7 @@ interface Spot { level: DeepLevelDef; index: number; type: HazardDef['type']; sk
 
 function spots(): Spot[] {
   const types = detectorTypes();
-  return LEVELS.filter(isDeep).flatMap(level => {
+  return LEVELS.filter((l) => !isTraining(l)).flatMap(level => {
     const field = new HazardField(level.map.hazards);
     return level.map.hazards.flatMap((h, index) => types.has(h.type)
       ? [{ level, index, type: h.type, skin: (h as { skin?: string }).skin ?? '', cause: field.spotCause(index) }]
@@ -76,14 +76,14 @@ describe('spot causes on the maps', () => {
     const types = detectorTypes();
     for (const t of ['car', 'watcher', 'camera', 'steward', 'dog'] as const) expect(types.has(t), t).toBe(true);
     const all = spots();
-    expect(new Set(all.map(s => s.level.id)).size).toBe(LEVELS.filter(isDeep).length);
+    expect(new Set(all.map(s => s.level.id)).size).toBe(LEVELS.filter((l) => !isTraining(l)).length);
   });
 
   it('classifies every cause and every map theme', () => {
     for (const cause of SPOT_CAUSES) {
       expect(MODERN_CAUSES.has(cause) || HOME[cause] !== undefined, `${cause}: add it to MODERN_CAUSES or HOME`).toBe(true);
     }
-    for (const level of LEVELS.filter(isDeep)) {
+    for (const level of LEVELS.filter((l) => !isTraining(l))) {
       expect(MODERN.has(level.map.theme) || PERIOD.has(level.map.theme), `${level.id}: classify theme ${level.map.theme}`).toBe(true);
     }
   });

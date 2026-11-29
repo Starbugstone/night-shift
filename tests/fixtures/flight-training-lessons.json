@@ -1,0 +1,179 @@
+{
+ "recordedAt": "preprod 6ec6954 (FlightScene, tests/training-flight-harness.ts flyTutorial)",
+ "prompts": {
+  "farm_window|first|steady|en": [
+   "0:Drag anywhere to fly",
+   "40:Let go to hover",
+   "57:Cross the road behind the pickup",
+   "98:Let go to hover",
+   "273:-"
+  ],
+  "farm_window|first|steady|fr": [
+   "0:Glissez n’importe où pour voler",
+   "40:Lâchez pour faire du surplace",
+   "57:Traversez la route derrière le pick-up",
+   "98:Lâchez pour faire du surplace",
+   "273:-"
+  ],
+  "farm_window|first|skilled|en": [
+   "0:Drag anywhere to fly",
+   "43:Let go to hover",
+   "65:Cross the road behind the pickup",
+   "104:Let go to hover",
+   "308:-"
+  ],
+  "farm_window|first|skilled|fr": [
+   "0:Glissez n’importe où pour voler",
+   "43:Lâchez pour faire du surplace",
+   "65:Traversez la route derrière le pick-up",
+   "104:Lâchez pour faire du surplace",
+   "308:-"
+  ],
+  "farm_window|first|casual|en": [
+   "0:Drag anywhere to fly",
+   "43:Let go to hover",
+   "56:Cross the road behind the pickup",
+   "109:Let go to hover",
+   "339:-"
+  ],
+  "farm_window|first|casual|fr": [
+   "0:Glissez n’importe où pour voler",
+   "43:Lâchez pour faire du surplace",
+   "56:Traversez la route derrière le pick-up",
+   "109:Lâchez pour faire du surplace",
+   "339:-"
+  ],
+  "farm_window|replay|steady|en": [],
+  "farm_window|replay|steady|fr": [],
+  "farm_window|replay|skilled|en": [],
+  "farm_window|replay|skilled|fr": [],
+  "farm_window|replay|casual|en": [],
+  "farm_window|replay|casual|fr": [],
+  "farm_chimney|first|steady|en": [
+   "0:Drag anywhere to fly",
+   "40:Let go to hover",
+   "78:Cross the road behind the pickup",
+   "109:Let go to hover",
+   "303:Hover in a ring for 1 s to lock on",
+   "304:-"
+  ],
+  "farm_chimney|first|steady|fr": [
+   "0:Glissez n’importe où pour voler",
+   "40:Lâchez pour faire du surplace",
+   "78:Traversez la route derrière le pick-up",
+   "109:Lâchez pour faire du surplace",
+   "303:1 s dans un anneau pour verrouiller",
+   "304:-"
+  ],
+  "farm_chimney|first|skilled|en": [
+   "0:Drag anywhere to fly",
+   "43:Let go to hover",
+   "89:Cross the road behind the pickup",
+   "119:Let go to hover",
+   "352:-"
+  ],
+  "farm_chimney|first|skilled|fr": [
+   "0:Glissez n’importe où pour voler",
+   "43:Lâchez pour faire du surplace",
+   "89:Traversez la route derrière le pick-up",
+   "119:Lâchez pour faire du surplace",
+   "352:-"
+  ],
+  "farm_chimney|first|casual|en": [
+   "0:Drag anywhere to fly",
+   "43:Let go to hover",
+   "84:Cross the road behind the pickup",
+   "128:Let go to hover",
+   "384:-"
+  ],
+  "farm_chimney|first|casual|fr": [
+   "0:Glissez n’importe où pour voler",
+   "43:Lâchez pour faire du surplace",
+   "84:Traversez la route derrière le pick-up",
+   "128:Lâchez pour faire du surplace",
+   "384:-"
+  ],
+  "farm_chimney|replay|steady|en": [],
+  "farm_chimney|replay|steady|fr": [],
+  "farm_chimney|replay|skilled|en": [],
+  "farm_chimney|replay|skilled|fr": [],
+  "farm_chimney|replay|casual|en": [],
+  "farm_chimney|replay|casual|fr": [],
+  "laundry_skylight|replay|steady|en": [
+   "54:Fly between the two streetlights",
+   "102:-"
+  ],
+  "laundry_skylight|replay|steady|fr": [
+   "54:Passez entre les deux lampadaires",
+   "102:-"
+  ],
+  "laundry_skylight|replay|skilled|en": [
+   "67:Fly between the two streetlights",
+   "171:-"
+  ],
+  "laundry_skylight|replay|skilled|fr": [
+   "67:Passez entre les deux lampadaires",
+   "171:-"
+  ],
+  "laundry_skylight|replay|casual|en": [
+   "156:Fly between the two streetlights",
+   "204:-"
+  ],
+  "laundry_skylight|replay|casual|fr": [
+   "156:Passez entre les deux lampadaires",
+   "204:-"
+  ],
+  "laundry_loading|replay|steady|en": [
+   "74:Fly between the two streetlights",
+   "122:-"
+  ],
+  "laundry_loading|replay|steady|fr": [
+   "74:Passez entre les deux lampadaires",
+   "122:-"
+  ],
+  "laundry_loading|replay|skilled|en": [
+   "97:Fly between the two streetlights",
+   "145:-"
+  ],
+  "laundry_loading|replay|skilled|fr": [
+   "97:Passez entre les deux lampadaires",
+   "145:-"
+  ],
+  "laundry_loading|replay|casual|en": [
+   "96:Fly between the two streetlights",
+   "195:-"
+  ],
+  "laundry_loading|replay|casual|fr": [
+   "96:Passez entre les deux lampadaires",
+   "195:-"
+  ]
+ },
+ "ticks": {
+  "farm_window": [
+   "250@0.267",
+   "265@0.517",
+   "279@0.750"
+  ],
+  "farm_chimney": [
+   "319@0.267",
+   "334@0.517",
+   "348@0.750"
+  ],
+  "laundry_skylight": [
+   "270@0.267",
+   "285@0.517",
+   "299@0.750"
+  ],
+  "laundry_loading": [
+   "375@0.267",
+   "390@0.517",
+   "404@0.750"
+  ]
+ },
+ "locks": {
+  "farm_window": 294,
+  "farm_chimney": 363,
+  "laundry_skylight": 314,
+  "laundry_loading": 419
+ }
+}

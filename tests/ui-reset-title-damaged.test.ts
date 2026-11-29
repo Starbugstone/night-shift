@@ -32,7 +32,7 @@ function boot(disk: ReturnType<typeof memStore>, preprod: boolean) {
   const pointer = { x: 0, y: 0, down: false, pressed: false, released: false };
   const sfx: string[] = [];
   const shell = {
-    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx: (n: string) => sfx.push(n) }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: false },
+    ctx: { pointer, assets: { get: () => undefined }, audio: { sfx: (n: string) => sfx.push(n) }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: false },
     get save() { return saves.save; },
     get saveStatus(): SaveStatus { return saves.status; },
     audio: { sfx: (n: string) => sfx.push(n) },

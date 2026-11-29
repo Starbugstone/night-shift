@@ -6,11 +6,11 @@
 // - "Parking ring: Zib" (the 2199 payoff) needed L12 delivered *and* exactly Senior Abductor, which no fresh
 //   player can hold by then.
 // Two journeys walk LEVELS in the order the game offers them (nextDispatchIndex), with the real
-// applyDeepRun (L1/L2 through summaryOfAttempt): a perfect one (every star on the first try) and a minimal one (the delivery star only).
+// applyDeepRun (L1/L2 as one flight and room played into a DeepRun): a perfect one (every star on the first try) and a minimal one (the delivery star only).
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
 import { LANGS, setLang, tr } from '../src/i18n';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import { applyDeepRun, MAX_STARS, nextDispatchIndex, RANKS, rankFor, totalStars, type RunOutcome } from '../src/levels/progress';
 import { defaultSave, validateSave, type LevelId, type SaveData } from '../src/levels/save';
 import { deepPar, type LevelDef } from '../src/levels/types';
@@ -23,8 +23,8 @@ type Play = 'perfect' | 'minimal';
 
 function play(save: SaveData, level: LevelDef, how: Play): RunOutcome {
   const pickup = level.map.collectible?.id;
-  if (!isDeep(level)) {
-    const roomId = level.map.entries[0]!.roomId;
+  if (isTraining(level)) {
+    const roomId = level.map.targets.flatMap((t) => t.entries)[0]!.roomId;
     const abduct: AbductResult = {
       delivered: true, woke: how === 'minimal', timeSec: how === 'perfect' ? 5 : 999, bonks: 0, dignity: 90, snores: 0,
       itemsStolen: [], aborted: false,

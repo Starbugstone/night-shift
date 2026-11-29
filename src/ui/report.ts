@@ -12,7 +12,7 @@ import { panelPath, roundRect } from '../core/gfx/shapes';
 import { Label, Paragraph, measure, wrapLines } from '../core/gfx/text';
 import type { Shell } from '../core/shell';
 import { itemsPhrase, vrellComment } from '../levels/humor';
-import { isDeep, targetCount } from '../levels/levels';
+import { targetCount } from '../levels/levels';
 import { continueIndex, countStars, type RunOutcome } from '../levels/progress';
 import { fmt, gt, localArt, tr } from '../i18n';
 import { fmtTime } from './draw';
@@ -70,13 +70,10 @@ export interface ReportModel {
   readings: readonly string[];
 }
 
-/**
- * Every report (docs/ENGINE-MERGE.md R2): the level's `reportForm` picks the form. Until F5 a map without targets
- * (L1, L2) can only file the one-specimen form.
- */
+/** Every report (docs/ENGINE-MERGE.md R2): the level's `reportForm` picks the form. */
 export function deepReport(run: ShiftRecord, outcome: RunOutcome): ReportModel {
   const lv = run.level;
-  if (isDeep(lv) && (lv.reportForm !== 'single' || !run.lastRoom)) return shiftReport(run, lv, outcome);
+  if (lv.reportForm !== 'single' || !run.lastRoom) return shiftReport(run, lv, outcome);
   return singleReport(run, run.lastRoom!, outcome);
 }
 

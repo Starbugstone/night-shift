@@ -5,11 +5,10 @@ import type { AbductResult, FlightResult, HelperId, PointerState, RoomId } from 
 import { createAbductScene, emitterPoint } from '../abduct';
 import { SynthAudio } from '../audio/sfx';
 import { DeepFlightScene } from '../flight/deep-scene';
-import { FlightScene } from '../flight/scene';
 import { FIELD_CHECK, FIELD_CHECK_INDEX, FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../levels/field-check';
-import { LEVELS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms, roomRulesOf } from '../levels/levels';
-import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked, setUnlockEverything, summaryOfAttempt } from '../levels/progress';
-import { DeepRun, choiceOfAttempt, recordOfAttempt, type ChoiceRecord } from '../levels/run';
+import { LEVELS, deepSlot, isRoomId, isTraining, levelIndexForRoom, levelRooms, roomRulesOf } from '../levels/levels';
+import { applyDeepRun, backfillSpecimens, continueIndex, isLevelUnlocked, setUnlockEverything } from '../levels/progress';
+import { DeepRun, runOfAttempt, type ChoiceRecord } from '../levels/run';
 import type { DeepLevelDef, LevelDef } from '../levels/types';
 import { clearSave, loadSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
 import { SaveSession } from './save-session';
@@ -132,7 +131,7 @@ export class Game implements Shell {
   /** v0.2 damaged save: the save and what the loader found (src/core/save-session.ts). */
   private readonly saves: SaveSession;
   /** Live flight scene (for debug/tests). */
-  flight: FlightScene | DeepFlightScene | null = null;
+  flight: DeepFlightScene | null = null;
   /** The deep shift in progress (L3+), if any. */
   run: DeepRun | null = null;
   /** v0.2 helpers & bay: ECONOMY, or `?economy=shop|helpers` in dev and e2e builds (docs/guides/economy-switch.md). */
@@ -165,7 +164,7 @@ export class Game implements Shell {
       audio: this.audio,
       upgrades: activeAids(this._save, this.economy),
       saucerLook: lookOf(this._save.cosmetics),
-      tutorial: false,
+      firstPlay: false,
       time: 0,
       reducedMotion: watchReducedMotion((r) => (this.ctx.reducedMotion = r)),
     };
@@ -387,7 +386,6 @@ export class Game implements Shell {
   private practiceRecital(i: number): void {
     this.ctx.hunt = undefined;
     const level = LEVELS[i]!;
-    if (!isDeep(level)) return;
     const run = new DeepRun(level, i);
     const finish = () => this.toMemo(i);
     this.scenes.go('flight', () => new DeepFlightScene({ ctx: this.ctx, level, run, practice: true,
@@ -428,7 +426,7 @@ export class Game implements Shell {
     this.ctx.hunt = undefined;
     const practice = new DeepRun(FIELD_CHECK, FIELD_CHECK_INDEX);
     this.scenes.go('flight', () => {
-      this.ctx.tutorial = false;
+      this.ctx.firstPlay = false;
       this.flight = new DeepFlightScene({
         ctx: this.ctx, level: FIELD_CHECK, run: practice, practice: true,
         onLocked: (target, entry) => {
@@ -472,83 +470,28 @@ export class Game implements Shell {
     if (!this.save.fieldCheckSeen) this.setStoryMark({ ...this.save, fieldCheckSeen: true });
   }
 
-  /** `resume`: back to flight from the room choice, at that attempt's ring (L1/L2; a deep shift keeps its run). */
-  toFlight(levelIndex: number, spotted = 0, hunt?: HuntTarget, resume?: FlightResult): void {
+  /** Every level flies the one engine: a fresh shift (the training shifts in their deep form, docs/ENGINE-MERGE.md F6). */
+  toFlight(levelIndex: number, _spotted = 0, hunt?: HuntTarget): void {
     this.ctx.hunt = hunt;
     const i = clampLevel(levelIndex);
-    const level = LEVELS[i]!;
-    if (isDeep(level)) {
-      // a deep level always starts a fresh shift
-      this.run = new DeepRun(level, i);
-      this.toDeepFlight(this.run);
-      return;
-    }
-    this.run = null;
-    this.scenes.go('flight', () => {
-      this.ctx.tutorial = i === 0 && !this._save.levels.level1.delivered;
-      let done = false;
-      const scene = new FlightScene({
-        ctx: this.ctx,
-        level,
-        spotted,
-        resume,
-        onLocked: (r) => {
-          if (done) return;
-          done = true;
-          // dive in: the iris closes on the saucer and opens from the beam emitter in the room
-          const from = scene.screenFocus();
-          const to = emitterPoint(r.roomId);
-          this.toAbduct(i, r.roomId, r, { style: 'iris', x: from.x, y: from.y, toX: to.x, toY: to.y });
-        },
-        onQuit: () => {
-          if (done) return;
-          done = true;
-          this.toWorkOrders();
-        },
-      });
-      this.flight = scene;
-      return scene;
-    });
+    this.run = new DeepRun(LEVELS[i]!, i);
+    this.toDeepFlight(this.run);
   }
 
-  toAbduct(levelIndex: number, room: RoomId, flight: FlightResult, transition?: Transition): void {
+  /**
+   * Debug: the report of one flight and room played into a fresh shift (`runOfAttempt`). Saved only with `persist`,
+   * through the one report route.
+   */
+  private demoReport(levelIndex: number, abduct: AbductResult, flight: FlightResult, persist: boolean): void {
     const i = clampLevel(levelIndex);
-    const level = LEVELS[i]!;
-    if (isDeep(level)) {
-      // abort screen's "Retry room" on a deep route, or a debug jump: run it as a deep shift
-      this.startRoom(room);
+    const run = runOfAttempt(LEVELS[i]!, i, abduct, flight);
+    if (persist) {
+      this.run = run;
+      this.toDeepReport(run);
       return;
     }
-    this.scenes.go(
-      'abduct',
-      () => {
-        this.flight = null;
-        let done = false;
-        const firstPlay = !this._save.levels[level.id].delivered;
-        return createAbductScene(this.ctx, { levelId: level.id, roomId: room, rules: roomRulesOf(level), firstPlay }, (res) => {
-          if (done) return;
-          done = true;
-          // a failed or abandoned room: the room choice, as on every level (docs/ENGINE-MERGE.md G1, Q4)
-          if (res.aborted || !res.delivered) this.toAttemptChoice(i, room, flight, res);
-          // the specimen leaves in a flash of beam light, which carries over into the report
-          else this.toReport(i, res, flight, true, { style: 'flash' });
-        });
-      },
-      false,
-      transition,
-    );
-  }
-
-  toReport(levelIndex: number, abduct: AbductResult, flight: FlightResult, persist = true, transition?: Transition): void {
-    const i = clampLevel(levelIndex);
-    const level = LEVELS[i]!;
-    const outcome = applyDeepRun(this._save, level.id, summaryOfAttempt(level, abduct, flight));
-    if (persist) this.setSave(outcome.save);
-    const advance = persist ? this.practiceAfter(level, outcome.stars[0] === true, outcome.save) : undefined;
-    const film = persist ? this.filmAfter(LEVELS[i]!.id, outcome.stars[0] === true) : undefined;
-    const watch = film ? () => this.playFilm(film, advance ?? (() => this.continueAfter(i))) : undefined;
-    this.scenes.go('report', () => new ReportScene(this, i, deepReport(recordOfAttempt(level, i, abduct, flight), outcome), outcome,
-      advance, watch, watch && tr().films.watch), false, transition);
+    const outcome = applyDeepRun(this._save, run.level.id, run.summary());
+    this.scenes.go('report', () => new ReportScene(this, i, deepReport(run, outcome), outcome));
   }
 
   /**
@@ -571,32 +514,13 @@ export class Game implements Shell {
     );
   }
 
-  /**
-   * An L1/L2 room failed or was abandoned (docs/ENGINE-MERGE.md G1, Q4): Retry runs the room again on the same flight,
-   * Back to flight hovers at that ring with the attempt's clock, sightings and pickup kept, Abandon goes to Work Orders.
-   * Nothing is saved. Until F6 these attempts fly outside a `DeepRun`.
-   */
-  toAttemptChoice(levelIndex: number, room: RoomId, flight: FlightResult, res: AbductResult): void {
-    const i = clampLevel(levelIndex);
-    this.toChoice(choiceOfAttempt(LEVELS[i]!, res, flight), {
-      retry: () => this.toAbduct(i, room, flight),
-      backToFlight: () => this.toFlight(i, flight.spotted, this.ctx.hunt, flight),
-      quit: () => this.toWorkOrders(),
-    });
-  }
-
   // ---------------------------------------------------------------- deep shifts (L3+)
 
-  /** Jump straight into a room (?room=, debug). Deep routes get a fresh shift around them. */
+  /** Jump straight into a room (?room=, debug), with a fresh shift around it. */
   startRoom(room: RoomId): void {
     this.ctx.hunt = undefined;
     const li = levelIndexForRoom(room);
     const level = LEVELS[li]!;
-    if (!isDeep(level)) {
-      this.run = null;
-      this.toAbduct(li, room, { roomId: room, timeSec: 0, spotted: 0 });
-      return;
-    }
     const slot = deepSlot(level, room)!;
     const run = new DeepRun(level, li);
     this.run = run;
@@ -609,7 +533,8 @@ export class Game implements Shell {
     this.scenes.go(
       'flight',
       () => {
-        this.ctx.tutorial = false;
+        // the level's first play shows its first-play lessons (the L1 steering steps, the farm verge)
+        this.ctx.firstPlay = !this._save.levels[level.id].delivered;
         let done = false;
         const scene = new DeepFlightScene({
           ctx: this.ctx,
@@ -656,7 +581,7 @@ export class Game implements Shell {
       'abduct',
       () => {
         this.flight = null;
-        this.ctx.tutorial = false;
+        this.ctx.firstPlay = false;
         let done = false;
         const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: roomRulesOf(level), firstPlay: !this._save.levels[level.id].delivered }, (res) => {
           if (done) return;
@@ -717,7 +642,6 @@ export class Game implements Shell {
     const li = levelIndexForRoom(room);
     const level = LEVELS[li]!;
     const res: AbductResult = { delivered: false, woke: false, timeSec: 6, bonks: 0, dignity: 100, snores: 0, itemsStolen: [], aborted: true };
-    if (!isDeep(level)) return this.toAttemptChoice(li, room, { roomId: room, timeSec: 10, spotted: 0 }, res);
     const slot = deepSlot(level, room)!;
     const run = new DeepRun(level, li);
     this.run = run;
@@ -741,8 +665,9 @@ export class Game implements Shell {
     });
     window.__nightShift = {
       workOrders: LEVELS.map((level, i) => ({
-        id: level.id, kind: level.kind, num: i + 1,
-        rings: (level.kind === 'tutorial' ? level.map.entries : level.map.targets.flatMap(t => t.entries)).map(e => e.roomId),
+        // 'tutorial': a training shift, flown along the fixed approaches of scripts/tutorial-approaches.cjs
+        id: level.id, kind: isTraining(level) ? 'tutorial' : 'deep', num: i + 1,
+        rings: level.map.targets.flatMap(t => t.entries).map(e => e.roomId),
       })),
       honestPace: SLOWEST_HONEST_PACE,
       get scene() {
@@ -835,10 +760,10 @@ export class Game implements Shell {
               const room = firstRoom(li);
               const a = { ...demoAbduct(true), ...o.abduct };
               const f: FlightResult = { roomId: room, timeSec: 14.2, spotted: 1, ...o.flight };
-              return game.toReport(li, a, f, o.persist ?? false);
+              return game.demoReport(li, a, f, o.persist ?? false);
             }
             const room = firstRoom(lvl);
-            return game.toReport(lvl, demoAbduct(true), { roomId: room, timeSec: 14.2, spotted: 1 }, false);
+            return game.demoReport(lvl, demoAbduct(true), { roomId: room, timeSec: 14.2, spotted: 1 }, false);
           }
           case 'choice': {
             // arg: level number or room id; the card after abandoning that room

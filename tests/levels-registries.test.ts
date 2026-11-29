@@ -15,7 +15,7 @@ import { ROOMS } from '../src/abduct/rooms';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { fmt, LANGS, setLang, TABLES, type Lang } from '../src/i18n';
 import { deepComment, deepStartEvent, deepZibLine, vrellComment } from '../src/levels/humor';
-import { formatOrderNumber, isDeep, LEVELS, levelRooms, workOrderNumber } from '../src/levels/levels';
+import { formatOrderNumber, isTraining, LEVELS, levelRooms, workOrderNumber } from '../src/levels/levels';
 import { DeepRun, endsAtSunrise } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { shownStarLabels } from '../src/ui/star-labels';
@@ -25,7 +25,7 @@ afterAll(() => setLang('en'));
 /** How many specimens a level asks for. L8 is a time trial: four apes (two per troop) and Echo. */
 function specimens(l: LevelDef): number {
   if (l.id === 'level8') return 5;
-  return isDeep(l) ? l.map.targets.length : 1;
+  return !isTraining(l) ? l.map.targets.length : 1;
 }
 
 /** The specimen counts a line claims ("Three specimens", "All three", "both"...). */
@@ -72,7 +72,7 @@ function context(): GameContext {
   return {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(),
-    reducedMotion: true, tutorial: false, time: 0,
+    reducedMotion: true, firstPlay: false, time: 0,
   };
 }
 function flight(l: DeepLevelDef): DeepFlightScene {
@@ -101,7 +101,7 @@ describe('per-level registries', () => {
     for (const lang of LANGS) {
       setLang(lang);
       for (const l of LEVELS) {
-        const bad = wrongCounts(l, isDeep(l) ? deepComments(l) : tutorialComments(l), lang);
+        const bad = wrongCounts(l, !isTraining(l) ? deepComments(l) : tutorialComments(l), lang);
         if (bad.length > 0) failing.set(l.id, [...(failing.get(l.id) ?? []), ...bad.map(b => `${lang}: ${b}`)]);
       }
     }
@@ -120,7 +120,7 @@ describe('per-level registries', () => {
       const pools = Object.entries(TABLES[lang].humor.deepComments).flatMap(([pool, lines]) => Array.isArray(lines)
         ? (lines as readonly string[]).map(line => ({ pool, re: new RegExp(`^${line.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{\w+\\?\}/g, '-?\\d+')}$`) }))
         : []);
-      for (const l of LEVELS.filter(isDeep)) {
+      for (const l of LEVELS.filter((l) => !isTraining(l))) {
         for (const c of deepComments(l)) {
           if (singular[lang].test(c)) failing.add(pools.find(p => p.re.test(c))?.pool ?? `${l.id}: ${c}`);
         }
@@ -134,7 +134,7 @@ describe('per-level registries', () => {
       setLang(lang);
       for (const l of LEVELS) {
         expect(wrongCounts(l, shownStarLabels(l), lang), `${lang} ${l.id} star labels`).toEqual([]);
-        if (!isDeep(l)) continue;
+        if (isTraining(l)) continue;
         const scene = flight(l);
         expect(wrongCounts(l, [scene.bannerBody], lang), `${lang} ${l.id} banner objective`).toEqual([]);
         // no sunrise on a shift that doesn't end at sunrise (v0.2 presentation: was elapsed shifts only)
@@ -161,7 +161,7 @@ describe('per-level registries', () => {
 
   it('opens every deep shift with a Zib line in EN and FR', () => {
     const missing: string[] = [];
-    for (const l of LEVELS.filter(isDeep)) {
+    for (const l of LEVELS.filter((l) => !isTraining(l))) {
       const evt = deepStartEvent(l.id);
       if (!evt) {
         missing.push(l.id);

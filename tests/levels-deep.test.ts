@@ -7,7 +7,7 @@ import { circleSegment } from '../src/flight/geometry';
 import { LOCK, POWER_LINE, RING_R, SAUCER } from '../src/flight/sim';
 import { abductFailLine, deepComment, DEEP_ZIB, SPOT_CAPTIONS, sunriseMemo } from '../src/levels/humor';
 import { LEVEL3, LEVEL4 } from '../src/levels/deep-levels';
-import { LEVELS, ROOM_IDS, deepSlot, isDeep, isRoomId, levelIndexForRoom, levelRooms } from '../src/levels/levels';
+import { LEVELS, ROOM_IDS, deepSlot, isTraining, isRoomId, levelIndexForRoom, levelRooms } from '../src/levels/levels';
 import { DEEP_PAY_MULT, MAX_STARS, UPGRADES, applyDeepRun, computeStars, isLevelUnlocked, totalStars } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { DeepFlightSim } from '../src/flight/deep-sim';
@@ -22,8 +22,8 @@ function abduct(over: Partial<AbductResult> = {}): AbductResult {
 
 describe('levels and routes', () => {
   it('keeps two training levels and derives the maximum stars from the dispatch list', () => {
-    // every level after the two tutorials is deep
-    expect(LEVELS.map((l) => l.kind)).toEqual(['tutorial', 'tutorial', ...LEVELS.slice(2).map(() => 'deep')]);
+    // the two training shifts come first; every level after them is a full shift (one level shape since G2)
+    expect(LEVELS.map((l) => l.card ?? 'shift')).toEqual(['training', 'training', ...LEVELS.slice(2).map(() => 'shift')]);
     // three stars a level, plus the town pickup star on every level with a map pickup (all but L1)
     expect(MAX_STARS).toBe(LEVELS.length * 3 + LEVELS.filter((l) => l.map.collectible).length);
   });
@@ -178,7 +178,7 @@ describe('deep maps', () => {
     const rings = m.targets.flatMap((t) => t.entries);
 
     it(`${lv.id}: sizes and budgets match the design`, () => {
-      expect(isDeep(lv)).toBe(true);
+      expect(!isTraining(lv)).toBe(true);
       expect(m.w).toBe(2160);
       expect(m.h).toBe(lv.id === 'level3' ? 2880 : 3840);
       expect(lv.budgetSec).toBe(lv.id === 'level3' ? 420 : 480);

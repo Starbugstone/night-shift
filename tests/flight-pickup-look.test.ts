@@ -18,15 +18,14 @@ import { Container, type ContainerChild } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { GameContext, PointerState, Vec2 } from '../src/contracts';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
 import { RoamView } from '../src/flight/roam-view';
 import { PICKUP_LOOK } from '../src/flight/pickup-look';
 import { PICKUP_LOOK_LABEL, PickupLook } from '../src/flight/views/pickup-look';
 import { FLIGHT_HUD, LOCK } from '../src/flight/sim';
 import { TIME_CAR } from '../src/flight/time-car';
-import { LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber, isTraining } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, LevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 
 const DT = 1 / 60;
 /** A pickup body may bob or turn in place (an ape bolting, a person yawning), never travel this far. */
@@ -42,7 +41,7 @@ function expectedPickups(level: LevelDef): { kind: Kind; label: string }[] {
   const out: { kind: Kind; label: string }[] = [];
   const c = level.map.collectible;
   if (c) out.push({ kind: c.id === 'time_car' ? 'time_car' : 'town', label: c.id });
-  if (level.kind === 'deep') {
+  if (!isTraining(level)) {
     level.map.targets.forEach((tg, ti) => tg.troop?.trails.forEach((_, e) => out.push({ kind: 'ape', label: `ape ${ti}:${e}` })));
   }
   return out;
@@ -73,7 +72,7 @@ function context(sounds: string[]): GameContext {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined },
     audio: { sfx: (name: string) => { sounds.push(name); }, speak() {}, hush() {} } as never,
-    upgrades: new Set(), reducedMotion: false, tutorial: false, time: 0,
+    upgrades: new Set(), reducedMotion: false, firstPlay: false, time: 0,
   };
 }
 
@@ -167,31 +166,8 @@ function checkLevel(level: LevelDef, tamper?: (view: Container) => void): string
   const bad: string[] = [];
   const expected = expectedPickups(level);
   const sounds: string[] = [];
-  if (level.kind === 'tutorial') {
-    if (!expected.length) return bad;
-    const make = (): { scene: FlightScene; ctx: GameContext } => {
-      const ctx = context(sounds);
-      const scene = new FlightScene({ ctx, level: level as TutorialLevelDef, spotted: 0, onLocked() {}, onQuit() {} });
-      tamper?.(scene.view);
-      return { scene, ctx };
-    };
-    const first = make();
-    const found = looks(first.scene.view).length;
-    if (found !== expected.length) bad.push(`${level.id}: ${found} PickupLook for ${expected.length} map pickups`);
-    bad.push(...ringHidden(level, first.scene.view));
-    const { scene, ctx } = make();
-    const c = scene.collectible!;
-    const pickup: Pickup = { kind: 'town', label: c.def.id, at: () => c.position, caught: () => c.collected, progress: () => c.progress };
-    bad.push(...flyCatch(level, scene, ctx, sounds, pickup, () => {
-      const s = scene.saucer;
-      s.x = c.position.x;
-      s.y = c.position.y;
-      s.vx = s.vy = 0;
-      scene.sus.value = 0;
-    }, 4));
-    return bad;
-  }
-  const deep = level as DeepLevelDef;
+  // the training shifts fly the one engine since F6: their pickups are caught as every level's are
+  const deep = level;
   {
     const ctx = context(sounds);
     const scene = deepScene(deep, ctx);
@@ -269,7 +245,7 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
   });
 
   // mutation checks: each old divergence, put back, must fail the walk
-  const LEVEL8 = LEVELS.find((l) => l.kind === 'deep' && l.map.targets.some((t) => t.troop))!;
+  const LEVEL8 = LEVELS.find((l) => !isTraining(l) && l.map.targets.some((t) => t.troop))!;
   const TOWN = LEVELS.find((l) => l.map.collectible && l.map.collectible.id !== 'time_car')!;
 
   it('mutation: an ape that slides up and shrinks while it is hovered fails', () => {

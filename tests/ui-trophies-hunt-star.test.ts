@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult, MapCollectibleId } from '../src/contracts';
 import type { Shell } from '../src/core/shell';
 import { LANGS, setLang, tr } from '../src/i18n';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import { applyDeepRun, type RunOutcome } from '../src/levels/progress';
 import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
 import type { LevelDef } from '../src/levels/types';
@@ -18,7 +18,7 @@ afterEach(() => setLang('en'));
 
 function shell(save: SaveData): Shell {
   return {
-    ctx: { pointer: { x: 0, y: 0, down: false, pressed: false, released: false }, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), tutorial: false, time: 0, reducedMotion: true },
+    ctx: { pointer: { x: 0, y: 0, down: false, pressed: false, released: false }, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, time: 0, reducedMotion: true },
     save, preprod: false, audio: { sfx() {} }, input: { wheelDy: 0 }, assets: { get: () => undefined },
     setSave() {}, toTitle() {}, toWorkOrders() {}, toTrophies() {}, toMemo() {},
   } as unknown as Shell;
@@ -26,9 +26,9 @@ function shell(save: SaveData): Shell {
 
 /** One shift on `level` with its pickup aboard: failed (sunrise / not delivered) or delivered. */
 function shift(save: SaveData, level: LevelDef, pickup: MapCollectibleId, delivered: boolean): RunOutcome {
-  if (!isDeep(level)) {
+  if (isTraining(level)) {
     const abduct: AbductResult = { delivered, woke: false, timeSec: 10, bonks: 0, dignity: 90, snores: 0, itemsStolen: [], aborted: false };
-    const flight: FlightResult = { roomId: level.map.entries[0]!.roomId, timeSec: 10, spotted: 0, mapCollectible: pickup };
+    const flight: FlightResult = { roomId: level.map.targets.flatMap((t) => t.entries)[0]!.roomId, timeSec: 10, spotted: 0, mapCollectible: pickup };
     return applyAttempt(save, level.id as LevelId, abduct, flight, () => 0);
   }
   const n = level.map.targets.length;

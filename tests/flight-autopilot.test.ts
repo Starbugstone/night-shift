@@ -3,8 +3,8 @@
 // successes), and a naive beeline gets caught, so the maps are not trivially open. Levels whose
 // flight needs its own driver are named in OWN_DRIVER with the test that proves them.
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../src/levels/levels';
-import type { DeepLevelDef, LevelDef } from '../src/levels/types';
+import { LEVELS, isTraining } from '../src/levels/levels';
+import type { DeepLevelDef } from '../src/levels/types';
 import { autopilotController, runHeadless, type HeadlessResult } from './flight-deep-harness';
 import { BEELINE_DELAYS, beelineFlight } from './difficulty/beeline';
 
@@ -30,8 +30,7 @@ const OWN_DRIVER: Readonly<Record<string, string>> = {
   level11: 'tests/flight-1953.test.ts',
 };
 
-const isDeep = (level: LevelDef): level is DeepLevelDef => level.kind === 'deep';
-const DEEP = LEVELS.filter(isDeep);
+const DEEP = LEVELS.filter((l) => !isTraining(l));
 /** Test files in this folder (paths only, nothing is loaded). */
 const TEST_FILES = new Set(Object.keys(import.meta.glob('./*.test.ts')).map((path) => `tests/${path.slice(2)}`));
 

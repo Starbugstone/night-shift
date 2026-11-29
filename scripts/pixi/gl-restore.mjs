@@ -13,8 +13,9 @@
 //   event, then the context comes back and the page is shown again.
 // - events: the WebGL context is lost and every 2D canvas is blanked and fires `contextlost` /
 //   `contextrestored`, as Chrome does when it can tell the page; the page stays visible.
-// Screens (PAGES=name,... to pick): title, workorders, tutorial (flight 1), deep (flight 10, L8),
-// spotted (L8's SPOTTED card and its photo), room (dave_roof), tutroom (farm_window: the tutorial beam's FillGradient), report.
+// Screens (PAGES=name,... to pick): title, workorders, farm (flight 1: the farm map, on the one engine since F6),
+// deep (flight 10, L8), spotted (L8's SPOTTED card and its photo), room (dave_roof),
+// farmroom (farm_window: the single-screen room's beam FillGradient), report.
 // 375×690 CSS px, DPR=1 by default (DPR=2 for crisp captures). Software GL unless GPUARGS is set.
 // Playwright comes from the media tooling (source ~/.local/share/claude-media-tools/env.sh).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,12 +30,12 @@ mkdirSync(out, { recursive: true });
 const SCREENS = {
   title: { path: '/', scene: 'title' },
   workorders: { path: '/?unlock=1', scene: 'workorders', goto: ['workorders'] },
-  tutorial: { path: '/?flight=1', scene: 'flight' },
+  farm: { path: '/?flight=1', scene: 'flight' },
   deep: { path: '/?flight=10', scene: 'flight' },
   // the SPOTTED card's photo is a generateTexture snapshot: only its restorer can make it again
   spotted: { path: '/?flight=10', scene: 'flight', spot: true },
   room: { path: '/?room=dave_roof', scene: 'abduct' },
-  tutroom: { path: '/?room=farm_window', scene: 'abduct' },
+  farmroom: { path: '/?room=farm_window', scene: 'abduct' },
   report: { path: '/', scene: 'report', goto: ['report', 10] },
 };
 const pages = (process.env.PAGES || Object.keys(SCREENS).join(',')).split(',');

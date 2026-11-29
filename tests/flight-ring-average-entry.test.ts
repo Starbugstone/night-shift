@@ -31,7 +31,7 @@ import { describe, expect, it } from 'vitest';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { HazardField, type HazardDef, type WindowHazard } from '../src/flight/hazards';
 import { LOCK, RING_R, SAUCER } from '../src/flight/sim';
-import { isDeep, LEVELS } from '../src/levels/levels';
+import { isTraining, LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { humanSteering, PROFILES } from './difficulty/human';
 
@@ -239,7 +239,7 @@ function entryFaults(level: string, map: DeepMap, rows?: RingEntry[]): string[] 
   return out;
 }
 
-const deep = LEVELS.filter(isDeep);
+const deep = LEVELS.filter((l) => !isTraining(l));
 /** ENTRY_TABLE=<file> appends every ring's numbers (one line each), for the docs. */
 const TABLE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ENTRY_TABLE;
 async function appendTable(rows: RingEntry[]): Promise<void> {

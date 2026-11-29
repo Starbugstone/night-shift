@@ -7,11 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
 import { ROOMS } from '../src/abduct/rooms';
 import { setLang, tr, type Lang } from '../src/i18n';
-import { LEVELS } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import { RANKS, type RunOutcome } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave } from '../src/levels/save';
-import type { DeepLevelDef, TutorialLevelDef } from '../src/levels/types';
+import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { deepReport } from '../src/ui/report';
 import { attemptReport } from './levels-attempt-harness';
 
@@ -99,9 +99,9 @@ function* deepComments(lv: DeepLevelDef): Generator<string> {
                 }
 }
 
-function* tutorialComments(lv: TutorialLevelDef): Generator<string> {
+function* tutorialComments(lv: LevelDef): Generator<string> {
   const idx = LEVELS.indexOf(lv);
-  for (const entry of lv.map.entries)
+  for (const entry of lv.map.targets.flatMap((t) => t.entries))
     for (const delivered of [true, false])
       for (const first of [false, true])
         for (const collected of [false, true]) {
@@ -136,7 +136,7 @@ describe('report comment reachability (v0.2 follow-up)', () => {
         for (const [key, re] of templated) if (!reached.has(key) && re.test(comment)) reached.add(key);
       };
       for (const lv of LEVELS) {
-        const gen = lv.kind === 'deep' ? deepComments(lv) : tutorialComments(lv);
+        const gen = !isTraining(lv) ? deepComments(lv) : tutorialComments(lv);
         for (const c of gen) mark(c);
       }
       const missing = [...lines.keys()].filter(k => !reached.has(k));

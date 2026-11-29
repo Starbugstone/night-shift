@@ -53,6 +53,11 @@ export interface CarHazard {
    * once, corners blend over 60 px and it turns exactly half a turn over `dwell`.
    */
   turnRate?: number;
+  /**
+   * One engine (F6): seconds the heading of a `turnRate` car runs ahead of its route: it starts each turn this much
+   * before it reaches the corner or the end. Default 0.
+   */
+  turnLead?: number;
   /** One engine (F1): the car's length in px. Its headlights start 0.45 of it ahead of the centre. Default 150. */
   noseLen?: number;
 }
@@ -115,7 +120,14 @@ export interface DogHazard {
   phase: number;
   /** One engine (F2): a dog asleep in its yard: a floating "z", and "woof?" as its ring peaks. Default false. */
   dozing?: boolean;
+  /** One engine (F6): seconds between barks while its ring holds the saucer. Default `BARK_EVERY`. */
+  barkEvery?: number;
+  /** One engine (F6): it barks the moment its ring catches the saucer, even within `barkEvery` of its last bark. */
+  barkOnEntry?: boolean;
 }
+
+/** Seconds between a dog's barks while its ring holds the saucer. */
+export const BARK_EVERY = 0.9;
 
 /** Bats or pigeons flying a closed loop. Solid: they bump the saucer. */
 export interface FlockHazard {
@@ -611,7 +623,7 @@ export class HazardField {
             // one engine (F1): a car with a turn rate keeps its own time along the route
             const time = d.phase / d.speed + t;
             turn.place(time, this.tmp);
-            h = turn.heading(time);
+            h = turn.heading(time + (d.turnLead ?? 0));
           } else if (d.loop) {
             h = r.at(d.phase + d.speed * t, this.tmp, CORNER_BLEND);
           } else {

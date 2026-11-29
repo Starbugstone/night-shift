@@ -10,10 +10,9 @@ import { Container, Sprite } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GameContext, SaucerLook } from '../src/contracts';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { FlightScene } from '../src/flight/scene';
 import { SaucerView } from '../src/flight/views/craft';
 import { COSMETICS, STOCK_LOOK, cosmeticColors, type CosmeticSlot } from '../src/levels/cosmetics';
-import { LEVELS, isDeep, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { LevelDef } from '../src/levels/types';
 
@@ -53,12 +52,10 @@ function fly(level: LevelDef, look: SaucerLook): string {
   const ctx: GameContext = {
     pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
     assets: { get: () => undefined }, audio: { sfx() {}, speak() {}, hush() {} } as never, upgrades: new Set(),
-    reducedMotion: false, tutorial: false, time: 0, saucerLook: look,
+    reducedMotion: false, firstPlay: false, time: 0, saucerLook: look,
   };
-  const deep = isDeep(level);
-  const scene = deep
-    ? new DeepFlightScene({ ctx, level, run: new DeepRun(level, workOrderNumber(level.id) - 1), onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} })
-    : new FlightScene({ ctx, level, spotted: 0, onLocked() {}, onQuit() {} });
+  const shift = level;
+  const scene = new DeepFlightScene({ ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1), onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} });
   void scene.view;
   const trace: string[] = [];
   for (let f = 0; f < FRAMES; f++) {
@@ -74,9 +71,7 @@ function fly(level: LevelDef, look: SaucerLook): string {
     scene.update(DT);
     scene.render();
     if (f % 15 === 0) {
-      const s = deep ? (scene as DeepFlightScene).sim.saucer : (scene as FlightScene).saucer;
-      const sus = deep ? (scene as DeepFlightScene).sim.suspicion : (scene as FlightScene).suspicion;
-      const phase = deep ? (scene as DeepFlightScene).sim.phase : (scene as FlightScene).state;
+      const { saucer: s, suspicion: sus, phase } = scene.sim;
       trace.push(`${s.x.toFixed(3)},${s.y.toFixed(3)},${sus.toFixed(4)},${phase}`);
     }
   }

@@ -6,7 +6,7 @@ import type { RoomId } from '../../src/contracts';
 import { deepPar, type LevelDef } from '../../src/levels/types';
 import { FIELD_CHECK_ROOM, FIELD_CHECK_RULES } from '../../src/levels/field-check';
 import { ROOMS } from '../../src/abduct/rooms';
-import { roomRulesOf, workOrderNumber } from '../../src/levels/levels';
+import { roomRulesOf, workOrderNumber, isTraining } from '../../src/levels/levels';
 import { shownStarLabels } from '../../src/ui/star-labels';
 import { isBirch } from './birch';
 import { BEELINE_DELAYS, beelineFlight, directApproaches, directViolations, naiveRoomWins, type DirectApproach } from './beeline';
@@ -264,7 +264,7 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
   const casualStars = stars.find((row) => row.profile === 'casual');
   const casualRuns = casualStars?.runs ?? [];
   const par = deepPar(level);
-  const entries = level.kind === 'tutorial' ? level.map.entries : level.map.targets.flatMap(target => target.entries);
+  const entries = isTraining(level) ? level.map.targets.flatMap((t) => t.entries) : level.map.targets.flatMap(target => target.entries);
   const roomRules = roomRulesOf(level);
   const survey = entries.map(entry => ({
     id: entry.roomId as RoomId | 'field_check', room: ROOMS[entry.roomId], rules: roomRules,
@@ -275,7 +275,7 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
     let delivered = 0;
     const times: number[] = [];
     for (let seed = 1; seed <= seeds; seed++) {
-      const plain = level.kind === 'deep' && id !== 'field_check' ? play(id, PROFILES.casual, seed)
+      const plain = !isTraining(level) && id !== 'field_check' ? play(id, PROFILES.casual, seed)
         : playAbduction(room, PROFILES.casual, seed, rules);
       if (plain.delivered) times.push(plain.timeSec);
       const attempt = playAbduction(room, PROFILES.casual, seed, rules, [], 'souvenir');
@@ -284,7 +284,7 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
     }
     return { roomId: id, grabbed, delivered, medianSec: median(times) };
   });
-  const direct = level.kind === 'deep' ? directApproaches(level) : [];
+  const direct = !isTraining(level) ? directApproaches(level) : [];
   const base: StarLevelReport = {
     levelId: level.id,
     title: level.title,
@@ -307,7 +307,7 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
     ledger.rate(`${row.roomId}: souvenir taken home`, row.delivered, seeds, { min: floor });
   }
   const num = workOrderNumber(level.id);
-  const floors = STAR_FLOORS[level.id === 'birch_bakery' || level.id === 'birch_neighbours' ? level.id : level.kind === 'tutorial' ? 'tutorial' : num <= workOrderNumber('level4') ? 'early' : num <= workOrderNumber('level6') ? 'middle' : 'late'];
+  const floors = STAR_FLOORS[level.id === 'birch_bakery' || level.id === 'birch_neighbours' ? level.id : isTraining(level) ? 'tutorial' : num <= workOrderNumber('level4') ? 'early' : num <= workOrderNumber('level6') ? 'middle' : 'late'];
   // A level with design bands for its stars (the Grail targets, the 2199 finale bands) is judged on
   // them at 20 seeds, in place of the tier floors (v0.2 council round 2: a tier floor on top of a widened
   // design band would narrow it again, e.g. the late 33% casual Ghost floor on the finale's 30–40%).
@@ -315,17 +315,17 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
   for (const row of designed ? [] : base.stars) {
     const want = row.profile === 'skilled' ? floors.skilled : row.profile === 'casual' ? floors.casual : [];
     for (const [i, floor] of want.entries()) {
-      const ceiling = level.kind === 'deep' && row.profile === 'casual' && i === 1 ? CASUAL_GHOST_CAP : undefined;
+      const ceiling = !isTraining(level) && row.profile === 'casual' && i === 1 ? CASUAL_GHOST_CAP : undefined;
       ledger.rate(`${base.starLabels[i]} (${row.profile})`, row.earned[i]!, row.attempts, { min: floor, ...(ceiling === undefined ? {} : { max: ceiling }) }, '', starKey(row.profile, i));
     }
   }
-  if (level.kind === 'deep' && skilledStars && casualStars) {
+  if (!isTraining(level) && skilledStars && casualStars) {
     ledger.order('Ghost must reward skilled play (skilled above casual)', skilledStars.earned[1], skilledStars.attempts, casualStars.earned[1], casualStars.attempts);
   }
   if (base.beelineCaught !== BEELINE_DELAYS.length) {
     base.violations.push(`too open: a naive flight is stopped at ${base.beelineCaught}/${BEELINE_DELAYS.length} start times`);
   }
-  if (level.kind === 'deep') base.violations.push(...directViolations(level, direct));
+  if (!isTraining(level)) base.violations.push(...directViolations(level, direct));
   // round 6: a model hand never parks for good while the shift clock runs (./park.ts, docs/REGRESSIONS.md L21)
   for (const row of base.stars) for (const run of row.runs) {
     if (run.park && run.park.seconds > PARK_LIMIT_SEC) base.violations.push(`model stall: ${row.profile} seed ${run.seed} parked ${run.park.seconds.toFixed(1)} s at (${run.park.x}, ${run.park.y}) on leg ${run.park.leg}, limit ${PARK_LIMIT_SEC} s`);
@@ -336,11 +336,11 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
   if (base.casualMedianParShare < MIN_CASUAL_PAR_SHARE) {
     base.violations.push(`too easy: the median casual delivery spends ${pct(base.casualMedianParShare)} of par, band wants ≥ ${pct(MIN_CASUAL_PAR_SHARE)}`);
   }
-  if (level.kind === 'deep' && base.casualMedianPeakSuspicion < MIN_CASUAL_PEAK_SUSPICION) {
+  if (!isTraining(level) && base.casualMedianPeakSuspicion < MIN_CASUAL_PEAK_SUSPICION) {
     base.violations.push(`too easy: median casual peak suspicion is ${pct(base.casualMedianPeakSuspicion)}, band wants ≥ ${pct(MIN_CASUAL_PEAK_SUSPICION)}`);
   }
-  if (level.kind === 'tutorial') {
-    for (const entry of level.map.entries) {
+  if (isTraining(level)) {
+    for (const entry of level.map.targets.flatMap((t) => t.entries)) {
       const runs = casualRuns.filter(run => run.rooms.includes(entry.roomId));
       if (runs.length > 0 && !runs.some(run => run.tutorialObstacle)) {
         base.violations.push(noObstacle(entry.roomId));

@@ -11,20 +11,20 @@ import { LANGS, setLang, table, tr } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import { computeStars } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
-import type { TutorialLevelDef } from '../src/levels/types';
+import type { LevelDef } from '../src/levels/types';
 import { DT, TRAINING, beelineHand, flightContext, flyDeep, press, routeTo, waypointHand } from './training-flight-harness';
 
 afterEach(() => setLang('en'));
 
-function sceneOf(level: TutorialLevelDef): { scene: DeepFlightScene; run: DeepRun; ctx: ReturnType<typeof flightContext> } {
+function sceneOf(level: LevelDef): { scene: DeepFlightScene; run: DeepRun; ctx: ReturnType<typeof flightContext> } {
   const ctx = flightContext();
-  const run = new DeepRun(level.shift, LEVELS.indexOf(level));
-  const scene = new DeepFlightScene({ ctx, level: level.shift, run, onLocked() {}, onSunrise() {}, onQuit() {} });
+  const run = new DeepRun(level, LEVELS.indexOf(level));
+  const scene = new DeepFlightScene({ ctx, level: level, run, onLocked() {}, onSunrise() {}, onQuit() {} });
   return { scene, run, ctx };
 }
 
 /** Park the saucer in front of hazard `index` with no shield and wait for the card. */
-function caughtBy(level: TutorialLevelDef, index: number): ReturnType<typeof sceneOf> {
+function caughtBy(level: LevelDef, index: number): ReturnType<typeof sceneOf> {
   const made = sceneOf(level);
   const { scene, ctx } = made;
   const { sim } = scene;
@@ -49,7 +49,7 @@ function caughtBy(level: TutorialLevelDef, index: number): ReturnType<typeof sce
 }
 
 describe.each(TRAINING)('$id: a sighting on the one engine', (level) => {
-  const detectors = level.shift.map.hazards.flatMap((h, index) => h.type === 'car' || h.type === 'dog' ? [{ index, type: h.type }] : []);
+  const detectors = level.map.hazards.flatMap((h, index) => h.type === 'car' || h.type === 'dog' ? [{ index, type: h.type }] : []);
 
   it('has a car and a dog that can see the saucer', () => {
     expect(detectors.map(d => d.type).sort()).toEqual(['car', 'dog']);
@@ -84,7 +84,7 @@ describe.each(TRAINING)('$id: a sighting on the one engine', (level) => {
     press(ctx.pointer, { down: true, x: 270, y: 480 });
     scene.update(DT);
     expect(scene.state).toBe('fly');
-    const start = level.shift.map.start;
+    const start = level.map.start;
     expect(sim.saucer.x).toBe(start.x);
     expect(sim.saucer.y).toBe(start.y);
     expect(run.checkpoint).toEqual(start);
@@ -97,14 +97,14 @@ describe.each(TRAINING)('$id: a sighting on the one engine', (level) => {
   });
 
   it('lets the same shift go on to a delivery, and leaves Still asleep to the room', () => {
-    const entry = level.map.entries[0]!;
+    const entry = level.map.targets.flatMap((t) => t.entries)[0]!;
     // one straight hold is caught; the next try takes the safe way round
     let tries = 0;
     const safe = waypointHand(routeTo(entry));
     const reckless = beelineHand(entry);
     let wasFar = false;
     const flight = flyDeep(level, (c) => {
-      const home = Math.hypot(c.x - level.shift.map.start.x, c.y - level.shift.map.start.y) < 1;
+      const home = Math.hypot(c.x - level.map.start.x, c.y - level.map.start.y) < 1;
       if (home && wasFar) tries++;
       wasFar = !home;
       return tries === 0 ? reckless(c) : safe.intent(c);

@@ -12,7 +12,7 @@ const copy = en.levels.level8;
 // north-east, onto a quiet plateau. OBELISK's three slabs hum across the valley below it, a picket line
 // every straight run has to cross; the troops and Echo's archive sit downstream of it. A slab's centre is quiet.
 export const LEVEL8: DeepLevelDef = {
-  kind: 'deep', id: 'level8', title: copy.title, location: copy.location, blurb: copy.blurb,
+  id: 'level8', title: copy.title, location: copy.location, blurb: copy.blurb,
   human: copy.human, mugshot: 'human/flint_head', memo: { re: copy.re, body: copy.body, joke: copy.joke },
   clockMode: 'countdown', // v0.2 presentation
   hours: [5, 6], budgetSec: 100, parMarginSec: 25,

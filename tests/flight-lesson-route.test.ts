@@ -20,7 +20,7 @@ import { FLIGHT_LESSONS, flightLesson, flightLessonState, lessonHoldSeconds, typ
 import { readSeconds } from '../src/core/read-time';
 import { getLang, LANGS, setLang } from '../src/i18n';
 import { FRESH_LINE_SECONDS } from '../src/core/read-time';
-import { LEVELS, isDeep } from '../src/levels/levels';
+import { LEVELS, isTraining } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 
 /** The dispatch banner hides lessons for the first seconds of a shift (DeepFlightScene). */
@@ -204,7 +204,7 @@ function nearSpawn(level: DeepLevelDef, lesson: FlightLesson): boolean {
   return false;
 }
 
-const DEEP = LEVELS.filter(isDeep);
+const DEEP = LEVELS.filter((l) => !isTraining(l));
 
 describe('flight lessons follow their hazards', () => {
   setLang('en');

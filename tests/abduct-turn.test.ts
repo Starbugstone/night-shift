@@ -170,7 +170,7 @@ describe('turning in the abduction scene', () => {
     const ctx: GameContext = {
       pointer: { x: 270, y: 520, down: false, pressed: false, released: false, ...(kind ? { kind } : {}) },
       assets: { get: () => undefined }, audio: { sfx: vi.fn() }, upgrades: new Set(),
-      tutorial: false, reducedMotion: true, time: 0,
+      firstPlay: false, reducedMotion: true, time: 0,
     };
     const s = createAbductScene(ctx, { roomId: id, levelId: 'headless' }, vi.fn());
     const frame = () => {

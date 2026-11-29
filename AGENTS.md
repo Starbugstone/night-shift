@@ -155,8 +155,9 @@ add to the existing engine if extra elements or gameplay needs something." Every
 one simulation and one report builder: the deep flight (`DeepFlightScene`/`DeepFlightSim`/`DeepFlightView`), the room
 (`createAbductScene`/`AbductSimulation`/`DeepAbductView`), the room choice and the report (`deepReport`/`applyDeepRun`). A
 level that needs new gameplay or new elements adds a level-data field or a module the engine calls, never its own scene,
-view or simulation. `tests/shell-one-engine.test.ts` guards it (`docs/REGRESSIONS.md` E25); its `PENDING_ENGINE` list
-names the tutorial engine still being merged by `docs/ENGINE-MERGE.md` and may only shrink.
+view or simulation. Every level is one shape (`DeepLevelDef`); L1 and L2 are ordinary level data (`src/levels/training.ts`)
+since the merge (`docs/ENGINE-MERGE.md`, done 2026-11-29). `tests/shell-one-engine.test.ts` guards it (`docs/REGRESSIONS.md`
+E25) and fails on any second scene, view, simulation, builder or level shape.
 
 **Hard rule: Glorbs buy looks, never gameplay (user, 2026-11-28).** In the shipped helpers economy (`ECONOMY` in
 `src/levels/economy.ts`), Beam Dampener, Hush Drive, Snooze Ray and Lower Town Detection are free helper toggles in
