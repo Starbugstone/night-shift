@@ -65,10 +65,18 @@ same constant from the build (`__nightShift.honestPace`) and never drags slower.
 
 ```bash
 npm run difficulty                                    # all levels, 6 seeds each: the sanity check in npm test
-npm run difficulty:release                            # the release sweep: every level, 20 seeds, exact bands
-DIFFICULTY_LEVELS=level3,level4 npm run difficulty:release   # 20 seeds on the levels you retuned
+npm run difficulty:release                            # the release sweep (a gate): every level, 20 seeds, exact bands
+DIFFICULTY_LEVELS=level3,level4 npm run difficulty:subset    # 20 seeds on the levels you retuned (feedback only)
 DIFFICULTY_LEVELS=level3,level4 DIFFICULTY_OUT=review/difficulty npm run difficulty
 ```
+
+The 6-seed suite is one case per level, split into six files by `LEVELS` index (`tests/levels-difficulty.p0.test.ts`
+… `p5`, all from `tests/difficulty/band-suite.ts`) so the levels run on six workers; `npm run difficulty` runs all
+six and `DIFFICULTY_LEVELS` skips the other cases. `tests/levels-difficulty-parts.test.ts` proves the parts hold
+exactly the unsplit case set, and `tests/levels-difficulty-ids.test.ts` that the evaluator and `LEVELS` name the
+same levels. `npm run difficulty:release` is a gate: it clears `DIFFICULTY_LEVELS` and `DIFFICULTY_SEEDS`
+(`scripts/gate-env.mjs`) and waits for the host's heavy lock (`scripts/heavy.sh`); `difficulty:subset` takes the
+lock but keeps your subset.
 
 **Release sweep (user decision 2026-11-27: "6-seed sanity + 20-seed release").** Run
 `npm run difficulty:release` before every preprod push that touches a level, room, hazard, wake,
@@ -425,7 +433,7 @@ Causes found and fixed in the 2026-11-23 L3 retune:
 4. Rules: `fuseSec` tunes a map. Shared `WakeMeter` constants such as `HARD_BONK_SPEED`, gain and
    decay affect every deep level. Re-run every band after changing shared rules.
 
-After any change, run `npm test`. The bot proofs, the jittered-input and mouse-latency sweeps, the
+After any change, run `npm run test:full` (AGENTS.md, "Release gate"). The bot proofs, the jittered-input and mouse-latency sweeps, the
 beeline tests and this band must all pass. Then run `npm run typecheck`.
 
 ## Prove it in the browser

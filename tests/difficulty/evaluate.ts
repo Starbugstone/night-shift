@@ -1,5 +1,5 @@
 // Difficulty evaluator: scores each level with human-model players (./human.ts) and checks
-// the star and deep-level bands. Used by tests/levels-difficulty.test.ts and the
+// the star and deep-level bands. Used by tests/difficulty/band-suite.ts (the levels-difficulty.p* parts) and the
 // evaluate-difficulty skill (.claude/skills/evaluate-difficulty/SKILL.md).
 import { GRAIL_TARGETS } from './grail';
 import type { RoomId } from '../../src/contracts';

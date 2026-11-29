@@ -7,10 +7,15 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tsbuildinfo",
     "test": "vitest run",
-    "difficulty": "vitest run tests/levels-difficulty.test.ts",
-    "difficulty:release": "node scripts/difficulty-release.mjs"
+    "test:full": "bash scripts/heavy.sh node scripts/gate-env.mjs full",
+    "test:fast": "vitest run --config vitest.fast.config.ts",
+    "test:area": "node scripts/test-area.mjs",
+    "heavy": "bash scripts/heavy.sh",
+    "difficulty": "vitest run tests/levels-difficulty.p",
+    "difficulty:release": "bash scripts/heavy.sh node scripts/gate-env.mjs release",
+    "difficulty:subset": "bash scripts/heavy.sh node scripts/difficulty-release.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

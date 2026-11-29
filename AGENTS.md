@@ -10,7 +10,8 @@ loop, input and scene manager; no other runtime dependencies. How rendering work
 for views: `docs/PIXI-MIGRATION.md`. Custom verlet ragdoll physics. Vitest for logic tests
 (`tests/**/*.test.ts`, node environment — keep physics/logic free of DOM so it
 is testable). Commands: `npm run dev`, `npm test`, `npm run typecheck`,
-`npm run build`.
+`npm run build`; while you work `npm run test:area -- <files>` and `npm run test:fast`, and before a push the
+release gate (`npm run test:full`, `npm run difficulty:release`) in "Git and committing".
 
 ## Player experience priorities
 
@@ -289,9 +290,26 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
   `git commit -a`, and force-pushing.
 - **Stage only your own hunks.** Add new files by name, and use `git add -p` in shared files. Read the whole
   `git diff --cached` and run `git diff --cached --check`: no hunk from another session.
-- **Check the commit, not the working tree.** After committing, build a scratch checkout of that exact commit
-  (`git worktree add <scratchpad>/check HEAD`, then link `node_modules` into it) and run `npm run typecheck` and
-  the guards your change touches there. If something fails, fix it with a new commit before pushing.
+- **Fast loop while you work (2026-11-29).** `npm run typecheck` (incremental: its build info sits in the
+  gitignored `.cache/`), `npm run test:area -- <the guard files your REGRESSIONS rows name>`, and `npm run test:fast`
+  before you hand off (every file except the `HEAVY` list in `scripts/heavy-tests.mjs`; set
+  `NIGHT_SHIFT_WORKERS=4` on a busy host). When tuning, `DIFFICULTY_LEVELS=<ids> npm run difficulty` (6 seeds) or
+  `DIFFICULTY_LEVELS=<ids> npm run difficulty:subset` (20 seeds). All of this is feedback, never the gate. A
+  selection that matches no test fails.
+- **Release gate: one full check of the exact commit you push (2026-11-29).** Commit your hunks, `git fetch origin`,
+  then build a scratch checkout of the commit you will push (`git worktree add <scratchpad>/check HEAD`, link
+  `node_modules` into it, and `git merge origin/preprod` there, or cherry-pick as the next bullet says). In it run
+  `npm run typecheck`, `npm run test:full` and, when the change touches a level, room, hazard, wake, suspicion,
+  star tuning or the evaluator, `npm run difficulty:release`; then `npm run build` and the verify recipe when the
+  change needs game evidence. Push that SHA with `git push origin HEAD:preprod`. If something fails, fix it with a
+  new commit; if the push is rejected, merge the new tip and gate the new SHA. Report the SHA with the results as
+  evidence; a recorded pass is never a reason to skip a run.
+- **Gate runs walk everything, one at a time.** `test:full` and `difficulty:release` clear every subset override
+  (`DIFFICULTY_LEVELS`, `DIFFICULTY_SEEDS` and the others in `scripts/gate-env.mjs`) and refuse file filters. They
+  wait for the host-wide heavy lock (`scripts/heavy.sh`: one heavy run at a time, `nice`, a 45 min watchdog, wait
+  and run times in `/tmp/night-shift-heavy.log`); `test:area` takes the lock when it selects a heavy file. Run the
+  full suite and the sweeps only through these scripts. `NIGHT_SHIFT_WORKERS` sets vitest's workers (default
+  min(CPUs − 1, available RAM ÷ 0.5 GB)).
 - **Push only what is yours.** `git fetch origin`, then read `git log --oneline origin/preprod..HEAD`. Push
   when every outgoing commit is yours, or the user asked to ship it. Otherwise, or if the push is rejected,
   don't rebase the shared checkout: cherry-pick your commits onto `origin/preprod` in a scratch worktree, run

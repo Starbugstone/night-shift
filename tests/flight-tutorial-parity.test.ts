@@ -9,7 +9,7 @@ import {
   type ParityRecord, type RunRecord,
 } from './flight-tutorial-parity';
 
-// node modules by name: the project has no node types (tests/levels-difficulty.test.ts does the same)
+// node modules by name: the project has no node types (tests/difficulty/band-suite.ts does the same)
 type Bytes = { toString(enc: 'utf8'): string };
 const nodeFs = 'node:fs';
 const nodeZlib = 'node:zlib';

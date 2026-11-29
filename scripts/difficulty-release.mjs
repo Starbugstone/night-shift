@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const vitest = join(root, 'node_modules', '.bin', 'vitest');
-const TEST = 'tests/levels-difficulty.test.ts';
+// The 6-part difficulty suite (tests/difficulty/band-suite.ts); a vitest file filter, matching p0 … p5.
+const TEST = 'tests/levels-difficulty.p';
 
 const seeds = Number(process.env.DIFFICULTY_SEEDS ?? 20);
 if (!Number.isSafeInteger(seeds) || seeds <= 0) fail('DIFFICULTY_SEEDS must be a positive integer');
@@ -30,17 +31,24 @@ function fail(message) {
   process.exit(2);
 }
 
-/** Level ids in LEVELS order, read from the test's own names (`<id> <title> sits in its band`). */
-function levelIds() {
+/** Level ids with the part file that runs each, read from the tests' own names (`<id> <title> sits in its band`). */
+function levelFiles() {
   const env = { ...process.env };
   delete env.DIFFICULTY_LEVELS;
   const json = execFileSync(vitest, ['list', TEST, '--json'], { cwd: root, encoding: 'utf8', env });
-  const ids = JSON.parse(json).map(t => /> (\S+) .* sits in its band$/.exec(t.name)?.[1]).filter(Boolean);
-  if (!ids.length) fail(`no level tests found in ${TEST}`);
-  return ids;
+  const files = new Map();
+  for (const t of JSON.parse(json)) {
+    const id = /> (\S+) .* sits in its band$/.exec(t.name)?.[1];
+    if (!id) continue;
+    if (files.has(id)) fail(`level ${id} is in two difficulty parts: ${files.get(id)} and ${t.file}`);
+    files.set(id, t.file);
+  }
+  if (!files.size) fail(`no level tests found in ${TEST}*.test.ts`);
+  return files;
 }
 
-const all = levelIds();
+const fileOf = levelFiles();
+const all = [...fileOf.keys()];
 const wanted = process.env.DIFFICULTY_LEVELS?.split(',').map(id => id.trim()).filter(Boolean);
 for (const id of wanted ?? []) if (!all.includes(id)) fail(`unknown level in DIFFICULTY_LEVELS: ${id}`);
 const levels = wanted?.length ? all.filter(id => wanted.includes(id)) : all;
@@ -56,7 +64,9 @@ function runLevel(id) {
     const t0 = Date.now();
     rmSync(join(out, `${id}.json`), { force: true }); // never read a report an earlier sweep left behind
     const log = createWriteStream(join(out, `${id}.log`));
-    const child = spawn(vitest, ['run', TEST], {
+    // Only the part that holds this level (its other cases skip); --cache=false so these short runs never
+    // rewrite the checkout's results cache, which orders the next full run (review/dev-speed-joint.md T1).
+    const child = spawn(vitest, ['run', '--cache=false', fileOf.get(id)], {
       cwd: root,
       env: { ...process.env, DIFFICULTY_LEVELS: id, DIFFICULTY_SEEDS: String(seeds), DIFFICULTY_OUT: out, FORCE_COLOR: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],

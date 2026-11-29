@@ -1,7 +1,7 @@
 // v0.2 helpers & bay (docs/REGRESSIONS.md L24): what helpers do to the obvious path.
 //
 // The balanced game has no helpers: every difficulty band, the beeline gate, the every-ring matrix and the entrance
-// guards measure it with none (tests/levels-difficulty.test.ts, `npm run difficulty`), so "no straight-line win" holds
+// guards measure it with none (tests/levels-difficulty.p*.test.ts, `npm run difficulty`), so "no straight-line win" holds
 // there exactly as before. Helpers are the opt-in easier game, and measured on 2026-11-28 no helper that really
 // helps keeps every beeline shut (docs/GDD-15-helpers-and-saucer-bay.md "Helpers and the obvious path"): any fuse
 // stretch from ×1.1 up opens straight lines on 10+ levels, and Beam Dampener opens direct drags in two rooms alone.
