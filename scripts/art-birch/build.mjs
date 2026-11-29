@@ -1,4 +1,5 @@
 import { F, S, R, E, G, C, write, lin } from '../art-l9/lib.mjs';
+import { writeFlourImprint } from './flour-imprint.mjs';
 
 const cream = '#f1d7a2', cherry = '#a83358', steel = '#7895a9', timber = '#9c6c57';
 const rivet = (x, y) => E(x, y, 2, 2, '#dfd1bc', 1);
@@ -123,10 +124,8 @@ write('room/bakery_dough_bowl', 80, 36,
 write('room/bakery_dough', 72, 42,
   F('M4 29Q7 6 30 4Q62 1 67 25Q78 45 51 38Q29 44 16 36Q2 36 4 29Z', '#edd3a0', 3) +
   S('M13 27q6-15 23-15m12 4 5 4', '#fff0c5', 3) + E(49, 28, 3, 2, '#d7ab80', 1));
-write('room/bakery_flour_imprint', 190, 64,
-  G(E(39, 38, 27, 19, '#f8dec0', 0) + E(97, 35, 41, 21, '#f8dec0', 0) +
-  S('M103 35l34-17 25 14m-46 7 35 10 26-10M75 30l-21 19', '#f8dec0', 8) +
-  row(12, i => E(11 + i * 15, 8 + (i * 11) % 51, 2.4, 1.6, '#f8dec0', 0)), { opacity: 0.68 }));
+// Mabel's flour print has its own generator (soft powder, no line: docs/REGRESSIONS.md A3)
+writeFlourImprint();
 write('room/gary_flash_strip', 104, 38,
   R(1, 2, 102, 34, 3, '#f0d8bf', 2) +
   row(4, i => G(R(0, 0, 21, 24, 1, '#4d3f59', 1) + E(10+i%2*3, 8, 3.5, 4, '#dfac87', 1) +

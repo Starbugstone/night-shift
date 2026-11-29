@@ -460,7 +460,8 @@ export const en = {
   // v4 progression
   fieldCheckControls: {
     short: 'Field Check',
-    checkpoint: 'First checkpoint logged',
+    // v4 field check card (2026-11-29): the done card reads complete (one specimen, one check)
+    checkpoint: 'Decoy delivered, still asleep',
   },
   workOrders: {
     // v4 progression
@@ -2576,15 +2577,18 @@ export const en = {
   // v4 story: Field Check copy (between L2 and L3; Sol owns the screen & logic)
   fieldCheck: {
     badge: 'FIELD CHECK · UNPAID',
-    title: 'Field Check — Off Training',
+    // v4 field check card (2026-11-29): the offer says optional, unscored, what it teaches and how to skip
+    tag: 'OPTIONAL PRACTICE',
+    title: 'Field Check',
     location: 'Birch Lane · Maple Court edge',
-    blurb: 'One porch light, one door lip, zero clock.',
-    re: 'Field Check #{num}-B — Off Training',
-    body: "Head Office wants a bulk order in Maple Court. First, a drill on Birch Lane. Trip a porch sensor, clear a door lip and let the decoy sleep.",
-    joke: "No stars, no Glorbs, no permanent record—unless you break the saucer. My pension is eleven weeks away, Zib. Please don't ruin it.",
+    blurb: 'No stars, no Glorbs, no clock. Practise porch lights and door lips before your next shifts.',
+    re: 'Field Check #{num}-B — Practice Run',
+    body: "Your next calls are live. Try one practice house first: trip a porch sensor, clear a door lip and let the decoy sleep.",
+    joke: "Nothing goes on your permanent record—unless you break the saucer. My pension is eleven weeks away, Zib. Please don't ruin it.",
     signoff: '— Vrell. Unpaid drill, paid expectations.',
-    start: 'Run Field Check',
+    start: 'Start practice',
     skip: "Skip to the bakery",
+    replayHint: 'You can replay it later from the bakery memo.',
     replay: 'Replay Field Check',
     continueToOrder: "Start the bakery call",
     prompts: {
@@ -2594,9 +2598,9 @@ export const en = {
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'A clipboard fell! Watch both meters.',
       retry: 'Retries reset this room, not your whole shift.',
-      complete: "One logged. On a live shift the clock keeps running in every room. First live call: Birch Lane Bakery.",
+      complete: "That's the whole drill. On a live shift the clock keeps running in every room, and some houses hold more than one specimen. First live call: Birch Lane Bakery.",
     },
-    completeTitle: 'FIELD CHECK PASSED',
+    completeTitle: 'PRACTICE COMPLETE',
     completeComment: "Keep your temporary lanyard handy.",
   },
   // v4 map collectibles
