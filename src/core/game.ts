@@ -99,6 +99,8 @@ export interface DebugHook {
   readonly gfxLost: boolean;
   /** Restores run after context losses so far. */
   readonly gfxRestores: number;
+  /** What the last context-loss restore re-made (null before one ran). */
+  readonly gfxLastRestore: GraphicsRestore | null;
   /** Run a restore now (what a context loss triggers), returning what it re-made. */
   gfxRestore(): GraphicsRestore;
 }
@@ -724,6 +726,9 @@ export class Game implements Shell {
       },
       get gfxRestores() {
         return game.gfx.restores;
+      },
+      get gfxLastRestore() {
+        return game.gfx.lastRestore;
       },
       gfxRestore() {
         return game.gfx.restore();

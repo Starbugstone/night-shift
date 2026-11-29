@@ -3,6 +3,7 @@
 // restore can make again: a texture painted by src/core/gfx/textures.ts, or Pixi's own EMPTY and WHITE. A sprite
 // on any other source (a canvas or image source made in a view, a `generateTexture` snapshot shown by default)
 // fails here until it goes through textures.ts or registers an `onGraphicsRestore` restorer and is listed below.
+// E27: each scene is then drawn while `renderer.prepare` reaches its Texts and disposed; no text texture may outlive it.
 import './pixi-headless';
 import { Container, Sprite, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,7 @@ import { DeepFlightScene } from '../src/flight/deep-scene';
 import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { LevelDef } from '../src/levels/types';
+import { drawThenPrepare, textCacheRenderer } from './pixi-text-cache';
 
 const DT = 1 / 60;
 /** Frames run before the walk (the opening banners, first hazards and HUD come up). */
@@ -43,6 +45,14 @@ function unrestorable(root: Container, at: string): string[] {
   return out;
 }
 
+/** E27: draw the scene while prepare reaches its Texts, dispose it, and list the text textures left behind. */
+function leakedTexts(scene: { view: Container; dispose?(): void }, at: string): string[] {
+  const r = textCacheRenderer();
+  drawThenPrepare(r, scene.view);
+  scene.dispose?.();
+  return Object.entries(r.cache()).map(([key, n]) => `${at}: text texture "${key.slice(0, 40)}" outlived its scene (${n} refs)`);
+}
+
 function flight(level: LevelDef): string[] {
   const ctx = context();
   const shift = level;
@@ -56,7 +66,7 @@ function flight(level: LevelDef): string[] {
       out.push(...unrestorable(scene.view, `${level.id} t=${(f * DT).toFixed(0)} s`));
     }
   }
-  scene.dispose();
+  out.push(...leakedTexts(scene, level.id));
   return out;
 }
 
@@ -73,7 +83,7 @@ function room(id: RoomId): string[] {
       out.push(...unrestorable(scene.view, `${id} t=${(f * DT).toFixed(0)} s`));
     }
   }
-  scene.dispose?.();
+  out.push(...leakedTexts(scene, id));
   return out;
 }
 

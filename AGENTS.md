@@ -65,8 +65,10 @@ Rebuilding Pixi geometry every frame is several times dearer than Canvas 2D was.
   2D canvases textures are painted in (REGRESSIONS E24). On restore the host resets Pixi's GL state, repaints every
   texture made in `src/core/gfx/textures.ts`, re-rasterises every Text and runs the `onGraphicsRestore` restorers, so make
   textures through the kit and give any other texture source (a `generateTexture` snapshot, a `FillGradient`, a canvas or
-  image source) a restorer that you unregister in `dispose()`. `tests/shell-gl-restore*.test.ts` and
-  `node scripts/pixi/gl-restore.mjs <e2e build URL>` guard it.
+  image source) a restorer that you unregister in `dispose()`. Pixi shares and counts text textures; its
+  `renderer.prepare` leaked them on big views, which blanked labels after a loss (E27, fixed by `patchTextPrepare` in
+  `src/core/gfx/pixi-fixes.ts`), so never take a text texture outside a Text. `tests/shell-gl-restore*.test.ts`,
+  `tests/ui-back-buttons.test.ts` and `node scripts/pixi/gl-restore.mjs <e2e build URL>` guard it.
 - Every animated effect checks `ctx.reducedMotion`. Gameplay tells (cone edge, bark ring, neon
   on/off) must stay honest: decorate them, don't move them.
 - Tell language (v2): **mint** = you and your goals, **amber** = about to happen (ghost cones, arming
