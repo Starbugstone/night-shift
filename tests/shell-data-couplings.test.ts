@@ -31,7 +31,7 @@ import { CameraView } from '../src/flight/views/world';
 import type { GameContext } from '../src/contracts';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import { SIM_BUDGET } from './budget';
 
 const SOURCES = import.meta.glob(['../src/**/*.ts', '!../src/i18n/**', '!../src/levels/**', '!../src/abduct/rooms/**'],
@@ -131,7 +131,7 @@ describe('every room plays the same with its hazards reordered', () => {
 
 describe('every level keeps its projector with its detectors reordered', () => {
   const DECOY_CAMERA: HazardDef = { ...DRIVE_IN_PROJECTOR, skin: undefined, x: -90000, y: -90000 };
-  const levels = LEVELS.filter((l) => !isTraining(l));
+  const levels = LEVELS;
 
   it.each(levels.map(l => [l.id, l] as const))('%s', (_, level) => {
     const defs = level.map.hazards;
@@ -165,7 +165,7 @@ describe('every level keeps its projector with its detectors reordered', () => {
 describe('every level keeps its recital audience with its detectors reordered (round 3, Sol P3)', () => {
   /** An inert bunting far outside the map, as in Sol's probe. */
   const DECOY_WIRE: HazardDef = { type: 'wire', kind: 'bunting', ax: -90000, ay: -90000, bx: -89000, by: -90000 };
-  const levels = LEVELS.filter((l) => !isTraining(l));
+  const levels = LEVELS;
   const recitalLevels = levels.filter(l => l.map.theme === 'grimsby2199');
 
   it('finds the recital levels, and every listener there has its recital', () => {

@@ -4,7 +4,7 @@
 // ring and on the ring's side of every solid line (`pillReach`); a hidden one comes back under PILL_NEAR (1.3) after
 // PILL_HOLD_FRAMES, so it does not flicker at the edge (`pillShown`, used by `EntryLabels.place`).
 //
-// Walks every deep level in LEVELS: the launch and every third of a second of the autopilot's shift, in English and
+// Walks every level in LEVELS (training included): the launch and every third of a second of the autopilot's shift, in English and
 // French, placing the pills as the view does (the harness of tests/flight-pill-lines.test.ts) and applying the view's
 // show rule with its state per ring.
 import { describe, expect, it } from 'vitest';
@@ -17,7 +17,7 @@ import craftSource from '../src/flight/views/craft.ts?raw';
 import deepSource from '../src/flight/views/deep.ts?raw';
 import { RING_CLEAR, routePillWidth } from '../src/flight/views/craft';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
@@ -100,7 +100,8 @@ function pills(s: Sample): { box: Box; roomId: string; key: string; reach: numbe
   }]);
 }
 
-const deep = LEVELS.filter((l): l is DeepLevelDef => !isTraining(l));
+/** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
+const deep: readonly DeepLevelDef[] = LEVELS;
 
 /** Every pill the view shows along a shift, with its reach, applying the view's show rule and state per ring. */
 function shownAlong(samples: Sample[]): { t: number; roomId: string; reach: number }[] {

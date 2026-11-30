@@ -66,6 +66,9 @@ export function directViolations(level: DeepLevelDef, direct: readonly DirectApp
  * every-ring matrix of their deep form). Deep shifts: the planner's nearest-ring itinerary and the straight hold at
  * every entry ring (PENDING_DIRECT holds aside, which directViolations ratchets).
  */
+// Tutorial exemption (user, 2026-11-30): a training shift is judged on straight holds only. The planner's itinerary
+// wins L1 at 2/4 start times and L2 at 4/4; the tutorials teach the beam before any timing is asked, so the
+// no-straight-line-win rule applies from the Birch Lane shifts on (AGENTS.md, REGRESSIONS E29).
 export function beelineFlight(level: LevelDef, direct = !isTraining(level) ? directApproaches(level) : [], aids: readonly AidId[] = NO_AIDS): number {
   let stopped = 0;
   const holds = isTraining(level) ? directApproaches(level, aids) : [];

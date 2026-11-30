@@ -105,12 +105,13 @@ can play the game through real pointer input.
 **Hard rule: no straight-line win.** On every level, a naive beeline must be caught or fail at
 every start time the difficulty evaluator tests. The challenge sits on the obvious path. Ghost may
 be hard but must stay reachable for the casual (average human) model, more generously in early
-levels. `npm run difficulty` enforces both.
+levels. `npm run difficulty` enforces both. The two tutorials (L1, L2) are exempt (user, 2026-11-30): they teach the
+beam before any timing is asked, so the beeline rule starts at the Birch Lane shifts.
 
 **Hard rule: no spawn gate, and vary the openings (2026-11-26).** Meet the beeline rule on the way:
 a patrol crossing the route, traffic, a guard at the door, a timed burst mid-map. Don't do it by
 parking a fixed detector across every straight line out of the spawn. At most two levels may keep a
-spawn gate, each with a written story reason. Each spawn sits in a zone (an edge third, or the
+spawn gate, each with a written story reason (L1's yard dog is one: the first detector a new pilot meets). Each spawn sits in a zone (an edge third, or the
 centre). Neighbouring levels in `LEVELS` order use different zones, and the game uses at least four.
 Tie the arrival to the level's story. `tests/levels-spawn-variety.test.ts` enforces both rules. Its
 `PENDING_*` lists name the levels still waiting for their rework and may only shrink.

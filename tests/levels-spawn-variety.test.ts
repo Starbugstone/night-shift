@@ -12,11 +12,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec2 } from '../src/contracts';
 import { HazardField, type HazardDef } from '../src/flight/hazards';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
 
 /** Levels allowed to open on a fixed detector, with the story reason. At most two. */
-const GATE_EXEMPT: Readonly<Record<string, string>> = {};
+const GATE_EXEMPT: Readonly<Record<string, string>> = {
+  // user, 2026-11-30: the tutorials keep their teaching layout
+  level1: "The first tutorial: Doyle's yard dog is the first detector a new pilot ever meets, parked in plain view by the spawn so the lesson is to read its cone and wait, before any timing is asked.",
+};
 
 /** Levels whose spawn gate is still to be reworked. */
 const PENDING_GATE = new Set<string>();
@@ -39,7 +42,7 @@ function origin(h: HazardDef): Vec2 | null {
 }
 
 function rings(l: LevelDef): Vec2[] {
-  return !isTraining(l) ? l.map.targets.flatMap(t => t.entries) : l.map.targets.flatMap((t) => t.entries);
+  return l.map.targets.flatMap(t => t.entries);
 }
 
 /**
@@ -47,7 +50,6 @@ function rings(l: LevelDef): Vec2[] {
  * to every ring. Empty when at least one line out of the spawn is clear of them.
  */
 export function spawnGates(l: LevelDef): number[] {
-  if (isTraining(l)) return [];
   const { start, hazards } = l.map;
   const lines = rings(l).map(r => {
     const d = Math.hypot(r.x - start.x, r.y - start.y);
@@ -103,7 +105,7 @@ describe('openings: no fixed detector parked in front of the spawn', () => {
   for (const l of LEVELS) {
     if (l.id in GATE_EXEMPT) continue;
     it(`${l.id}: ${PENDING_GATE.has(l.id) ? 'still waits for its rework (remove it from PENDING_GATE once fixed)' : 'puts the beeline catch on the way, not at the spawn'}`, () => {
-      const gates = spawnGates(l).map(i => `#${i} ${(!isTraining(l) && l.map.hazards[i]!.type) || ''}`);
+      const gates = spawnGates(l).map(i => `#${i} ${l.map.hazards[i]!.type}`);
       if (PENDING_GATE.has(l.id)) expect(gates, `${l.id} has no spawn gate any more: drop it from PENDING_GATE`).not.toEqual([]);
       else expect(gates, `${l.id} opens on a detector across every line out of the spawn`).toEqual([]);
     });

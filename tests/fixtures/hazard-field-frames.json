@@ -1,4 +1,12 @@
 {
+ "level1": {
+  "defs": "251337f8e410b3cc",
+  "frames": "343e19989fa79a77"
+ },
+ "level2": {
+  "defs": "2f636ff33157f11a",
+  "frames": "8eae53b158d69f29"
+ },
  "birch_bakery": {
   "defs": "1b973757bff2c617",
   "frames": "21a10e94849c19bd"

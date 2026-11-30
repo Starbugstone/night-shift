@@ -10,9 +10,9 @@ import { GEIGER, WitnessReactions } from '../src/abduct/invasion1953';
 import { ROOMS } from '../src/abduct/rooms';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
-import type { DeepLevelDef, LevelDef } from '../src/levels/types';
+import type { DeepLevelDef } from '../src/levels/types';
 import { playAbduction, PROFILES, simulationHost, type RoomSetup } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
 
@@ -145,37 +145,10 @@ function deepFlight(level: DeepLevelDef, park: number, limit: number): Recorder 
   return audio;
 }
 
-/** A training flight (on the one engine since F6): parked for `park` s, then a finger held toward each ring in turn (it may be spotted). */
-function tutorialFlight(level: LevelDef, park: number, limit: number): Recorder {
-  const audio = new Recorder();
-  const ctx = context(audio);
-  let locked = false;
-  const shift = level;
-  const scene = new DeepFlightScene({
-    ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1),
-    onLocked: () => { locked = true; }, onSunrise: () => { locked = true; }, onQuit: () => { locked = true; },
-  });
-  const rings = level.map.targets.flatMap((t) => t.entries);
-  for (let f = 0; f < limit / DT && !locked; f++) {
-    audio.t = f * DT;
-    ctx.time += DT;
-    if (scene.state === 'spotted') press(ctx.pointer, Math.floor(f / 6) % 2 === 0, 270, 480);
-    else if (audio.t < park) press(ctx.pointer, false, 270, 480);
-    else {
-      const ring = rings[Math.floor((audio.t - park) / 30) % rings.length]!;
-      const dx = ring.x - scene.sim.saucer.x;
-      const dy = ring.y - scene.sim.saucer.y;
-      const d = Math.hypot(dx, dy) || 1;
-      press(ctx.pointer, true, 270 + (dx / d) * 120, 480 + (dy / d) * 120);
-    }
-    scene.update(DT);
-  }
-  return audio;
-}
-
 function flight(id: string, park: number, limit: number): Recorder {
   const level = LEVELS.find(l => l.id === id)!;
-  return !isTraining(level) ? deepFlight(level, park, limit) : tutorialFlight(level as LevelDef, park, limit);
+  // every level on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379), so they have one too
+  return deepFlight(level, park, limit);
 }
 
 const fmt = (m: Map<SfxName, number>): string => [...m].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}×${c}`).join(' ') || 'silent';
@@ -186,12 +159,6 @@ const fmt = (m: Map<SfxName, number>): string => [...m].sort((a, b) => b[1] - a[
  * at the launch, 976 and 1277 px away. The busiest cue a sleeper makes on their own (snores, mumbles) is 10.
  */
 const CAP = 16;
-/**
- * Tutorial flights have no autopilot, so their route holds a finger straight at each ring and is caught on the
- * way (no straight-line win). The cues of being seen or bumping then answer that bad driving, not a clock.
- */
-const EXPOSURE: ReadonlySet<SfxName> = new Set(['alert', 'bark', 'spotted', 'bonk']);
-
 function over(peaks: Map<SfxName, number>, skip: ReadonlySet<SfxName> = new Set()): string[] {
   return [...peaks].filter(([n, c]) => c > CAP && !skip.has(n)).map(([n, c]) => `${n}×${c}/min`);
 }
@@ -212,11 +179,10 @@ describe('no cue repeats like an ambient loop', () => {
   }, SIM_BUDGET);
 
   it.each(LEVELS.map(l => l.id))('flight %s: parked at the launch for 60 s, then flown', (id) => {
-    const level = LEVELS.find(l => l.id === id)!;
     const parked = flight(id, 60, 60);
     const route = flight(id, 0, 300);
     process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
-    expect({ parked: over(parked.peaks()), route: over(route.peaks(), !isTraining(level) ? undefined : EXPOSURE) })
+    expect({ parked: over(parked.peaks()), route: over(route.peaks()) })
       .toEqual({ parked: [], route: [] });
   }, SIM_BUDGET);
 

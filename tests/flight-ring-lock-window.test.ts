@@ -3,7 +3,7 @@
 // the garage-door ring centre: a hover there locked 0/40 start times without Hush Drive, so "timed door" could not be
 // timed, the autopilot held off it and the casual model stalled there (L21).
 //
-// For every deep level in LEVELS and every entry ring, with no upgrades, the saucer is parked (stopped, fuse empty, no
+// For every level in LEVELS (the training shifts included) and every entry ring, with no upgrades, the saucer is parked (stopped, fuse empty, no
 // spawn shield) at the ring centre or a spot within half the lock radius of it, at start times every STEP s over SPAN s,
 // and left to hover on the real DeepFlightSim (its hazards, detection, fuse and LockOn). A start time is lockable when
 // some spot holds HOLD s (the lock plus a human margin) before the fuse runs out. The ring passes when its lockable
@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import type { HazardDef } from '../src/flight/hazards';
 import { LOCK, LockOn, RING_R } from '../src/flight/sim';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
 
@@ -102,10 +102,12 @@ const faults = (map: DeepLevelDef['map']): string[] => {
   return out;
 };
 
-const deep = LEVELS.filter((l) => !isTraining(l));
+/** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
+const deep = LEVELS;
 
 describe('every entry ring has a lock window without upgrades', () => {
-  it('walks every deep level in LEVELS', () => {
+  it('walks every level in LEVELS, the training shifts included', () => {
+    expect(deep.length).toBe(LEVELS.length);
     expect(deep.length).toBeGreaterThan(10);
     expect(deep.every(l => l.map.targets.some(t => t.entries.length > 0))).toBe(true);
   });

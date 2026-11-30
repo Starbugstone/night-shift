@@ -10,7 +10,7 @@ import { Container } from 'pixi.js';
 import type { GameContext } from '../src/contracts';
 import { DeepFlightScene, SPOT_SKIP } from '../src/flight/deep-scene';
 import { tr } from '../src/i18n';
-import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun, SUNRISE_WARN } from '../src/levels/run';
 import { deepStartEvent } from '../src/levels/humor';
 import { readSeconds } from '../src/core/read-time';
@@ -18,7 +18,8 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
 
 const DT = 1 / 60;
-const DEEP = LEVELS.filter((l) => !isTraining(l)) as DeepLevelDef[];
+// L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
+const DEEP: readonly DeepLevelDef[] = LEVELS;
 
 function context(): GameContext {
   return {

@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AidId } from '../src/contracts';
 import { ECONOMIES, allAids, type Economy } from '../src/levels/economy';
-import { LEVELS, isTraining, levelRooms } from '../src/levels/levels';
+import { LEVELS, isTraining, levelRooms, roomRulesOf } from '../src/levels/levels';
 import { BEELINE_DELAYS, beelineFlight, directApproaches, naiveRoomWins } from './difficulty/beeline';
 import { SIM_BUDGET } from './budget';
 
@@ -63,7 +63,7 @@ function openings(economy: Economy, levelId: string): string[] {
   const out: string[] = [];
   const direct = !isTraining(level) ? directApproaches(level, aids) : [];
   if (direct.some((run) => !run.caught) || beelineFlight(level, direct, aids) !== BEELINE_DELAYS.length) out.push('flight');
-  for (const id of levelRooms(level)) if (naiveRoomWins(id, !isTraining(level), aids) > 0) out.push(`room ${id}`);
+  for (const id of levelRooms(level)) if (naiveRoomWins(id, roomRulesOf(level).hard, aids) > 0) out.push(`room ${id}`);
   return out;
 }
 

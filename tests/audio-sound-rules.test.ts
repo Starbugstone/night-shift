@@ -12,7 +12,7 @@ import type { AbductResult, GameContext, PointerState, RoomId } from '../src/con
 import { createAbductScene } from '../src/abduct';
 import type { AbductSimulation } from '../src/abduct/simulation';
 import { DeepFlightScene } from '../src/flight/deep-scene';
-import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { Button } from '../src/ui/widgets';
 import { FILMS } from '../src/ui/films';
@@ -159,7 +159,7 @@ describe('Zib has no voice in play', () => {
 
   it('keeps the sleepers mumbling on screen but never voices anyone in an abduction', () => {
     const speak = vi.fn();
-    const rooms = [...new Set(LEVELS.flatMap(l => !isTraining(l) ? l.map.targets.flatMap(t => t.entries.map(e => e.roomId)) : l.map.targets.flatMap((t) => t.entries).map(e => e.roomId)))];
+    const rooms = [...new Set(LEVELS.flatMap(l => l.map.targets.flatMap(t => t.entries.map(e => e.roomId))))];
     let mumbles = 0;
     for (const roomId of rooms.slice(0, 8) as RoomId[]) {
       const ctx = context(speak);

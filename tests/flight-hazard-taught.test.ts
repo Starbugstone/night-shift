@@ -15,7 +15,7 @@ import { FLIGHT_LESSONS } from '../src/flight/views/progression-hint';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
 import { setLang } from '../src/i18n';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
 
 interface Teach {
@@ -50,6 +50,11 @@ const TAUGHT: Readonly<Record<string, { level: string; teach: readonly Teach[] }
 const VARIANT_OF: Readonly<Record<string, { of: string; why: string }>> = {
   'hazard.squire': { of: 'hazard.steward', why: 'a steward in armour: same patrol path and torch cone (src/flight/grail.ts)' },
   'hazard.camera.spin': { of: 'hazard.camera', why: 'a radar: the same cone turning one way instead of sweeping' },
+  // the training maps' fields (walked since R8 F3: L1 and L2 fly the one engine): the same kinds, met where they are taught
+  'hazard.car.turnRate': { of: 'hazard.car', why: 'a car that waits at the start of its route and turns at a capped rate: the same headlight cone on the same route' },
+  'hazard.car.turnLead': { of: 'hazard.car', why: 'the heading of a turnRate car runs ahead of its route into each turn: the same cone, turning a little sooner' },
+  'hazard.car.noseLen': { of: 'hazard.car', why: 'a shorter or longer car: its headlight cone starts at its own nose, as every car\'s does' },
+  'hazard.neon.flicker': { of: 'hazard.neon', why: 'the same on/off flicker, its clock offset so two signs stutter out of step' },
 };
 
 /** Hazards that shipped untaught: the level that introduces them, and what is missing. Only shrinks. */
@@ -64,16 +69,18 @@ const NOT_A_MECHANIC: Readonly<Record<string, string>> = {
   'hazard.watcher.skin': 'era art for the watcher',
   'hazard.steward.skin': 'era art for the steward',
   'hazard.traffic.cruise': 'L9 Saturday-night cruisers: their own SPOTTED card, same lane rules',
+  'hazard.dog.dozing': 'art only: a floating "z" and a "woof?" as the ring peaks (src/flight/views/detectors.ts); the same bark ring',
+  'hazard.dog.barkEvery': 'sound only: seconds between bark sounds while the ring holds the saucer (src/flight/deep-scene.ts)',
+  'hazard.dog.barkOnEntry': 'sound only: the bark sounds the moment the ring catches the saucer (src/flight/deep-scene.ts)',
+  'hazard.neon.letters': 'art only: a small shop sign lit letter by letter instead of the roadside board',
 };
-
-/** Tutorial maps list their hazards by field instead of `hazards`. */
 
 /** Every hazard kind a level's map uses, and the optional fields some defs of a kind carry and others don't. */
 const OPTIONAL = (() => {
   const count = new Map<string, number>();
   const fields = new Map<string, Map<string, number>>();
+  // every level in LEVELS: L1 and L2 fly the one deep engine and list their hazards as every level does since the merge
   for (const l of LEVELS) {
-    if (isTraining(l)) continue;
     for (const h of l.map.hazards) {
       count.set(h.type, (count.get(h.type) ?? 0) + 1);
       const m = fields.get(h.type) ?? new Map<string, number>();
@@ -88,11 +95,6 @@ const OPTIONAL = (() => {
 
 function featuresOf(level: LevelDef): Set<string> {
   const out = new Set<string>();
-  if (isTraining(level)) {
-    // a training shift teaches the kinds it flies, not their optional fields (as when it had its own map shape)
-    for (const h of level.map.hazards) out.add(`hazard.${h.type}`);
-    return out;
-  }
   for (const h of level.map.hazards) {
     out.add(`hazard.${h.type}`);
     for (const [k, v] of Object.entries(h)) if (v !== undefined && OPTIONAL.has(`${h.type}.${k}`)) out.add(`hazard.${h.type}.${k}`);
@@ -185,8 +187,8 @@ describe('a flight hazard is taught where it is first met', () => {
   }
 
   it('fails a new level that brings an untaught hazard (mutation check)', () => {
-    // A copy of a deep level with a hazard kind nothing teaches, played first.
-    const deep = LEVELS.find((l) => !isTraining(l))!;
+    // A copy of the first level with a hazard kind it does not teach, played first.
+    const deep = LEVELS[0]!;
     const fake = { ...deep, id: 'new_level', map: { ...deep.map, hazards: [...deep.map.hazards, { type: 'crane', x: 0, y: 0, len: 1, rate: 1, a0: 0, width: 1 }] } };
     const f = firstUse([fake as LevelDef, ...LEVELS]);
     expect(verdict('hazard.crane', f.get('hazard.crane')!, f)).toMatch(/first appears in new_level, but is taught in level4/);

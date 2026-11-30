@@ -35,7 +35,7 @@ import { DeepFlightHud } from '../src/flight/views/deep-hud';
 import { HUNT_BADGE_LABEL, HUNT_ICON, HUNT_MARKER, HUNT_SPARKLES, HuntMarker, huntIconSize, paintHuntBadge } from '../src/flight/views/hunt-marker';
 import { FLIGHT_PLAYER, ZIB_BUBBLE } from '../src/flight/views/overlays';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { LEVELS, levelRooms, isTraining } from '../src/levels/levels';
+import { LEVELS, levelRooms } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { LevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
@@ -446,7 +446,8 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
 
   // mutation checks: each rule switched off must fail the same check
   const FARM = HUNTS.find((h) => h.label === 'farm_chimney')!;
-  const DEEP = HUNTS.find((h) => !isTraining(h.level) && h.target.kind === 'souvenir')!;
+  // and a souvenir on a shift with several targets (FARM's L1 has one), so each mutation fails on both map shapes
+  const DEEP = HUNTS.find((h) => h.level.map.targets.length > 1 && h.target.kind === 'souvenir')!;
   const scratch: Stats = { launchOnScreen: 0, pillFrames: 0, frames: 0 };
 
   it('mutation: an amber fringe on the glint fails', () => {
@@ -485,7 +486,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
     // the badge moved onto its ring's pill: the pill must give way, as it does for a ring
     const onPill = (mark: HuntMark, level: LevelDef, hunt: HuntTarget): void => {
       if (hunt.kind !== 'souvenir') return;
-      const entries = !isTraining(level) ? level.map.targets.flatMap((t) => t.entries) : level.map.targets.flatMap((t) => t.entries);
+      const entries = level.map.targets.flatMap((t) => t.entries);
       const entry = entries.find((e) => e.roomId === hunt.room)!;
       Object.assign(mark, { dx: 0, dy: (entry.labelSide === 'above' ? -1 : 1) * HUNT_BADGE.reach });
     };

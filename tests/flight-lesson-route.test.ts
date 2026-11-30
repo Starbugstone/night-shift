@@ -20,7 +20,7 @@ import { FLIGHT_LESSONS, flightLesson, flightLessonState, lessonHoldSeconds, typ
 import { readSeconds } from '../src/core/read-time';
 import { getLang, LANGS, setLang } from '../src/i18n';
 import { FRESH_LINE_SECONDS } from '../src/core/read-time';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 
 /** The dispatch banner hides lessons for the first seconds of a shift (DeepFlightScene). */
@@ -204,12 +204,13 @@ function nearSpawn(level: DeepLevelDef, lesson: FlightLesson): boolean {
   return false;
 }
 
-const DEEP = LEVELS.filter((l) => !isTraining(l));
+// L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
+const DEEP = LEVELS;
 
 describe('flight lessons follow their hazards', () => {
   setLang('en');
 
-  it('every lesson belongs to a deep level in LEVELS', () => {
+  it('every lesson belongs to a level in LEVELS', () => {
     const ids = new Set(DEEP.map(l => l.id as string));
     expect(Object.keys(FLIGHT_LESSONS).filter(id => !ids.has(id))).toEqual([]);
   });

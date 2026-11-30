@@ -31,7 +31,7 @@ import { describe, expect, it } from 'vitest';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { HazardField, type HazardDef, type WindowHazard } from '../src/flight/hazards';
 import { LOCK, RING_R, SAUCER } from '../src/flight/sim';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { humanSteering, PROFILES } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
@@ -240,7 +240,8 @@ function entryFaults(level: string, map: DeepMap, rows?: RingEntry[]): string[] 
   return out;
 }
 
-const deep = LEVELS.filter((l) => !isTraining(l));
+/** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
+const deep = LEVELS;
 /** ENTRY_TABLE=<file> appends every ring's numbers (one line each), for the docs. */
 const TABLE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ENTRY_TABLE;
 async function appendTable(rows: RingEntry[]): Promise<void> {
@@ -251,7 +252,8 @@ async function appendTable(rows: RingEntry[]): Promise<void> {
 }
 
 describe('every entrance is accessible for an average player', () => {
-  it('walks every deep level in LEVELS', () => {
+  it('walks every level in LEVELS, the training shifts included', () => {
+    expect(deep.length).toBe(LEVELS.length);
     expect(deep.length).toBeGreaterThan(10);
     expect(deep.every(l => l.map.targets.some(t => t.entries.length > 0))).toBe(true);
   });

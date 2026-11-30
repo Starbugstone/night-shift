@@ -10,16 +10,20 @@ import { describe, expect, it } from 'vitest';
 import recorded from './fixtures/hazard-field-frames.json';
 import { HazardField } from '../src/flight/hazards';
 import { FIELD_CHECK } from '../src/levels/field-check';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 
 const SECONDS = 60;
 
 interface Entry { defs: string; frames: string }
 
-/** Every map the deep engine flew before the merge: the deep levels in `LEVELS`, and the Field Check. */
+/**
+ * Every map in `LEVELS` and the Field Check. The deep levels' entries were taken before the merge; L1 and L2 fly the one
+ * engine since the merge (788c379) and their entries were added at 3ca47fd (their pre-merge oracle is the tutorial
+ * golden in tests/flight-tutorial-parity.test.ts).
+ */
 function maps(): { id: string; level: DeepLevelDef }[] {
-  return [...LEVELS.filter((l) => !isTraining(l)).map(level => ({ id: level.id, level })), { id: 'field_check', level: FIELD_CHECK }];
+  return [...LEVELS.map(level => ({ id: level.id, level })), { id: 'field_check', level: FIELD_CHECK }];
 }
 
 /** Two 32-bit running hashes over 32-bit words: 64 bits, as 16 hex digits. */
@@ -73,7 +77,7 @@ function entryOf(level: DeepLevelDef): Entry {
 describe('hazard fields of the maps the deep engine already flew', () => {
   const before = recorded as Record<string, Entry>;
 
-  it('covers every deep level in LEVELS and the Field Check', () => {
+  it('covers every level in LEVELS and the Field Check', () => {
     expect(Object.keys(before).sort()).toEqual(maps().map(m => m.id).sort());
   });
 

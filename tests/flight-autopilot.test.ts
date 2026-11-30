@@ -3,7 +3,7 @@
 // successes), and a naive beeline gets caught, so the maps are not trivially open. Levels whose
 // flight needs its own driver are named in OWN_DRIVER with the test that proves them.
 import { describe, expect, it } from 'vitest';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { autopilotController, runHeadless, type HeadlessResult } from './flight-deep-harness';
 import { BEELINE_DELAYS, beelineFlight } from './difficulty/beeline';
@@ -30,7 +30,8 @@ const OWN_DRIVER: Readonly<Record<string, string>> = {
   level11: 'tests/flight-1953.test.ts',
 };
 
-const DEEP = LEVELS.filter((l) => !isTraining(l));
+// L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
+const DEEP = LEVELS;
 /** Test files in this folder (paths only, nothing is loaded). */
 const TEST_FILES = new Set(Object.keys(import.meta.glob('./*.test.ts')).map((path) => `tests/${path.slice(2)}`));
 
@@ -44,13 +45,13 @@ describe('deep flight coverage', () => {
 
 for (const level of DEEP.filter((l) => !(l.id in OWN_DRIVER))) {
   describe(`${level.id} ${level.title}: flight legs`, () => {
-    it('the autopilot visits all three targets without being spotted', () => {
+    it('the autopilot visits every target without being spotted', () => {
       const r = runHeadless(level.map, [], autopilotController(), 400);
       log(`[autopilot ${level.id}] ${fmt(r)}`);
       overview(level, level.id, r);
       expect(r.spots, JSON.stringify(r.spots, null, 1)).toEqual([]);
       expect(r.done).toBe(true);
-      expect(new Set(r.legs.map((l) => l.target)).size).toBe(3);
+      expect(new Set(r.legs.map((l) => l.target)).size).toBe(level.map.targets.length);
     });
 
     it('stops a naive beeline at each of the four start times', () => {
