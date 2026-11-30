@@ -24,53 +24,31 @@ import { SIM_BUDGET } from './budget';
 import { REST_GAP_MAX, liftBonks, restOf } from './sleeper-rest';
 
 /**
- * Rooms whose casual plain lift bonked on the spawn furniture when this guard landed (bonks over the six seeds).
- * The cause is the shared BED_POSE (raised knees fold onto the bed as the chest lifts; Mabel's fix in
- * src/abduct/rooms/deep-birch-bakery.ts) or a seated pose whose knee or heel catches the seat or desk. Each needs
- * its own pose rework and a difficulty run. The list only shrinks: an entry that starts passing fails until removed.
+ * Rooms whose casual plain lift bonked on the spawn furniture when this guard landed (bonks over the six seeds). 30 of
+ * the 35 were fixed on 2026-11-30 with poses whose knees and heels clear their furniture (EASED_BED_POSE, DOYLE_POSE,
+ * LARRY_POSE and per-room poses) and Buff's booth made solid as far as its cushion is drawn. The list only shrinks: an
+ * entry that starts passing fails until removed.
  */
 const PENDING_LIFT: Partial<Record<RoomId, string>> = {
-  farm_window: '1 bonk, bed top at x 235 (BED_POSE knee)',
-  farm_chimney: '1 bonk, bed top at x 235 (BED_POSE knee)',
-  laundry_skylight: '4 bonks, office chair at 128,773-788 (seated legs)',
+  // LARRY_POSE lifts clean here too, but without the knee bonk the casual seed-3 attempt delivers one frame sooner, and
+  // tests/levels-training-switch.test.ts compares level 2 with the old tutorial flight frozen before the engine merge
+  // (the one engine must add at least the 0.9 s lock: 0.883 s). Re-freezing that fixture is the user's call.
   laundry_loading: '4 bonks, office chair at 128,773-788 (seated legs)',
-  nora_loft: '2 bonks, cot top at x 240 (BED_POSE knee; Mabel’s leg fix pushes into the nora_side workbench)',
-  len_workshop: '1 bonk, chair seat corner 193,614',
-  len_skylight: '1 bonk, chair seat corner 193,614',
-  nigel_skylight: '1 bonk, chair seat corner 193,614',
-  nigel_loading: '1 bonk, chair seat corner 193,614',
-  mayor_clocktower: '1 bonk, chair seat corner 195,614',
-  mayor_elevator: '1 bonk, chair seat corner 195,614',
-  pete_gallery: '4 bonks, rocking chair at 170,614-623',
-  pete_slipway: '4 bonks, rocking chair at 170,614-623',
-  sal_loft: '3 bonks, chair seat 186,614',
-  sal_dock: '3 bonks, chair seat 186,614',
-  osei_helipad: '2 bonks, top bunk at x 444-448 (BED_POSE knee)',
-  osei_pharmacy: '2 bonks, top bunk at x 444-448 (BED_POSE knee)',
-  inventor_balcony: '2 bonks, ledge top at x 253-256 (BED_POSE knee)',
-  inventor_service: '2 bonks, ledge top at x 253-256 (BED_POSE knee)',
-  bully_transom: '6 bonks, booth seat at 210,594-601',
-  bully_kitchen: '6 bonks, booth seat at 210,594-601',
-  black_knight_arch: '8 bonks, guard seat at 218,594-602',
-  black_knight_loft: '8 bonks, guard seat at 218,594-602',
-  forester_attic: '2 bonks, daybed top at x 249-252 (BED_POSE knee)',
-  van_bell_staff: '2 bonks, bench top at x 253-256 (BED_POSE knee)',
-  van_bell_vent: '2 bonks, bench top at x 253-256 (BED_POSE knee)',
-  collier_vestry: '2 bonks, pew top at x 247-250 (BED_POSE knee)',
-  collier_bell: '2 bonks, pew top at x 247-250 (BED_POSE knee)',
+  // Tucking the shins to 1.10 lifts both clean, but L12 sits on its band edges (casual Delivered 17/20 at the 85% cap,
+  // Ghost 6/20 at the 30% floor): Artie's quicker room shifts every later hazard phase, casual seed 16 then delivers
+  // and casual Towel reaches 16/20, over its 75% cap. Fixing them needs an L12 re-tune with a 20-seed run.
   artie_garden: '1 bonk, sofa end 320,582',
   artie_bath: '1 bonk, sofa end 320,582',
   penny_service: '1 bonk, bench end 322,584',
   penny_loft: '1 bonk, bench end 322,584',
-  moe_returns: '1 bonk, cradle end 298,595',
-  marco_skylight: '9 bonks, boxes at x 176, y 581-667 (standing, hand on the boxes)',
-  marco_promenade: '9 bonks, boxes at x 176, y 581-667 (standing, hand on the boxes)',
 };
 
 /**
  * Rooms whose sleeper hovered over its furniture when this guard landed. Only shrinks. Echo's plinth collider sits on
  * its art; the ape is drawn slimmer than its collision body (src/abduct/monolith-art.ts limb projection), so the fix
- * is the L8 ape drawing or a seat collider inside the plinth's drawn top face, with an L8 difficulty run.
+ * is the L8 ape drawing (its hips, human/echo_torso), with an L8 difficulty run. Tried 2026-11-30 and rejected: a seat
+ * collider 4 px inside the top face (the gap is measured from the nearest drawn edge, so it grew to 10.1 px), and a
+ * smaller pelvis or lower spawn (the gap swings 4.5 to 14 px with how the ape settles, so a passing value is luck).
  */
 const PENDING_REST: Partial<Record<RoomId, string>> = {
   echo_appeal: 'drawn 7.6 px above room/stone_plinth',

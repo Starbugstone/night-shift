@@ -1,6 +1,6 @@
 import { en } from '../../i18n/en';
 import { building, type Building, type Checkpoint, type Hazard, type InteriorRoom, type Opening, type Sleeper } from './interior';
-import { BED_POSE, CHAIR_POSE, prop, shelfProp, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
+import { BED_POSE, EASED_BED_POSE, prop, shelfProp, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
 
 const box = (x: number, y: number, w: number, h: number): Area => ({ x, y, w, h });
 const art = (key: string, x: number, y: number): Sprite => sprite('room/' + key, x, y);
@@ -26,8 +26,9 @@ const floor = (key: string, x: number, y: number, w: number, depth = 24): Furnit
 const shelf = (x: number, y: number, w = 100): Furniture => shelfProp(x, y, w, 20);
 
 const SUBJECTS = {
-  doc: { ...en.crestValley.sleepers.doc, pose: { ...BED_POSE, neckX: 130, neckY: 548 } },
-  buff: { ...en.crestValley.sleepers.buff, pose: { ...CHAIR_POSE, neckX: 155, neckY: 486 } },
+  doc: { ...en.crestValley.sleepers.doc, pose: { ...EASED_BED_POSE, neckX: 130, neckY: 548 } },
+  // Buff naps full length on the booth cushion (sitting, his shins went through it; REGRESSIONS A13)
+  buff: { ...en.crestValley.sleepers.buff, pose: { ...EASED_BED_POSE, neckX: 122, neckY: 558 } },
   marvin: { ...en.crestValley.sleepers.marvin, pose: { ...BED_POSE, neckX: 162, neckY: 558 } },
 };
 
@@ -80,7 +81,8 @@ const towerSide = building([
 ]);
 
 const boothBay = section("Lyle's booth", 'cafe', box(0, 0, 740, 700), [
-  prop(art('booth55', 42, 502), [box(60, 590, 150, 34)]),
+  // the cushion is solid as far as it is drawn (it stopped at x 210, and Buff's knee hit that unseen edge)
+  prop(art('booth55', 42, 502), [box(60, 590, 278, 34)]),
   prop(art('counter_tall55', 355, 403)),
   prop(art('counter_plinth55', 361, 591)),
 ], [art('stool55', 573, 607)]);

@@ -50,7 +50,10 @@ function room(id: keyof typeof en.routes, human: Resident, upper: boolean, obsta
   const prize = sprite('room/' + item, 0, 0);
   prize.x = itemX - prize.w / 2;
   prize.y = itemY + 30 - prize.h;
-  return { human, backdrop, pose: { ...BED_POSE, neckX: h.neck, neckY: h.y - (human === 'moe' ? 32 : 34) }, exit, exitZone,
+  // Moe tucks his shins steeper: his heel stays off the cradle's end and his knee no longer folds onto it when lifted
+  // (REGRESSIONS A13). Artie and Penny keep BED_POSE's for now (tests/abduct-sleeper-rest.test.ts PENDING_LIFT says why).
+  const shin = human === 'moe' ? 1.25 : BED_POSE.nearShin;
+  return { human, backdrop, pose: { ...BED_POSE, neckX: h.neck, neckY: h.y - (human === 'moe' ? 32 : 34), nearShin: shin, farShin: shin - 0.02 }, exit, exitZone,
     par: 90, roofExit: upper, furniture: buildingDef.rooms.flatMap(r => r.supports), route: [],
     item: { name: itemName, sprite: prize }, interior: { building: buildingDef, checkpoints: steps,
       exitName: en.routes[id].route, caption: subject, mumbles: en.dispatch2199[human] } };

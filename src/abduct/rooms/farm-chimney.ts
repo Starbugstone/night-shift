@@ -1,9 +1,9 @@
-import { BED_POSE, CEILING, bed, prop, sprite, type Room } from './layout';
+import { DOYLE_POSE, CEILING, bed, prop, sprite, type Room } from './layout';
 
 export const farmChimney: Room = {
   backdrop: 'room/bg_chimney',
   human: 'doyle',
-  pose: BED_POSE,
+  pose: DOYLE_POSE,
   furniture: [
     bed(24),
     prop(sprite('room/fireplace_narrow', 326, 626), [{ x: 328, y: 626, w: 188, h: 216 }]),

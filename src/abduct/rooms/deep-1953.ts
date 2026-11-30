@@ -1,7 +1,7 @@
 import { en } from '../../i18n/en';
 import { BELL_CLAPPER_ART } from '../invasion1953';
 import { building, type Checkpoint, type Hazard, type InteriorRoom, type Opening } from './interior';
-import { BED_POSE, prop, shelfProp, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
+import { EASED_BED_POSE, prop, shelfProp, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
 
 const box = (x: number, y: number, w: number, h: number): Area => ({ x, y, w, h });
 const art = (key: string, x: number, y: number): Sprite => sprite('room/' + key, x, y);
@@ -15,9 +15,9 @@ const sampleShelf = (x: number, y: number, w: number): Furniture => shelfProp(x,
 
 const [blink, meteor, interval, fire, peace] = en.invasion1953.mumbles;
 const subjects = {
-  forester: { pose: { ...BED_POSE, neckX: 126, neckY: 548 }, mumbles: [blink, meteor], room: 'farm' },
-  van_bell: { pose: { ...BED_POSE, neckX: 130, neckY: 548 }, mumbles: [interval, fire], room: 'booth' },
-  collier: { pose: { ...BED_POSE, neckX: 124, neckY: 548 }, mumbles: [peace], room: 'church' },
+  forester: { pose: { ...EASED_BED_POSE, neckX: 126, neckY: 548 }, mumbles: [blink, meteor], room: 'farm' },
+  van_bell: { pose: { ...EASED_BED_POSE, neckX: 130, neckY: 548 }, mumbles: [interval, fire], room: 'booth' },
+  collier: { pose: { ...EASED_BED_POSE, neckX: 124, neckY: 548 }, mumbles: [peace], room: 'church' },
 } as const;
 type Witness = keyof typeof subjects;
 

@@ -54,14 +54,17 @@ const SUBJECTS = {
     mumbles: ['Eee-ee. Tell the penguins I am busy.', 'The intern thinks I am a fish. Adorable.', 'Two more laps, then the herring.', 'Half my brain is asleep. Still ahead.', 'The bucket is half full. Of fish.'],
   },
   pete: {
-    pose: { ...CHAIR_POSE, neckX: 122, neckY: 505 },
+    // 15 px further back in the rocker, leaning back with his heels in: a plain lift caught his knee on the seat's
+    // front edge (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 107, neckY: 505, torso: 1.50, nearShin: 1.38, farShin: 1.44 },
     // v4 items: out in the middle of the lamp room, under the lens's sweep
     item: { sprite: art('coffee_mug_harbour', 500, 656), name: 'harbourmaster mug' },
     caption: 'The lighthouse has logged you as a hazard to shipping.',
     mumbles: ['Ships ahoy… ships asleep.', 'Who moved the sea again?', "Light's on, nobody's home.", 'Fog’s rolling in. Lovely.', 'Keep the kettle lit for the gulls.'],
   },
   sal: {
-    pose: { ...CHAIR_POSE, neckX: 128, neckY: 502 },
+    // 5 px further back, leaning back: a plain lift caught her knee on the seat's front corner (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 123, neckY: 502, torso: 1.40 },
     // v4 items: at the far end of the ledger desk
     item: { sprite: art('coffee_mug_accounts', 437, 548), name: 'accounts mug' },
     caption: 'Sal has entered you in the ledger under "one outstanding".',
