@@ -577,7 +577,7 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. The tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
+      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. Three tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
       joke: "I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },

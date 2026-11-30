@@ -202,7 +202,7 @@ export class ReportScene implements Scene {
     this.end = model.headline ? TABLOID_END : END;
     // season flow (user, 2026-11-28): a delivery always continues to the next open order, eras included
     this.nextIndex = model.delivered ? continueIndex(outcome.save, levelIndex) : null;
-    this.next.label = finale ? finaleLabel ?? tr().dispatch2199.replay : advance ? tr().fieldCheckControls.short : this.nextIndex !== null ? tr().common.next : tr().common.workOrders;
+    this.next.label = finale ? finaleLabel ?? tr().films.watch : advance ? tr().fieldCheckControls.short : this.nextIndex !== null ? tr().common.next : tr().common.workOrders;
     if (this.next.label.length > 9) this.next.size = 26;
   }
 

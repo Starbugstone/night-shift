@@ -31,10 +31,10 @@ Une fois le final livré, chaque date reste ouverte.
 
 ## Films de la saison
 
-Six courts films racontent l’histoire de la saison au fil des services : *L’ouverture*, *Fin de
+Six courts films racontent l’histoire de la saison au fil des services : *L’ouverture*, *Fin de
 période d’essai*, *La pièce manquante*, *Antériorité*, *Embauché* et *L’anneau*. Chacun se lance la
 première fois que vous y arrivez. Pour le revoir, touchez **Voir le film** sur la note de service
-du service concerné.
+correspondante.
 
 ## Trouvailles en ville
 

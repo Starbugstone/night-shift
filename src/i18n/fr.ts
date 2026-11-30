@@ -270,7 +270,7 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film. Ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Les tripodes sont enrhumés. Chacun vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
+      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film. Ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Trois tripodes sont enrhumés. Chacun vire à l’orange, puis éternue. Passez après un éternuement.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
       joke: "J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
