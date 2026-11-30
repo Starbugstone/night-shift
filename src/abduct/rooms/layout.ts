@@ -140,6 +140,15 @@ export const BED_POSE: Pose = {
   farThigh: -0.76, farShin: 0.93,
 };
 
+/**
+ * BED_POSE with flatter shins: the knee bends less and settles lower, so lifting the chest no longer folds it onto the
+ * bed faster than a bonk (REGRESSIONS A13). Use it for a sleeper whose plain lift bonked its own bed.
+ */
+export const EASED_BED_POSE: Pose = { ...BED_POSE, nearShin: 0.80, farShin: 0.78 };
+
+/** Doyle on the farm bed, knees lower and heels tucked so his feet stay on the mattress: a plain lift no longer folds a knee onto it (REGRESSIONS A13). */
+export const DOYLE_POSE: Pose = { ...BED_POSE, nearThigh: -0.55, nearShin: 1.30, farThigh: -0.67, farShin: 1.28 };
+
 export const CHAIR_POSE: Pose = {
   neckX: 94, neckY: 650,
   pelvisRadius: 16,
@@ -149,3 +158,9 @@ export const CHAIR_POSE: Pose = {
   nearThigh: 0.22, nearShin: 1.53,
   farThigh: 0.24, farShin: 1.59,
 };
+
+/**
+ * Larry in the laundry chair, leaning back with his heels tucked under: a plain lift no longer catches them on the seat
+ * (REGRESSIONS A13). laundry_loading keeps CHAIR_POSE for now (tests/abduct-sleeper-rest.test.ts PENDING_LIFT says why).
+ */
+export const LARRY_POSE: Pose = { ...CHAIR_POSE, neckX: 100, torso: 1.40, nearShin: 1.68, farShin: 1.74 };

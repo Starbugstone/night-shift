@@ -2,7 +2,7 @@
 // two routes each. Every route carries two Form 7-B probe drones (src/abduct/probe.ts): the exit
 // stays shut until both readings are in. PG-13 leaning 16 (v4): the joke is the paperwork, the signs and the probe.
 import { building, type Building, type Checkpoint, type Hazard, type InteriorRoom, type Opening, type Sleeper } from './interior';
-import { BED_POSE, prop, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
+import { BED_POSE, EASED_BED_POSE, prop, sprite, type Area, type Furniture, type Room, type Sprite } from './layout';
 import type { ProbeDrone, ProbeKind } from '../probe';
 import type { Pose } from '../ragdoll';
 
@@ -160,7 +160,7 @@ export const hankRear = route(hankHome, 'hank', HANK_POSE,
 // pharmacy (shelves, hatch) :east
 
 const oseiBunk = support('bunk_bed', 230, 466, box(7, 52, 282, 16), box(7, 161, 282, 12));
-const OSEI_POSE: Pose = { ...BED_POSE, neckX: 322, neckY: 482 };
+const OSEI_POSE: Pose = { ...EASED_BED_POSE, neckX: 322, neckY: 482 };
 const OSEI_EXITS = {
   helipad: art('exit_roof_hatch', -320, -1316),
   pharmacy: art('exit_window', 2440, 240),

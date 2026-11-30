@@ -3,8 +3,11 @@ import { birchRoom, birchSection, roomArt, roomFit } from './deep-birch-bakery';
 import { building, type Hazard, type Opening } from './interior';
 import { BED_POSE, CHAIR_POSE, prop, shelfProp, type Area, type Room } from './layout';
 
-const noraPose = { ...BED_POSE, neckX: 114, neckY: 550 };
-const lenPose = { ...CHAIR_POSE, neckX: 120, neckY: 507 };
+// Nora's knees ride lower, so lifting her chest doesn't fold them onto the cot; her feet still clear the side
+// garage's workbench (REGRESSIONS A13)
+const noraPose = { ...BED_POSE, neckX: 114, neckY: 550, nearThigh: -0.55, nearShin: 0.65, farThigh: -0.67, farShin: 0.63 };
+// Len sits 6 px further back: a plain lift caught his knee on the seat's front corner (REGRESSIONS A13)
+const lenPose = { ...CHAIR_POSE, neckX: 114, neckY: 507 };
 const cot = prop(roomFit('folding_cot', 42, 576, 295, 44), [{ x: 49, y: 576, w: 282, h: 15 }]);
 const chair = prop(roomArt('office_chair', 93, 536), [{ x: 103, y: 614, w: 90, h: 17 }, { x: 138, y: 631, w: 20, h: 48 }]);
 const phase = { period: 7.5, open: 4.5, phase: 0.4 };

@@ -1,9 +1,9 @@
-import { BED_POSE, bed, prop, sprite, type Room } from './layout';
+import { DOYLE_POSE, bed, prop, sprite, type Room } from './layout';
 
 export const farmWindow: Room = {
   backdrop: 'room/bg_bedroom',
   human: 'doyle',
-  pose: BED_POSE,
+  pose: DOYLE_POSE,
   furniture: [
     prop({ ...sprite('room/portrait_cow', 27, 204), w: 82, h: 70 }),
     prop({ ...sprite('room/hanging_plant', 455, 135), w: 62, h: 109 }, [{ x: 462, y: 194, w: 50, h: 47 }]),

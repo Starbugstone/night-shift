@@ -1,9 +1,9 @@
-import { CHAIR_POSE, CEILING, chair, prop, shelfFit, sprite, type Room } from './layout';
+import { LARRY_POSE, CEILING, chair, prop, shelfFit, sprite, type Room } from './layout';
 
 export const laundrySkylight: Room = {
   backdrop: 'room/bg_laundry',
   human: 'larry',
-  pose: CHAIR_POSE,
+  pose: LARRY_POSE,
   furniture: [
     chair(25),
     prop(sprite('room/washer', 228, 716)),

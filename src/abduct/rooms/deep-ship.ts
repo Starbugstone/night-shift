@@ -72,7 +72,8 @@ const SUBJECTS = {
     mumbles: ['Make it so… comfy.', 'Engage the snooze button.', 'Set a course for the buffet. Warp nine.', 'Iceberg? Tell it to make an appointment.', 'All hands to the hammocks.'],
   },
   marco: {
-    pose: { ...CHAIR_POSE, neckX: 134, neckY: 449, nearThigh: 0.30, farThigh: 0.32 },
+    // leaning back with his heels in: a plain lift dragged his legs down the crate's face (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 134, neckY: 449, torso: 1.20, nearThigh: 0.00, nearShin: 1.08, farThigh: 0.02, farShin: 1.14 },
     // v4 items: on the counter past the soup pot (on the floor between the crates and the counter
     // no body could reach it)
     item: { sprite: art('eclair', 440, 552), name: 'chocolate éclair' },

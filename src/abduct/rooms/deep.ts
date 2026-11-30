@@ -95,7 +95,8 @@ const SUBJECTS = {
     mumbles: ['That squirrel is casing us.', 'Put the begonias on the watchlist.', 'Enhance the wheelie bin.', 'The cul-de-sac needs a password.', 'The truth is out there. Lock the back door.', 'The Hendersons moved the hedge again.'],
   },
   nigel: {
-    pose: { ...CHAIR_POSE, neckX: 120, neckY: 507 },
+    // 6 px further back in the chair: a plain lift caught his knee on the seat's front corner (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 114, neckY: 507 },
     // v4 items: on the near corner of the security desk, before the dinosaur hall
     item: { sprite: art('coffee_mug_fossil', 265, 562), name: 'fossilized coffee' },
     caption: 'The museum has added you to its Incident Collection.',
@@ -109,7 +110,8 @@ const SUBJECTS = {
     mumbles: ['Next track: ten hours of white noise.', 'Drop the bass gently.', 'My headphones are in a union.', 'This one goes out to the duvet.', 'This one goes out to the Martians.'],
   },
   mayor: {
-    pose: { ...CHAIR_POSE, neckX: 124, neckY: 502 },
+    // 6 px further back in the chair: a plain lift caught his knee on the seat's front corner (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 118, neckY: 502 },
     // v4 items: at the far end of the desk, by the flag stand
     item: { sprite: art('coffee_mug_civic', 425, 544), name: 'municipal mug' },
     caption: 'You’ve been added to next Tuesday’s agenda.',
