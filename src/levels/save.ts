@@ -18,6 +18,8 @@ export const LEGACY_DISPATCH_IDS = ['level3', 'level4', 'level5', 'level6', 'lev
 const ORIGINAL_DEEP_IDS = [...LEGACY_DISPATCH_IDS, 'level8', 'level9'] as const;
 
 export const UPGRADE_IDS: readonly UpgradeId[] = ['beam_dampener', 'hush_drive', 'snooze_ray'];
+/** The most Glorbs a save holds. */
+export const GLORB_CAP = 999999;
 
 /**
  * Upgrades that were sold and then withdrawn, with what they cost. A save that owns one gets the
@@ -38,8 +40,10 @@ export interface CosmeticsSave {
 
 /** The one-time note after the shop economy's upgrades became helpers: Glorbs refunded, upgrades switched on. */
 export interface EconomyNote {
+  /** Glorbs credited (at the cap, less than the refund). */
   glorbs: number;
-  helpers: UpgradeId[];
+  /** Helpers the migration switched on (Lower Town Detection for a Hush Drive owner, REGRESSIONS G4). */
+  helpers: HelperId[];
 }
 
 /**
@@ -311,7 +315,7 @@ function readEconomyNote(raw: unknown, damage?: string[]): EconomyNote | undefin
     damage?.push('economyNote');
     return undefined;
   }
-  return { glorbs: Math.floor(Math.min(999999, glorbs as number)), helpers: helpers.filter((h): h is UpgradeId => UPGRADE_IDS.includes(h as UpgradeId)) };
+  return { glorbs: Math.floor(Math.min(GLORB_CAP, glorbs as number)), helpers: helpers.filter(isHelperId) };
 }
 
 function isMapCollectibleId(value: unknown): value is MapCollectibleId {

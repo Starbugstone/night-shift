@@ -467,7 +467,7 @@ describe('view sync paths allocate nothing per frame', () => {
   };
 
   it('catches a dropped `, this.tag` with a defaulted exitTagBox box (mutation check)', () => {
-    const dropped = mutate('src/abduct/deep-view.ts', 'this.tagTextW, cx, cy, this.tag)', 'this.tagTextW, cx, cy)');
+    const dropped = mutate('src/abduct/deep-view.ts', 'this.tagTextW, cx, cy, this.tag, this.tagTop)', 'this.tagTextW, cx, cy)');
     dropped['src/abduct/exit-tag.ts'] = SOURCES['src/abduct/exit-tag.ts']!.replace(/ {2}out: TagBox,[^\n]*\n/, '  out: TagBox = { x: 0, y: 0, w: 0, h: 0 },\n');
     expect(dropped['src/abduct/exit-tag.ts']).not.toBe(SOURCES['src/abduct/exit-tag.ts']);
     expect(hotAllocations(loadModules(dropped)).found.some(f => /deep-view\.ts:\d+ DeepExit\.placeTag: default parameter out allocates/.test(f))).toBe(true);

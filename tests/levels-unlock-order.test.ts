@@ -4,6 +4,8 @@
 // trophy room's "Go get it" both entered levels past the next dispatch, and the trophy room named and routed into
 // levels the player had never reached. One check (`isLevelUnlocked`) now decides every route, and the trophy room
 // says nothing about a locked level it has not been to. Walks every level in LEVELS. REGRESSIONS C27.
+import './pixi-headless';
+import { Container, Text } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Shell } from '../src/core/shell';
 import { LANGS, setLang, tr } from '../src/i18n';
@@ -15,7 +17,7 @@ import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
 import { TrophiesScene } from '../src/ui/trophies';
 import {
   buildShelfState, buildSpecimenShelfState, buildTownShelfState, exhibitLevelCopy, itemTitle, shortLocation,
-  souvenirUnfiledText, specimenCardLoc, specimenInfo, specimenUnfiledText, townCardHint, townHint, townUnfiledStatus,
+  souvenirUnfiledText, specimenCardLoc, specimenInfo, specimenUnfiledStatus, specimenUnfiledText, townCardHint, townHint, townUnfiledStatus,
   townUnfiledText, type SpecimenSlotState, type TownTrophySlotState, type TrophySlotState,
 } from '../src/ui/trophy-data';
 import { CARD_GRID, WorkOrdersScene } from '../src/ui/workorders';
@@ -72,7 +74,7 @@ function lockedTexts(item: TrophySlotState | TownTrophySlotState | SpecimenSlotS
     const slot = (item as TownTrophySlotState).slot;
     out.push(townCardHint(slot, item.locked), townUnfiledText(slot, item.locked), townUnfiledStatus(slot, item.locked));
   }
-  if (kind === 'specimen') out.push(specimenUnfiledText((item as SpecimenSlotState).slot, item.locked), specimenCardLoc(item as SpecimenSlotState));
+  if (kind === 'specimen') out.push(specimenUnfiledText((item as SpecimenSlotState).slot, item.locked), specimenCardLoc(item as SpecimenSlotState), specimenUnfiledStatus(item.locked));
   return out;
 }
 
@@ -228,6 +230,50 @@ describe('levels unlock in order (C27)', () => {
       }
       expect(lockedChecked).toBeGreaterThan(0);
       expect(openHunts).toBeGreaterThan(0);
+    });
+  }
+
+  // C27 extension (council round 8, Neon F3): a locked specimen read "Not yet collected" over "Locked work order" on its
+  // card and in its dossier, where Souvenirs and Field Finds read "Classified". Rendered, page by page, after every
+  // prefix of LEVELS, in EN and FR: each status line on screen is "Classified" for a locked specimen and "Not yet
+  // collected" for an open, unfound one, on the card and in the dossier.
+  for (const lang of LANGS) {
+    it(`${lang}: a locked specimen reads Classified on its card and in its dossier`, () => {
+      setLang(lang);
+      const texts = (o: Container, out: string[] = []): string[] => {
+        // every built text (shelf sections off screen are hidden, not left out)
+        if (o instanceof Text) out.push(o.text);
+        for (const c of o.children) texts(c as Container, out);
+        return out;
+      };
+      const count = (all: string[], s: string) => all.filter((t) => t === s).length;
+      const { lockedStatus } = tr().trophies;
+      const { notCollected } = tr().trophies.specimens;
+      let lockedSeen = 0;
+      for (let k = -1; k < LEVELS.length; k++) {
+        const save = clearedThrough(k);
+        const shelf = buildSpecimenShelfState(save);
+        for (const page of shelf.pages) {
+          const slots = page.sections.flatMap((s) => s.slots);
+          for (const pick of [slots[0]!, slots.find((s) => s.locked), slots.find((s) => !s.locked && !s.found)]) {
+            if (!pick) continue;
+            const scene = new TrophiesScene(fakeShell(save), 'workorders');
+            expect(scene.debug.selectSpecimen(pick.slot.id)).toBe(true);
+            void scene.view;
+            scene.update(1);
+            scene.render();
+            const all = texts(scene.view);
+            const where = `${lang} after ${k}, ${pick.slot.id}`;
+            const locked = slots.filter((s) => s.locked).length + (pick.locked ? 1 : 0);
+            const open = slots.filter((s) => !s.locked && !s.found).length + (!pick.locked && !pick.found ? 1 : 0);
+            expect(count(all, lockedStatus), `${where}: Classified (cards + dossier)`).toBe(locked);
+            expect(count(all, notCollected), `${where}: Not yet collected (cards + dossier)`).toBe(open);
+            lockedSeen += pick.locked ? 1 : 0;
+            scene.dispose();
+          }
+        }
+      }
+      expect(lockedSeen, 'locked dossiers opened').toBeGreaterThan(0);
     });
   }
 

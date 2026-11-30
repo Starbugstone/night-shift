@@ -60,6 +60,27 @@ describe('season flow: a delivered shift goes straight on to the next order', ()
     }
   });
 
+  // C28 (council round 8, Fable F2): a veteran save past L3 that never flew Birch Lane delivered the finale, and after
+  // its film got Mabel's memo ("first live call is the bakery"). The last order ends the season whatever is left behind.
+  it('delivering the last order ends at Work Orders, whatever order is left behind', () => {
+    const last = LEVELS.length - 1;
+    const all = LEVELS.reduce((save, _, i) => deliver(save, i), defaultSave());
+    expect(continueIndex(all, last), 'everything delivered').toBeNull();
+    for (let skip = 0; skip < last; skip++) {
+      // every order delivered but one (an out-of-order clear from an older build keeps its later orders open)
+      const save = LEVELS.reduce((s, _, i) => (i === skip ? s : deliver(s, i)), defaultSave());
+      expect(continueIndex(save, last), `finale with ${LEVELS[skip]!.id} left behind`).toBeNull();
+    }
+    // the reported save: past L3 with both Birch Lane orders never flown
+    const birch = LEVELS.map((l, i) => (l.id.startsWith('birch_') ? i : -1)).filter((i) => i >= 0);
+    expect(birch.length, 'Birch Lane orders').toBeGreaterThan(0);
+    const veteran = LEVELS.reduce((s, _, i) => (birch.includes(i) ? s : deliver(s, i)), { ...defaultSave(), bridgeAccess: true } as SaveData);
+    expect(isLevelUnlocked(veteran, birch[0]!), 'the left-behind order is open').toBe(true);
+    expect(continueIndex(veteran, last), 'veteran finale').toBeNull();
+    // the orders before the finale still pick up the one left behind
+    expect(continueIndex(veteran, last - 1), 'a replay before the finale').toBe(birch[0]);
+  });
+
   it('the report and every after-level film continue through the same rule (no film ends on Work Orders)', () => {
     expect(reportSource).toMatch(/continueIndex\(outcome\.save, levelIndex\)/);
     expect(reportSource).toMatch(/if \(this\.nextIndex !== null\) return this\.shell\.toMemo\(this\.nextIndex\);/);

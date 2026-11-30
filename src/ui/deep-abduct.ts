@@ -65,7 +65,7 @@ export class DeepAbductScene implements Scene {
     deepShift.dawn = this.run.dawn;
     deepShift.delivered = this.run.deliveredCount;
     deepShift.total = this.run.level.map.targets.length;
-    deepShift.sharedTimer = this.run.level.sharedClock ?? clockLook(this.run.level).timer;
+    deepShift.sharedTimer = sharesTimer(this.run.level);
     deepShift.elapsed = this.run.elapsed;
     this.inner.render();
     this.look.peek()?.sync();
@@ -80,6 +80,11 @@ export class DeepAbductScene implements Scene {
     this.look.destroy();
     this.inner.dispose?.();
   }
+}
+
+/** The shift clock stands in for the room's own timer (the training shifts' and Birch Lane's stopwatch). */
+function sharesTimer(level: DeepRun['level']): boolean {
+  return level.sharedClock ?? clockLook(level).timer;
 }
 
 class DeepShiftView implements SceneView {
@@ -104,8 +109,9 @@ class DeepShiftView implements SceneView {
   ) {
     const look = (this.look = clockLook(run.level));
     const room = roomId ?? run.current?.roomId;
-    // a single-screen room shows the clock in its HUD row, clear of the saucer (REGRESSIONS A11)
-    const slot = shiftClockSlot(room ? ROOMS[room] : undefined);
+    // a single-screen room shows the clock in its HUD row, clear of the saucer (REGRESSIONS A11), and so does a room
+    // whose own timer the shift clock replaces (A14)
+    const slot = shiftClockSlot(room ? ROOMS[room] : undefined, sharesTimer(run.level));
     const single = slot !== DEEP_HUD_SUNRISE_SLOT;
     this.slot = !single && (room === 'inventor_balcony' || room === 'bully_transom' || room === 'band_hatch') ? { ...slot, x: 14 } : slot;
     // v0.2: the same clock look as the flight HUD, from the level's clockMode

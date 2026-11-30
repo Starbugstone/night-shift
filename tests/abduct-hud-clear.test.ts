@@ -17,7 +17,7 @@ import './pixi-headless';
 import { Container, Point } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { createAbductScene } from '../src/abduct';
-import { DEEP_HUD_SUNRISE_SLOT } from '../src/abduct/deep-view';
+import { DEEP_HUD_SUNRISE_SLOT, exitTagTop } from '../src/abduct/deep-view';
 import { ROOMS } from '../src/abduct/rooms';
 import { CEILING, type Area } from '../src/abduct/rooms/layout';
 import type { AbductSimulation } from '../src/abduct/simulation';
@@ -32,6 +32,9 @@ import { SIM_BUDGET } from './budget';
 import { HudButton, HudFuse, HudMeter, HudPanel, HudPrompt, HudSunClock, HudTimer } from '../src/ui/views/hud';
 import { HUD_ROW } from '../src/ui/hud';
 import { RESTART } from '../src/abduct/draw';
+import { EXIT_TAG, exitTagBox } from '../src/abduct/exit-tag';
+import { measure } from '../src/core/gfx/text';
+import { gt, setLang, type Lang } from '../src/i18n';
 
 const DT = 1 / 60;
 const FRAMES = 60;
@@ -192,6 +195,9 @@ function play(c: Case, before?: (scene: Scene & { view: Container }) => void): s
   const hud = hudBoxes(scene.view, world);
   const bad: string[] = [];
   if (hud.length < 2) bad.push(`only ${hud.length} HUD boxes found`);
+  // A14: the HUD row has no hole between WAKE and RESTART (the room timer, or the shift clock that stands in for it)
+  const slot = hud.filter(b => b.minY < HUD_ROW.y + HUD_ROW.h && b.minX > 300 && b.maxX < RESTART.x);
+  if (slot.length !== 1) bad.push(`${slot.length} HUD boxes in the HUD row between WAKE and RESTART: ${slot.map(fmt).join(', ')}`);
   for (const target of keepClear(scene, sim, world)) {
     for (const b of hud) if (overlaps(b, target)) bad.push(`${fmt(b)} covers the ${fmt(target)}`);
   }
@@ -227,6 +233,67 @@ describe('no HUD box covers the saucer, the beam emitter or the exit (REGRESSION
     expect(timers[0]!.minX).toBeGreaterThan(310);
     expect(timers[0]!.maxX).toBeLessThan(RESTART.x);
   });
+});
+
+// REGRESSIONS A14 (council round 8, Fable F6): in a building, the room's exit tag (a label in the world) slides along
+// the top of the view under the HUD row while the exit shows, so it ran under a HUD box on row two: in the French 1955
+// clock tower "BALCON DE L'HORLOGE" started under the shift clock. For every room shown in a building, in EN and FR,
+// with the specimen anywhere in the building (the camera frames its chest), the exit tag never overlaps a HUD box.
+/** Generous width for the bold caps of an exit tag in the system sans (as tests/abduct-exit-tag.test.ts). */
+function generous(s: string, size: number): number {
+  let w = 0;
+  for (const ch of s) {
+    const caps = (ch >= 'A' && ch <= 'Z') || 'ÀÂÉÈÊÎÔÛÇ'.includes(ch);
+    w += size * (ch === ' ' ? 0.28 : caps ? 0.7 : "il.,:;'’!|".includes(ch) ? 0.3 : 0.56);
+  }
+  return w * 1.08;
+}
+
+/** The HUD boxes over a building case after a second, and where its exit tag lands with the chest anywhere inside. */
+function tagUnderHud(c: Case, lang: Lang): string[] {
+  setLang(lang);
+  const ctx = context();
+  const { scene, sim } = c.make(ctx);
+  void scene.view;
+  for (let f = 0; f < FRAMES; f++) {
+    ctx.time += DT;
+    scene.update(DT);
+  }
+  scene.render();
+  const hud = hudBoxes(scene.view, worldOf(scene.view));
+  scene.dispose?.();
+  const { room } = sim;
+  const title = gt(room.interior!.exitName);
+  const textW = Math.max(measure(title, EXIT_TAG.size, EXIT_TAG.weight), generous(title, EXIT_TAG.size));
+  const tag = { x: 0, y: 0, w: 0, h: 0 };
+  for (const r of room.interior!.building.rooms) {
+    for (let x = r.x; x <= r.x + r.w; x += 12) {
+      for (let y = r.y; y <= r.y + r.h; y += 12) {
+        // the camera as the room frames the chest (simulation.ts: 0.5 × 0.49 of the screen)
+        const cx = x - VIEW_W * 0.5;
+        const cy = y - VIEW_H * 0.49;
+        const e = room.exit;
+        // the exit view shows only while the exit is within 18 px of the view (DeepExit.sync)
+        if (!(e.x < cx + VIEW_W + 18 && e.x + e.w > cx - 18 && e.y < cy + VIEW_H + 18 && e.y + e.h > cy - 18)) continue;
+        exitTagBox(room, sim.exitX, textW, cx, cy, tag, exitTagTop(sim));
+        const b: Box = { name: `"${title}"`, minX: tag.x - cx, minY: tag.y - cy, maxX: tag.x + tag.w - cx, maxY: tag.y + tag.h - cy };
+        const hit = hud.find(h => overlaps(h, b));
+        if (hit) return [`${lang}: ${fmt(b)} under ${fmt(hit)} with the chest at ${x.toFixed(0)},${y.toFixed(0)}`];
+      }
+    }
+  }
+  return [];
+}
+
+describe('no exit tag runs under a HUD box (REGRESSIONS A14)', () => {
+  const buildings = ALL.filter(c => ROOMS[c.roomId].interior);
+  it('walks every building room', () => {
+    expect(buildings.length).toBeGreaterThan(20);
+  });
+  it.each(buildings.map(c => [c.name, c] as const))('%s', (_name, c) => {
+    expect([...tagUnderHud(c, 'en'), ...tagUnderHud(c, 'fr')]).toEqual([]);
+    setLang('en');
+  }, SIM_BUDGET);
 });
 
 describe('the HUD guard catches TIME on the saucer (mutation check)', () => {

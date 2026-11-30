@@ -5,8 +5,8 @@ import { Color, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { Shape, keyOf, roundRect } from '../../core/gfx/shapes';
 import { Label, measure, type LabelStyle } from '../../core/gfx/text';
 import { paintedTexture } from '../../core/gfx/textures';
-import { fmt, getLang, langVersion, num, tr } from '../../i18n';
-import { HUD_ROW, type FuseState, type HudIcon, type HudRect, type MeterState, type PromptGlyph } from '../hud';
+import { fmt, getLang, langVersion, tr } from '../../i18n';
+import { fuseSeconds, HUD_ROW, type FuseState, type HudIcon, type HudRect, type MeterState, type PromptGlyph } from '../hud';
 import { C } from '../theme';
 
 export { HUD_ROW };
@@ -500,7 +500,7 @@ export class HudFuse extends Container {
       if (this.captionFor !== f.seconds || this.captionLang !== langVersion()) {
         this.captionFor = f.seconds;
         this.captionLang = langVersion();
-        this.caption.set(fmt(hs.fuse, { s: num(f.seconds, f.seconds % 1 === 0 ? 1 : 2) }), w - 14, 18);
+        this.caption.set(fmt(hs.fuse, { s: fuseSeconds(f.seconds) }), w - 14, 18);
       }
     }
 

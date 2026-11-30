@@ -178,6 +178,12 @@ class Checkbox {
   }
 }
 
+/** Form 7-B, the clinic's clipboard on the right under the HUD's second row; one 20 px line per probe drone. */
+export const CLIPBOARD = { x: 312, y: 158, w: 214 } as const;
+export function clipboardHeight(drones: number): number {
+  return 30 + drones * 20;
+}
+
 export class ProbePaperwork {
   readonly world = new Container();
   readonly lock = new Container();
@@ -205,8 +211,8 @@ export class ProbePaperwork {
     face.position.set(cx - w / 2 - 10, cy - 37);
     this.lock.addChild(box(zone.x, zone.y, zone.w, zone.h, '#0a0828', 0.5), this.exitDashes.root, face,
       new Label(FORM_TEXT).set(gt('FORM 7-B'), cx, cy - 25));
-    this.clipboard.position.set(312, 158);
-    this.clipboard.addChild(new HudPanel().set(214, 30 + n * 20));
+    this.clipboard.position.set(CLIPBOARD.x, CLIPBOARD.y);
+    this.clipboard.addChild(new HudPanel().set(CLIPBOARD.w, clipboardHeight(n)));
     const art = artSprite(assets, 'ui/clipboard_7b', 34, 42);
     if (art) {
       art.position.set(25, 28);

@@ -1,0 +1,89 @@
+// REGRESSIONS C30 (council round 8, Fable F5): under unfound exhibits the French caption "Boulangerie du chemin des
+// Bouleaux" was squeezed to about 5 px at 1×, and the order-4 section header ("#0004 · Chemin des Bouleaux, angle de
+// l'allée des Érables") was squeezed too. A level line that would not fit uses the short location (`levelLine`), and a
+// card caption wraps to two lines. Every shelf section and card (souvenirs, field finds, specimens) is built in EN and
+// FR after every prefix of LEVELS (locked, open and delivered exhibits) and in the all-found preview, page by page: no
+// text in a section or card is squeezed below `TROPHY_FIT_FLOOR` of its size.
+import './pixi-headless';
+import { Container } from 'pixi.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Label } from '../src/core/gfx/text';
+import type { Shell } from '../src/core/shell';
+import { LANGS, setLang } from '../src/i18n';
+import { LEVELS } from '../src/levels/levels';
+import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
+import { TROPHY_FIT_FLOOR, TROPHY_SHELF_LABEL, TrophiesScene } from '../src/ui/trophies';
+import { buildShelfState, buildSpecimenShelfState, previewSave } from '../src/ui/trophy-data';
+import { SIM_BUDGET } from './budget';
+
+afterEach(() => setLang('en'));
+
+function shell(save: SaveData): Shell {
+  return {
+    ctx: { pointer: { x: 0, y: 0, down: false, pressed: false, released: false }, assets: { get: () => undefined }, audio: { sfx() {} }, upgrades: new Set(), time: 0, reducedMotion: true },
+    save, preprod: true, audio: { sfx() {} }, input: { wheelDy: 0 }, assets: { get: () => undefined },
+    setSave() {}, toTitle() {}, toWorkOrders() {}, toTrophies() {}, toUpgrades() {}, toFlight() {}, toMemo() {},
+  } as unknown as Shell;
+}
+
+function clearedThrough(k: number): SaveData {
+  const save = defaultSave();
+  for (let i = 0; i <= k; i++) {
+    const id = LEVELS[i]!.id as LevelId;
+    save.levels[id] = { ...save.levels[id], delivered: true, attempts: 1, stars: [true, false, false, false] };
+  }
+  return save;
+}
+
+/** Every label in a shelf section or card, with its squeeze. */
+function shelfLabels(root: Container, out: Label[] = [], inShelf = false): Label[] {
+  const shelf = inShelf || root.label === TROPHY_SHELF_LABEL;
+  if (shelf && root instanceof Label && root.text) out.push(root);
+  for (const c of root.children) shelfLabels(c as Container, out, shelf);
+  return out;
+}
+
+/** Builds each page of each room, after picking an exhibit on it (that opens its page), and returns what it saw. */
+function walk(save: SaveData, preview: boolean, where: string, bad: string[]): number {
+  const shown = preview ? previewSave(save) : save;
+  const visits: { room: 'souvenirs' | 'town' | 'specimens'; select?: (s: TrophiesScene) => boolean }[] = [{ room: 'town' }];
+  for (const page of buildShelfState(shown).pages) {
+    const id = page.sections[0]!.slots[0]!.slot.itemId;
+    visits.push({ room: 'souvenirs', select: (s) => s.debug.select(id) });
+  }
+  for (const page of buildSpecimenShelfState(shown).pages) {
+    const id = page.sections[0]!.slots[0]!.slot.id;
+    visits.push({ room: 'specimens', select: (s) => s.debug.selectSpecimen(id) });
+  }
+  let seen = 0;
+  for (const visit of visits) {
+    const scene = new TrophiesScene(shell(save), 'workorders', { preview, room: visit.room });
+    void scene.view;
+    if (visit.select) {
+      expect(visit.select(scene), `${where}: page opens`).toBe(true);
+      scene.debug.close();
+    } else scene.debug.setRoom(visit.room);
+    scene.update(0.5);
+    scene.render();
+    for (const label of shelfLabels(scene.view)) {
+      seen++;
+      if (label.scale.x < TROPHY_FIT_FLOOR) bad.push(`${where} ${visit.room}: "${label.text}" (${String(label.style.fontSize)} px) at ${label.scale.x.toFixed(2)}×`);
+    }
+    scene.dispose();
+  }
+  return seen;
+}
+
+describe('trophy shelves: no caption or header squeezed below the floor (C30)', () => {
+  for (const lang of LANGS) {
+    it(`${lang}: every section and card, after every prefix of LEVELS and in the all-found preview`, () => {
+      setLang(lang);
+      const bad: string[] = [];
+      let seen = 0;
+      for (let k = -1; k < LEVELS.length; k++) seen += walk(clearedThrough(k), false, `after ${k}`, bad);
+      seen += walk(defaultSave(), true, 'preview', bad);
+      expect(seen, 'shelf labels checked').toBeGreaterThan(500);
+      expect(bad, 'squeezed shelf text').toEqual([]);
+    }, SIM_BUDGET);
+  }
+});

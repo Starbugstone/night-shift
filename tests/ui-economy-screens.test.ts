@@ -241,7 +241,8 @@ describe('the new copy fits at phone size', () => {
     }
     const disclaimerLines = wrapLines(o.disclaimer, L.disclaimer.w, 17, 600, true).length;
     expect(L.disclaimer.y + disclaimerLines * 23, 'disclaimer clears the first row').toBeLessThanOrEqual(L.rowY - 4);
-    const body = wrapLines(new EconomyNoteCard(fakeShell('helpers', { ...defaultSave(), economyNote: { glorbs: 140, helpers: ['beam_dampener', 'hush_drive', 'snooze_ray'] } }).shell, () => {}).body(), NOTE_BODY.w, 18, 600).length;
+    // the longest note: every helper a migration can switch on (G4: Hush Drive brings Lower Town Detection) at the cap
+    const body = wrapLines(new EconomyNoteCard(fakeShell('helpers', { ...defaultSave(), economyNote: { glorbs: 999999, helpers: ['beam_dampener', 'hush_drive', 'snooze_ray', 'low_detection'] } }).shell, () => {}).body(), NOTE_BODY.w, 18, 600).length;
     expect(NOTE_BODY.y + body * 25, 'note body clears its buttons').toBeLessThanOrEqual(NOTE_CARD.y + NOTE_CARD.h - 166 - 6);
     const b = tr().bay;
     const over: string[] = [];

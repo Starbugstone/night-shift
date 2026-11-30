@@ -68,9 +68,21 @@ function count(ids) {
   return out;
 }
 
-/** The cases a vitest JSON report ran (any status: a failing or skipped case fails or shows elsewhere). */
+/**
+ * The cases a vitest JSON report passed. A skipped, pending, todo or failed case does not count as run: the gate needs
+ * every discovered case to pass (REGRESSIONS E26; the gate env clears every subset override, so nothing skips there).
+ */
 export function reportCases(report) {
-  return report.testResults.flatMap((file) => file.assertionResults.map((t) => caseId(file.name, [...t.ancestorTitles, t.title].join(' > '))));
+  return report.testResults.flatMap((file) => file.assertionResults
+    .filter((t) => t.status === 'passed')
+    .map((t) => caseId(file.name, [...t.ancestorTitles, t.title].join(' > '))));
+}
+
+/** Cases a vitest JSON report holds that did not pass, as `id: status`. */
+export function unpassedCases(report) {
+  return report.testResults.flatMap((file) => file.assertionResults
+    .filter((t) => t.status !== 'passed')
+    .map((t) => `${caseId(file.name, [...t.ancestorTitles, t.title].join(' > '))}: ${t.status ?? 'no status'}`));
 }
 
 /** What is wrong with a set of entry reports against the discovered cases (`vitest list --json`). */
@@ -81,10 +93,11 @@ export function caseProblems(discovered, reports, entries) {
   for (const e of entries) {
     const report = reports.get(e.id);
     if (!report) { bad.push(`entry ${e.id}: no report`); continue; }
+    for (const line of unpassedCases(report)) bad.push(`entry ${e.id}: ${line}`);
     for (const [id, n] of count(reportCases(report))) ran.set(id, (ran.get(id) ?? 0) + n);
   }
-  for (const [id, n] of want) if ((ran.get(id) ?? 0) !== n) bad.push(`${id}: discovered ${n}, ran ${ran.get(id) ?? 0}`);
-  for (const [id, n] of ran) if (!want.has(id)) bad.push(`${id}: ran ${n}, never discovered`);
+  for (const [id, n] of want) if ((ran.get(id) ?? 0) !== n) bad.push(`${id}: discovered ${n}, passed ${ran.get(id) ?? 0}`);
+  for (const [id, n] of ran) if (!want.has(id)) bad.push(`${id}: passed ${n}, never discovered`);
   return bad;
 }
 

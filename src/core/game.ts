@@ -389,7 +389,7 @@ export class Game implements Shell {
       return this.playFilm(before, () => this.toMemo(i));
     }
     const finale = id === 'level12';
-    const practice = finale ? () => this.practiceRecital(i) : i === FIELD_CHECK_INDEX ? () => this.toFieldCheck() : undefined;
+    const practice = finale ? () => this.practiceRecital(i) : i === FIELD_CHECK_INDEX ? () => this.toFieldCheck(() => this.toMemo(i)) : undefined;
     // the level's story film, once seen (2199: the season finale, which took over the Bureau epilogue)
     const film = filmOfLevel(id);
     // (a delivered level is past its film's moment: older saves can watch it too)
@@ -431,20 +431,25 @@ export class Game implements Shell {
     return film;
   }
 
-  private toFieldCheck(): void {
+  /**
+   * The Field Check drill. `back` is where it ends, played or skipped: the memo it was opened from, or the season
+   * flow of the report that offered it (that report's `continueAfter`, REGRESSIONS C29).
+   */
+  private toFieldCheck(back: () => void): void {
     this.flight = null;
     this.run = null;
-    this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'memo', () => this.startFieldCheck(), () => this.leaveFieldCheck()));
+    this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'memo', () => this.startFieldCheck(back), () => this.leaveFieldCheck(back)));
   }
 
   /** Debug: the Field Check card in one phase, wired as the drill wires it. */
   private debugFieldCheck(phase: 'memo' | 'retry' | 'done'): void {
-    if (phase === 'memo') return this.toFieldCheck();
-    const advance = phase === 'retry' ? () => this.startFieldCheck() : () => this.leaveFieldCheck();
-    this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, phase, advance, () => this.leaveFieldCheck()));
+    const back = () => this.toMemo(FIELD_CHECK_INDEX);
+    if (phase === 'memo') return this.toFieldCheck(back);
+    const advance = phase === 'retry' ? () => this.startFieldCheck(back) : () => this.leaveFieldCheck(back);
+    this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, phase, advance, () => this.leaveFieldCheck(back)));
   }
 
-  private startFieldCheck(): void {
+  private startFieldCheck(back: () => void): void {
     this.ctx.hunt = undefined;
     const practice = new DeepRun(FIELD_CHECK, FIELD_CHECK_INDEX);
     this.scenes.go('flight', () => {
@@ -453,16 +458,16 @@ export class Game implements Shell {
         ctx: this.ctx, level: FIELD_CHECK, run: practice, practice: true,
         onLocked: (target, entry) => {
           practice.startAbduct(target, entry);
-          this.fieldCheckRoom(practice);
+          this.fieldCheckRoom(practice, back);
         },
-        onSunrise: () => this.leaveFieldCheck(),
-        onQuit: () => this.leaveFieldCheck(),
+        onSunrise: () => this.leaveFieldCheck(back),
+        onQuit: () => this.leaveFieldCheck(back),
       });
       return this.flight;
     });
   }
 
-  private fieldCheckRoom(practice: DeepRun): void {
+  private fieldCheckRoom(practice: DeepRun, back: () => void): void {
     const { roomId } = practice.current!;
     this.scenes.go('abduct', () => {
       this.flight = null;
@@ -470,22 +475,22 @@ export class Game implements Shell {
         if (practice.finishAbduct(result) === 'done') {
           this.markFieldCheckSeen();
           this.audio.sfx('checkpoint');
-          this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'done', () => this.leaveFieldCheck(), () => this.leaveFieldCheck()), false, { style: 'flash' });
+          this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'done', () => this.leaveFieldCheck(back), () => this.leaveFieldCheck(back)), false, { style: 'flash' });
         } else {
           this.scenes.go('field-check', () => new FieldCheckCard(this.ctx, 'retry', () => {
             practice.retry();
-            this.fieldCheckRoom(practice);
-          }, () => this.leaveFieldCheck()));
+            this.fieldCheckRoom(practice, back);
+          }, () => this.leaveFieldCheck(back)));
         }
       }, FIELD_CHECK_ROOM);
       return new FieldCheckAbduction(inner, this.ctx);
     });
   }
 
-  private leaveFieldCheck(): void {
+  private leaveFieldCheck(back: () => void): void {
     this.flight = null;
     this.markFieldCheckSeen();
-    this.toMemo(FIELD_CHECK_INDEX);
+    back();
   }
 
   private markFieldCheckSeen(): void {
@@ -523,11 +528,12 @@ export class Game implements Shell {
 
   /**
    * The practice a first delivery offers before the season flow goes on (`practiceAfter`: the L2 → Field Check
-   * hand-off), unless it was played or skipped. Its card ends on the next order's memo.
+   * hand-off), unless it was played or skipped. Its card ends where this report's Next would have gone (`continueAfter`
+   * of `levelIndex`), not on a fixed memo.
    */
-  private practiceAfter(level: LevelDef, delivered: boolean, save: SaveData): (() => void) | undefined {
+  private practiceAfter(level: LevelDef, levelIndex: number, delivered: boolean, save: SaveData): (() => void) | undefined {
     if (!delivered || save.fieldCheckSeen) return undefined;
-    return level.practiceAfter === 'fieldCheck' ? () => this.toFieldCheck() : undefined;
+    return level.practiceAfter === 'fieldCheck' ? () => this.toFieldCheck(() => this.continueAfter(levelIndex)) : undefined;
   }
 
   /** The room choice after a failed or abandoned room: every level's card, Options coming back to it. */
@@ -653,7 +659,7 @@ export class Game implements Shell {
     const outcome = applyDeepRun(this._save, run.level.id, run.summary());
     this.setSave(outcome.save);
     this.run = null;
-    const advance = this.practiceAfter(run.level, run.phase === 'done', outcome.save);
+    const advance = this.practiceAfter(run.level, run.levelIndex, run.phase === 'done', outcome.save);
     // v4 films: a first delivery rolls its story film (2199: the season finale) after the report
     const film = this.filmAfter(run.level.id, run.phase === 'done');
     const finale = film ? () => this.playFilm(film, advance ?? (() => this.continueAfter(run.levelIndex))) : undefined;

@@ -12,7 +12,7 @@ import { easeInCubic, easeOutBack, easeOutCubic } from '../core/fx';
 import { GLOW, Glow, glowTexture } from '../core/gfx/glow';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
 import { Shape, keyOf, roundRect } from '../core/gfx/shapes';
-import { Label, Paragraph, measure, wrapLines } from '../core/gfx/text';
+import { Label, Paragraph, measure, wrapLines, type LabelStyle } from '../core/gfx/text';
 import { paintedTexture } from '../core/gfx/textures';
 import { trophyHunt } from '../flight/hunt';
 import { isLevelUnlocked } from '../levels/progress';
@@ -67,6 +67,7 @@ import {
   exhibitLevelCopy,
   souvenirUnfiledText,
   specimenCardLoc,
+  specimenUnfiledStatus,
   specimenUnfiledText,
   townCardHint,
   townUnfiledStatus,
@@ -80,6 +81,7 @@ import {
   townItemTitle,
   townStatus,
   trophyDescription,
+  type ExhibitLevelCopy,
   type PageLayout,
   type SectionLayout,
   type SlotRect,
@@ -769,6 +771,32 @@ const CASE_COUNT_OPEN = { size: 13, color: C.muted, align: 'right', weight: 800 
 const SLOT_NAME = { size: 12.5, color: C.text, weight: 700, lineHeight: 15 } as const;
 const SLOT_UNKNOWN = { size: 16, color: 'rgba(169,162,214,0.85)', weight: 900 } as const;
 const SLOT_LOC = { size: 11, color: 'rgba(169,162,214,0.65)', weight: 600 } as const;
+
+/**
+ * Readability floor for the trophy room's shelves (REGRESSIONS C30): no slot caption or section header is squeezed
+ * below this share of its size. A level line that would be squeezed uses the level's short location; a card caption
+ * wraps to two lines instead (French "Boulangerie du chemin des Bouleaux" shrank to about 5 px at 1×).
+ * `tests/ui-trophies-fit.test.ts` walks every slot and section in EN and FR.
+ */
+export const TROPHY_FIT_FLOOR = 0.85;
+/** Pixi label of every shelf section and card root, for the fit guard. */
+export const TROPHY_SHELF_LABEL = 'trophy-shelf';
+
+/** `#0004 · location`, or `#0004 · short location` when the full one would not fit `maxW` at full size. */
+export function levelLine(copy: ExhibitLevelCopy, look: { size: number; weight?: number }, maxW: number): string {
+  const full = `${copy.tag} · ${copy.location}`;
+  return measure(full, look.size, look.weight ?? 600) <= maxW ? full : `${copy.tag} · ${copy.short}`;
+}
+
+/** Card text on up to `maxLines` lines centred on `y` (`gap` apart), at full size when it fits. */
+function captionLabels(
+  text: string, look: LabelStyle & { size: number }, x: number, y: number, maxW: number, gap: number, maxLines = 2,
+): Label[] {
+  const wrapped = wrapLines(text, maxW, look.size, look.weight ?? 600, look.italic ?? false);
+  const lines = wrapped.length > maxLines ? [...wrapped.slice(0, maxLines - 1), wrapped.slice(maxLines - 1).join(' ')] : wrapped;
+  const top = y - ((lines.length - 1) * gap) / 2;
+  return lines.map((line, i) => new Label(look).set(line, x, top + i * gap, maxW));
+}
 const SLOT_MULT = { size: 12, color: C.ink, weight: 900 } as const;
 const WING_LABEL = { size: 16, color: C.text, weight: 800 } as const;
 
@@ -1120,6 +1148,7 @@ class CaseSectionView {
     this.y = layout.y;
     this.h = layout.h;
     this.root.position.set(layout.x, layout.y);
+    this.root.label = TROPHY_SHELF_LABEL;
 
     const { section, foundCount, totalCount, locked } = layout.section;
     const allFound = foundCount >= totalCount && totalCount > 0;
@@ -1145,8 +1174,7 @@ class CaseSectionView {
       ledges.rect(14, ledgeY, CASE_W - 28, 1.5).fill('rgba(169,162,214,0.16)');
     }
 
-    const heading = `${copy.tag} · ${copy.location}`;
-    const titleLabel = new Label(CASE_TITLE).set(heading, 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
+    const titleLabel = new Label(CASE_TITLE).set(levelLine(copy, CASE_TITLE, CASE_W - 92), 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
     const countLabel = new Label(allFound ? CASE_COUNT_DONE : CASE_COUNT_OPEN).set(`${foundCount}/${totalCount}`, CASE_W - 16, CASE_HDR_H / 2 + 1);
 
     this.root.addChild(frame, hdr, ledges, titleLabel, countLabel);
@@ -1226,8 +1254,8 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
     }
   } else {
     card.addChild(
-      new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, 86),
-      new Label(SLOT_LOC).set(exhibitLevelCopy(slot.levelId, slot.levelNum, locked).short, SLOT_W / 2, 105, SLOT_W - 14),
+      new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, 84),
+      ...captionLabels(exhibitLevelCopy(slot.levelId, slot.levelNum, locked).short, SLOT_LOC, SLOT_W / 2, 105, SLOT_W - 14, 12),
     );
   }
 
@@ -1267,6 +1295,7 @@ class TownSlotCardView {
     this.y = sr.y;
     this.h = sr.h;
     this.root.position.set(sr.x, sr.y);
+    this.root.label = TROPHY_SHELF_LABEL;
 
     const { slot, found, locked } = sr.slot;
     const copy = exhibitLevelCopy(slot.levelId, slot.levelNum, locked);
@@ -1311,28 +1340,19 @@ class TownSlotCardView {
     // Right info column (x = 140 .. 476, width = 336)
     const textX = 140;
     const textW = TOWN_CARD_W - textX - 16;
-    const locLine = `${copy.tag} · ${copy.location}`;
-    this.root.addChild(new Label(found ? TOWN_LOC_FOUND : TOWN_LOC_MISS).set(locLine, textX, 25, textW));
+    const locLook = found ? TOWN_LOC_FOUND : TOWN_LOC_MISS;
+    this.root.addChild(new Label(locLook).set(levelLine(copy, locLook, textW), textX, 25, textW));
 
     if (found) {
-      this.root.addChild(
-        new Label(TOWN_NAME_FOUND).set(townItemTitle(slot.id), textX, 55, textW),
-        new Label(TOWN_STATUS).set(townStatus(slot.id), textX, 86, textW),
-      );
+      // a long status wraps to two lines under a name moved up a little (C30)
+      const status = captionLabels(townStatus(slot.id), TOWN_STATUS, textX, 88, textW, 17);
+      this.root.addChild(new Label(TOWN_NAME_FOUND).set(townItemTitle(slot.id), textX, status.length > 1 ? 51 : 55, textW), ...status);
     } else {
       this.root.addChild(new Label(TOWN_NAME_MISS).set(UNKNOWN_TAG, textX, 52, textW));
-      const hint = townCardHint(slot, locked);
-      const lines = wrapLines(hint, textW, TOWN_HINT.size, TOWN_HINT.weight, true);
-      if (lines.length <= 1) {
-        this.root.addChild(new Label(TOWN_HINT).set(hint, textX, 84, textW));
-      } else {
-        const l1 = lines[0]!;
-        const l2 = lines.slice(1).join(' ');
-        this.root.addChild(
-          new Label(TOWN_HINT).set(l1, textX, 78, textW),
-          new Label(TOWN_HINT).set(l2, textX, 96, textW),
-        );
-      }
+      const hint = captionLabels(townCardHint(slot, locked), TOWN_HINT, textX, 87, textW, 18, 3);
+      if (hint.length === 1) hint[0]!.y = 84;
+      if (hint.length === 3) hint.forEach((label, i) => (label.y = 72 + i * 16));
+      this.root.addChild(...hint);
     }
   }
 
@@ -1373,6 +1393,7 @@ class SpecimenSectionView {
     this.y = layout.y;
     this.h = layout.h;
     this.root.position.set(layout.x, layout.y);
+    this.root.label = TROPHY_SHELF_LABEL;
 
     const { section, foundCount, totalCount, locked } = layout.section;
     const allFound = foundCount >= totalCount && totalCount > 0;
@@ -1390,8 +1411,7 @@ class SpecimenSectionView {
     roundRect(hdr, 3, 3, CASE_W - 6, CASE_HDR_H - 4, 15).fill(allFound ? 'rgba(47,191,143,0.16)' : 'rgba(18,13,43,0.45)');
     hdr.rect(12, CASE_HDR_H - 2, CASE_W - 24, 1.5).fill(allFound ? 'rgba(124,255,203,0.35)' : 'rgba(169,162,214,0.18)');
 
-    const heading = `${copy.tag} · ${copy.location}`;
-    const titleLabel = new Label(CASE_TITLE).set(heading, 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
+    const titleLabel = new Label(CASE_TITLE).set(levelLine(copy, CASE_TITLE, CASE_W - 92), 16, CASE_HDR_H / 2 + 1, CASE_W - 92);
     const countLabel = new Label(allFound ? CASE_COUNT_DONE : CASE_COUNT_OPEN).set(`${foundCount}/${totalCount}`, CASE_W - 16, CASE_HDR_H / 2 + 1);
 
     this.root.addChild(frame, hdr, titleLabel, countLabel);
@@ -1466,7 +1486,7 @@ class SpecimenCardView {
       }
 
       const info = specimenInfo(slot.id);
-      this.root.addChild(new Label(SPEC_CARD_NAME).set(info.name, SPECIMEN_SLOT_W / 2, 100, SPECIMEN_SLOT_W - 14));
+      this.root.addChild(...captionLabels(info.name, SPEC_CARD_NAME, SPECIMEN_SLOT_W / 2, 100, SPECIMEN_SLOT_W - 14, 14));
 
       // Probed vs Unprobed stamp pill
       const pillG = new Graphics();
@@ -1485,8 +1505,8 @@ class SpecimenCardView {
       }
     } else {
       this.root.addChild(
-        new Label(SPEC_CARD_MISS).set(specStr.notCollected, SPECIMEN_SLOT_W / 2, 102, SPECIMEN_SLOT_W - 14),
-        new Label(SLOT_LOC).set(specimenCardLoc(sr.slot), SPECIMEN_SLOT_W / 2, 128, SPECIMEN_SLOT_W - 14),
+        new Label(SPEC_CARD_MISS).set(specimenUnfiledStatus(sr.slot.locked), SPECIMEN_SLOT_W / 2, 102, SPECIMEN_SLOT_W - 14),
+        ...captionLabels(specimenCardLoc(sr.slot), SLOT_LOC, SPECIMEN_SLOT_W / 2, 129, SPECIMEN_SLOT_W - 14, 13),
       );
     }
   }
@@ -2144,7 +2164,7 @@ class DetailModalView {
       this.abductedBadgeLabel.visible = false;
       this.probeNoteLabel.visible = false;
       this.row1Key.set(strings.statusLabel, leftX, provY + 44, 120);
-      this.row1Val.restyle(PROV_VAL_WARN).set(specStr.notCollected, rightX, provY + 44, 286);
+      this.row1Val.restyle(PROV_VAL_WARN).set(specimenUnfiledStatus(locked), rightX, provY + 44, 286);
       this.row2Key.set(specStr.workOrderLabel, leftX, provY + 92, 120);
       this.row2Val.restyle(PROV_VAL).set(`${copy.tag} · ${copy.title}`, rightX, provY + 92, 286);
     }

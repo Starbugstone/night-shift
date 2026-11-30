@@ -354,6 +354,96 @@ describe('the L2 → Field Check offer is level data (practiceAfter)', () => {
   });
 });
 
+// C29 (council round 8, Sol F4): with the bakery delivered and the Field Check unseen, a replay of L2 offers the drill,
+// and its Skip opened the bakery memo even when the report's Next would have gone to another order (the Hendersons).
+// The drill ends where it was opened from: the report's season flow, or the memo that offered it.
+describe('the Field Check ends where it was opened from (C29)', () => {
+  const gameSource = import.meta.glob('../src/core/game.ts', { query: '?raw', import: 'default', eager: true })['../src/core/game.ts'] as string;
+
+  function replayL2(h: Harness): InstanceType<typeof ReportScene> {
+    const room: RoomId = 'laundry_loading';
+    enterRoom(h, 1, room, { roomId: room, timeSec: 20, spotted: 0 });
+    lastRoom().done(delivered());
+    expect(h.route.at(-1)).toBe('report');
+    return h.active() as InstanceType<typeof ReportScene>;
+  }
+  const memoIndex = (h: Harness): number => (h.active() as unknown as { levelIndex: number }).levelIndex;
+
+  it('from a report: Skip opens the memo that report\'s Next picks, for every save past L2', () => {
+    const elsewhere: string[] = [];
+    for (let k = 2; k <= LEVELS.length; k++) {
+      const h = harness({ ...openFor(k), filmsSeen: ['probation'] } as SaveT);
+      const report = replayL2(h);
+      const expected = continueIndex(report.outcome.save, 1);
+      tap(h, report.next);
+      expect(h.route.at(-1), `${k} delivered: the report offers the drill`).toBe('field-check');
+      tap(h, (h.active() as InstanceType<typeof FieldCheckCard>).skip);
+      if (expected === null) {
+        expect(h.route.at(-1), `${k} delivered`).toBe('workorders');
+        continue;
+      }
+      expect(h.route.at(-1), `${k} delivered`).toBe('memo');
+      expect(memoIndex(h), `${k} delivered: Skip goes where Next would`).toBe(expected);
+      if (expected !== FIELD_CHECK_INDEX) elsewhere.push(LEVELS[expected]!.id);
+    }
+    // the reported case: the report's flow picks another order than the bakery
+    expect(elsewhere.length, 'saves whose next order is not the bakery').toBeGreaterThan(0);
+  });
+
+  it('from the bakery memo: Skip comes back to that memo, for every save that opens it', () => {
+    for (let k = FIELD_CHECK_INDEX; k <= LEVELS.length; k++) {
+      const h = harness(openFor(k));
+      h.game.toMemo(FIELD_CHECK_INDEX);
+      expect(h.route.at(-1)).toBe('memo');
+      const memo = h.active() as InstanceType<typeof MemoScene>;
+      expect(memo.practice, 'the bakery memo offers the drill').toBeDefined();
+      tap(h, memo.practice!);
+      expect(h.route.at(-1)).toBe('field-check');
+      tap(h, (h.active() as InstanceType<typeof FieldCheckCard>).skip);
+      expect(h.route.at(-1), `${k} delivered`).toBe('memo');
+      expect(memoIndex(h), `${k} delivered`).toBe(FIELD_CHECK_INDEX);
+    }
+  });
+
+  it('every way out of the drill (skip, done, retry card, sunrise, quit) goes through its return path', () => {
+    expect(gameSource).not.toMatch(/this\.leaveFieldCheck\(\)/);
+    expect(gameSource).not.toMatch(/this\.toFieldCheck\(\)/);
+    const leave = gameSource.match(/private leaveFieldCheck\(back: \(\) => void\): void \{[^}]*\}/)?.[0] ?? '';
+    expect(leave, 'leaveFieldCheck').toMatch(/back\(\);/);
+    expect(leave, 'leaveFieldCheck').not.toMatch(/toMemo/);
+  });
+});
+
+// E28 (council round 8, Sol F2): `PAGES=report-nav node scripts/pixi/gl-restore.mjs` failed on its own: the debug
+// report it opened saved nothing, so Next on a fresh save went to Work Orders (L2 locked), and it passed only after an
+// earlier `?unlock=1` scenario had opened every level in the shared browser storage. The fixture now persists the
+// report, and every scenario gets a fresh browser context.
+describe('the gl-restore report-nav fixture stands on its own (E28)', () => {
+  const script = import.meta.glob('../scripts/pixi/gl-restore.mjs', { query: '?raw', import: 'default', eager: true })['../scripts/pixi/gl-restore.mjs'] as string;
+
+  it('on a fresh save, the persisted L1 debug report saves the delivery and Next opens L2\'s memo', () => {
+    const h = harness(defaultSave());
+    (h.game as unknown as { demoReport(i: number, a: AbductResult, f: FlightResult, persist: boolean): void })
+      .demoReport(0, delivered(), { roomId: 'farm_window', timeSec: 14, spotted: 0 }, true);
+    expect(h.route.at(-1)).toBe('report');
+    expect(h.game.save.levels.level1.delivered).toBe(true);
+    expect(JSON.parse(h.stored()!).levels.level1.delivered, 'stored').toBe(true);
+    const report = h.active() as InstanceType<typeof ReportScene>;
+    report.update(5);
+    tap(h, report.next);
+    expect(h.route.at(-1)).toBe('memo');
+    expect((h.active() as unknown as { levelIndex: number }).levelIndex).toBe(1);
+  });
+
+  it('the script persists that report and runs every scenario in its own browser context', () => {
+    expect(script).toMatch(/'report-nav': \{[^\n]*goto: \['report', \{ level: 1, persist: true \}\]/);
+    // one context per screen × mode, made before the scenario's first navigation
+    expect(script).toMatch(/for \(const mode of modes\) \{\s*(?:\/\/[^\n]*\s*)*await freshPage\(\);\s*await page\.goto\(/);
+    expect(script.match(/browser\.newContext\(/g)?.length, 'contexts are made only by freshPage').toBe(1);
+    expect(script).toMatch(/async function freshPage\(\) \{\s*await context\?\.close\(\);\s*context = await browser\.newContext\(/);
+  });
+});
+
 describe('the deep room choice is unchanged', () => {
   it('Retry reruns the route; Back to flight hovers at its ring; Abandon ends the shift', () => {
     const li = LEVELS.findIndex((l) => l.id === 'level3');

@@ -6,7 +6,7 @@
 import type { AidId, HelperId, UpgradeId } from '../contracts';
 import { en } from '../i18n/en';
 import { COSMETIC_SLOTS, cosmetic, isStock, type CosmeticSlot } from './cosmetics';
-import { UPGRADE_IDS, cloneSave, type SaveData } from './save';
+import { GLORB_CAP, UPGRADE_IDS, cloneSave, type SaveData } from './save';
 
 /**
  * `helpers`: the three gameplay upgrades are free helper toggles in Options (plus Lower Town Detection) and Glorbs buy
@@ -112,20 +112,28 @@ export function settleEconomy(save: SaveData, economy: Economy = ECONOMY): SaveD
   if (economy !== 'helpers' || save.upgrades.length === 0) return save;
   const next = cloneSave(save);
   let refund = 0;
-  const switched: UpgradeId[] = [];
+  const switched: HelperId[] = [];
+  const switchOn = (id: HelperId): void => {
+    switched.push(id);
+    if (!next.helpers.includes(id)) next.helpers.push(id);
+  };
   for (const id of save.upgrades) {
     const u = UPGRADES.find((x) => x.id === id);
     if (!u) continue;
     refund += u.price;
-    switched.push(id);
-    if (!next.helpers.includes(id)) next.helpers.push(id);
+    switchOn(id);
+    // v4 council R8 (Fable F8): the old Hush Drive also stretched the flight fuse (1.0 → 1.25 s). That half is Lower
+    // Town Detection now, so its owner gets that switched on too and loses no fuse (REGRESSIONS G4).
+    if (id === 'hush_drive' && !save.helpers.includes('low_detection')) switchOn('low_detection');
   }
   next.helpers = HELPERS.map((h) => h.id).filter((h) => next.helpers.includes(h));
   next.upgrades = [];
-  next.glorbs = Math.min(999999, next.glorbs + refund);
+  // the note reports what was credited: at the Glorb cap, less than the full refund (G4)
+  const before = next.glorbs;
+  next.glorbs = Math.min(GLORB_CAP, next.glorbs + refund);
   const prior = next.economyNote;
   next.economyNote = {
-    glorbs: (prior?.glorbs ?? 0) + refund,
+    glorbs: Math.min(GLORB_CAP, (prior?.glorbs ?? 0) + next.glorbs - before),
     helpers: [...new Set([...(prior?.helpers ?? []), ...switched])],
   };
   return next;

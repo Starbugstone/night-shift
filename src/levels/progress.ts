@@ -256,10 +256,13 @@ export function nextDispatchIndex(save: SaveData, order: readonly DispatchOrder[
  * Season flow (user, 2026-11-28, hard rule): where a delivered shift continues. The report's Next and the story film
  * that follows a first delivery both go straight to this level's memo, as every Grimsby shift always did: the next
  * order still to deliver after this one, else one left behind (1122 after 1953 while 2199 waits), else the next order
- * on a replay. The eras stay free to play in either order from Work Orders. Null only at the end of the season.
+ * on a replay. The eras stay free to play in either order from Work Orders. Null at the end of the season: the
+ * last order in `order` always ends at Work Orders, even with an order left behind (a veteran save that never flew
+ * Birch Lane used to get Mabel's memo after the finale film, REGRESSIONS C28).
  * `tests/levels-season-flow.test.ts` walks the whole season through it.
  */
 export function continueIndex(save: SaveData, levelIndex: number, order: readonly DispatchOrder[] = LEVELS): number | null {
+  if (levelIndex >= order.length - 1) return null;
   const open = (i: number) => i >= 0 && i < order.length && isLevelUnlocked(save, i, order);
   const fresh = (i: number) => open(i) && !save.levels[order[i]!.id]?.delivered;
   // the next order still to deliver, in season order (1953 flown before 1122 goes on to 2199 once both are in)

@@ -9,6 +9,18 @@ export interface HudRect {
   h: number;
 }
 
+import { num } from '../i18n';
+
+/**
+ * The fuse length as every surface writes it (the flight's opening banner "Seen for {s} s" and the fuse caption
+ * "{s} s fuse"): hundredths, with a trailing zero dropped ("0.76", "1.25", "1.5", "1.0"). One formatter, so the two
+ * never disagree (REGRESSIONS F22: L11's banner read 0.8 s under a 0.76 s fuse).
+ */
+export function fuseSeconds(seconds: number): string {
+  const hundredths = Math.round(seconds * 100);
+  return num(hundredths / 100, hundredths % 10 === 0 ? 1 : 2);
+}
+
 /** Standard HUD row: every phase puts its three pieces on this line. */
 export const HUD_ROW = { y: 16, h: 62 } as const;
 

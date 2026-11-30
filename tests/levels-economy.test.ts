@@ -9,7 +9,8 @@ import {
   ECONOMIES, ECONOMY, HELPERS, UPGRADES, activeAids, buyCosmetic, buyUpgrade, canBuy, canBuyCosmetic, dismissEconomyNote,
   equipCosmetic, setHelper, settleEconomy, unequipSlot, type Economy,
 } from '../src/levels/economy';
-import { UPGRADE_IDS, cloneSave, defaultSave, validateSave, type SaveData } from '../src/levels/save';
+import { GLORB_CAP, UPGRADE_IDS, cloneSave, defaultSave, validateSave, type SaveData } from '../src/levels/save';
+import { suspicionMultiplier } from '../src/flight/sim';
 
 const price = (id: UpgradeId): number => UPGRADES.find((u) => u.id === id)!.price;
 const spentOnCosmetics = (s: SaveData): number => s.cosmetics.owned.reduce((n, id) => n + (COSMETICS.find((c) => c.id === id)?.price ?? 0), 0);
@@ -72,8 +73,9 @@ describe('save migration between economies', () => {
     const s = settleEconomy(old, 'helpers');
     expect(s.glorbs).toBe(10 + price('hush_drive') + price('snooze_ray'));
     expect(s.upgrades).toEqual([]);
-    expect([...s.helpers].sort()).toEqual(['hush_drive', 'snooze_ray']);
-    expect(s.economyNote).toEqual({ glorbs: price('hush_drive') + price('snooze_ray'), helpers: ['hush_drive', 'snooze_ray'] });
+    // G4: Hush Drive's flight half is Lower Town Detection now, switched on with it
+    expect([...s.helpers].sort()).toEqual(['hush_drive', 'low_detection', 'snooze_ray']);
+    expect(s.economyNote).toEqual({ glorbs: price('hush_drive') + price('snooze_ray'), helpers: ['hush_drive', 'low_detection', 'snooze_ray'] });
     // idempotent: a second load changes nothing (and returns the same save, so nothing is written)
     expect(settleEconomy(s, 'helpers')).toBe(s);
     // the note survives a save round trip until it is read, then it is gone for good
@@ -83,6 +85,36 @@ describe('save migration between economies', () => {
     expect(read.economyNote).toBeUndefined();
     expect(validateSave(JSON.parse(JSON.stringify(read))).economyNote).toBeUndefined();
     expect(read.glorbs).toBe(s.glorbs);
+  });
+
+  // REGRESSIONS G4 (council round 8, Fable F8 and Sol F5)
+  it('G4: every set of owned upgrades keeps at least its fuse and its room aids, and the note names every helper switched on', () => {
+    for (let mask = 1; mask < 1 << UPGRADE_IDS.length; mask++) {
+      const owned = UPGRADE_IDS.filter((_, i) => mask & (1 << i));
+      const shop = { ...defaultSave(), upgrades: [...owned] };
+      const s = settleEconomy(shop, 'helpers');
+      const was = activeAids(shop, 'shop');
+      const now = activeAids(s, 'helpers');
+      // the fuse lasts 1 / multiplier: never shorter than the one the player paid for
+      expect(1 / suspicionMultiplier(now), owned.join('+')).toBeGreaterThanOrEqual(1 / suspicionMultiplier(was));
+      for (const id of owned) expect(now.has(id), `${owned.join('+')}: ${id}`).toBe(true);
+      // every helper the migration switched on is in the note the player reads
+      const on = s.helpers.filter((h) => !shop.helpers.includes(h));
+      expect([...(s.economyNote?.helpers ?? [])].sort(), owned.join('+')).toEqual([...on].sort());
+      expect(validateSave(JSON.parse(JSON.stringify(s))).economyNote, 'the note survives a reload').toEqual(s.economyNote);
+    }
+  });
+
+  it('G4: at the Glorb cap the note reports what was credited, not the full refund', () => {
+    for (const start of [GLORB_CAP, GLORB_CAP - 9, GLORB_CAP - price('hush_drive'), 0]) {
+      const old = { ...defaultSave(), glorbs: start, upgrades: ['hush_drive', 'snooze_ray'] as UpgradeId[] };
+      const s = settleEconomy(old, 'helpers');
+      expect(s.glorbs, `from ${start}`).toBe(Math.min(GLORB_CAP, start + price('hush_drive') + price('snooze_ray')));
+      expect(s.economyNote?.glorbs, `from ${start}: the note`).toBe(s.glorbs - start);
+    }
+    // a note already waiting adds what this load credited
+    const waiting = { ...defaultSave(), glorbs: GLORB_CAP - 5, upgrades: ['beam_dampener'] as UpgradeId[], economyNote: { glorbs: 40, helpers: ['hush_drive' as const] } };
+    expect(settleEconomy(waiting, 'helpers').economyNote?.glorbs).toBe(45);
   });
 
   it('helpers → shop: nothing is granted and nothing is charged; helpers wait, switched on, for the way back', () => {

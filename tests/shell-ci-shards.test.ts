@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import leg from '../.github/workflows/pages-leg.yml?raw';
 import release from '../scripts/difficulty-release.mjs?raw';
-import { GROUPS, ROOT, SHARDS, caseProblems, levelIds, plan, reportCases, testFiles, type JsonReport, type ListedCase } from '../scripts/ci-shards.mjs';
+import { GROUPS, ROOT, SHARDS, caseProblems, levelIds, plan, reportCases, testFiles, unpassedCases, type JsonReport, type ListedCase } from '../scripts/ci-shards.mjs';
 import { HEAVY } from '../scripts/heavy-tests.mjs';
 
 /** The files vitest discovers here (vite.config.ts `include`), as `tests/<path>`; a glob leaves out its own file. */
@@ -62,19 +62,30 @@ describe('CI shards cover the whole suite', () => {
       { name: 'suite > twin', file: abs('tests/a.test.ts') },
       { name: 'difficulty bands > level1 Night One sits in its band', file: abs('tests/levels-difficulty.p0.test.ts') },
     ];
-    const report = (file: string, names: string[][]): JsonReport => ({ testResults: [{ name: abs(file), assertionResults: names.map((n) => ({ ancestorTitles: n.slice(0, -1), title: n.at(-1)! })) }] });
+    const report = (file: string, names: string[][], status = 'passed'): JsonReport => ({ testResults: [{ name: abs(file), assertionResults: names.map((n) => ({ ancestorTitles: n.slice(0, -1), title: n.at(-1)!, status })) }] });
     const a = report('tests/a.test.ts', [['suite', 'one'], ['suite', 'twin'], ['suite', 'twin']]);
     const d = report('tests/levels-difficulty.p0.test.ts', [['difficulty bands', 'level1 Night One sits in its band']]);
     expect(reportCases(a)).toEqual(['tests/a.test.ts > suite > one', 'tests/a.test.ts > suite > twin', 'tests/a.test.ts > suite > twin']);
     expect(caseProblems(discovered, new Map([['s1', a], ['d0', d]]), entries)).toEqual([]);
     expect(levelIds(discovered)).toEqual(['level1']);
     // an entry that never reported, a case that did not run, a case run twice, a case nobody discovered
-    expect(caseProblems(discovered, new Map([['s1', a]]), entries)).toEqual(['entry d0: no report', 'tests/levels-difficulty.p0.test.ts > difficulty bands > level1 Night One sits in its band: discovered 1, ran 0']);
+    expect(caseProblems(discovered, new Map([['s1', a]]), entries)).toEqual(['entry d0: no report', 'tests/levels-difficulty.p0.test.ts > difficulty bands > level1 Night One sits in its band: discovered 1, passed 0']);
     const short = report('tests/a.test.ts', [['suite', 'one'], ['suite', 'twin']]);
-    expect(caseProblems(discovered, new Map([['s1', short], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > twin: discovered 2, ran 1']);
+    expect(caseProblems(discovered, new Map([['s1', short], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > twin: discovered 2, passed 1']);
     const twice = report('tests/a.test.ts', [['suite', 'one'], ['suite', 'one'], ['suite', 'twin'], ['suite', 'twin']]);
-    expect(caseProblems(discovered, new Map([['s1', twice], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > one: discovered 1, ran 2']);
+    expect(caseProblems(discovered, new Map([['s1', twice], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > one: discovered 1, passed 2']);
     const extra = report('tests/a.test.ts', [['suite', 'one'], ['suite', 'twin'], ['suite', 'twin'], ['suite', 'stray']]);
-    expect(caseProblems(discovered, new Map([['s1', extra], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > stray: ran 1, never discovered']);
+    expect(caseProblems(discovered, new Map([['s1', extra], ['d0', d]]), entries)).toEqual(['tests/a.test.ts > suite > stray: passed 1, never discovered']);
+    // E26 (council round 8, Sol F3): a skipped (or failed, or todo) case is not a run case; every one must pass
+    const name = 'tests/levels-difficulty.p0.test.ts > difficulty bands > level1 Night One sits in its band';
+    for (const status of ['skipped', 'pending', 'todo', 'failed']) {
+      const skipped = report('tests/levels-difficulty.p0.test.ts', [['difficulty bands', 'level1 Night One sits in its band']], status);
+      expect(reportCases(skipped), status).toEqual([]);
+      expect(unpassedCases(skipped), status).toEqual([`${name}: ${status}`]);
+      expect(caseProblems(discovered, new Map([['s1', a], ['d0', skipped]]), entries), status).toEqual([`entry d0: ${name}: ${status}`, `${name}: discovered 1, passed 0`]);
+    }
+    // a report from an older vitest with no status at all fails too
+    const bare: JsonReport = { testResults: [{ name: abs('tests/a.test.ts'), assertionResults: [{ ancestorTitles: ['suite'], title: 'one' }, { ancestorTitles: ['suite'], title: 'twin' }, { ancestorTitles: ['suite'], title: 'twin' }] }] };
+    expect(caseProblems(discovered, new Map([['s1', bare], ['d0', d]]), entries).length).toBeGreaterThan(0);
   });
 });

@@ -617,17 +617,25 @@ export function specimenUnfiledText(slot: SpecimenSlot, locked: boolean): string
   return fmt(tr().trophies.specimens.notCollectedDetail, { num: formatOrderNumber(slot.levelNum), location: tr().levels[slot.levelId].location });
 }
 
+/** Status of an uncollected specimen on its card and in its dossier: a locked file says so, like the other rooms (C27). */
+export function specimenUnfiledStatus(locked: boolean): string {
+  return locked ? tr().trophies.lockedStatus : tr().trophies.specimens.notCollected;
+}
+
 /** Order and place line under an uncollected specimen's card. */
 export function specimenCardLoc(item: SpecimenSlotState): string {
   const copy = exhibitLevelCopy(item.slot.levelId, item.slot.levelNum, item.locked);
   return item.locked ? copy.short : `${copy.tag} · ${copy.short}`;
 }
 
-/** Short town/location name for an unfound slot hint ("Doyle Farm · Route 9" → "Doyle Farm"). */
+/**
+ * Short town/location name for an unfound slot hint ("Doyle Farm · Route 9" → "Doyle Farm", "Birch Lane, Maple Court
+ * turn" → "Birch Lane"): the location up to its first " · " or ", ".
+ */
 export function shortLocation(levelId: LevelId): string {
   const loc = tr().levels[levelId].location;
-  const dot = loc.indexOf(' · ');
-  return dot > 0 ? loc.slice(0, dot) : loc;
+  const cut = [loc.indexOf(' · '), loc.indexOf(', ')].filter((i) => i > 0);
+  return cut.length ? loc.slice(0, Math.min(...cut)) : loc;
 }
 
 /** Localized provenance string for a found exhibit: "Hank · Rear entrance". */

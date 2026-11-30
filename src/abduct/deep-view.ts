@@ -14,12 +14,13 @@ import { HumanArt, RESTART, type SpecimenArt } from './draw';
 import { DolphinArt } from './dolphin-art';
 import { inside } from './interior';
 import { COMPLAINT_STAMP_ART } from './dispatch-crossing';
-import { EXIT_TAG, exitTagBox, type TagBox } from './exit-tag'; // v0.2 follow-up
-import { ProbePaperwork } from './probe-draw';
+import { EXIT_TAG, TAG_BAND, exitTagBox, type TagBox } from './exit-tag'; // v0.2 follow-up
+import { CLIPBOARD, ProbePaperwork, clipboardHeight } from './probe-draw';
 import { clamp, Joint } from './ragdoll';
 import type { Building, InteriorRoom, Opening } from './rooms/interior';
 import type { Room } from './rooms/layout';
-import { SwellView } from './swell-draw';
+import { SWELL_DIAL, SwellView } from './swell-draw';
+import { findSwell } from './swell';
 import { POP_SECONDS, SouvenirMarker, SouvenirPop, souvenirLabel } from './souvenir';
 import type { AbductSimulation } from './simulation';
 import { TurnButtonsView, TurnTell } from './turn-draw';
@@ -47,9 +48,24 @@ export const DEEP_HUD_SUNRISE_SLOT = { x: 202, y: 86, w: 132, h: 64 } as const;
  */
 export const ROOM_TIMER_SLOT = { x: 318, y: HUD_ROW.y, w: 96, h: HUD_ROW.h } as const;
 
-/** Where the shift clock goes over a room: row two in a building, the room timer's slot in a single-screen room. */
-export function shiftClockSlot(room: Pick<Room, 'interior'> | undefined): { x: number; y: number; w: number; h: number } {
-  return room && !room.interior ? ROOM_TIMER_SLOT : DEEP_HUD_SUNRISE_SLOT;
+/**
+ * Where the shift clock goes over a room: the room timer's slot in a single-screen room, and wherever the room shows no
+ * timer of its own (`shared`: a shift clock that stands in for it, as Birch Lane's stopwatch does, so the HUD row has
+ * no hole between WAKE and RESTART, REGRESSIONS A14); otherwise row two in a building.
+ */
+export function shiftClockSlot(room: Pick<Room, 'interior'> | undefined, shared = false): { x: number; y: number; w: number; h: number } {
+  return room && (!room.interior || shared) ? ROOM_TIMER_SLOT : DEEP_HUD_SUNRISE_SLOT;
+}
+/**
+ * Top of the band the exit tag slides in (screen px, REGRESSIONS A14): under the HUD's second row, and under a room's own
+ * panel there (the clinic's Form 7-B clipboard, the ship's plumb dial and its chevrons).
+ */
+export function exitTagTop(sim: Pick<AbductSimulation, 'interior'>): number {
+  const interior = sim.interior;
+  let top: number = TAG_BAND.top;
+  if (interior?.probes) top = Math.max(top, CLIPBOARD.y + clipboardHeight(interior.probes.drones.length) + 4);
+  if (interior && findSwell(interior.building)) top = Math.max(top, SWELL_DIAL.y + SWELL_DIAL.h + 20);
+  return top;
 }
 /** Sunrise warning, beside the Snooze Ray and above the room/exit bar. */
 export const DEEP_HUD_WARNING_SLOT = { x: 230, y: 831, w: 296, h: 45 } as const;
@@ -297,14 +313,18 @@ class DeepExit {
   /** Reused every frame by placeTag (no per-frame box). */
   private readonly tag: TagBox = { x: 0, y: 0, w: 0, h: 0 };
 
+  /** Top of the tag's band under the HUD (`exitTagTop`). */
+  private readonly tagTop: number;
+
   constructor(private readonly sim: AbductSimulation, ctx: GameContext, private readonly paperwork?: ProbePaperwork) {
+    this.tagTop = exitTagTop(sim);
     const { room, exitX, exitY } = sim;
     const { exitZone: a, exit: s } = room;
     this.fill = box(a.x, a.y, a.w, a.h, MINT);
     this.dashes = new DashedRect(a, 4, 9, MINT);
     const title = gt(sim.room.interior!.exitName);
     this.tagTextW = measure(title, EXIT_TAG.size, EXIT_TAG.weight);
-    const tag = exitTagBox(room, exitX, this.tagTextW, sim.camera.x, sim.camera.y, this.tag);
+    const tag = exitTagBox(room, exitX, this.tagTextW, sim.camera.x, sim.camera.y, this.tag, this.tagTop);
     this.tagPanel.set(tag.w, tag.h);
     this.tagLabel.set(title, 0, 0, tag.w - 12);
     this.placeTag(sim.camera.x, sim.camera.y);
@@ -338,7 +358,7 @@ class DeepExit {
   }
 
   private placeTag(cx: number, cy: number): void {
-    const tag = exitTagBox(this.sim.room, this.sim.exitX, this.tagTextW, cx, cy, this.tag);
+    const tag = exitTagBox(this.sim.room, this.sim.exitX, this.tagTextW, cx, cy, this.tag, this.tagTop);
     this.tagPanel.position.set(tag.x, tag.y);
     this.tagLabel.position.set(tag.x + tag.w / 2, tag.y + tag.h / 2);
   }

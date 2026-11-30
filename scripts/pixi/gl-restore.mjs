@@ -21,8 +21,9 @@
 // from the title, so every view on the way was built, uploaded by `renderer.prepare` and disposed first (E27: Pixi's
 // prepare leaked text textures that came back blank after a loss): wo-nav (title → Work Orders → trophy room → back →
 // Saucer Bay → back → Options → back), trophies-nav, memo-nav (L1's memo, its film skipped if any, back, the memo
-// again) and report-nav (L1's report → Next → its film skipped if any → memo → back to Work Orders). TAP_LOG=1 prints
-// each tap.
+// again) and report-nav (L1's report, delivered and saved → Next → its film skipped if any → L2's memo → back to Work
+// Orders). TAP_LOG=1 prints each tap. Every screen and mode runs in a fresh browser context (its own storage), so each
+// passes on its own (`PAGES=report-nav MODES=gl`).
 // Each pair must match over the whole frame and, more strictly, over the header band (back button, title, top
 // buttons), and a restore must find no text texture that outlived its Text (`staleTexts`, REGRESSIONS E27).
 // 375×690 CSS px, DPR=1 by default (DPR=2 for crisp captures). Software GL unless GPUARGS is set.
@@ -50,7 +51,9 @@ const SCREENS = {
   'trophies-nav': { path: '/?unlock=1', scene: 'trophies', taps: [['start', 'workorders'], ['trophies', 'trophies']] },
   // L1's card may open the season's opening film first: skip it
   'memo-nav': { path: '/?unlock=1', scene: 'memo', taps: [['start', 'workorders'], ['card:0', null], ['skip?', 'memo'], ['back', 'workorders'], ['card:0', null], ['skip?', 'memo']] },
-  'report-nav': { path: '/', scene: 'workorders', goto: ['report', 1], taps: [['next', null], ['skip?', 'memo'], ['back', 'workorders']] },
+  // a real L1 delivery (persisted), so Next reaches L2's memo on a fresh save: run standalone, the demo report saved
+  // nothing and L2 stayed locked (council round 8, Sol F2)
+  'report-nav': { path: '/', scene: 'workorders', goto: ['report', { level: 1, persist: true }], taps: [['next', null], ['skip?', 'memo'], ['back', 'workorders']] },
 };
 const pages = (process.env.PAGES || Object.keys(SCREENS).join(',')).split(',');
 const modes = (process.env.MODES || 'gl,android,events,canvas2d').split(',');
@@ -120,15 +123,21 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const browser = await chromium.launch({
   args: (process.env.GPUARGS || '--use-angle=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean),
 });
-const context = await browser.newContext({ viewport: { width: 375, height: 690 }, deviceScaleFactor: Number(process.env.DPR || 1) });
-await context.addInitScript(virtualClock);
-await context.addInitScript(trackCanvases);
-const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-page.on('console', (m) => {
-  if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`);
-});
+/** The page of the scenario running now. Each scenario (screen × mode) gets its own context, so its own storage. */
+let page;
+let context;
+async function freshPage() {
+  await context?.close();
+  context = await browser.newContext({ viewport: { width: 375, height: 690 }, deviceScaleFactor: Number(process.env.DPR || 1) });
+  await context.addInitScript(virtualClock);
+  await context.addInitScript(trackCanvases);
+  page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text().slice(0, 300)}`);
+  });
+}
 
 const step = (n) => page.evaluate((k) => window.__step(k), n);
 const capture = () => page.evaluate(() => {
@@ -254,6 +263,8 @@ for (const name of pages) {
   const screen = SCREENS[name];
   if (!screen) throw new Error(`unknown screen ${name}`);
   for (const mode of modes) {
+    // isolated storage: no scenario leans on a save an earlier one left (an earlier ?unlock=1 opened every level)
+    await freshPage();
     await page.goto(base + screen.path);
     // the clock only moves when stepped: step until the art has loaded and the loading scene left
     for (let t = Date.now(); ; ) {
@@ -319,5 +330,6 @@ for (const name of pages) {
 }
 writeFileSync(`${out}/results.json`, JSON.stringify({ base, results, errors }, null, 2) + '\n');
 console.log(errors.length ? errors.join('\n') : 'no page errors');
+await context?.close();
 await browser.close();
 process.exit(failed || errors.length ? 1 : 0);

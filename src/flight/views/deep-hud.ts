@@ -7,10 +7,10 @@ import { VIEW_H, VIEW_W } from '../../contracts';
 import { easeOutBack } from '../../core/fx';
 import { panelPath } from '../../core/gfx/shapes';
 import { Label, measure } from '../../core/gfx/text';
-import { fmt, getLang, gt, num, tr } from '../../i18n';
+import { fmt, getLang, gt, tr } from '../../i18n';
 import type { DeepMap } from '../../levels/types';
 import { clamp, targetHeadKey } from '../../ui/draw';
-import { HUD_ROW, type FuseState } from '../../ui/hud';
+import { fuseSeconds, HUD_ROW, type FuseState } from '../../ui/hud';
 import { C } from '../../ui/theme';
 import { artSprite, artTex } from '../../ui/views/art';
 import { HudButton, HudFuse, HudPanel, HudPrompt, HudSunClock, HudTimer } from '../../ui/views/hud';
@@ -238,11 +238,10 @@ export class DeepFlightHud {
     const look = this.look;
     this.sun = look.timer ? new HudTimer() : new HudSunClock(look.sunFace ? artTex(assets, 'ui/sunrise_clock') : null, look.label, look.noDawnGlow);
     this.fuseState.seconds = 1 / (SUSPICION.rate * s.sim.mult);
-    const fuse = Math.round(this.fuseState.seconds * 10) / 10;
     this.banner = new FlightBanner(400, 86,
       new Label(SHIFT).set(s.bannerHeading, VIEW_W / 2, 424, VIEW_W - 150),
       new Label(COLLECT).set(s.bannerBody, VIEW_W / 2, 452, VIEW_W - 150),
-      new Label(SEEN_RULE).set(s.level.id === 'level8' ? tr().timeTrial.hover : fmt(words.seenRule, { s: num(fuse, Number.isInteger(fuse) ? 0 : 1) }), VIEW_W / 2, 474, VIEW_W - 150),
+      new Label(SEEN_RULE).set(s.level.id === 'level8' ? tr().timeTrial.hover : fmt(words.seenRule, { s: fuseSeconds(this.fuseState.seconds) }), VIEW_W / 2, 474, VIEW_W - 150),
     );
     this.map = new MiniMap(s);
     let x = 14;
