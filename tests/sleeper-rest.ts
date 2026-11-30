@@ -15,6 +15,8 @@ export const REST_GAP_MAX = 6;
 const SEAT_BAND = 30;
 /** Columns either side of the pelvis that count as where the sleeper lies or sits. */
 const PELVIS_SPAN = 40;
+/** How far (px) the pelvis may sink into a seat collider and still sit on it. */
+const SEAT_SINK = 3;
 const SETTLE_S = 2.5;
 const LIFT_SEEDS = [1, 2, 3, 4, 5, 6];
 /** Where the plain lift stops: from LIFT_MIN to LIFT_MIN + LIFT_RANGE px up, one height per seed. */
@@ -104,7 +106,7 @@ export interface Rest {
   colliderTop: number;
 }
 
-/** Where the settled sleeper lies on furniture, and how far above it it is drawn; null when no furniture holds the pelvis. */
+/** Where the settled sleeper lies on furniture, and how far above it it is drawn; null for a sleeper with no drawn outline. */
 export function restOf(room: Room): Rest | null {
   const { sim, colliders } = settle(room);
   const { body } = sim;
@@ -118,8 +120,14 @@ export function restOf(room: Room): Rest | null {
   }
   const px = body.x[pelvis]!;
   const bottom = body.y[pelvis]! + body.radii[pelvis]!;
-  const under = colliders.find(({ area }) => px >= area.x && px <= area.x + area.w && Math.abs(bottom - area.y) <= 3);
-  if (!under) return null;
+  // The seat is the furniture collider nearest under the pelvis. A seated pelvis is often held a few px up by its thighs
+  // or by its heels on the next piece, or sits past the seat's end, and a sleeper held up that way may touch no seat at
+  // all: matching only a pelvis on a collider top skipped ten rooms without a word, Marco drawn 25 px over his crate
+  // among them (REGRESSIONS A13, 2026-11-30). A human sleeper over no furniture is an error, never a skip.
+  const seats = colliders.filter(({ area }) => px >= area.x - PELVIS_SPAN && px <= area.x + area.w + PELVIS_SPAN
+    && area.y >= bottom - SEAT_SINK && area.y - bottom <= SEAT_BAND);
+  const under = seats.sort((a, b) => Math.abs(a.area.y - bottom) - Math.abs(b.area.y - bottom))[0];
+  if (!under) throw new Error(`${room.human}: no furniture under the pelvis (${Math.round(px)}, ${Math.round(bottom)}); teach the sleeper-rest guard where it sleeps`);
   const sprite = room.furniture[under.furniture]!.sprite;
   const art = silhouette(sprite.key);
   if (!art) throw new Error(`${sprite.key}: no art to rest on`);

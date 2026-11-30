@@ -51,8 +51,13 @@ function support(key: string, x: number, y: number, ...surfaces: readonly Area[]
 
 type ShipHuman = Extract<Human, 'sterling' | 'marco' | 'greg'>;
 
-const captainChair = support('captains_chair', 60, 536, box(12, 84, 96, 16), box(48, 100, 24, 50));
-const marcoCrate = support('boxes', 40, 576, box(4, 0, 132, 110));
+// The seat is solid from the cushion's top (604) down: it was solid from the cushion's bottom (620), so the captain sank
+// into it, and the roll slid him off its front edge to sit on air beside the chair (REGRESSIONS A13).
+const captainChair = support('captains_chair', 60, 536, box(12, 68, 96, 32), box(48, 100, 24, 50));
+// Solid as the stack is drawn, one step per box: the tilted top box Marco sits on (its top 580 to 584), the box below it
+// (598) and the low box's end (638), which stops 4 px short of the counter. One flat top at 576 over all three held him
+// 25 px above the box he seemed to sit on (REGRESSIONS A13).
+const marcoCrate = support('boxes', 101, 576, box(4, 5, 50, 105), box(54, 22, 66, 88), box(120, 62, 16, 48));
 const gregLounger = support('lounger', 40, 586, box(10, 38, 262, 26), box(20, 64, 20, 36), box(242, 64, 20, 36));
 
 const EXITS = {
@@ -66,14 +71,20 @@ const EXITS = {
 
 const SUBJECTS = {
   sterling: {
-    pose: { ...CHAIR_POSE, neckX: 162, neckY: 489, torso: 1.65 },
+    // slumped forward, well back on the seat: the roll slides him 40 px across it (REGRESSIONS A13)
+    pose: { ...CHAIR_POSE, neckX: 149, neckY: 483, torso: 1.80 },
     item: { sprite: art('coffee_mug', 196, 512), name: "captain's mug" },
     caption: 'The captain has gone down with the nap.',
     mumbles: ['Make it so… comfy.', 'Engage the snooze button.', 'Set a course for the buffet. Warp nine.', 'Iceberg? Tell it to make an appointment.', 'All hands to the hammocks.'],
   },
   marco: {
-    // leaning back with his heels in: a plain lift dragged his legs down the crate's face (REGRESSIONS A13)
-    pose: { ...CHAIR_POSE, neckX: 134, neckY: 449, torso: 1.20, nearThigh: 0.00, nearShin: 1.08, farThigh: 0.02, farShin: 1.14 },
+    // sat up on the top box, knees up, heels on the counter: with his legs down the crate's face a plain lift dragged
+    // them, and sat on the middle box the roll knocked his hands, knees or head on the top box or the galley wall
+    // (REGRESSIONS A13)
+    pose: {
+      ...CHAIR_POSE, neckX: 136, neckY: 457, torso: 1.50, nearArm: 1.30, farArm: 1.50,
+      nearThigh: -0.61, nearShin: 0.56, farThigh: -0.59, farShin: 0.60,
+    },
     // v4 items: on the counter past the soup pot (on the floor between the crates and the counter
     // no body could reach it)
     item: { sprite: art('eclair', 440, 552), name: 'chocolate éclair' },

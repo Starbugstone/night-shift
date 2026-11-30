@@ -108,3 +108,34 @@ describe('the sleeper-rest guard catches the old bakery bench (mutations)', () =
     expect(liftBonks(withBench(bench.colliders as Area[], legs)).length).toBeGreaterThan(0);
   }, SIM_BUDGET);
 });
+
+// 2026-11-30 (release council R9, Fable N4): Marco sat 25 px over his crates and Captain Sterling on air beside his
+// chair, and the rest check passed both by skipping them: it matched only a pelvis within 3 px of a collider top, while a
+// seated pelvis is often held a few px up by its thighs or heels (Marco's by 3.3 px, the counter taking his heels) or has
+// slid past the seat's end. The seat is now the collider nearest under the pelvis, and a human sleeper over no furniture
+// is an error. These put the old L7 geometry back.
+describe('the sleeper-rest guard catches the old L7 seats (mutations)', () => {
+  const withSeat = (room: Room, key: string, x: number, colliders: Area[], pose: Partial<Room['pose']>): Room => ({
+    ...room,
+    pose: { ...room.pose, ...pose },
+    furniture: room.furniture.map(f => (f.sprite.key === key ? { ...f, sprite: { ...f.sprite, x }, colliders } : f)),
+  });
+
+  it('fails the rest check with Marco on one flat collider over the stepped crates (before the fix)', () => {
+    const room = withSeat(ROOMS.marco_promenade, 'room/boxes', 40, [{ x: 44, y: 576, w: 132, h: 110 }], {
+      neckX: 134, neckY: 449, torso: 1.20, nearArm: 1.54, farArm: 1.75,
+      nearThigh: 0.00, nearShin: 1.08, farThigh: 0.02, farShin: 1.14,
+    });
+    const rest = restOf(room);
+    expect(rest?.furniture).toBe('room/boxes');
+    expect(rest!.gap).toBeGreaterThan(REST_GAP_MAX);
+  }, SIM_BUDGET);
+
+  it('fails the rest check with the captain\'s seat solid from the cushion\'s bottom (before the fix)', () => {
+    const room = withSeat(ROOMS.captain_mast, 'room/captains_chair', 60,
+      [{ x: 72, y: 620, w: 96, h: 16 }, { x: 108, y: 636, w: 24, h: 50 }], { neckX: 162, neckY: 489, torso: 1.65 });
+    const rest = restOf(room);
+    expect(rest?.furniture).toBe('room/captains_chair');
+    expect(rest!.gap).toBeGreaterThan(REST_GAP_MAX);
+  }, SIM_BUDGET);
+});
