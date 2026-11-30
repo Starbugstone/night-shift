@@ -106,7 +106,7 @@ const upgrades = {
 
 const zib = {
   start: ['Okay. Okay okay okay. Be cool, Zib.', "Deep breaths. Don't throw up. Again."],
-  start2: ['Spin City Laundromat. Do I have to bring my own quarters?', 'Doyle lived. Good. Now for Larry. Deep breaths, Zib.'],
+  start2: ['Does the dryer take Glorbs?', 'Doyle lived. I can do this. Breathe.'],
   cone: ['Headlights! Act natural!', 'Look like a cloud. LOOK LIKE A CLOUD.'],
   bark: ['Good doggy… sleepy doggy…', "Shh! Shhh! Who's a quiet boy?"],
   neon: ['The buzzy light is scrambling my brain!', 'Ooh, pretty. Ow, steering.'],
@@ -566,7 +566,7 @@ export const en = {
       human: "Rodney, the Knight & Tom",
       collect: "Three witnesses",
       re: "Work Order #{num} · Ni!",
-      body: "Agent Zib, bring in three witnesses before dawn so Legal can void their signatures. They signed in their sleep. Krix is back with OBELISK™. Our rivals want the Holy Grail to charge by the month for eternal life. Let go in the exit and wait for the bar to fill. Half-wake Sir Rodney and he runs away. The knights by the west hedge demand a shrubbery.",
+      body: "Agent Zib, bring in three witnesses before dawn so Legal can void their signatures. They signed in their sleep. Krix is back with OBELISK™. Our rivals want the Holy Grail to charge by the month for eternal life. The exit only takes still passengers. Let go and wait for the bar to fill. Half-wake Sir Rodney and he runs away. The knights by the west hedge demand a shrubbery.",
       joke: "The French are throwing cows. If the road moos, move.",
       signoff: "— Vrell. No jousting on Bureau time.",
     },

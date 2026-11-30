@@ -258,7 +258,7 @@ export const fr: Strings = {
       human: "Rodney, le Chevalier et Tom",
       collect: "Trois témoins",
       re: "Ordre n°{num} · Sacré Graal !",
-      body: "Agent Zib, ramenez trois témoins avant l’aube pour que le juridique annule leurs signatures. Ils ont signé en dormant. Krix est de retour chez OBELISK™. Nos rivaux veulent le Saint Graal pour vendre la vie éternelle par abonnement. Une fois dans la sortie, lâchez les commandes et attendez que la jauge se remplisse. À demi réveillé, Rodney s’enfuit. Les chevaliers de la haie ouest réclament un jardinet.",
+      body: "Agent Zib, ramenez trois témoins avant l’aube pour que le juridique annule leurs signatures. Ils ont signé en dormant. Krix est de retour chez OBELISK™. Grâce au Graal, ils veulent vendre la vie éternelle par abonnement. La sortie ne laisse passer que les passagers immobiles. Lâchez les commandes et attendez que la jauge se remplisse. À demi réveillé, Rodney s’enfuit. Les chevaliers de la haie ouest réclament un jardinet.",
       joke: "Les Français lancent des vaches. Si la route meugle, dégagez.",
       signoff: "— Vrell. Pas de joute pendant le service.",
     },
@@ -936,7 +936,7 @@ export const fr: Strings = {
     spottedShouts: ['GINETTE !', "C'EST EUX !", 'JE LE SAVAIS !', 'Encore ?…', "CHÉRIE, L'APPAREIL !"],
     zib: {
       start: ['OK. OK OK OK. Du calme, Zib.', 'On respire. On ne vomit pas. Pas cette fois.'],
-      start2: ['Laverie Spin City. Je dois apporter ma propre monnaie ?', 'Doyle est vivant. Bien. Maintenant, Larry. Respire, Zib.'],
+      start2: ['Le sèche-linge prend les Glorbs ?', 'Doyle est vivant. Respire, Zib.'],
       cone: ['Des phares ! L’air de rien !', 'Fais le nuage. FAIS LE NUAGE.'],
       bark: ['Gentil toutou… toutou dodo…', "Chut ! Chuuut ! Qui c'est le chien sage ?"],
       neon: ['La lumière qui grésille me brouille le cerveau !', 'Oh, joli. Aïe, les commandes.'],

@@ -522,6 +522,7 @@ adapter. For each level it records:
 (Q2 after a sighting, Q2 attempt clock, Q3 card, Q5 Zib cadence, Q6 lock tick, Q7 HUD, Q8 reduced-motion lock, Q8
 quit while locking). Everything else fails. The tolerance is half a pixel, 0.01 fuse and one frame; it covers
 rounding and update order, not behaviour. Adding an entry needs the user's OK, as narrowing a guard does.
+Larry's own opener is still the L2 start event. Q5 compares the event even when L2 uses a different wording key.
 
 **F6 steps:**
 
