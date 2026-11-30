@@ -578,7 +578,7 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, I was a rookie pilot at that drive-in. We were supposed to be counting people. The audience thought our machines were part of the film. Bring in the three who knew better before dawn. In the west farmyard, a tripod leg props up the coop. Three tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
+      body: "Agent Zib, I was a rookie pilot in 1953. We went to the drive-in to count people. Only three saw that our machines were real. Bring them in before dawn. A tripod leg props up the coop in the west farmyard. Three tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
       joke: "I’ll tell you how we handled sick leave when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },
@@ -590,7 +590,7 @@ export const en = {
       human: "Artie, Penny & Moe",
       collect: "Artie, Penny & Moe",
       re: "Work Order #{num} · Grimsby, 2199",
-      body: "Agent Zib, the time dial went dark after the last shift—then Bubbles slid this out of her tank: an OBELISK™ bypass notice. Krix sold Grimsby as vacant. Log Artie, Penny and Moe before the fleet digs. Also, you left your towel on the west harbour rack.",
+      body: "Agent Zib, the dial went dark. Then Bubbles found a notice. OBELISK™ plans to bulldoze Grimsby for a bypass in 2199. Krix sold the town as vacant. Bring in Artie, Penny and Moe before the fleet starts digging. Your towel is on the west harbour rack.",
       joke: "No local permit, no hearing, and the notice was filed in a cellar in Alpha Centauri. I am taking this personally.",
       signoff: "— Vrell. On Form 12-C, tick WHOLE TOWN.",
     },
@@ -957,7 +957,7 @@ export const en = {
       level5: ['FLYING HUBCAP STEALS DOLPHIN, LEAVES POLITE NOTE', 'HUBCAP SPOTTED AT PIER — AQUARIUM DOLPHIN LEAVES NOTE, QUITS', 'LIGHTHOUSE KEEPER: "IT WASN\'T A BOAT"'],
       level6: ['LOCAL MAN PROBED WITH GOOSE FEATHER, RATES EXPERIENCE 4/5', "ST. MILDRED'S PATIENTS PROBED BY FEATHER, RATE WAIT TIME 'FASTER'", 'HOSPITAL WAITING TIMES DROP AS PATIENTS VANISH'],
       // v4 L8
-      level8: ['PREHISTORIC APE PATENTS SKY — FILING DEADLINE MISSED BY SECONDS', 'PREHISTORIC APE INVENTS STICK — DEMANDS ROYALTY FROM SKY', 'SLAB INVOKES RIGHT TO REMAIN SILENT, HUMS ANYWAY'],
+      level8: ['PREHISTORIC APE CLAIMS THE SKY. CLERK ASKS FOR PROOF OF ADDRESS.', 'PREHISTORIC APE INVENTS STICK — DEMANDS ROYALTY FROM SKY', 'SLAB INVOKES RIGHT TO REMAIN SILENT, HUMS ANYWAY'],
       level7: ["CRUISE GUESTS SNAP UFO — MRS. PRUITT'S SISTER CLAIMS £14.99 BOUNTY", 'CRUISE GUESTS REPORT UFO, ALSO FREE SHRIMP', 'CAPTAIN MISSING, SHIP SAILS ON, NOBODY NOTICES'],
       generic: ['SAUCER SEEN AGAIN, COUNCIL "LOOKING INTO IT"', 'ALIENS SPOTTED: "THEY WAVED"', 'LOCAL SKY HAS "A THING IN IT", EXPERTS CONFIRM'],
     } as Record<string, Lines>,
@@ -1367,7 +1367,7 @@ export const en = {
       // v4 1122
       level10: "Claim denied. Krix called his toaster to the stand. The court gave it two minutes to pop. Back to the dial.",
       // v4 1953
-      level11: "Grandpa Doyle lent me his brass thermometer. The drive-in mistook a fever check for a probe. Back to the dial.",
+      level11: "Doyle’s granddad lent me his brass thermometer. The drive-in mistook a fever check for a probe. Back to the dial.",
       // v4 2199
       level12: "Three residents. Grimsby stays. Your mother called, Zib. I told her: adequate.",
       level9: "1955 cleared. OBELISK™ can’t patent time travel. The dial’s showing two more dates, both in the past.",
@@ -1539,7 +1539,7 @@ export const en = {
         missed: ["The bone stayed on Earth. Humanity gets to invent tools after all. Shame—they'll use them to build alarm clocks.",
           "Zib left the bone with Flint's lawyer. Good luck prising anything loose from that grip.",
           // v4 easter eggs
-          'The bone stayed in the cave. Echo files it at dawn: one patent, three million years of royalties. To OBELISK™.'],
+          'The bone stayed in the cave. OBELISK™ can still try patenting it. They can bill everyone with a dog.'],
       },
       // v4 easter eggs: the Captain's mast souvenir (L7)
       'blue heart pendant': {
@@ -3298,7 +3298,7 @@ export const en = {
       sub: 'Season 1 · Route 9, tonight',
       lines: {
         incident: 'Last quarter\'s intern. Routine pickup. He was looking at his watch.',
-        zap: 'The power lines were solid. The beam cut out. A neighbour got the photo.',
+        zap: 'The saucer hit a power line. The beam cut out. A neighbour took a photo.',
         fired: 'Vrell fired him. Someone else snapped him up before the ink dried.',
         arrives: 'Enter Zib. Works for free. Their mum wrote the reference.',
         keys: 'Here are the keys. That bandage is load-bearing. Leave it alone.',
@@ -3313,7 +3313,7 @@ export const en = {
         nothing_to_stamp: 'No bruises. No lawsuit. And I had a display case ready for you.',
         tube: 'Head Office read the report. It wants three sleepers tonight.',
         lanyard: 'A real lanyard! Should it say TEMPORARY on both sides?',
-        two_calls_first: 'Not three at once. One baker first, then two at the garage. Both live.',
+        two_calls_first: 'One at the bakery, then two up the lane. These are live jobs.',
         birch_lane: 'Birch Lane. Porch lights bite. Do the practice drill. Or don\'t.',
       },
     },
@@ -3322,7 +3322,7 @@ export const en = {
       sub: 'Season 1 · Barnacle Bay, next',
       lines: {
         front_page: 'Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.',
-        signature_line: 'Eleven sleepers in Grimsby. I signed every report. My eye is twitching.',
+        signature_line: 'Eleven sleepers, six shifts. I signed every report. My eye is twitching.',
         except_one: 'I checked Nigel\'s ledger! There\'s a tick next to everything except this one.',
         out_the_back: 'An "offshore consultancy" took the black rock. They knew Nigel sleeps on duty.',
         no_permit: 'That seal was on the car that picked up my intern. Follow the crate.',
@@ -3335,8 +3335,8 @@ export const en = {
       lines: {
         jacket: 'The Captain slept through the debrief. His jacket had more to say.',
         signature: 'The museum\'s black rock. Same offshore outfit. Signature: Krix.',
-        racket: 'Krix sent the slab back three million years. The apes just patented our beam.',
-        royalties: 'Royalties. On every beam we ever fired. Backdated to the Stone Age.',
+        racket: 'Krix sent the slab back in time. The apes want to patent our beam.',
+        royalties: 'If they get it, we owe royalties on every beam we ever fired.',
         basement: 'The old time vault. Sealed since 1985. Head Office must never know.',
         three_million_years: 'Get in, kid. Back three million years. I want my coffee hot when we get home.',
       },
@@ -3346,7 +3346,7 @@ export const en = {
       sub: 'Season 1 · Temporal Dispatch',
       lines: {
         witnesses: 'Star witnesses, three million years old. One biscuit each.',
-        void: 'Echo voided her own patent. The second biscuit helped.',
+        void: 'Echo threw out her own claim. The second biscuit helped.',
         bone_bill: 'Krix showed up for his cut. OBELISK™ billed him for the bone instead.',
         hand_it_over: 'Hand over the lanyard, Zib. It says TEMPORARY for a reason.',
         hired: 'You\'re on the payroll. Head Office said genius. I said adequate.',
@@ -3359,7 +3359,7 @@ export const en = {
       lines: {
         order_void: 'Hyperspace bypass voided. Zib signed first. Vrell countersigned.',
         bill: 'All this for selling one small town? Do you take toast?',
-        vested: 'Eleven weeks up: Vrell’s pension vested. He’d dated the form on the 1953 trip.',
+        vested: 'Vrell’s pension came due. He’d dated the form during their trip to 1953.',
         later: 'I\'ll file it under \'Later\'. Somebody has to sign your forms.',
       },
     },
