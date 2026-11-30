@@ -2594,7 +2594,7 @@ export const en = {
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'A clipboard fell! Watch both meters.',
       retry: 'Retries reset this room, not your whole shift.',
-      complete: "That's the whole drill. On a live shift the clock keeps running in every room, and some houses hold more than one specimen. First live call: Birch Lane Bakery.",
+      complete: "That's the whole drill. On a live shift the clock keeps running in every room, and some houses hold more than one specimen.",
     },
     completeTitle: 'PRACTICE COMPLETE',
     completeComment: "Keep your temporary lanyard handy.",

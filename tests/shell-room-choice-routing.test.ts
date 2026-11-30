@@ -412,7 +412,8 @@ describe('the Field Check ends where it was opened from (C29)', () => {
           const dest = continueIndex(report.outcome.save, 1);
           tap(h, report.next);
           const offer = h.active() as InstanceType<typeof FieldCheckCard>;
-          const labels = [offer.primary.label, offer.skip.label, ...(['retry', 'done'] as const).map((p) => card(p, h.game.ctx).primary.label)];
+          // the done card's closing line too (R9 captures: it still said "First live call: Birch Lane Bakery.")
+          const labels = [offer.primary.label, offer.skip.label, ...(['retry', 'done'] as const).map((p) => card(p, h.game.ctx).primary.label), tr().fieldCheck.prompts.complete];
           bad.push(...wrong(labels, dest).map((w) => `${lang}, report with ${k} open: ${w}`));
         }
         const h = harness(openFor(FIELD_CHECK_INDEX));

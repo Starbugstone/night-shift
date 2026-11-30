@@ -2532,7 +2532,7 @@ export const fr: Strings = {
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'Porte-bloc tombé ! Regardez les jauges.',
       retry: 'Réessayer relance la pièce, pas toute la nuit.',
-      complete: "Fin de l’exercice. En mission, le chrono tourne dans chaque pièce et certaines maisons ont plusieurs spécimens. Première vraie mission : Boulangerie du chemin des Bouleaux.",
+      complete: "Fin de l’exercice. En mission, le chrono tourne dans chaque pièce et certaines maisons ont plusieurs spécimens.",
     },
     completeTitle: 'ENTRAÎNEMENT TERMINÉ',
     completeComment: "Gardez votre badge provisoire à portée de main.",
