@@ -91,8 +91,10 @@ export function tiedStrings(lang: Lang): TiedString[] {
   for (const lv of LEVELS) {
     const id = lv.id as LevelId;
     add(id, 'during', `levels.${id}`, t.levels[id]);
+    const own = lv.zib?.start;
     const ev = deepStartEvent(id);
-    if (ev) add(id, 'during', `humor.deepZib.${ev}`, (t.humor.deepZib as Record<string, unknown>)[ev]);
+    if (own) add(id, 'during', `humor.zib.${own}`, t.humor.zib[own]);
+    else if (ev) add(id, 'during', `humor.deepZib.${ev}`, (t.humor.deepZib as Record<string, unknown>)[ev]);
     if (LEVEL_TABLES[id]) add(id, 'during', LEVEL_TABLES[id]!, tables[LEVEL_TABLES[id]!]);
     add(id, 'after', `reportExtras.headlines.${id}`, (t.reportExtras.headlines as Record<string, unknown>)[id]);
     add(id, 'after', `reportExtras.causes.${id}`, (t.reportExtras.causes as Record<string, unknown>)[id]);

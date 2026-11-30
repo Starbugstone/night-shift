@@ -8,7 +8,7 @@ running-joke cap, era levels built on one film, Grimsby levels generic). These s
   difficulty, not by date. Each era level must make sense in any order it is played.
 - **D1 · The *Hitchhiker's Guide* references belong to the 2199 finale.** Rewrite the shipped L4, L5 and L7 lines that use them (the
   DON'T PANIC billboard, Nigel's "42" towel, the "don't panic" tip, the sardine-tin "So long…" line; the towel swan stays a towel joke
-  without the quote) so that the finale owns "So long, and thanks for all the fish", DON'T PANIC, 42 and the towel.
+  without the quote). The finale keeps DON'T PANIC, 42 and the towel. Bubbles signs off in her own words, and the memo puts the towel on the west harbour rack.
 - **D2 · Keep Crest Valley.** Add one line: it's the next valley over from Grimsby, and the Gazette covered it in 1955 ("From our
   archives"). Keep the Grimsby Gazette masthead with the 1955 archive treatment.
 - **D3 · One season, ending in 2199.** L8 is the climax of Act III ("Adequate"); 2199 is the season finale. Don't call L8 a
@@ -26,7 +26,7 @@ running-joke cap, era levels built on one film, Grimsby levels generic). These s
 - **Retired gags stay retired** (new "Tuesday" jokes).
 - **D7 · Unlocks for the era levels:** once L9 (1955) is delivered, 1122 and 1953 can be played in either order. 2199, the season
   finale, opens once both are delivered, because it closes Krix's and Bubbles' stories. Era first-clear lines never name the "next"
-  date (S24); L9's last line opens the dial ("Why is it blinking two more dates?").
+  date (S24). The 1955 report mentions two past dates. The other era reports send Zib back to the dial, and the 2199 memo picks up when it goes dark and Bubbles finds the bypass notice.
 - **Callbacks to the story so far (user, 2026-11-25: "tie in the actual story into future episodes, just for humour and context").**
   Each new level carries a few light callbacks to what the player has already done and met: Doyle's slipper, Larry asleep somewhere,
   Gary's complaints, Mrs. Pruitt's binder, Krix and the toaster, Bubbles in her tank, the odd-sock hoard, souvenirs from earlier levels,

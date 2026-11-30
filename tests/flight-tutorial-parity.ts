@@ -700,12 +700,12 @@ export function diffParity(recorded: ParityRecord, actual: ParityRecord, opts: P
       const b = a.runs[name];
       if (!b) { out.push(at(`${name}: not flown`)); continue; }
       const gr = g.runs[name]!;
-      diffRun(gr, b, (what) => at(`${name}: ${what}`), name, allow, out);
+      diffRun(gr, b, (what) => at(`${name}: ${what}`), name, id, allow, out);
       const gf = golden.french?.[id]?.[name];
       if (gf) {
         const af = actual.french?.[id]?.[name];
         if (!af) out.push(at(`${name}: not flown in French`));
-        else diffText({ ...gr, text: gf }, { ...b, text: af }, cutOf(gr, allow), (what) => at(`${name} (fr): ${what}`), allow.has('Q5-zib-cadence'), out);
+        else diffText({ ...gr, text: gf }, { ...b, text: af }, cutOf(gr, allow), (what) => at(`${name} (fr): ${what}`), id, allow.has('Q5-zib-cadence'), out);
       }
     }
     for (const name of Object.keys(a.runs)) if (!g.runs[name]) out.push(at(`${name}: not in the golden (record it again)`));
@@ -732,8 +732,10 @@ function diffHazards(g: HazardSample[], a: HazardSample[], at: (w: string) => st
 }
 
 /** The event of a Zib key (`humor.zib.cone.1` → `cone`, scenery lines → `egg`), or null for any other text. */
-function zibEvent(key: string): string | null {
+function zibEvent(key: string, level: ParityLevelId): string | null {
   const p = key.split('.');
+  // Larry's own opening text still plays at the tutorial's existing start event.
+  if (level === 'level2' && /^humor\.zib\.start2\.\d+$/.test(key)) return 'start';
   if (p[0] === 'humor' && p[1] === 'zib' && p.length === 4) return p[2]!;
   if (p[0] === 'easterEggs' && p[1] === 'zib') return 'egg';
   return null;
@@ -745,7 +747,7 @@ function cutOf(g: RunRecord, allow: Set<AllowedDiffId>): number {
   return allow.has('Q2-after-sighting') && sighted ? sighted[0] + TOLERANCE.frames : Infinity;
 }
 
-function diffRun(g: RunRecord, a: RunRecord, at: (w: string) => string, name: string, allow: Set<AllowedDiffId>, out: string[]): void {
+function diffRun(g: RunRecord, a: RunRecord, at: (w: string) => string, name: string, level: ParityLevelId, allow: Set<AllowedDiffId>, out: string[]): void {
   const T = TOLERANCE;
   const near = (x: number, y: number): boolean => Math.abs(x - y) <= T.frames;
   const sighted = g.sightings[0];
@@ -820,7 +822,7 @@ function diffRun(g: RunRecord, a: RunRecord, at: (w: string) => string, name: st
   if (tick && g.sfx.some(([, n]) => n === 'lock_progress') && !a.sfx.some(([, n]) => n === 'lock_progress')) out.push(at('the lock never ticks (lock_progress)'));
 
   // screen text
-  diffText(g, a, cut, at, allow.has('Q5-zib-cadence'), out);
+  diffText(g, a, cut, at, level, allow.has('Q5-zib-cadence'), out);
 }
 
 function diffSounds(g: [number, SfxName][], a: [number, SfxName][], at: (w: string) => string, out: string[]): void {
@@ -846,7 +848,7 @@ function perFrame(runs: TextRun[], last: number, col: 1 | 2): string[] {
   return out;
 }
 
-function diffText(g: RunRecord, a: RunRecord, cut: number, at: (w: string) => string, cadence: boolean, out: string[]): void {
+function diffText(g: RunRecord, a: RunRecord, cut: number, at: (w: string) => string, level: ParityLevelId, cadence: boolean, out: string[]): void {
   if (!g.text.length) return;
   const last = Math.min(cut === Infinity ? g.endFrame : cut, g.endFrame, a.endFrame);
   // lessons: frame for frame, one frame of slack at each change
@@ -867,8 +869,8 @@ function diffText(g: RunRecord, a: RunRecord, cut: number, at: (w: string) => st
     }
     return;
   }
-  const events = (list: string[]): Set<string> => new Set(list.filter(Boolean).map(k => zibEvent(k) ?? k));
-  for (const k of new Set(az)) if (k && zibEvent(k) === null) out.push(at(`Zib says '${k}', not a tutorial line`));
+  const events = (list: string[]): Set<string> => new Set(list.filter(Boolean).map(k => zibEvent(k, level) ?? k));
+  for (const k of new Set(az)) if (k && zibEvent(k, level) === null) out.push(at(`Zib says '${k}', not a tutorial line`));
   const ge = events(gz);
   const ae = events(az);
   for (const e of ge) if (!ae.has(e)) out.push(at(`Zib never voices '${e}' (golden does)`));

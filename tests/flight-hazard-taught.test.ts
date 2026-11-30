@@ -34,7 +34,7 @@ const TAUGHT: Readonly<Record<string, { level: string; teach: readonly Teach[] }
   'hazard.neon': { level: 'level2', teach: [{ key: 'levels.level2.body', cue: { en: 'neon', fr: 'néon' } }] },
   'hazard.wire': {
     level: 'level2',
-    teach: [{ key: 'levels.level2.joke', cue: { en: 'Power lines are solid', fr: 'lignes électriques sont solides' } }, { key: 'lessons.wireGap' }],
+    teach: [{ key: 'levels.level2.body', cue: { en: 'Power lines are solid', fr: 'lignes électriques sont solides' } }, { key: 'lessons.wireGap' }],
   },
   'hazard.heli': { level: 'level4', teach: [{ key: 'levels.level4.body', cue: { en: 'police chopper', fr: 'hélico' } }] },
   'hazard.cow': { level: 'level10', teach: [{ key: 'levels.level10.joke', cue: { en: 'moos, move', fr: 'meugle' } }] },

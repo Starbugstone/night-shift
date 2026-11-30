@@ -101,3 +101,38 @@ describe('guard tables are well formed', () => {
     expect(problems('doc.md', doc.replaceAll('| # |', '| Problem |').replace('| F3 |', '| F1 |'), files)).toEqual([]);
   });
 });
+
+// 2026-11-30 (council round 9 integration): a fix agent's commit cut docs/REGRESSIONS.md from 190 lines to 73, every
+// row after A15 gone, and the checks above still passed (fewer rows are still well formed). Every row a test, a source
+// comment or a script names ("REGRESSIONS X12") must stay in the file, and so must every section.
+const CODE = import.meta.glob(['./**/*.{ts,mts,mjs,cjs}', '../src/**/*.ts', '../scripts/**/*.{mjs,cjs,ts}', '!./**/node_modules/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const SECTIONS = ['Level design and difficulty', 'Abduction rooms', 'Flight maps', 'Copy, story and translation', 'Economy and saucer looks', 'Engine, rendering and sound', 'Process'];
+
+/** Ids named as `REGRESSIONS X12` (or `REGRESSIONS.md X12`, `REGRESSIONS row X12`) in `sources`, with where. */
+export function citedIds(sources: Record<string, string>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [file, text] of Object.entries(sources)) {
+    for (const m of text.matchAll(/REGRESSIONS(?:\.md)?[ ,:]+(?:row )?([A-Z]\d+)\b/g)) if (!out.has(m[1]!)) out.set(m[1]!, file);
+  }
+  return out;
+}
+
+/** Cited ids with no row, and sections that went missing. */
+export function lostRows(doc: string, sources: Record<string, string>): string[] {
+  const ids = new Set(tables(doc).flatMap((t) => t.rows.map((r) => r.cells[0] ?? '')));
+  const bad = [...citedIds(sources)].filter(([id]) => !ids.has(id)).map(([id, file]) => `${file} cites REGRESSIONS ${id}, which has no row`);
+  for (const s of SECTIONS) if (!doc.includes(`\n## ${s}\n`)) bad.push(`section "${s}" is missing`);
+  return bad;
+}
+
+describe('docs/REGRESSIONS.md keeps every row the code names', () => {
+  it('every cited id has a row and every section is there', () => {
+    expect(citedIds(CODE).size).toBeGreaterThan(30);
+    expect(lostRows(regressions, CODE)).toEqual([]);
+  });
+
+  it('catches a truncated file (mutation check)', () => {
+    const cut = regressions.slice(0, regressions.indexOf('\n## Flight maps'));
+    expect(lostRows(cut, CODE).length).toBeGreaterThan(10);
+  });
+});

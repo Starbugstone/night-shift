@@ -149,6 +149,32 @@ export function paintHull(g: CanvasRenderingContext2D, w: number, p: HullPalette
   g.strokeStyle = C.ink;
   g.lineWidth = 3.5;
   g.stroke();
+  // The same right-rim repair as the stock SVG, scaled for Bay swatches too.
+  g.save();
+  g.scale(w / 160, w / 160);
+  g.translate(58, 20);
+  g.beginPath();
+  g.moveTo(18, -11);
+  g.lineTo(9, -3);
+  g.lineTo(11, 1);
+  g.lineTo(1, 8);
+  g.strokeStyle = p.deep;
+  g.lineWidth = 2.4;
+  g.stroke();
+  g.rotate(-55 * Math.PI / 180);
+  for (const color of ['#d8a678', '#f1cea1']) {
+    g.beginPath();
+    g.roundRect(-12.5, -4, 25, 8, 2.7);
+    g.fillStyle = color;
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 1.65;
+    g.stroke();
+    g.fillStyle = '#dfb48a';
+    g.fillRect(-3, -3, 6, 6);
+    g.rotate(77 * Math.PI / 180);
+  }
+  g.restore();
 }
 
 /** The paint's pattern, clipped to the hull disc (fixed positions, so a repaint gives the same picture). */

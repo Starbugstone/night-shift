@@ -76,7 +76,7 @@ export function targetHeadKey(t: { short: string; head?: string }): string {
 // so a blink can be painted over the sprite without a second image.
 const VRELL_EYES = 'M49 83Q62 75 80 83Q75 98 58 96Q51 93 49 83ZM95 80Q111 69 131 76Q126 91 109 92Q100 91 95 80Z';
 const VRELL_LIDS = 'M51 88Q64 93 78 87M97 85Q112 89 129 80';
-const ZIB_LIDS = 'M54 96Q72 106 91 96M106 93Q123 103 140 92';
+const ZIB_LIDS = 'M59 95Q78 106 96 94M106 94Q124 105 142 93';
 let vrellEyes: Path2D | null = null;
 let vrellLids: Path2D | null = null;
 let zibLids: Path2D | null = null;
@@ -107,18 +107,16 @@ function drawBlink(g: CanvasRenderingContext2D, who: 'vrell' | 'zib', cx: number
     g.lineWidth = 3.5;
     g.stroke(vrellLids);
   } else {
-    g.translate(-10, 0);
-    g.scale(1.055, 1);
     zibLids ??= new Path2D(ZIB_LIDS);
-    g.fillStyle = '#64c5a1';
+    g.fillStyle = '#76d3b0';
     g.strokeStyle = '#1b1433';
     g.lineWidth = 3.5;
     g.beginPath();
-    g.ellipse(72, 92, 21, 23, 0, 0, Math.PI * 2);
+    g.ellipse(78, 93, 21, 24, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
     g.beginPath();
-    g.ellipse(123, 88, 19, 24, 0, 0, Math.PI * 2);
+    g.ellipse(124, 92, 21, 24, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
     g.lineWidth = 4.5;
@@ -197,11 +195,18 @@ export function drawPortrait(
       g.arc(cx - 20 * s, cy - 88 * s + bob, 8 * s, 0, Math.PI * 2);
       g.arc(cx + 56 * s, cy - 38 * s + bob, 8 * s, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = '#8be08f';
+      g.fillStyle = '#76d3b0';
       g.beginPath();
       g.ellipse(cx, cy + 14 * s + bob, 62 * s, 70 * s, 0, 0, Math.PI * 2);
       g.fill();
       g.stroke();
+      g.fillStyle = '#fff4dc';
+      for (const ex of [-24, 24]) {
+        g.beginPath();
+        g.ellipse(cx + ex * s, cy + 4 * s + bob, 22 * s, 25 * s, 0, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
       g.fillStyle = C.ink;
       for (const ex of [-24, 24]) {
         g.beginPath();
@@ -216,9 +221,13 @@ export function drawPortrait(
       }
       g.lineWidth = 4 * s;
       g.beginPath();
-      g.moveTo(cx - 12 * s, cy + 44 * s + bob);
-      g.quadraticCurveTo(cx, cy + 36 * s + bob, cx + 12 * s, cy + 44 * s + bob);
+      g.moveTo(cx - 14 * s, cy + 36 * s + bob);
+      g.quadraticCurveTo(cx, cy + 52 * s + bob, cx + 14 * s, cy + 36 * s + bob);
       g.stroke();
+      g.fillStyle = '#ce7996';
+      g.fillRect(cx - 44 * s, cy + 59 * s, 88 * s, 20 * s);
+      g.fillStyle = '#efc681';
+      for (const ex of [-25, 17]) g.fillRect(cx + ex * s, cy + 59 * s, 6 * s, 20 * s);
     }
   }
   g.restore();

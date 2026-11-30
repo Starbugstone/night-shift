@@ -22,28 +22,28 @@ function circling(inp: PilotInput, speed: number, rate: number): (i: number, t: 
 }
 
 describe('pilot moods', () => {
-  it('cruises with the tongue out while flying straight', () => {
+  it('cruises with a smile while flying straight', () => {
     const inp = newPilotInput();
     inp.vx = 250;
     const p = run(new Pilot(), inp, 1);
     expect(p.mood).toBe('cruise');
-    expect(p.mouth).toBe('tongue');
+    expect(p.mouth).toBe('grin');
     expect(Math.abs(p.wheel)).toBeLessThan(0.05);
   });
 
-  it('gets bored, yawns and picks its nose while parked', () => {
+  it('gets bored, yawns and straightens the scarf while parked', () => {
     const inp = newPilotInput();
     const p = new Pilot();
     const seen = new Set<string>();
     run(p, inp, PILOT.boredAfter + PILOT.loop + 0.5, false, () => seen.add(p.mood));
-    expect([...seen]).toEqual(expect.arrayContaining(['cruise', 'bored', 'yawn', 'pick']));
-    // the order: bored first, then a yawn, then the nose
+    expect([...seen]).toEqual(expect.arrayContaining(['cruise', 'bored', 'yawn', 'tidy']));
+    // the order: bored first, then a yawn, then the scarf
     const at = (sec: number): string => run(new Pilot(), newPilotInput(), sec).mood;
     expect(at(PILOT.boredAfter + 0.2)).toBe('bored');
     expect(at(PILOT.boredAfter + (PILOT.yawnAt + PILOT.yawnEnd) / 2)).toBe('yawn');
-    const picking = run(new Pilot(), newPilotInput(), PILOT.boredAfter + (PILOT.pickAt + PILOT.pickEnd) / 2);
-    expect(picking.mood).toBe('pick');
-    expect(picking.pick).toBeGreaterThan(0.8);
+    const tidying = run(new Pilot(), newPilotInput(), PILOT.boredAfter + (PILOT.tidyAt + PILOT.tidyEnd) / 2);
+    expect(tidying.mood).toBe('tidy');
+    expect(tidying.scarfHand).toBeGreaterThan(0.8);
   });
 
   it('a yawn opens the mouth wide', () => {
@@ -107,6 +107,8 @@ describe('pilot moods', () => {
     run(p, inp, 0.5, false, () => (inp.stun = Math.max(0, inp.stun - DT)));
     expect(p.mood).toBe('dizzy');
     expect(p.spin).toBeGreaterThan(0);
+    expect(p.scarfAngle).toBeGreaterThan(1.7);
+    expect(p.scarfHand).toBeGreaterThan(0.8);
     run(p, inp, PILOT.dizzy);
     expect(p.mood).toBe('cruise');
   });
@@ -138,6 +140,11 @@ describe('pilot moods', () => {
     p.update(DT, inp, false);
     expect(p.mood).toBe('phew');
     expect(p.mouth).toBe('puff');
+    run(p, inp, 0.23);
+    expect(p.lookX).toBeLessThan(-0.8);
+    run(p, inp, 0.28);
+    expect(p.lookX).toBeGreaterThan(0.8);
+    expect(p.duck).toBeGreaterThan(0.7);
     run(p, inp, PILOT.phew + 0.1);
     expect(p.mood).toBe('cruise');
     expect(p.sweat).toBe(-1);
@@ -276,6 +283,7 @@ describe('pilot with reduced motion', () => {
     expect(p.eyes).toBe('x');
     expect(p.spin).toBe(0);
     expect(p.stars).toBe(0);
+    expect(p.scarfAngle).toBe(0);
     inp.phase = 'locking';
     run(p, inp, 0.5, true);
     expect(p.hop).toBe(0);
