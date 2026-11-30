@@ -12,11 +12,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec2 } from '../src/contracts';
 import { HazardField, type HazardDef } from '../src/flight/hazards';
-import { isTraining, LEVELS } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
 
 /** Levels allowed to open on a fixed detector, with the story reason. At most two. */
-const GATE_EXEMPT: Readonly<Record<string, string>> = {};
+const GATE_EXEMPT: Readonly<Record<string, string>> = {
+  // user, 2026-11-30: the tutorials keep their teaching layout
+  level1: "The first tutorial: Doyle's yard dog is the first detector a new pilot ever meets, parked in plain view by the spawn so the lesson is to read its cone and wait, before any timing is asked.",
+};
 
 /** Levels whose spawn gate is still to be reworked. */
 const PENDING_GATE = new Set<string>();
@@ -47,9 +50,6 @@ function rings(l: LevelDef): Vec2[] {
  * to every ring. Empty when at least one line out of the spawn is clear of them.
  */
 export function spawnGates(l: LevelDef): number[] {
-  // PENDING (R8 F3): widened, L1's yard dog (#1) gates every line out of the spawn; a story exemption or a moved dog
-  // (which moves the F6 parity golden) waits for a decision (tests/shell-training-exclusions.test.ts PENDING)
-  if (isTraining(l)) return [];
   const { start, hazards } = l.map;
   const lines = rings(l).map(r => {
     const d = Math.hypot(r.x - start.x, r.y - start.y);

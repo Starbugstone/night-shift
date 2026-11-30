@@ -43,8 +43,10 @@ const ALLOWED: Readonly<Record<string, { why: string; lines: readonly string[] }
   },
   'difficulty/stars.ts': { why: 'a training shift is scored route by route (one attempt per ring, trainingShiftAttempt): the tutorial tier', lines: ['if (!isTraining(level)) runs.push(deepShift('] },
   'difficulty/evaluate.ts': {
-    why: 'the tutorial tier: gentle TRAINING_RULES rooms, the tutorial star floors, no casual Ghost cap or suspicion floor, a taught obstacle per room',
+    why: 'the tutorial tier: gentle TRAINING_RULES rooms, the tutorial star floors, no casual Ghost cap or suspicion floor, a taught obstacle per room; and the tutorial exemption from the no-straight-line-win rule (user, 2026-11-30): L1 and L2 are judged on straight holds only',
     lines: [
+      'const direct = !isTraining(level) ? directApproaches(level) : [];',
+      'if (!isTraining(level)) base.violations.push(...directViolations(level, direct));',
       "const plain = !isTraining(level) && id !== 'field_check' ?",
       "isTraining(level) ? 'tutorial' :",
       'const ceiling = !isTraining(level) && row.profile',
@@ -89,31 +91,22 @@ const ALLOWED: Readonly<Record<string, { why: string; lines: readonly string[] }
       'if (!isTraining(LEVELS[LEVELS.length - 1]!)) {',
     ],
   },
+  // user, 2026-11-30: the tutorials are exempt from the beeline rule (AGENTS.md, no straight-line win)
+  'difficulty/beeline.ts': {
+    why: 'tutorial exemption (user, 2026-11-30): the no-straight-line-win rule applies from the Birch Lane shifts on; L1 and L2 are judged on straight holds only, so a first-time pilot can learn the beam before timing is asked',
+    lines: ['export function beelineFlight(level: LevelDef, direct = !isTraining(level) ?', 'const holds = isTraining(level) ?', 'if (isTraining(level)) {\n      if (holds.every('],
+  },
+  'levels-helpers-beeline.test.ts': {
+    why: 'tutorial exemption (user, 2026-11-30): the no-straight-line-win rule applies from the Birch Lane shifts on; L1 and L2 are judged on straight holds only, so a first-time pilot can learn the beam before timing is asked',
+    lines: ['const direct = !isTraining(level) ? directApproaches(level, aids) : [];'],
+  },
 };
 
 /**
- * Guards still waiting to walk the training shifts: widened, they found a hard-rule gap whose fix moves tutorial
- * hazards and with them the F6 parity golden (tests/flight-tutorial-parity.test.ts), so it waits for a decision. Only
- * shrinks: a fixed entry's lines go, and the check below fails until it is dropped.
+ * Guards still waiting to walk the training shifts. Empty since the user exempted the tutorials (2026-11-30); it only
+ * shrinks, so a new entry fails the check below.
  */
-const PENDING: Readonly<Record<string, { why: string; lines: readonly string[] }>> = {
-  'difficulty/beeline.ts': {
-    why: 'PENDING no straight-line win: the planner beeline wins L1 at 2/4 start times and L2 at 4/4; a training shift is judged on straight holds only',
-    lines: ['export function beelineFlight(level: LevelDef, direct = !isTraining(level) ?', 'const holds = isTraining(level) ?', 'if (isTraining(level)) {\n      if (holds.every('],
-  },
-  'difficulty/evaluate.ts': {
-    why: 'PENDING no straight-line win: the evaluator passes no straight holds for a training shift to beelineFlight or directViolations (see difficulty/beeline.ts)',
-    lines: ['const direct = !isTraining(level) ? directApproaches(level) : [];', 'if (!isTraining(level)) base.violations.push(...directViolations(level, direct));'],
-  },
-  'levels-helpers-beeline.test.ts': {
-    why: 'PENDING no straight-line win: with every helper on, the planner beeline opens the L2 flight (see difficulty/beeline.ts)',
-    lines: ['const direct = !isTraining(level) ? directApproaches(level, aids) : [];'],
-  },
-  'levels-spawn-variety.test.ts': {
-    why: 'PENDING no spawn gate: L1\'s yard dog (#1) covers every line out of the spawn; a story exemption or a moved dog waits for a decision',
-    lines: ['  if (isTraining(l)) return [];'],
-  },
-};
+const PENDING: Readonly<Record<string, { why: string; lines: readonly string[] }>> = {};
 
 /** ALLOWED and PENDING together, one entry per file. */
 function merged(): Record<string, { why: string; lines: readonly string[] }> {
@@ -177,7 +170,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
   });
 
   it('lists what still waits, by file (only shrinks)', () => {
-    expect(Object.keys(PENDING).sort()).toEqual(['difficulty/beeline.ts', 'difficulty/evaluate.ts', 'levels-helpers-beeline.test.ts', 'levels-spawn-variety.test.ts']);
+    expect(Object.keys(PENDING)).toEqual([]);
     for (const { why } of Object.values(PENDING)) expect(why).toMatch(/^PENDING /);
   });
 
