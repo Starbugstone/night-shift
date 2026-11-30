@@ -297,7 +297,7 @@ export class TrophiesScene implements Scene, ModalNavLook {
     this.tabSpecimens.label = fmt(strings.tabSpecimens, { n: this.specimenShelf.foundCount, max: this.specimenShelf.totalCount });
     this.closeBtn.label = strings.close;
     this.previewBtn.visible = shell.preprod;
-    this.previewBtn.label = this.preview ? 'Preprod · my save' : 'Preprod · show all';
+    this.previewBtn.label = this.preview ? strings.previewMine : strings.previewAll;
     this.previewBtn.kind = this.preview ? 'secondary' : 'ghost';
     if (view) this.switchRoom(view.room);
     this.syncTabStyles();
