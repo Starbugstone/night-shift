@@ -516,7 +516,6 @@ export const fr: Strings = {
     banner: "Récupérez les trois avant la démolition",
     parking: "Anneau de parking, piscine : Zib.", // v0.2 follow-up: "anneau de parking" everywhere; fits the rank card
     sign: "Pas de panique",
-    agent: "À : Agent Zib",
     deadline: "DÉMOLITION",
     duration: "Démolition dans {time}",
     deliverGoal: "{star} — les trois avant la démolition ({time})",
@@ -525,8 +524,6 @@ export const fr: Strings = {
     cover: "UNE VILLE DÉCOUVERTE EN ZONE DÉCLARÉE INHABITÉE",
     ghost: "LES GARDES-POÈTES SALUENT UN PUBLIC IMMOBILE.",
     gazette: "DES TÉMOINS ONT VU LA SOUCOUPE. ILS FONT DU STOP.",
-    poetry: "Je préfère tenter ma chance dans le sas.",
-    dozer: "Artie en a arrêté un en robe de chambre. C’était la tenue réglementaire ?",
     verses: ["Ode, strophe 1 sur 300 :\nÔ maison trapue et marron,\nje vous aplatis. Et le canton.", "Ô déviation, mon beau goudron.\nJ’ai bitumé mon cœur. Garez-vous donc.", "Roses rouges, toit d’ardoise.\nÀ huit heures et demie, on vous rase."],
     sulks: ["Aïe.", "C’est rien. J’ai l’habitude.", "Faites pas semblant de vous en faire pour moi."],
     void: "ORDRE ANNULÉ",
@@ -539,7 +536,6 @@ export const fr: Strings = {
     pool: "Il y a une PISCINE.",
     tray: "DOMICILE : CE BUREAU",
     practice: "Tester le vol", // v4 council R8 (Neon): fits 139 px unsqueezed
-    replay: "Épilogue du Bureau",
     skip: "Passer",
     permit: "TRANSFERT DE STATIONNEMENT",
     towel: "Serviette",
@@ -2141,7 +2137,7 @@ export const fr: Strings = {
     "Buff Tanner": "Buff Tanner",
     "Marvin Cherry": "Marvin Cherry",
     // v4 progression
-    'Practice decoy': "Leurre d'entraînement",
+    'Practice decoy': "Leurre d'essai",
     Landing: 'Palier',
     // v0.2 presentation: the Field Check stand-in (it comes before Maple Court, so it is not Dave)
     'Practice dummy': "Mannequin d'entraînement",
@@ -2526,10 +2522,9 @@ export const fr: Strings = {
     joke: "Rien ne sera noté dans votre dossier — sauf si vous cassez la soucoupe. Ma retraite est dans onze semaines, Zib. Ne gâchez pas tout.",
     signoff: '— Vrell. Exercice gratuit, exigences payantes.',
     start: 'S’entraîner',
-    skip: "Passer à la boulangerie",
+    skip: "Passer l’entraînement",
     replayHint: 'Rejouable depuis la note de service de la boulangerie.',
     replay: 'Rejouer le test terrain',
-    continueToOrder: "Partir pour la boulangerie",
     prompts: {
       porch: "Passez devant le détecteur — sortez pour calmer l'alerte.",
       ring: "Faites du surplace dans l'anneau vert pour verrouiller.",
@@ -2664,7 +2659,8 @@ export const fr: Strings = {
       subtitle: 'Archives des spécimens · Entrepôt 4C',
       archived: '{n} / {max} ARCHIVÉS',
       complete: '{n} / {max} COMPLET !',
-      probedSummary: '{p} sondés · {u} en attente',
+      // council R9 (Neon P3): « 1 sondé », pas « 1 sondés »
+      probedSummary: { one: '{n} sondé · {u} en attente', other: '{n} sondés · {u} en attente' },
       emptyHint: 'Livrez des spécimens en mission',
       tapHint: "Touchez une fiche pour l'ouvrir",
       exhibitNo: 'SPÉCIMEN N°{num}',
@@ -3329,7 +3325,9 @@ export const fr: Strings = {
   },
   economyNote: {
     title: 'LES AMÉLIORATIONS SONT DES AIDES',
-    body: 'Note de Vrell : le Bureau ne vend plus d\'améliorations de jeu. Vos {glorbs} Glorbs sont remboursés, et votre matériel reste activé dans Réglages › Aides : {names}.',
+    body: 'Note de Vrell : le Bureau ne vend plus d\'améliorations de jeu. Vos {glorbs} Glorbs sont remboursés, et ces aides sont activées dans Réglages › Aides : {names}.',
+    // v4 council R9: at the Glorb cap nothing is credited, so the note drops the refund
+    bodyNoRefund: 'Note de Vrell : le Bureau ne vend plus d\'améliorations de jeu. Ces aides sont activées dans Réglages › Aides : {names}.',
     ok: 'Compris',
     options: 'Ouvrir les réglages',
   },

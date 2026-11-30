@@ -88,6 +88,10 @@ export function unpassedCases(report) {
 /** What is wrong with a set of entry reports against the discovered cases (`vitest list --json`). */
 export function caseProblems(discovered, reports, entries) {
   const bad = [];
+  // council round 9 (Sol P2): a planned file that discovers no case (it failed to load, or lost every case) would pass
+  // the counts below, missing from both sides; every planned file must contribute at least one discovered case
+  const listed = new Set(discovered.map((t) => relative(root, t.file).split(sep).join('/')));
+  for (const e of entries) for (const f of e.files) if (!listed.has(f)) bad.push(`${f}: planned in entry ${e.id}, but vitest discovers no case in it`);
   const want = count(discovered.map((t) => caseId(t.file, t.name)));
   const ran = new Map();
   for (const e of entries) {

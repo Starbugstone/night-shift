@@ -14,7 +14,7 @@ import { measure, wrapLines } from '../src/core/gfx/text';
 import { setLang, tr, type Lang } from '../src/i18n';
 import { COSMETICS, lookOf } from '../src/levels/cosmetics';
 import { activeAids, dismissEconomyNote, setHelper, settleEconomy, type Economy } from '../src/levels/economy';
-import { defaultSave, type SaveData } from '../src/levels/save';
+import { defaultSave, GLORB_CAP, type SaveData } from '../src/levels/save';
 import { BAY_CARD, BAY_LAYOUT, BayScene, CARD_TEXT_W, cardWorn, shelfOf } from '../src/ui/bay';
 import { EconomyNoteCard, NOTE_BODY, NOTE_CARD } from '../src/ui/economy-note';
 import { HELPER_EFFECT, OPTIONS_LAYOUT, OptionsScene } from '../src/ui/options';
@@ -227,6 +227,35 @@ describe('shop economy', () => {
   });
 });
 
+// council R9 (Opus P3): at the Glorb cap the note read "Your 0 Glorbs are refunded, and what you owned is switched on",
+// and its list named Lower Town Detection, which no v0.1 player owned (Hush Drive brings it, G4)
+describe('the refund note tells the truth', () => {
+  const REFUND: Readonly<Record<string, RegExp>> = { en: /refund/i, fr: /rembours/i };
+  const OWNED: Readonly<Record<string, RegExp>> = { en: /\bowned\b|\byours?\b(?! \d)/i, fr: /\bmatériel\b|\bvotre\b/i };
+  it.each(LANGS)('%s: names the Glorbs credited only when there are some, and calls the list helpers, not what you owned', (lang) => {
+    setLang(lang);
+    const settled = (glorbs: number) => settleEconomy({ ...defaultSave(), glorbs, upgrades: ['hush_drive', 'snooze_ray'] }, 'helpers');
+    for (const start of [0, GLORB_CAP - 9, GLORB_CAP]) {
+      const save = settled(start);
+      const note = save.economyNote!;
+      const body = new EconomyNoteCard(fakeShell('helpers', save).shell, () => {}).body();
+      const at = `${lang}, ${start} Glorbs before`;
+      for (const id of note.helpers) expect(body, `${at}: lists ${id}`).toContain(tr().options.list[id].name);
+      expect(note.helpers, `${at}: Lower Town Detection comes with Hush Drive, unowned`).toContain('low_detection');
+      expect(body, `${at}: the list is the helpers switched on, not what the player owned`).not.toMatch(OWNED[lang]!);
+      if (note.glorbs > 0) {
+        expect(body, at).toMatch(REFUND[lang]!);
+        expect(body, at).toContain(`${note.glorbs} Glorbs`);
+      } else {
+        expect(start, `${at}: nothing credited only at the cap`).toBe(GLORB_CAP);
+        expect(body, `${at}: no refund of nothing`).not.toMatch(REFUND[lang]!);
+        expect(body, at).not.toMatch(/\b0 Glorbs\b/);
+      }
+    }
+    setLang('en');
+  });
+});
+
 describe('the new copy fits at phone size', () => {
   it.each(LANGS)('%s: Options rows, the disclaimer, the refund note and the Bay cards', (lang) => {
     setLang(lang);
@@ -242,8 +271,11 @@ describe('the new copy fits at phone size', () => {
     const disclaimerLines = wrapLines(o.disclaimer, L.disclaimer.w, 17, 600, true).length;
     expect(L.disclaimer.y + disclaimerLines * 23, 'disclaimer clears the first row').toBeLessThanOrEqual(L.rowY - 4);
     // the longest note: every helper a migration can switch on (G4: Hush Drive brings Lower Town Detection) at the cap
-    const body = wrapLines(new EconomyNoteCard(fakeShell('helpers', { ...defaultSave(), economyNote: { glorbs: 999999, helpers: ['beam_dampener', 'hush_drive', 'snooze_ray', 'low_detection'] } }).shell, () => {}).body(), NOTE_BODY.w, 18, 600).length;
-    expect(NOTE_BODY.y + body * 25, 'note body clears its buttons').toBeLessThanOrEqual(NOTE_CARD.y + NOTE_CARD.h - 166 - 6);
+    // council R9 (Opus P3): and with nothing credited (the save sat at the cap), which takes the other body
+    for (const glorbs of [999999, 0]) {
+      const body = wrapLines(new EconomyNoteCard(fakeShell('helpers', { ...defaultSave(), economyNote: { glorbs, helpers: ['beam_dampener', 'hush_drive', 'snooze_ray', 'low_detection'] } }).shell, () => {}).body(), NOTE_BODY.w, 18, 600).length;
+      expect(NOTE_BODY.y + body * 25, `note body (${glorbs} Glorbs) clears its buttons`).toBeLessThanOrEqual(NOTE_CARD.y + NOTE_CARD.h - 166 - 6);
+    }
     const b = tr().bay;
     const over: string[] = [];
     for (const [id, item] of Object.entries(b.items)) {

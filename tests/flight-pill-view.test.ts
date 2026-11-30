@@ -34,6 +34,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const DT = 1 / 60;
 const EVERY = 10;
@@ -318,6 +319,8 @@ function flyDeep(level: DeepLevelDef, limit: number, out: Check, tamper?: Tamper
 
 /** Every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379), so their pills are held to the same rule. */
 const deep = LEVELS;
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
+const REGISTERED: string[] = [];
 const fresh = (): Check => ({ frames: 0, pills: 0, delivered: 0, covers: [], far: [], seen: new Map(), onScreen: new Map(), locks: [], flickers: [], unreached: new Set() });
 /**
  * The locks whose pill showed for less than its read time (sampled every EVERY frames). The autopilot sometimes reaches
@@ -375,12 +378,13 @@ function flySteered(level: DeepLevelDef, out: Check, langs: readonly (typeof LAN
 
 describe('route pills on the real flight view', () => {
   it('walks every level in LEVELS, the training shifts included, EN and FR', () => {
-    expect(deep.length).toBe(LEVELS.length);
+    expectEveryLevel(REGISTERED);
     expect(deep.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });
 
   for (const level of deep) {
+    REGISTERED.push(level.id);
     it(`${level.id}: no shown pill covers a solid line or strays from its ring (EN, FR)`, () => {
       const out = fresh();
       const lang = getLang();
@@ -601,8 +605,10 @@ describe('route pills on the real flight view', () => {
   it('every ring\'s pill shows at the launch in every language about as long as in English', () => {
     const lang = getLang();
     const gaps: string[] = [];
+    const walked: string[] = [];
     try {
       for (const level of deep) {
+        walked.push(level.id);
         const seen = new Map<string, Map<string, number>>();
         for (const l of LANGS) {
           setLang(l);
@@ -621,6 +627,7 @@ describe('route pills on the real flight view', () => {
     } finally {
       setLang(lang);
     }
+    expectEveryLevel(walked);
     expect(gaps).toEqual([]);
   }, SIM_BUDGET);
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectEveryLevel } from './every-level';
 import { VIEW_H, VIEW_W } from '../src/contracts';
 import { LEVELS } from '../src/levels/levels';
 import { LANGS, TABLES } from '../src/i18n';
@@ -94,7 +95,9 @@ describe('route pill placement', () => {
   });
 
   it('places disjoint entry labels while panning every work order in English and French', () => {
+    const walked: string[] = [];
     for (const level of LEVELS) {
+      walked.push(level.id);
       const map = level.map;
       const entries = level.map.targets.flatMap(t => t.entries);
       for (const lang of LANGS) {
@@ -123,12 +126,15 @@ describe('route pill placement', () => {
         }
       }
     }
+    expectEveryLevel(walked);
   });
 
   it('keeps every pill clear of the HUD, of every ring and of every other pill on screen', () => {
     const misses: string[] = [];
     // every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379)
+    const walked: string[] = [];
     for (const level of LEVELS) {
+      walked.push(level.id);
       const m = level.map;
       const entries = m.targets.flatMap((tg) => tg.entries);
       for (const e of entries) {
@@ -154,6 +160,7 @@ describe('route pill placement', () => {
         }
       }
     }
+    expectEveryLevel(walked);
     expect(misses).toEqual([]);
   });
 });

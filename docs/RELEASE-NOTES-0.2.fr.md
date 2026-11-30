@@ -106,7 +106,8 @@ vite. Chacun a son astuce la première fois que vous le croisez.
 
 ## Sauvegardes
 
-Votre progression de la v0.1 est conservée. Une sauvegarde abîmée ou vide ne passe plus pour une
+Votre progression de la v0.1 est conservée. Les services ouverts mais pas encore réussis attendent
+maintenant leur tour ; tout ce que vous avez réussi reste ouvert. Une sauvegarde abîmée ou vide ne passe plus pour une
 nouvelle partie. Le jeu garde toute la progression qu’il peut encore lire, au besoin dans une
 sauvegarde plus ancienne. Quand un dossier revient abîmé, l’écran titre le signale (« Dossier
 mâchouillé. On a sauvé ce qu’on a pu. », ou « Dossier réduit en miettes. En voici un neuf. » quand

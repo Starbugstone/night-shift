@@ -14,6 +14,7 @@ import { HazardField, SPOT_CAUSES, type HazardDef, type SpotCause } from '../src
 import { LANGS, table } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef, DeepMap } from '../src/levels/types';
+import { expectEveryLevel } from './every-level';
 
 type Theme = DeepMap['theme'];
 
@@ -76,16 +77,19 @@ describe('spot causes on the maps', () => {
     const types = detectorTypes();
     for (const t of ['car', 'watcher', 'camera', 'steward', 'dog'] as const) expect(types.has(t), t).toBe(true);
     const all = spots();
-    expect(new Set(all.map(s => s.level.id)).size).toBe(LEVELS.length);
+    expectEveryLevel(all.map(s => s.level.id));
   });
 
   it('classifies every cause and every map theme', () => {
     for (const cause of SPOT_CAUSES) {
       expect(MODERN_CAUSES.has(cause) || HOME[cause] !== undefined, `${cause}: add it to MODERN_CAUSES or HOME`).toBe(true);
     }
+    const walked: string[] = [];
     for (const level of LEVELS) {
+      walked.push(level.id);
       expect(MODERN.has(level.map.theme) || PERIOD.has(level.map.theme), `${level.id}: classify theme ${level.map.theme}`).toBe(true);
     }
+    expectEveryLevel(walked);
   });
 
   it('resolves every detector to a cause the SPOTTED card knows, never the window fallback', () => {

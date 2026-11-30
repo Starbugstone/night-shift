@@ -71,7 +71,7 @@ function problems(lang: Lang, phase: FieldCheckPhase): string[] {
 
   // the buttons stay clear: in order, inside the screen, their captions unsqueezed, the hint under the skip button
   const words = tr().fieldCheck;
-  const primaryText = phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : words.continueToOrder;
+  const primaryText = phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : tr().common.next;
   const buttons: [string, { x: number; y: number; w: number; h: number }, string, number][] = [['primary', lay.primary, primaryText, 24]];
   if (lay.skip) buttons.push(['skip', lay.skip, words.skip, 22]);
   if (phase !== 'done' && !lay.skip) out.push(`${at}: no skip button`);

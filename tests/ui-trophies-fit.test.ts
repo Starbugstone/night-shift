@@ -12,7 +12,8 @@ import type { Shell } from '../src/core/shell';
 import { LANGS, setLang } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
-import { TROPHY_FIT_FLOOR, TROPHY_SHELF_LABEL, TrophiesScene } from '../src/ui/trophies';
+import { probedSummaryText, TROPHY_FIT_FLOOR, TROPHY_SHELF_LABEL, TrophiesScene } from '../src/ui/trophies';
+import trophiesSource from '../src/ui/trophies.ts?raw';
 import { buildShelfState, buildSpecimenShelfState, previewSave } from '../src/ui/trophy-data';
 import { SIM_BUDGET } from './budget';
 
@@ -86,4 +87,25 @@ describe('trophy shelves: no caption or header squeezed below the floor (C30)', 
       expect(bad, 'squeezed shelf text').toEqual([]);
     }, SIM_BUDGET);
   }
+});
+
+// council R9 (Neon P3): the Specimen Archive read « 1 sondés · 3 en attente »
+describe('the Specimen Archive summary agrees with its count', () => {
+  it('reads "1 sondé", "0 sondé" and "2 sondés" in French, and "{n} probed" in English', () => {
+    const want: Record<string, string[]> = {
+      en: ['0 probed · 3 pending', '1 probed · 2 pending', '2 probed · 1 pending'],
+      fr: ['0 sondé · 3 en attente', '1 sondé · 2 en attente', '2 sondés · 1 en attente'],
+    };
+    try {
+      for (const lang of LANGS) {
+        setLang(lang);
+        expect([0, 1, 2].map((p) => probedSummaryText(p, 3 - p)), lang).toEqual(want[lang]);
+      }
+    } finally {
+      setLang('en');
+    }
+    // the shelf prints it through the helper, never the raw table entry
+    expect(trophiesSource).toMatch(/\? probedSummaryText\(probedCount, unprobedCount\)/);
+    expect(trophiesSource).not.toMatch(/fmt\([^)]*probedSummary/);
+  });
 });

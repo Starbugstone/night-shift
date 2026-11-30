@@ -22,6 +22,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { deepReport } from '../src/ui/report';
 import { applyAttempt, attemptReport } from './levels-attempt-harness';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const DT = 1 / 60;
 const tutorial = LEVELS[1]!;
@@ -433,8 +434,10 @@ describe('optional map collectibles', () => {
     expect(validateSave({ levels: { level2: { mapCollectible: '__proto__' } } }).levels.level2.mapCollectible).toBeUndefined();
     // Every level's collectible id (L2's included: one report builder since the merge) round-trips and stays recorded on skipped replays
     let cur = reloaded;
+    const walked: string[] = [];
     for (const lv of LEVELS) {
       if (!lv.map.collectible) continue;
+      walked.push(lv.id);
       const id = lv.map.collectible.id;
       const got = applyDeepRun(cur, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: id });
       expect(writeSave(store, got.save)).toBe(true);
@@ -444,5 +447,6 @@ describe('optional map collectibles', () => {
       expect(skipped.save.levels[lv.id].mapCollectible, `${lv.id} kept after skip`).toBe(id);
       cur = skipped.save;
     }
+    expectEveryLevel(walked, LEVELS.filter((lv) => lv.map.collectible));
   });
 });

@@ -22,6 +22,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 // the deep flight HUD under the top bar, with the view's 4 px of air: minimap and the widest target chips
 const HUD: Box[] = [{ x: 435, y: 81, w: 98, h: 127 }, { x: 6, y: 80, w: 355, h: 50 }];
@@ -102,6 +103,8 @@ function pills(s: Sample): { box: Box; roomId: string; key: string; reach: numbe
 
 /** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
 const deep: readonly DeepLevelDef[] = LEVELS;
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
+const REGISTERED: string[] = [];
 
 /** Every pill the view shows along a shift, with its reach, applying the view's show rule and state per ring. */
 function shownAlong(samples: Sample[]): { t: number; roomId: string; reach: number }[] {
@@ -121,6 +124,10 @@ function shownAlong(samples: Sample[]): { t: number; roomId: string; reach: numb
 }
 
 describe('route pills stay next to their rings', () => {
+  it('walks every level in LEVELS, the training shifts included', () => {
+    expectEveryLevel(REGISTERED);
+  });
+
   it('the deep view applies the rule to every pill, with every solid line on screen', () => {
     expect(craftSource).toMatch(/const shown = this\.moved\[i\] !== 2 && pillShown\(pillReach\(this\.asks\[i\]!, spot\.x, spot\.y, this\.lines, this\.lineCount\), ring\.pillWasShown, ring\.pillHiddenFrames\);/);
     expect(craftSource).toMatch(/ring\.showPill\(shown\);/);
@@ -129,6 +136,7 @@ describe('route pills stay next to their rings', () => {
   });
 
   for (const level of deep) {
+    REGISTERED.push(level.id);
     it(`${level.id}: no shown pill is more than ${PILL_FAR} gaps from its ring, or across a solid line (EN, FR)`, () => {
       const samples = fly(level);
       expect(samples.length).toBeGreaterThan(5);

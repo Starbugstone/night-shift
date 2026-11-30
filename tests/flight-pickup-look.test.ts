@@ -27,6 +27,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const DT = 1 / 60;
 /** A pickup body may bob or turn in place (an ape bolting, a person yawning), never travel this far. */
@@ -230,7 +231,9 @@ function checkLevel(level: LevelDef, tamper?: (view: Container) => void): string
 
 describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)', () => {
   it('every level in LEVELS draws each map pickup with PickupLook and catches it the same way', () => {
-    const bad = LEVELS.flatMap((level) => checkLevel(level));
+    const walked: string[] = [];
+    const bad = LEVELS.flatMap((level) => { walked.push(level.id); return checkLevel(level); });
+    expectEveryLevel(walked);
     const kinds = new Set(LEVELS.flatMap((level) => expectedPickups(level).map((p) => p.kind)));
     expect(bad).toEqual([]);
     // the walk met every kind there is

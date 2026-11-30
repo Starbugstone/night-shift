@@ -7,6 +7,7 @@ import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { autopilotController, runHeadless, type HeadlessResult } from './flight-deep-harness';
 import { BEELINE_DELAYS, beelineFlight } from './difficulty/beeline';
+import { expectEveryLevel } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 
@@ -32,6 +33,8 @@ const OWN_DRIVER: Readonly<Record<string, string>> = {
 
 // L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
 const DEEP = LEVELS;
+/** The level ids whose flight legs this file registered (R9 Sol P2). */
+const REGISTERED: string[] = [];
 /** Test files in this folder (paths only, nothing is loaded). */
 const TEST_FILES = new Set(Object.keys(import.meta.glob('./*.test.ts')).map((path) => `tests/${path.slice(2)}`));
 
@@ -41,9 +44,14 @@ describe('deep flight coverage', () => {
     expect(Object.keys(OWN_DRIVER).filter((id) => !ids.has(id))).toEqual([]);
     expect(Object.values(OWN_DRIVER).filter((file) => !TEST_FILES.has(file))).toEqual([]);
   });
+
+  it('proves every level in LEVELS here or by its own driver', () => {
+    expectEveryLevel([...REGISTERED, ...Object.keys(OWN_DRIVER)]);
+  });
 });
 
 for (const level of DEEP.filter((l) => !(l.id in OWN_DRIVER))) {
+  REGISTERED.push(level.id);
   describe(`${level.id} ${level.title}: flight legs`, () => {
     it('the autopilot visits every target without being spotted', () => {
       const r = runHeadless(level.map, [], autopilotController(), 400);

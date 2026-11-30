@@ -17,6 +17,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -181,13 +182,18 @@ function inLangs(fly: () => void): void {
 }
 
 
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS). */
+const REGISTERED: string[] = [];
+
 describe('route pills never hide a detector edge', () => {
   it('walks every level, EN and FR', () => {
+    expectEveryLevel(REGISTERED);
     expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });
 
   for (const level of LEVELS) {
+    REGISTERED.push(level.id);
     it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => {
       const out: PillCheck = { meetings: 0, outlines: 0, hidden: [], frames: 0, delivered: 0 };
       // every level in LEVELS on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379)

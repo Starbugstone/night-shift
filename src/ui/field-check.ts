@@ -154,7 +154,8 @@ export class FieldCheckCard implements Scene {
     this.layout = fieldCheckLayout(phase);
     const { primary: p } = this.layout;
     const s = this.layout.skip ?? { x: 64, y: SKIP_Y, w: 412, h: 64 };
-    this.primary = new Button(p.x, p.y, p.w, p.h, phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : words.continueToOrder, 'primary', 24);
+    // the drill ends where it was opened (a memo or a report's season flow, C29), so no button names an order
+    this.primary = new Button(p.x, p.y, p.w, p.h, phase === 'memo' ? words.start : phase === 'retry' ? tr().common.retry : tr().common.next, 'primary', 24);
     this.skip = new Button(s.x, s.y, s.w, s.h, words.skip, 'ghost', 22);
   }
 

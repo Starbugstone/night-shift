@@ -22,6 +22,7 @@ import { getLang, LANGS, setLang } from '../src/i18n';
 import { FRESH_LINE_SECONDS } from '../src/core/read-time';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
+import { expectEveryLevel } from './every-level';
 
 /** The dispatch banner hides lessons for the first seconds of a shift (DeepFlightScene). */
 const BANNER_SEC = 3;
@@ -206,6 +207,8 @@ function nearSpawn(level: DeepLevelDef, lesson: FlightLesson): boolean {
 
 // L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
 const DEEP = LEVELS;
+/** The levels whose lesson cases this file registered (R9 Sol P2: checked against every level with a lesson). */
+const REGISTERED: string[] = [];
 
 describe('flight lessons follow their hazards', () => {
   setLang('en');
@@ -213,11 +216,13 @@ describe('flight lessons follow their hazards', () => {
   it('every lesson belongs to a level in LEVELS', () => {
     const ids = new Set(DEEP.map(l => l.id as string));
     expect(Object.keys(FLIGHT_LESSONS).filter(id => !ids.has(id))).toEqual([]);
+    expectEveryLevel(REGISTERED, LEVELS.filter(l => FLIGHT_LESSONS[l.id]));
   });
 
   for (const level of DEEP) {
     const lesson = FLIGHT_LESSONS[level.id];
     if (!lesson) continue;
+    REGISTERED.push(level.id);
     describe(`${level.id}: ${lesson.tip()}`, () => {
       it(`has a ${lesson.hazard} on its map`, () => {
         expect(level.map.hazards.some(d => d.type === lesson.hazard)).toBe(true);

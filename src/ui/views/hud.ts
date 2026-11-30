@@ -559,6 +559,11 @@ const SUN_LABEL_HOT: LabelStyle = { size: 12, color: C.amberHi, weight: 900, ali
 const SUN_TIME: LabelStyle = { size: 22, color: C.text, weight: 800, align: 'left' };
 const SUN_TIME_HOT: LabelStyle = { size: 22, color: C.amberHi, weight: 800, align: 'left' };
 const DIAL = 20;
+/** Where the text starts beside the dial; without it, the chip's inner padding. */
+const SUN_TEXT_X = 58;
+const SUN_PAD = 10;
+/** The least a HUD label may be squeezed (REGRESSIONS A15, tests/abduct-hud-clear.test.ts). */
+export const HUD_FIT_FLOOR = 0.85;
 
 /** Sunrise clock chip: a little clock face and the time; warms up near sunrise. */
 export class HudSunClock extends Container {
@@ -572,6 +577,11 @@ export class HudSunClock extends Container {
   private readonly hand = new Graphics();
   private readonly caption = new Label(SUN_LABEL);
   private readonly time = new Label(SUN_TIME);
+  /** What the dial decision was measured for (`sync`), and the decision. */
+  private fitTime = '';
+  private fitLabel = '';
+  private fitW = -1;
+  private fitDial = true;
 
   constructor(face?: Texture | null, private readonly clockLabel?: string, private readonly storm = false) {
     super();
@@ -596,8 +606,23 @@ export class HudSunClock extends Container {
     this.panel.set(w, h, hot && blink ? C.amber : C.ink);
     const cx = 30;
     const cy = h / 2;
+    // the dial shows only when the label and the time both fit beside it (squeezed no further than HUD_FIT_FLOOR);
+    // otherwise the text takes the whole chip
+    // (council R9, Fable: in the 96 px room-timer slot of the Birch Lane neighbours rooms the dial left 28 px and
+    // "SUNRISE!" was squeezed to 0.43×; the storm clock's "10:03:41" to 0.66× beside it in row two; REGRESSIONS A15)
+    const label = this.clockLabel ?? (hot ? tr().hud.sunrise : tr().hud.shift);
+    if (time !== this.fitTime || label !== this.fitLabel || w !== this.fitW) {
+      // measured only when the reading, the label or the width changes (no per-frame work)
+      this.fitTime = time;
+      this.fitLabel = label;
+      this.fitW = w;
+      this.fitDial = w - SUN_TEXT_X - SUN_PAD >= HUD_FIT_FLOOR * Math.max(measure(time, SUN_TIME.size, SUN_TIME.weight), measure(label, SUN_LABEL.size, SUN_LABEL.weight));
+    }
+    const dial = this.fitDial;
     this.warm.visible = hot && !this.storm;
-    this.rays.visible = hot && !this.storm;
+    this.rays.visible = hot && !this.storm && dial;
+    this.wedge.visible = this.hand.visible = dial;
+    if (this.face) this.face.visible = dial;
     if (hot && !this.storm) {
       // the chip itself warms up, and the sun comes up behind the dial
       if (this.warm.stale(keyOf(w, h))) this.warm.redraw((g) => roundRect(g, 2, 2, w - 4, h - 4, R - 2).fill('#ff9a55'));
@@ -618,8 +643,8 @@ export class HudSunClock extends Container {
     else {
       this.dial.position.set(cx, cy);
       this.dialHot.position.set(cx, cy);
-      this.dial.visible = !hot;
-      this.dialHot.visible = hot;
+      this.dial.visible = dial && !hot;
+      this.dialHot.visible = dial && hot;
     }
     // the night used so far, as a wedge
     const deg = Math.round(k * 720) / 2;
@@ -632,9 +657,9 @@ export class HudSunClock extends Container {
     this.hand.rotation = -Math.PI / 2 + Math.PI * 2 * k;
     // Label and digits sit on the chip's centre line so any height >= 52 keeps the 22 px digits
     // inside the border, and both squeeze to the width right of the dial.
-    const tx = 58;
-    const tw = Math.max(20, w - 58 - 10);
-    this.caption.restyle(hot ? SUN_LABEL_HOT : SUN_LABEL).set(this.clockLabel ?? (hot ? tr().hud.sunrise : tr().hud.shift), tx, cy - 11, tw);
+    const tx = dial ? SUN_TEXT_X : SUN_PAD;
+    const tw = Math.max(20, w - tx - SUN_PAD);
+    this.caption.restyle(hot ? SUN_LABEL_HOT : SUN_LABEL).set(label, tx, cy - 11, tw);
     this.time.restyle(hot ? SUN_TIME_HOT : SUN_TIME).set(time, tx, cy + 9, tw);
   }
 }

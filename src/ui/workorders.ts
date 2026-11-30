@@ -105,7 +105,10 @@ export class WorkOrdersScene implements Scene {
   readonly trophies = new Button(VIEW_W - 80, 18, 64, 60, '', 'ghost', 24);
   // v0.2 helpers & bay: the amber button opens the Saucer Bay (helpers economy) or the Beam Shop (shop economy); the
   // gear beside it opens Options
-  readonly upgrades = new Button(UPGRADES_X, 186, 116, 60, tr().workOrders.upgrades, 'amber', 21);
+  // council R9 (Neon P3): at 21 px "Saucer Bay" was squeezed to 0.83×. The rank flavour beside it has no room to give,
+  // so the caption is smaller, with some headroom for a wider phone font, and the button takes 4 px of the gap to the
+  // gear (tests/ui-workorders.test.ts: no squeeze, EN and FR, both economies)
+  readonly upgrades = new Button(UPGRADES_X, 186, 120, 60, tr().workOrders.upgrades, 'amber', 17);
   readonly options = new Button(UPGRADES_X + 124, 186, 56, 60, '', 'ghost', 24);
   /** The one-time refund note (src/levels/economy.ts settleEconomy), shown over the list until read. */
   readonly note: EconomyNoteCard | null;

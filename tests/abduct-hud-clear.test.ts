@@ -17,7 +17,7 @@ import './pixi-headless';
 import { Container, Point } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { createAbductScene } from '../src/abduct';
-import { DEEP_HUD_SUNRISE_SLOT, exitTagTop } from '../src/abduct/deep-view';
+import { ARROW_REACH, DEEP_HUD_SUNRISE_SLOT, directionSpot, exitTagTop, navigation } from '../src/abduct/deep-view';
 import { ROOMS } from '../src/abduct/rooms';
 import { CEILING, type Area } from '../src/abduct/rooms/layout';
 import type { AbductSimulation } from '../src/abduct/simulation';
@@ -29,11 +29,11 @@ import { DeepRun } from '../src/levels/run';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
 import { FieldCheckAbduction } from '../src/ui/field-check';
 import { SIM_BUDGET } from './budget';
-import { HudButton, HudFuse, HudMeter, HudPanel, HudPrompt, HudSunClock, HudTimer } from '../src/ui/views/hud';
+import { HUD_FIT_FLOOR, HudButton, HudFuse, HudMeter, HudPanel, HudPrompt, HudSunClock, HudTimer } from '../src/ui/views/hud';
 import { HUD_ROW } from '../src/ui/hud';
 import { RESTART } from '../src/abduct/draw';
 import { EXIT_TAG, exitTagBox } from '../src/abduct/exit-tag';
-import { measure } from '../src/core/gfx/text';
+import { Label, measure } from '../src/core/gfx/text';
 import { gt, setLang, type Lang } from '../src/i18n';
 
 const DT = 1 / 60;
@@ -306,5 +306,129 @@ describe('the HUD guard catches TIME on the saucer (mutation check)', () => {
     });
     expect(bad.join('\n')).toMatch(/HudTimer .* covers the saucer/);
     expect(bad.join('\n')).toMatch(/HudTimer .* covers the beam emitter/);
+  });
+});
+
+// Council R9 (Fable): in the Birch Lane neighbours rooms the shift clock sat with its dial in the 96 px room-timer slot,
+// leaving 28 px of text: "SUNRISE!" was squeezed to 0.43×, "2:03" to 0.51×. Like C30 for the trophy shelves: no label in
+// a HUD-kit box on the two HUD rows is squeezed below HUD_FIT_FLOOR of its size, in any room, in every way the game shows
+// it, EN and FR, at the start of the room and with the deadline warning up. docs/REGRESSIONS.md A15.
+/** The HUD rows: row one (`HUD_ROW`) and row two (`DEEP_HUD_SUNRISE_SLOT`, the specimen and sleeper chips). */
+const HUD_ROWS_BOTTOM = DEEP_HUD_SUNRISE_SLOT.y + DEEP_HUD_SUNRISE_SLOT.h + 10;
+
+/** Every shown label inside a HUD-kit box on the HUD rows squeezed below the floor, with its squeeze (the Label's scale.x). */
+function hudSqueezes(root: Container, world: Container | undefined): string[] {
+  const out: string[] = [];
+  const walk = (o: Container, inHud: boolean): void => {
+    if (o === world || !o.visible) return;
+    const hud = inHud || HUD_KINDS.some(k => o instanceof k);
+    if (hud && o instanceof Label && shown(o) && o.text.trim() && o.scale.x < HUD_FIT_FLOOR) {
+      const y = boundsIn(o, null, '').minY;
+      if (y < HUD_ROWS_BOTTOM) out.push(`"${o.text}" ${o.scale.x.toFixed(2)}× at y ${y.toFixed(0)}`);
+    }
+    for (const c of o.children) walk(c as Container, hud);
+  };
+  walk(root, false);
+  return out;
+}
+
+function squeezed(c: Case, lang: Lang, dawn: boolean): string[] {
+  setLang(lang);
+  const ctx = context();
+  const { scene } = c.make(ctx);
+  void scene.view;
+  for (let f = 0; f < FRAMES; f++) {
+    ctx.time += DT;
+    scene.update(DT);
+  }
+  const run = (scene as unknown as { run?: DeepRun }).run;
+  if (dawn) {
+    if (!run || !Number.isFinite(run.budget)) { scene.dispose?.(); return []; }
+    run.tick(run.remaining - 1.5);
+    scene.update(DT);
+  }
+  scene.render();
+  const bad = hudSqueezes(scene.view, worldOf(scene.view)).map(s => `${lang}${dawn ? ' (deadline)' : ''}: ${s}`);
+  scene.dispose?.();
+  return bad;
+}
+
+describe('no HUD label squeezed below the floor (council R9, A15)', () => {
+  it.each(ALL.map(c => [c.name, c] as const))('%s', (_name, c) => {
+    try {
+      expect(['en', 'fr'].flatMap(l => [false, true].flatMap(d => squeezed(c, l as Lang, d)))).toEqual([]);
+    } finally {
+      setLang('en');
+    }
+  }, SIM_BUDGET);
+
+});
+
+// Council R9 (Fable): at the spawn in mabel_vent the direction arrow, clamped to y 168, sat on the exit tag (its band
+// starts at y 154) and the tag read "Roo▶nt". For every building room in every way the game shows it, EN and FR, with
+// the chest anywhere inside (the camera frames it as the room does), the arrow placed by `directionSpot` toward the
+// room's next opening or the exit never overlaps the exit tag while it shows. docs/REGRESSIONS.md A14.
+function arrowOnTag(c: Case, lang: Lang, place: typeof directionSpot = directionSpot): string[] {
+  setLang(lang);
+  const ctx = context();
+  const { scene, sim } = c.make(ctx);
+  scene.dispose?.();
+  const { room } = sim;
+  const building = room.interior!.building;
+  const nav = navigation(building, sim.exitX, sim.exitY);
+  const title = gt(room.interior!.exitName);
+  const textW = measure(title, EXIT_TAG.size, EXIT_TAG.weight);
+  const tag = { x: 0, y: 0, w: 0, h: 0 };
+  const at = { x: 0, y: 0 };
+  const e = room.exit;
+  let met = 0;
+  for (const r of building.rooms) {
+    const entry = nav.get(r);
+    if (!entry) continue;
+    const gap = entry.opening;
+    const center = gap ? (gap.from + gap.to) / 2 : 0;
+    const tx = gap ? gap.axis === 'vertical' ? gap.at : center : sim.exitX;
+    const ty = gap ? gap.axis === 'vertical' ? center : gap.at : sim.exitY;
+    for (let x = r.x; x <= r.x + r.w; x += 12) {
+      for (let y = r.y; y <= r.y + r.h; y += 12) {
+        const cx = x - VIEW_W * 0.5;
+        const cy = y - VIEW_H * 0.49;
+        // the tag shows only while the exit is within 18 px of the view (DeepExit.sync)
+        const tagShown = e.x < cx + VIEW_W + 18 && e.x + e.w > cx - 18 && e.y < cy + VIEW_H + 18 && e.y + e.h > cy - 18;
+        if (!tagShown) continue;
+        exitTagBox(room, sim.exitX, textW, cx, cy, tag, exitTagTop(sim));
+        const screen = { x: tag.x - cx, y: tag.y - cy, w: tag.w, h: tag.h };
+        if (!place(tx - cx, ty - cy, !gap, screen, at)) continue;
+        met++;
+        const R = ARROW_REACH;
+        if (at.x + R > screen.x && at.x - R < screen.x + screen.w && at.y + R > screen.y && at.y - R < screen.y + screen.h) {
+          return [`${lang}: the arrow at ${at.x.toFixed(0)},${at.y.toFixed(0)} covers "${title}" ${screen.x.toFixed(0)},${screen.y.toFixed(0)}-${(screen.x + screen.w).toFixed(0)},${(screen.y + screen.h).toFixed(0)} with the chest at ${x},${y}`];
+        }
+      }
+    }
+  }
+  return met > 0 ? [] : [`${lang}: the arrow never showed beside the tag (the walk is broken)`];
+}
+
+describe('the direction arrow never covers the exit tag (council R9, A14)', () => {
+  const buildings = ALL.filter(c => ROOMS[c.roomId].interior);
+  it.each(buildings.map(c => [c.name, c] as const))('%s', (_name, c) => {
+    try {
+      expect([...arrowOnTag(c, 'en'), ...arrowOnTag(c, 'fr')]).toEqual([]);
+    } finally {
+      setLang('en');
+    }
+  }, SIM_BUDGET);
+
+  it('catches the arrow clamped onto the tag in mabel_vent (mutation check)', () => {
+    const c = ALL.find(x => x.name.endsWith(' mabel_vent'))!;
+    expect(c, 'mabel_vent is played').toBeDefined();
+    // the regression: the arrow placed with no tag to keep clear of
+    const old: typeof directionSpot = (x, y, atExit, _tag, out) => directionSpot(x, y, atExit, null, out);
+    try {
+      expect(arrowOnTag(c, 'en', old).join('\n')).toMatch(/the arrow at .* covers/);
+    } finally {
+      setLang('en');
+    }
   });
 });

@@ -35,6 +35,7 @@ import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { C } from '../src/ui/theme';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -343,8 +344,12 @@ function checkAnimals(level: DeepLevelDef, out: AnimalCheck): void {
   for (let k = 0; k < count('flock'); k++) checkFlock(level, k, out);
 }
 
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS). */
+const REGISTERED: string[] = [];
+
 describe('decor critters and detector animals (F20)', () => {
   it('walks every level, EN and FR, and every animal kind is met somewhere', () => {
+    expectEveryLevel(REGISTERED);
     expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
     const deep = LEVELS;
@@ -364,6 +369,7 @@ describe('decor critters and detector animals (F20)', () => {
   });
 
   for (const level of LEVELS) {
+    REGISTERED.push(level.id);
     it(`${level.id}: cats react harmlessly, animals that see you bark (EN, FR)`, () => {
       const cats: CatCheck = { cats: 0, problems: [] };
       const animals: AnimalCheck = { animals: 0, problems: [] };
@@ -428,7 +434,9 @@ describe('decor critters and detector animals (F20)', () => {
           return c >= 0 && this.defs[c]!.type === 'dog' ? c : -1;
         };
         // every level's dogs, L1's and L2's included (the one engine since the merge, 788c379)
+        const walked: string[] = [];
         for (const level of LEVELS) {
+          walked.push(level.id);
           const dogs = level.map.hazards.filter((h) => h.type === 'dog').length;
           for (let k = 0; k < dogs; k++) {
             const alone: AnimalCheck = { animals: 0, problems: [] };
@@ -439,6 +447,7 @@ describe('decor critters and detector animals (F20)', () => {
             if (level.id === 'level11') expect(shipped.problems.some((p) => p.includes('no bark'))).toBe(true);
           }
         }
+        expectEveryLevel(walked);
       } finally {
         proto.barks = barks;
         proto.barkingDog = barkingDog;

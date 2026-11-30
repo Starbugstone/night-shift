@@ -389,20 +389,21 @@ export class Game implements Shell {
       return this.playFilm(before, () => this.toMemo(i));
     }
     const finale = id === 'level12';
-    const practice = finale ? () => this.practiceRecital(i) : i === FIELD_CHECK_INDEX ? () => this.toFieldCheck(() => this.toMemo(i)) : undefined;
+    // a drill or a replay opened from the memo comes back to it with its trophy hunt (council R9, Sol P2; REGRESSIONS C29)
+    const practice = finale ? () => this.practiceRecital(i, hunt) : i === FIELD_CHECK_INDEX ? () => this.toFieldCheck(() => this.toMemo(i, hunt)) : undefined;
     // the level's story film, once seen (2199: the season finale, which took over the Bureau epilogue)
     const film = filmOfLevel(id);
     // (a delivered level is past its film's moment: older saves can watch it too)
     const replay: MemoReplay | undefined = film && (filmSeen(this.save, film) || this.save.levels[id].delivered)
-      ? { label: tr().films.replay, open: () => this.playFilm(film, () => this.toMemo(i)) } : undefined;
+      ? { label: tr().films.replay, open: () => this.playFilm(film, () => this.toMemo(i, hunt)) } : undefined;
     this.scenes.go('memo', () => new MemoScene(this, i, practice, replay, hunt));
   }
 
-  private practiceRecital(i: number): void {
+  private practiceRecital(i: number, hunt?: HuntTarget): void {
     this.ctx.hunt = undefined;
     const level = LEVELS[i]!;
     const run = new DeepRun(level, i);
-    const finish = () => this.toMemo(i);
+    const finish = () => this.toMemo(i, hunt);
     this.scenes.go('flight', () => new DeepFlightScene({ ctx: this.ctx, level, run, practice: true,
       onLocked: finish, onSunrise: finish, onQuit: finish }));
   }

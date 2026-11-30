@@ -390,6 +390,43 @@ describe('the Field Check ends where it was opened from (C29)', () => {
     expect(elsewhere.length, 'saves whose next order is not the bakery').toBeGreaterThan(0);
   });
 
+  // council round 9 (Sol P3): after a replayed L2 report, "Start the bakery call" opened the Hendersons memo
+  it('no Field Check button names an order other than the one its return goes to (EN, FR)', () => {
+    /** The words (5 letters or more) that name a level: its location and its human. */
+    const naming = (i: number): string[] => {
+      const t = tr().levels[LEVELS[i]!.id];
+      return [t.location, t.human].flatMap((x) => x.toLowerCase().split(/[\s’'.,-]+/)).filter((w) => w.length >= 5);
+    };
+    const wrong = (labels: string[], dest: number | null): string[] => LEVELS.flatMap((_, i) => i === dest ? [] : naming(i)
+      .filter((w) => labels.some((l) => l.toLowerCase().includes(w)) && (dest === null || !naming(dest).includes(w)))
+      .map((w) => `"${labels.join('" / "')}" names ${LEVELS[i]!.id} ("${w}") but goes to ${dest === null ? 'Work Orders' : LEVELS[dest]!.id}`));
+    const bad: string[] = [];
+    const leave = (): void => {};
+    try {
+      for (const lang of ['en', 'fr'] as const) {
+        setLang(lang);
+        const card = (phase: 'memo' | 'retry' | 'done', ctx: GameContext) => new FieldCheckCard(ctx, phase, leave, leave);
+        for (let k = 2; k <= LEVELS.length; k++) {
+          const h = harness({ ...openFor(k), filmsSeen: ['probation'] } as SaveT);
+          const report = replayL2(h);
+          const dest = continueIndex(report.outcome.save, 1);
+          tap(h, report.next);
+          const offer = h.active() as InstanceType<typeof FieldCheckCard>;
+          const labels = [offer.primary.label, offer.skip.label, ...(['retry', 'done'] as const).map((p) => card(p, h.game.ctx).primary.label)];
+          bad.push(...wrong(labels, dest).map((w) => `${lang}, report with ${k} open: ${w}`));
+        }
+        const h = harness(openFor(FIELD_CHECK_INDEX));
+        h.game.toMemo(FIELD_CHECK_INDEX);
+        tap(h, (h.active() as InstanceType<typeof MemoScene>).practice!);
+        const offer = h.active() as InstanceType<typeof FieldCheckCard>;
+        bad.push(...wrong([offer.primary.label, offer.skip.label, card('done', h.game.ctx).primary.label], FIELD_CHECK_INDEX).map((w) => `${lang}, bakery memo: ${w}`));
+      }
+    } finally {
+      setLang('en');
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('from the bakery memo: Skip comes back to that memo, for every save that opens it', () => {
     for (let k = FIELD_CHECK_INDEX; k <= LEVELS.length; k++) {
       const h = harness(openFor(k));
@@ -403,6 +440,39 @@ describe('the Field Check ends where it was opened from (C29)', () => {
       expect(h.route.at(-1), `${k} delivered`).toBe('memo');
       expect(memoIndex(h), `${k} delivered`).toBe(FIELD_CHECK_INDEX);
     }
+  });
+
+  // council round 9 (Sol P2): the bakery memo opened with its town-pickup hunt lost the hunt through the drill's Skip
+  it('from the bakery memo with a trophy hunt: Skip comes back to that memo with the hunt, and Start flies it', () => {
+    const pickup = LEVELS[FIELD_CHECK_INDEX]!.map.collectible;
+    expect(pickup, 'the bakery has a town pickup to hunt').toBeDefined();
+    const hunt: HuntTarget = { kind: 'town', id: pickup!.id };
+    for (let k = FIELD_CHECK_INDEX; k <= LEVELS.length; k++) {
+      const h = harness(openFor(k));
+      h.game.toMemo(FIELD_CHECK_INDEX, hunt);
+      const memo = h.active() as InstanceType<typeof MemoScene>;
+      tap(h, memo.practice!);
+      tap(h, (h.active() as InstanceType<typeof FieldCheckCard>).skip);
+      expect(h.route.at(-1), `${k} delivered`).toBe('memo');
+      const back = h.active() as InstanceType<typeof MemoScene>;
+      expect(memoIndex(h), `${k} delivered`).toBe(FIELD_CHECK_INDEX);
+      expect((back as unknown as { hunt?: HuntTarget }).hunt, `${k} delivered: the memo keeps its hunt`).toEqual(hunt);
+      tap(h, back.start);
+      expect(h.route.at(-1), `${k} delivered`).toBe('flight');
+      expect(h.game.ctx.hunt, `${k} delivered: the flight gets the hunt target`).toEqual(hunt);
+    }
+  });
+
+  it('every return to a memo from inside it (drill, film replay, recital practice) keeps the memo\'s hunt', () => {
+    const open = gameSource.match(/private openMemo\(i: number, hunt\?: HuntTarget\): void \{[\s\S]*?\n  \}\n/)?.[0] ?? '';
+    expect(open, 'openMemo').toMatch(/this\.toFieldCheck\(\(\) => this\.toMemo\(i, hunt\)\)/);
+    expect(open, 'openMemo').toMatch(/this\.playFilm\(film, \(\) => this\.toMemo\(i, hunt\)\)/);
+    expect(open, 'openMemo').toMatch(/this\.practiceRecital\(i, hunt\)/);
+    // the one hunt-less return: the film before a first memo, which never plays with a hunt (`!hunt`)
+    expect(open.match(/this\.toMemo\(i\)/g) ?? [], 'openMemo').toHaveLength(1);
+    expect(open, 'openMemo').toMatch(/if \(before && !hunt [^\n]*\n\s*return this\.playFilm\(before, \(\) => this\.toMemo\(i\)\);/);
+    const recital = gameSource.match(/private practiceRecital\(i: number, hunt\?: HuntTarget\): void \{[\s\S]*?\n  \}\n/)?.[0] ?? '';
+    expect(recital, 'practiceRecital').toMatch(/const finish = \(\) => this\.toMemo\(i, hunt\);/);
   });
 
   it('every way out of the drill (skip, done, retry card, sunrise, quit) goes through its return path', () => {

@@ -17,6 +17,7 @@ import { LOCK, LockOn, RING_R } from '../src/flight/sim';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const DT = 1 / 60;
 /** Lock-on radius: the saucer centre must be within this of the ring centre. */
@@ -104,15 +105,18 @@ const faults = (map: DeepLevelDef['map']): string[] => {
 
 /** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
 const deep = LEVELS;
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
+const REGISTERED: string[] = [];
 
 describe('every entry ring has a lock window without upgrades', () => {
   it('walks every level in LEVELS, the training shifts included', () => {
-    expect(deep.length).toBe(LEVELS.length);
+    expectEveryLevel(REGISTERED);
     expect(deep.length).toBeGreaterThan(10);
     expect(deep.every(l => l.map.targets.some(t => t.entries.length > 0))).toBe(true);
   });
 
   for (const level of deep) {
+    REGISTERED.push(level.id);
     it(`${level.id}: every entry ring can be timed (hover ${HOLD} s within ${SPOT_R} px of the centre)`, () => {
       expect(faults(level.map)).toEqual([]);
     }, SIM_BUDGET);

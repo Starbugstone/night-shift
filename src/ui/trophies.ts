@@ -1038,7 +1038,7 @@ class TrophiesView implements SceneView {
     }
 
     const rightHint = foundCount > 0
-      ? fmt(specStr.probedSummary, { p: probedCount, u: unprobedCount })
+      ? probedSummaryText(probedCount, unprobedCount)
       : specStr.emptyHint;
     const subHint = new Label(allFound ? SUM_HINT_GOLD : SUM_HINT).set(rightHint, VIEW_W - 40, 166, 184);
     const tapHint = new Label(SUM_HINT).set(specStr.tapHint, VIEW_W - 40, 187, 184);
@@ -2216,4 +2216,9 @@ class DetailModalView {
     this.huntView.sync();
     this.closeView.sync();
   }
+}
+
+/** The Specimen Archive's summary line: "{n} probed · {u} pending", its count agreeing in French (council R9, Neon P3). */
+export function probedSummaryText(probed: number, pending: number): string {
+  return plural(probed, tr().trophies.specimens.probedSummary, { u: pending });
 }

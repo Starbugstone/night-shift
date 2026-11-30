@@ -17,6 +17,7 @@ import { fr } from '../src/i18n/fr';
 import { setLang } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import type { LevelDef } from '../src/levels/types';
+import { expectEveryLevel } from './every-level';
 
 interface Teach {
   key: string;
@@ -76,11 +77,14 @@ const NOT_A_MECHANIC: Readonly<Record<string, string>> = {
 };
 
 /** Every hazard kind a level's map uses, and the optional fields some defs of a kind carry and others don't. */
+/** The level ids OPTIONAL walked (R9 Sol P2). */
+const OPTIONAL_WALKED: string[] = [];
 const OPTIONAL = (() => {
   const count = new Map<string, number>();
   const fields = new Map<string, Map<string, number>>();
   // every level in LEVELS: L1 and L2 fly the one deep engine and list their hazards as every level does since the merge
   for (const l of LEVELS) {
+    OPTIONAL_WALKED.push(l.id);
     for (const h of l.map.hazards) {
       count.set(h.type, (count.get(h.type) ?? 0) + 1);
       const m = fields.get(h.type) ?? new Map<string, number>();
@@ -103,9 +107,12 @@ function featuresOf(level: LevelDef): Set<string> {
 }
 
 /** The level that first uses each feature, in play order. */
-function firstUse(levels: readonly LevelDef[]): Map<string, string> {
+function firstUse(levels: readonly LevelDef[], walked: string[] = []): Map<string, string> {
   const first = new Map<string, string>();
-  for (const l of levels) for (const f of featuresOf(l)) if (!first.has(f)) first.set(f, l.id);
+  for (const l of levels) {
+    walked.push(l.id);
+    for (const f of featuresOf(l)) if (!first.has(f)) first.set(f, l.id);
+  }
   return first;
 }
 
@@ -133,7 +140,8 @@ function verdict(feature: string, level: string, first: ReadonlyMap<string, stri
 }
 
 describe('a flight hazard is taught where it is first met', () => {
-  const first = firstUse(LEVELS);
+  const walked: string[] = [];
+  const first = firstUse(LEVELS, walked);
 
   it('classifies every hazard kind and optional hazard field, and teaches each on its first level', () => {
     const bad = [...first].map(([f, l]) => verdict(f, l, first)).filter(Boolean);
@@ -141,6 +149,8 @@ describe('a flight hazard is taught where it is first met', () => {
   });
 
   it('finds the hazards (the walk still works)', () => {
+    expectEveryLevel(walked);
+    expectEveryLevel(OPTIONAL_WALKED);
     expect(first.get('hazard.porch')).toBe('birch_bakery');
     expect(first.get('hazard.camera.burst'), 'optional fields are found').toBe('level11');
     expect(first.get('hazard.car'), 'tutorial maps are walked').toBe('level1');

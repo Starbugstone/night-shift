@@ -87,5 +87,10 @@ describe('CI shards cover the whole suite', () => {
     // a report from an older vitest with no status at all fails too
     const bare: JsonReport = { testResults: [{ name: abs('tests/a.test.ts'), assertionResults: [{ ancestorTitles: ['suite'], title: 'one' }, { ancestorTitles: ['suite'], title: 'twin' }, { ancestorTitles: ['suite'], title: 'twin' }] }] };
     expect(caseProblems(discovered, new Map([['s1', bare], ['d0', d]]), entries).length).toBeGreaterThan(0);
+    // council round 9 (Sol P2): a planned file missing from both discovery and the reports (it failed to load) fails
+    const lost = [...entries, { id: 's2', files: ['tests/lost.test.ts'] }];
+    expect(caseProblems(discovered, new Map([['s1', a], ['d0', d], ['s2', report('tests/lost.test.ts', [])]]), lost)).toEqual(['tests/lost.test.ts: planned in entry s2, but vitest discovers no case in it']);
+    const lostInShard = [{ id: 's1', files: ['tests/a.test.ts', 'tests/lost.test.ts'] }, entries[1]!];
+    expect(caseProblems(discovered, new Map([['s1', a], ['d0', d]]), lostInShard)).toEqual(['tests/lost.test.ts: planned in entry s1, but vitest discovers no case in it']);
   });
 });

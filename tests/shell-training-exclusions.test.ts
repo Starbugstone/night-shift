@@ -7,6 +7,8 @@
 // reason the training shifts differ. Every other mention fails, so a guard that skips L1 and L2 cannot come back
 // unnoticed. A listed line that is gone fails too (the list only shrinks).
 import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../src/levels/levels';
+import { levelWalkProblems } from './every-level';
 
 const RAW = import.meta.glob(['./**/*.ts', '!./shell-training-exclusions.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -117,6 +119,32 @@ function merged(): Record<string, { why: string; lines: readonly string[] }> {
 
 const short = (path: string): string => path.replace(/^\.\//, '');
 
+/**
+ * The cross-level guards widened by E29 (release council R9, Sol P2): each checks the level ids it registered or visited
+ * against LEVELS with `expectEveryLevel` (tests/every-level.ts), so walking `deep.slice(2)`, or dropping L1 and L2 by id
+ * or by a filter, fails the guard itself instead of keeping `deep.length === LEVELS.length` true.
+ */
+const WALKERS = [
+  'flight-pill-view.test.ts', 'flight-ring-lock-window.test.ts', 'flight-ring-average-entry.test.ts', 'flight-pill-reach.test.ts',
+  'flight-pill-lines.test.ts', 'flight-pill-edges.test.ts', 'flight-route-pill.test.ts', 'flight-spot-causes.test.ts',
+  'flight-hazard-fields.test.ts', 'flight-hazard-taught.test.ts', 'flight-autopilot.test.ts', 'flight-lesson-route.test.ts',
+  'flight-deep-lifecycle.test.ts', 'flight-critters.test.ts', 'flight-pickup-look.test.ts', 'flight-easter-eggs.test.ts',
+  'flight-collectible.test.ts', 'flight-2199-verse.test.ts', 'levels-difficulty-clock.test.ts', 'shell-data-couplings.test.ts',
+  'audio-repeats.test.ts',
+] as const;
+
+/** A walker that no longer checks its walk: no `expectEveryLevel(` call, or a `.length` compare against LEVELS left as its only proof. */
+function unwalked(files: Readonly<Record<string, string>>): string[] {
+  const bad: string[] = [];
+  for (const file of WALKERS) {
+    const src = files[`./${file}`];
+    if (src === undefined) { bad.push(`${file}: gone; take it off WALKERS`); continue; }
+    if (!/\bexpectEveryLevel\(/.test(src)) bad.push(`${file}: checks no walked level ids against LEVELS (expectEveryLevel)`);
+    if (/\.length\)\.toBe\(LEVELS\.length\)/.test(src)) bad.push(`${file}: a length compare against LEVELS proves nothing about which levels ran`);
+  }
+  return bad;
+}
+
 /** Where `snippet` occurs in `src`: a snippet may span lines (a `\n` in it); returns the line of each mention it covers. */
 function covered(src: string, snippet: string): number[] {
   const out: number[] = [];
@@ -169,6 +197,10 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
     expect(violations(RAW, merged())).toEqual([]);
   });
 
+  it('every widened guard checks the level ids it walked against LEVELS (R9 Sol P2)', () => {
+    expect(unwalked(RAW)).toEqual([]);
+  });
+
   it('lists what still waits, by file (only shrinks)', () => {
     expect(Object.keys(PENDING)).toEqual([]);
     for (const { why } of Object.values(PENDING)) expect(why).toMatch(/^PENDING /);
@@ -186,6 +218,24 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
     it('fails a new guard that skips them with card === \'training\'', () => {
       const fresh = "import { DeepFlightSim } from '../src/flight/deep-sim';\nfor (const l of LEVELS) { if (l.card === 'training') continue; }\n";
       expect(violations({ ...RAW, './flight-new.test.ts': fresh }, merged()).join('\n')).toMatch(/flight-new\.test\.ts:2: names the training shifts/);
+    });
+
+    it('fails a walk that drops the training shifts by slice, by id or by filter (R9 Sol P2)', () => {
+      const ids = LEVELS.map((l) => l.id);
+      expect(levelWalkProblems(ids)).toEqual([]);
+      expect(levelWalkProblems([...ids, ...ids])).toEqual([]);
+      expect(levelWalkProblems(ids.slice(2))).toEqual([`${ids[0]}: never walked`, `${ids[1]}: never walked`]);
+      expect(levelWalkProblems(ids.filter((id) => id !== 'level1'))).toEqual(['level1: never walked']);
+      expect(levelWalkProblems(LEVELS.filter((l) => l.map.targets.length > 1).map((l) => l.id)).length).toBeGreaterThan(0);
+      expect(levelWalkProblems([...ids, 'not_a_level'])).toEqual(['not_a_level: walked but not in the list']);
+    });
+
+    it('fails a widened guard that drops its walk check, or proves its walk by length (R9 Sol P2)', () => {
+      const old = pillView[1].replace('    expectEveryLevel(REGISTERED);\n', '    expect(deep.length).toBe(LEVELS.length);\n').replace('    expectEveryLevel(walked);\n', '');
+      expect(old).not.toBe(pillView[1]);
+      const bad = unwalked({ ...RAW, [pillView[0]]: old }).join('\n');
+      expect(bad).toMatch(/flight-pill-view\.test\.ts: checks no walked level ids/);
+      expect(bad).toMatch(/flight-pill-view\.test\.ts: a length compare/);
     });
 
     it('fails an allowed line that is gone, and a stale reason', () => {

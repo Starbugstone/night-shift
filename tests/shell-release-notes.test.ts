@@ -38,6 +38,12 @@ describe('the v0.2 release notes match the game', () => {
     expect(text).not.toMatch(/finds the last good one|retrouve automatiquement la dernière/);
   });
 
+  // council R9 (Opus P3): v0.1 opened every deep shift in any order; strict order makes the ones not delivered wait
+  it.each(NOTES)('$lang: Saves says that shifts opened but not cleared now wait their turn', ({ lang, notes, saves }) => {
+    const text = section(notes, saves);
+    expect(text).toMatch(lang === 'en' ? /opened but not cleared now wait their turn; everything you cleared stays open/ : /ouverts mais pas encore réussis attendent maintenant leur tour ; tout ce que vous avez réussi reste ouvert/);
+  });
+
   it.each(NOTES)('$lang: the version line says the title follows the release label', ({ notes, fixed }) => {
     const text = section(notes, fixed);
     expect(text).toContain(`**v${RELEASE_LABEL}**`);

@@ -92,7 +92,7 @@ interface Navigation {
 }
 
 /** Route signs use the room graph, independent of the bot's exact drag line. */
-function navigation(building: Building, exitX: number, exitY: number): Map<InteriorRoom, Navigation> {
+export function navigation(building: Building, exitX: number, exitY: number): Map<InteriorRoom, Navigation> {
   const known = new Map<InteriorRoom, Navigation>();
   const goal = building.rooms.find(room => inside(room, exitX, exitY));
   if (!goal) return known;
@@ -312,6 +312,7 @@ class DeepExit {
   private readonly tagTextW: number;
   /** Reused every frame by placeTag (no per-frame box). */
   private readonly tag: TagBox = { x: 0, y: 0, w: 0, h: 0 };
+  private readonly screenTag: TagBox = { x: 0, y: 0, w: 0, h: 0 };
 
   /** Top of the tag's band under the HUD (`exitTagTop`). */
   private readonly tagTop: number;
@@ -355,6 +356,17 @@ class DeepExit {
     this.fill.alpha = 0.07 + 0.07 * pulse + 0.1 * near;
     this.dashes.sync(3 + near, rm ? 0 : -elapsed * 14);
     this.arrows.root.y = y - pulse * (5 + near * 4);
+  }
+
+  /** The exit tag's box in screen px while it shows (after `sync`), else null; reused, never allocated per frame. */
+  shownTag(cx: number, cy: number): TagBox | null {
+    if (!this.root.visible || !this.unlocked.visible) return null;
+    const s = this.screenTag;
+    s.x = this.tag.x - cx;
+    s.y = this.tag.y - cy;
+    s.w = this.tag.w;
+    s.h = this.tag.h;
+    return s;
   }
 
   private placeTag(cx: number, cy: number): void {
@@ -412,9 +424,30 @@ class DeepBeam {
   }
 }
 
+/** How far the direction arrow reaches from its centre at any rotation: its head (20 px), the wobble (4) and the stroke. */
+export const ARROW_REACH = 26;
+
+/**
+ * Where the direction arrow sits on screen for a target at (x, y) screen px, or false when it hides. `tag` is the exit
+ * tag's box in screen px while it shows (else null): the arrow keeps below it (council R9, Fable: at spawn in mabel_vent
+ * the arrow, clamped to y 168, sat on the tag band from y 154 and the tag read "Roo▶nt"). Pure, for
+ * tests/abduct-hud-clear.test.ts; `out` is reused every frame.
+ */
+export function directionSpot(x: number, y: number, atExit: boolean, tag: TagBox | null, out: { x: number; y: number }): boolean {
+  const bottom = DEEP_HUD_WARNING_SLOT.y - 20;
+  const visible = (!atExit || x < 42 || x > VIEW_W - 42 || y < 155 || y >= bottom) && Math.hypot(x - VIEW_W / 2, y - VIEW_H / 2) >= 48;
+  if (!visible) return false;
+  out.x = clamp(x, 42, VIEW_W - 42);
+  out.y = clamp(y, 168, bottom);
+  const r = ARROW_REACH;
+  if (tag && out.x + r > tag.x && out.x - r < tag.x + tag.w && out.y + r > tag.y && out.y - r < tag.y + tag.h) out.y = tag.y + tag.h + r + 2;
+  return true;
+}
+
 class Direction {
   readonly root = new Container();
   private readonly arrow = new Container();
+  private readonly at = { x: 0, y: 0 };
 
   constructor() {
     this.arrow.addChild(new Glow(glowTexture(GLOW.mint), true).place(2, 0, 26, 26, 0.45),
@@ -422,14 +455,11 @@ class Direction {
     this.root.addChild(this.arrow);
   }
 
-  sync(x: number, y: number, atExit: boolean, t: number, rm: boolean): void {
-    const bottom = DEEP_HUD_WARNING_SLOT.y - 20;
-    const dx = x - VIEW_W / 2;
-    const dy = y - VIEW_H / 2;
-    this.root.visible = (!atExit || x < 42 || x > VIEW_W - 42 || y < 155 || y >= bottom) && Math.hypot(dx, dy) >= 48;
+  sync(x: number, y: number, atExit: boolean, t: number, rm: boolean, tag: TagBox | null): void {
+    this.root.visible = directionSpot(x, y, atExit, tag, this.at);
     if (!this.root.visible) return;
-    this.root.position.set(clamp(x, 42, VIEW_W - 42), clamp(y, 168, bottom));
-    this.root.rotation = Math.atan2(dy, dx);
+    this.root.position.set(this.at.x, this.at.y);
+    this.root.rotation = Math.atan2(y - VIEW_H / 2, x - VIEW_W / 2);
     this.arrow.x = rm ? 0 : Math.sin(t * 6) * 4;
   }
 }
@@ -645,7 +675,7 @@ class BuildingStage implements RoomStage {
     const center = gap ? (gap.from + gap.to) / 2 : 0;
     const x = gap ? gap.axis === 'vertical' ? gap.at : center : sim.exitX;
     const y = gap ? gap.axis === 'vertical' ? center : gap.at : sim.exitY;
-    this.direction.sync(x - cx, y - cy, !gap, sim.elapsed, rm);
+    this.direction.sync(x - cx, y - cy, !gap, sim.elapsed, rm, this.exit.shownTag(cx, cy));
   }
 }
 

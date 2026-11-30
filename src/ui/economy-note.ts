@@ -30,12 +30,16 @@ export class EconomyNoteCard {
     this.options.label = n.options;
   }
 
-  /** The note's body in the current language, with the refunded Glorbs and the helpers it switched on. */
+  /**
+   * The note's body in the current language, with the refunded Glorbs and the helpers it switched on. At the Glorb cap
+   * nothing was credited, so it drops the refund (council R9, Opus P3).
+   */
   body(): string {
     const note = this.shell.save.economyNote;
     const list = tr().options.list;
     const names = (note?.helpers ?? []).map((id) => list[id].name).join(tr().report.listSep);
-    return fmt(tr().economyNote.body, { glorbs: note?.glorbs ?? 0, names });
+    const glorbs = note?.glorbs ?? 0;
+    return fmt(glorbs > 0 ? tr().economyNote.body : tr().economyNote.bodyNoRefund, { glorbs, names });
   }
 
   update(p: PointerState, dt: number): void {

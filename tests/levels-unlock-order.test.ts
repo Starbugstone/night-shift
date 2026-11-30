@@ -13,7 +13,9 @@ import { LEVELS, formatOrderNumber, workOrderNumber } from '../src/levels/levels
 import { dispatchRequirements, isLevelUnlocked, preprodOpenAllOn, setPreprodOpenAll } from '../src/levels/progress';
 import { Game } from '../src/core/game';
 import { SaveSession } from '../src/core/save-session';
-import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
+import { defaultSave, GLORB_CAP, LEGACY_SAVE_KEY, loadSave, SAVE_KEY, type LevelId, type SaveData } from '../src/levels/save';
+import { settleEconomy } from '../src/levels/economy';
+import { EconomyNoteCard } from '../src/ui/economy-note';
 import { TrophiesScene } from '../src/ui/trophies';
 import {
   buildShelfState, buildSpecimenShelfState, buildTownShelfState, exhibitLevelCopy, itemTitle, shortLocation,
@@ -109,6 +111,50 @@ describe('levels unlock in order (C27)', () => {
       expect(open[j], `${level.id} kept`).toBe(true);
       expect(open, level.id).toEqual(LEVELS.map((_, i) => expectedOpen(save, i)));
     });
+  });
+
+  // council R9 (Opus P3): no test loaded a real production v1 save. On main (v0.1) every deep shift L3–L7 was open in any
+  // order, so a player could clear L5 and L7 and only attempt L3 and L6; `allUnlocked` was set by the old preprod build.
+  it('a production v1 save: everything delivered stays, the rest waits its turn, Glorbs cap and the note tells the truth', () => {
+    const v1Level = (stars: boolean[], delivered: boolean, attempts: number, bestTimeSec: number | null) => ({ stars, delivered, attempts, bestTimeSec });
+    const v1 = {
+      version: 1, glorbs: 999990, upgrades: ['hush_drive', 'snooze_ray'], muted: false, allUnlocked: true, reports: 9, lang: 'fr',
+      levels: {
+        level1: v1Level([true, true, true], true, 2, 61), level2: v1Level([true, false, false], true, 1, 95),
+        level3: v1Level([false, false, false], false, 3, null), level4: v1Level([false, false, false], false, 0, null),
+        level5: v1Level([true, true, false], true, 1, 140), level6: v1Level([false, false, false], false, 2, null),
+        level7: v1Level([true, false, false], true, 1, 201),
+      },
+    };
+    const stored = new Map<string, string>([[LEGACY_SAVE_KEY, JSON.stringify(v1)]]);
+    const storage = { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v), removeItem: (k: string) => void stored.delete(k) };
+    const loaded = loadSave(storage);
+    // the v3 key is written; the v0.1 save is left as it was
+    expect([...stored.keys()].sort()).toEqual([LEGACY_SAVE_KEY, SAVE_KEY].sort());
+    expect(JSON.parse(stored.get(LEGACY_SAVE_KEY)!)).toEqual(v1);
+    expect(JSON.parse(stored.get(SAVE_KEY)!).levels.level5.delivered).toBe(true);
+    // delivered levels, stars, attempts and best times are kept (v1's three stars, the town pickup star appended unset)
+    for (const [id, old] of Object.entries(v1.levels)) {
+      expect(loaded.levels[id as LevelId], id).toEqual({ ...old, stars: [...old.stars, false] });
+    }
+    const save = settleEconomy(loaded, 'helpers');
+    // a production build drops the `allUnlocked` fixture flag on load (Game, checked by the next case)
+    expect(loaded.allUnlocked).toBe(true);
+    const player = { ...save, allUnlocked: false };
+    const open = LEVELS.filter((_, i) => isLevelUnlocked(player, i)).map((l) => l.id);
+    expect(open).toEqual(['level1', 'level2', 'birch_bakery', 'level5', 'level6', 'level7', 'level8']);
+    expect(open, 'attempted 3 times on main, never delivered: it waits for the Birch Lane shifts').not.toContain('level3');
+    expect(workOrdersEntered(player)).toEqual(open.map((id) => LEVELS.findIndex((l) => l.id === id)));
+    // Glorbs: 999990 + the two refunds, capped; the note reports the 9 credited and the helpers switched on
+    expect(save.glorbs).toBe(GLORB_CAP);
+    expect(save.upgrades).toEqual([]);
+    expect(save.economyNote).toEqual({ glorbs: GLORB_CAP - v1.glorbs, helpers: ['hush_drive', 'low_detection', 'snooze_ray'] });
+    for (const lang of LANGS) {
+      setLang(lang);
+      const body = new EconomyNoteCard({ save: player } as unknown as Shell, () => {}).body();
+      expect(body, lang).toContain(`${GLORB_CAP - v1.glorbs} Glorbs`);
+      for (const id of save.economyNote!.helpers) expect(body, `${lang}: ${id}`).toContain(tr().options.list[id].name);
+    }
   });
 
   it('no build, path or flag opens a level: no preprod unlock-all on load, and production drops the fixture flag', () => {

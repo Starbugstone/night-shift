@@ -33,6 +33,7 @@ import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { LEVELS } from '../src/levels/levels';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const SOURCES = import.meta.glob(['../src/**/*.ts', '!../src/i18n/**', '!../src/levels/**', '!../src/abduct/rooms/**'],
   { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -132,8 +133,12 @@ describe('every room plays the same with its hazards reordered', () => {
 describe('every level keeps its projector with its detectors reordered', () => {
   const DECOY_CAMERA: HazardDef = { ...DRIVE_IN_PROJECTOR, skin: undefined, x: -90000, y: -90000 };
   const levels = LEVELS;
+  /** The level ids the cases below registered (R9 Sol P2: checked against LEVELS). */
+  const registered: string[] = [];
 
-  it.each(levels.map(l => [l.id, l] as const))('%s', (_, level) => {
+  for (const level of levels) {
+  registered.push(level.id);
+  it(level.id, () => {
     const defs = level.map.hazards;
     const moved = new HazardField([DECOY_CAMERA, ...[...defs].reverse()]);
     const plain = new HazardField(defs);
@@ -156,8 +161,10 @@ describe('every level keeps its projector with its detectors reordered', () => {
     }
     expect(projectorSees(moved, moved.defs.indexOf(p))).toBe(true);
   });
+  }
 
   it('finds the drive-in projector on a level', () => {
+    expectEveryLevel(registered);
     expect(levels.some(l => l.map.hazards.includes(DRIVE_IN_PROJECTOR))).toBe(true);
   });
 });
@@ -167,8 +174,12 @@ describe('every level keeps its recital audience with its detectors reordered (r
   const DECOY_WIRE: HazardDef = { type: 'wire', kind: 'bunting', ax: -90000, ay: -90000, bx: -89000, by: -90000 };
   const levels = LEVELS;
   const recitalLevels = levels.filter(l => l.map.theme === 'grimsby2199');
+  /** The level ids the cases below registered (R9 Sol P2: checked against LEVELS and every 2199 level). */
+  const registered = { listeners: [] as string[], slumps: [] as string[] };
 
   it('finds the recital levels, and every listener there has its recital', () => {
+    expectEveryLevel(registered.listeners);
+    expectEveryLevel(registered.slumps, LEVELS.filter(l => l.map.theme === 'grimsby2199'));
     expect(recitalLevels.length).toBeGreaterThan(0);
     for (const level of recitalLevels) {
       const at = listenerRecitals(level.map.hazards);
@@ -178,13 +189,16 @@ describe('every level keeps its recital audience with its detectors reordered (r
     }
   });
 
-  it.each(levels.map(l => [l.id, l] as const))('%s: each listener keeps the same recital', (_, level) => {
+  for (const level of levels) {
+  registered.listeners.push(level.id);
+  it(`${level.id}: each listener keeps the same recital`, () => {
     const defs = level.map.hazards;
     for (const moved of [[DECOY_WIRE, ...[...defs].reverse()], [...defs].reverse()]) {
       const want = listenerRecitals(defs).map(i => (i >= 0 ? defs[i] : null));
       expect(listenerRecitals(moved).map(i => (i >= 0 ? moved[i] : null))).toEqual(want);
     }
   });
+  }
 
   /** For each listener, the frames (of 1200 at 60 fps) on which it is drawn slumped. */
   function slumps(level: DeepLevelDef): number[][] {
@@ -205,7 +219,9 @@ describe('every level keeps its recital audience with its detectors reordered (r
     return frames;
   }
 
-  it.each(recitalLevels.map(l => [l.id, l] as const))('%s: the RecitalView slumps the same listeners on the same frames', (_, level) => {
+  for (const level of recitalLevels) {
+  registered.slumps.push(level.id);
+  it(`${level.id}: the RecitalView slumps the same listeners on the same frames`, () => {
     const plain = slumps(level);
     expect(plain.map(f => f.length).every(n => n > 0), JSON.stringify(plain.map(f => f.length))).toBe(true);
     const hazards = level.map.hazards;
@@ -213,4 +229,5 @@ describe('every level keeps its recital audience with its detectors reordered (r
       expect(slumps({ ...level, map: { ...level.map, hazards: moved } })).toEqual(plain);
     }
   });
+  }
 });

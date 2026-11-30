@@ -15,6 +15,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
 import { PROFILES, playAbduction, type RoomHost, type RoomSetup } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 const DT = 1 / 60;
 
@@ -60,12 +61,15 @@ function gameHost(level: DeepLevelDef, target: number, entry: number) {
 
 // every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379)
 const deep: readonly DeepLevelDef[] = LEVELS;
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
+const REGISTERED: string[] = [];
 
 describe('the difficulty model charges room time like the game', () => {
   it('walks every level in LEVELS', () => {
-    expect(deep.length).toBe(LEVELS.length);
+    expectEveryLevel(REGISTERED);
   });
   for (const level of deep) {
+    REGISTERED.push(level.id);
     const rooms = level.map.targets.flatMap((target, t) => target.troop ? [] : target.entries.map((entry, e) => ({ roomId: entry.roomId as RoomId, t, e })));
     it(`${level.id}: every room charges the same shift time in the model and in the game`, () => {
       const off: string[] = [];

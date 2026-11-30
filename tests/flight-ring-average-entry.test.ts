@@ -35,6 +35,7 @@ import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { humanSteering, PROFILES } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
+import { expectEveryLevel } from './every-level';
 
 type DeepMap = DeepLevelDef['map'];
 
@@ -242,6 +243,8 @@ function entryFaults(level: string, map: DeepMap, rows?: RingEntry[]): string[] 
 
 /** Every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379). */
 const deep = LEVELS;
+/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
+const REGISTERED: string[] = [];
 /** ENTRY_TABLE=<file> appends every ring's numbers (one line each), for the docs. */
 const TABLE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.ENTRY_TABLE;
 async function appendTable(rows: RingEntry[]): Promise<void> {
@@ -253,12 +256,13 @@ async function appendTable(rows: RingEntry[]): Promise<void> {
 
 describe('every entrance is accessible for an average player', () => {
   it('walks every level in LEVELS, the training shifts included', () => {
-    expect(deep.length).toBe(LEVELS.length);
+    expectEveryLevel(REGISTERED);
     expect(deep.length).toBeGreaterThan(10);
     expect(deep.every(l => l.map.targets.some(t => t.entries.length > 0))).toBe(true);
   });
 
   for (const level of deep) {
+    REGISTERED.push(level.id);
     it(`${level.id}: a casual player gets into every entry ring`, async () => {
       const rows: RingEntry[] = [];
       const faults = entryFaults(level.id, level.map, rows);
