@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameContext, PointerState, RoomId } from '../src/contracts';
 import { createAbductScene } from '../src/abduct';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
@@ -58,11 +58,12 @@ function gameHost(level: DeepLevelDef, target: number, entry: number) {
   };
 }
 
-const deep = LEVELS.filter((level): level is DeepLevelDef => !isTraining(level));
+// every level in LEVELS, the training shifts included: they fly the one deep engine since the merge (788c379)
+const deep: readonly DeepLevelDef[] = LEVELS;
 
 describe('the difficulty model charges room time like the game', () => {
-  it('walks every deep level', () => {
-    expect(deep.length).toBeGreaterThan(10);
+  it('walks every level in LEVELS', () => {
+    expect(deep.length).toBe(LEVELS.length);
   });
   for (const level of deep) {
     const rooms = level.map.targets.flatMap((target, t) => target.troop ? [] : target.entries.map((entry, e) => ({ roomId: entry.roomId as RoomId, t, e })));

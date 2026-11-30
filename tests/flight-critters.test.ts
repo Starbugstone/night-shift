@@ -345,9 +345,9 @@ function checkAnimals(level: DeepLevelDef, out: AnimalCheck): void {
 
 describe('decor critters and detector animals (F20)', () => {
   it('walks every level, EN and FR, and every animal kind is met somewhere', () => {
-    expect(LEVELS.filter((l) => !isTraining(l)).length).toBeGreaterThan(10);
+    expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
-    const deep = LEVELS.filter((l) => !isTraining(l));
+    const deep = LEVELS;
     expect(deep.some((l) => new DeepFlightScene({ ctx: context(new Recorder()), level: l, run: new DeepRun(l, 0), onLocked() {}, onSunrise() {}, onQuit() {} }).ambient.catCount > 0)).toBe(true);
     for (const type of ['dog', 'cow', 'flock'] as const) expect(deep.some((l) => l.map.hazards.some((h) => h.type === type)), type).toBe(true);
     // the training shifts fly the one engine (F6): their dogs are checked as every dog is
@@ -377,7 +377,7 @@ describe('decor critters and detector animals (F20)', () => {
   }
 
   describe('mutation checks', () => {
-    const birch = LEVELS.filter((l) => !isTraining(l)).find((l) => l.map.theme === 'suburb' && !l.map.hazards.some((h) => h.type === 'dog'))!;
+    const birch = LEVELS.find((l) => l.map.theme === 'suburb' && !l.map.hazards.some((h) => h.type === 'dog'))!;
     const dogLevel = LEVELS.filter((l) => !isTraining(l)).find((l) => l.map.hazards.some((h) => h.type === 'dog'))!;
 
     it('catches a cat that is really a detector (a bark ring on its walk)', () => {
@@ -427,7 +427,8 @@ describe('decor critters and detector animals (F20)', () => {
           const c = this.detect(x, y, lit);
           return c >= 0 && this.defs[c]!.type === 'dog' ? c : -1;
         };
-        for (const level of LEVELS.filter((l) => !isTraining(l))) {
+        // every level's dogs, L1's and L2's included (the one engine since the merge, 788c379)
+        for (const level of LEVELS) {
           const dogs = level.map.hazards.filter((h) => h.type === 'dog').length;
           for (let k = 0; k < dogs; k++) {
             const alone: AnimalCheck = { animals: 0, problems: [] };

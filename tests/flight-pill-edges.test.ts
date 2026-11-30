@@ -13,7 +13,7 @@ import type { GameContext, PointerState } from '../src/contracts';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { DETECTOR_TELLS, ROUTE_PILLS } from '../src/flight/views/craft';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
@@ -137,8 +137,11 @@ function flyDeep(level: DeepLevelDef, limit: number, out: PillCheck, tamper?: (v
   }
 }
 
-/** A training flight (the one engine since F6): a finger held toward each ring in turn, checked every EVERY-th frame. */
-function flyTutorial(level: LevelDef, limit: number, out: PillCheck): void {
+/**
+ * A finger held toward each ring in turn, checked every EVERY-th frame. A one-target shift ends at the first ring the
+ * autopilot enters, so this flight also takes the pills of its other ring past the tells.
+ */
+function flyEachRing(level: LevelDef, limit: number, out: PillCheck): void {
   const ctx = context();
   let locked = false;
   const shift = level;
@@ -180,22 +183,25 @@ function inLangs(fly: () => void): void {
 
 describe('route pills never hide a detector edge', () => {
   it('walks every level, EN and FR', () => {
-    expect(LEVELS.filter((l) => !isTraining(l)).length).toBeGreaterThan(10);
+    expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });
 
   for (const level of LEVELS) {
     it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => {
       const out: PillCheck = { meetings: 0, outlines: 0, hidden: [], frames: 0, delivered: 0 };
-      inLangs(() => !isTraining(level) ? flyDeep(level, 300, out) : flyTutorial(level as LevelDef, 90, out));
+      // every level in LEVELS on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379)
+      inLangs(() => flyDeep(level, 300, out));
+      const delivered = out.delivered;
+      if (level.map.targets.length === 1) inLangs(() => flyEachRing(level, 90, out));
       process.stdout.write(`[pill-edges ${level.id}] ${out.frames} frames, ${out.delivered} rooms delivered: ${out.meetings} pill-frames meet a tell (${out.outlines} outline meetings), ${out.hidden.length} hidden\n`);
-      if (!isTraining(level)) expect(out.delivered, 'the autopilot flies the whole shift in both languages').toBeGreaterThanOrEqual(2 * level.map.targets.filter(t => t.entries.length > 0).length);
+      expect(delivered, 'the autopilot flies the whole shift in both languages').toBeGreaterThanOrEqual(2 * level.map.targets.filter(t => t.entries.length > 0).length);
       expect(out.hidden.slice(0, 6)).toEqual([]);
     }, SIM_BUDGET);
   }
 
   it('catches the old layering, pills above the tells (mutation check)', () => {
-    const level = LEVELS.filter((l) => !isTraining(l)).find(l => l.id === 'level12')!;
+    const level = LEVELS.find(l => l.id === 'level12')!;
     const out: PillCheck = { meetings: 0, outlines: 0, hidden: [], frames: 0, delivered: 0 };
     // the old view: the pills drawn last in their layer's parent, above the detectors
     const above = (view: Container): void => {

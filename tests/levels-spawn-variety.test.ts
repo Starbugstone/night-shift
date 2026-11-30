@@ -39,7 +39,7 @@ function origin(h: HazardDef): Vec2 | null {
 }
 
 function rings(l: LevelDef): Vec2[] {
-  return !isTraining(l) ? l.map.targets.flatMap(t => t.entries) : l.map.targets.flatMap((t) => t.entries);
+  return l.map.targets.flatMap(t => t.entries);
 }
 
 /**
@@ -47,6 +47,8 @@ function rings(l: LevelDef): Vec2[] {
  * to every ring. Empty when at least one line out of the spawn is clear of them.
  */
 export function spawnGates(l: LevelDef): number[] {
+  // PENDING (R8 F3): widened, L1's yard dog (#1) gates every line out of the spawn; a story exemption or a moved dog
+  // (which moves the F6 parity golden) waits for a decision (tests/shell-training-exclusions.test.ts PENDING)
   if (isTraining(l)) return [];
   const { start, hazards } = l.map;
   const lines = rings(l).map(r => {
@@ -103,7 +105,7 @@ describe('openings: no fixed detector parked in front of the spawn', () => {
   for (const l of LEVELS) {
     if (l.id in GATE_EXEMPT) continue;
     it(`${l.id}: ${PENDING_GATE.has(l.id) ? 'still waits for its rework (remove it from PENDING_GATE once fixed)' : 'puts the beeline catch on the way, not at the spawn'}`, () => {
-      const gates = spawnGates(l).map(i => `#${i} ${(!isTraining(l) && l.map.hazards[i]!.type) || ''}`);
+      const gates = spawnGates(l).map(i => `#${i} ${l.map.hazards[i]!.type}`);
       if (PENDING_GATE.has(l.id)) expect(gates, `${l.id} has no spawn gate any more: drop it from PENDING_GATE`).not.toEqual([]);
       else expect(gates, `${l.id} opens on a detector across every line out of the spawn`).toEqual([]);
     });

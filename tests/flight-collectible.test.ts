@@ -431,10 +431,10 @@ describe('optional map collectibles', () => {
     expect(applyAttempt(reloaded, 'level2', delivery, flight).save.levels.level2.mapCollectible).toBe(flyer.id);
     expect(validateSave({ levels: { level2: { mapCollectible: 'seti_dish' } } }).levels.level2.mapCollectible).toBeUndefined();
     expect(validateSave({ levels: { level2: { mapCollectible: '__proto__' } } }).levels.level2.mapCollectible).toBeUndefined();
-    // Every deep level's collectible id round-trips and stays recorded on skipped replays
+    // Every level's collectible id (L2's included: one report builder since the merge) round-trips and stays recorded on skipped replays
     let cur = reloaded;
     for (const lv of LEVELS) {
-      if (isTraining(lv) || !lv.map.collectible) continue;
+      if (!lv.map.collectible) continue;
       const id = lv.map.collectible.id;
       const got = applyDeepRun(cur, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: id });
       expect(writeSave(store, got.save)).toBe(true);

@@ -1,7 +1,7 @@
 // Route pills checked on the real flight view (v0.2 council round 3, Opus O2): tests/flight-pill-lines.test.ts and
 // tests/flight-pill-reach.test.ts place a copy of the pills, so switching off the cable check in
 // src/flight/views/deep.ts still passed them. This test builds the real deep flight view headless (tests/pixi-headless.ts,
-// as tests/flight-pill-edges.test.ts does) for every deep level in LEVELS, in English and French, flies each shift on the
+// as tests/flight-pill-edges.test.ts does) for every level in LEVELS (training included), in English and French, flies each shift on the
 // scene's own autopilot (rooms passed as delivered) and reads every shown pill from the ROUTE_PILLS layer:
 // - no shown pill covers a solid line as drawn (docs/REGRESSIONS.md F12, round 2 Opus F2);
 // - no shown pill sits more than PILL_FAR gaps from its ring, or across a solid line from it (round 3 Fable F2).
@@ -30,7 +30,7 @@ import { EntryRingView } from '../src/flight/views/craft';
 import { readSeconds } from '../src/core/read-time';
 import { HUD_ROW } from '../src/ui/hud';
 import { getLang, LANGS, setLang } from '../src/i18n';
-import { isTraining, LEVELS, workOrderNumber } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
@@ -316,7 +316,8 @@ function flyDeep(level: DeepLevelDef, limit: number, out: Check, tamper?: Tamper
   if (steer && steer.target >= 0 && !locked && ap?.last.mode === 'hold' && ap.last.go >= 1) out.unreached.add(`${getLang()} ${steer.target}:${steer.entry}`);
 }
 
-const deep = LEVELS.filter((l) => !isTraining(l));
+/** Every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379), so their pills are held to the same rule. */
+const deep = LEVELS;
 const fresh = (): Check => ({ frames: 0, pills: 0, delivered: 0, covers: [], far: [], seen: new Map(), onScreen: new Map(), locks: [], flickers: [], unreached: new Set() });
 /**
  * The locks whose pill showed for less than its read time (sampled every EVERY frames). The autopilot sometimes reaches
@@ -373,7 +374,8 @@ function flySteered(level: DeepLevelDef, out: Check, langs: readonly (typeof LAN
 }
 
 describe('route pills on the real flight view', () => {
-  it('walks every deep level, EN and FR', () => {
+  it('walks every level in LEVELS, the training shifts included, EN and FR', () => {
+    expect(deep.length).toBe(LEVELS.length);
     expect(deep.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });

@@ -66,6 +66,9 @@ export function directViolations(level: DeepLevelDef, direct: readonly DirectApp
  * every-ring matrix of their deep form). Deep shifts: the planner's nearest-ring itinerary and the straight hold at
  * every entry ring (PENDING_DIRECT holds aside, which directViolations ratchets).
  */
+// PENDING (R8 F3): a training shift is still judged on straight holds only. Widened to the planner's itinerary, the
+// beeline wins L1 at 2/4 start times and L2 at 4/4 (and L2 with every helper on); the fix moves tutorial hazards and
+// the F6 parity golden, so it waits for a decision (tests/shell-training-exclusions.test.ts PENDING).
 export function beelineFlight(level: LevelDef, direct = !isTraining(level) ? directApproaches(level) : [], aids: readonly AidId[] = NO_AIDS): number {
   let stopped = 0;
   const holds = isTraining(level) ? directApproaches(level, aids) : [];

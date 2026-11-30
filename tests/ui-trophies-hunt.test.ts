@@ -3,7 +3,7 @@ import type { GameContext } from '../src/contracts';
 import { ROOMS } from '../src/abduct/rooms';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { trophyHunt, type HuntTarget } from '../src/flight/hunt';
-import { LEVELS, levelRooms, isTraining } from '../src/levels/levels';
+import { LEVELS, levelRooms } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { buildTownCatalog, buildTrophyCatalog } from '../src/ui/trophy-data';
 
@@ -30,7 +30,7 @@ it('maps every room souvenir to its playable flight entry', () => {
   }
   LEVELS.forEach((level, index) => {
     for (const room of levelRooms(level)) {
-      const entries = !isTraining(level) ? level.map.targets.flatMap(target => target.entries) : level.map.targets.flatMap((t) => t.entries);
+      const entries = level.map.targets.flatMap(target => target.entries);
       const entry = entries.find(entry => entry.roomId === room)!;
       expect(flight(index, { kind: 'souvenir', itemId: ROOMS[room].item.name, room }).huntPosition).toMatchObject({ x: entry.x, y: entry.y });
     }

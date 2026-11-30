@@ -111,9 +111,9 @@ export const fr: Strings = {
   // v4 progression
   routeAdvice: {
     farm_window: 'montée dégagée',
-    farm_chimney: 'conduit étroit, chat endormi', // v0.2 teaching: the cat on the shelf (room.cat)
+    farm_chimney: 'conduit, chat endormi', // v0.2 teaching: the cat on the shelf (room.cat); R8 F3: short enough to read before the lock
     laundry_skylight: 'ventilateur lent',
-    laundry_loading: 'plus long, chariot mobile',
+    laundry_loading: 'chariot qui roule', // R8 F3: short enough to read before the lock (the room card already says « long »)
     // v0.2 pills: pill advice, kept short in French so the pill fits and reads in time
     pete_gallery: 'lentille mobile',
     band_hatch: 'micro et ballons',

@@ -9,7 +9,7 @@ import { DeepFlightScene } from '../src/flight/deep-scene';
 import { DeepRun } from '../src/levels/run';
 import { LEVEL7 } from '../src/levels/deep-ship';
 import { SHIP_LEFT } from '../src/flight/ship-hull';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef, DeepMap, PropDef } from '../src/levels/types';
 import { en } from '../src/i18n/en';
 import { targetHeadKey } from '../src/ui/draw';
@@ -147,10 +147,9 @@ describe('once per run, never over a hazard line', () => {
 
 // Every deep target's HUD chip, Work Orders mugshot and retry card find a portrait (the Captain's
 // art is `human/sterling_head`, not `human/captain_head`: his chip was blank).
-describe('deep target portraits', () => {
-  it('every deep target names a head that is in the manifest', () => {
+describe('target portraits', () => {
+  it('every target in LEVELS (the training shifts included) names a head that is in the manifest', () => {
     for (const lv of LEVELS) {
-      if (isTraining(lv)) continue;
       for (const t of lv.map.targets) expect(ART[targetHeadKey(t)], `${lv.id} ${t.short}`).toBeDefined();
     }
   });

@@ -23,7 +23,7 @@ import { PICKUP_LOOK } from '../src/flight/pickup-look';
 import { PICKUP_LOOK_LABEL, PickupLook } from '../src/flight/views/pickup-look';
 import { FLIGHT_HUD, LOCK } from '../src/flight/sim';
 import { TIME_CAR } from '../src/flight/time-car';
-import { LEVELS, workOrderNumber, isTraining } from '../src/levels/levels';
+import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
@@ -42,9 +42,7 @@ function expectedPickups(level: LevelDef): { kind: Kind; label: string }[] {
   const out: { kind: Kind; label: string }[] = [];
   const c = level.map.collectible;
   if (c) out.push({ kind: c.id === 'time_car' ? 'time_car' : 'town', label: c.id });
-  if (!isTraining(level)) {
-    level.map.targets.forEach((tg, ti) => tg.troop?.trails.forEach((_, e) => out.push({ kind: 'ape', label: `ape ${ti}:${e}` })));
-  }
+  level.map.targets.forEach((tg, ti) => tg.troop?.trails.forEach((_, e) => out.push({ kind: 'ape', label: `ape ${ti}:${e}` })));
   return out;
 }
 
@@ -246,7 +244,7 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
   });
 
   // mutation checks: each old divergence, put back, must fail the walk
-  const LEVEL8 = LEVELS.find((l) => !isTraining(l) && l.map.targets.some((t) => t.troop))!;
+  const LEVEL8 = LEVELS.find((l) => l.map.targets.some((t) => t.troop))!;
   const TOWN = LEVELS.find((l) => l.map.collectible && l.map.collectible.id !== 'time_car')!;
 
   it('mutation: an ape that slides up and shrinks while it is hovered fails', () => {

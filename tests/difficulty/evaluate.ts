@@ -264,7 +264,7 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
   const casualStars = stars.find((row) => row.profile === 'casual');
   const casualRuns = casualStars?.runs ?? [];
   const par = deepPar(level);
-  const entries = isTraining(level) ? level.map.targets.flatMap((t) => t.entries) : level.map.targets.flatMap(target => target.entries);
+  const entries = level.map.targets.flatMap(target => target.entries);
   const roomRules = roomRulesOf(level);
   const survey = entries.map(entry => ({
     id: entry.roomId as RoomId | 'field_check', room: ROOMS[entry.roomId], rules: roomRules,

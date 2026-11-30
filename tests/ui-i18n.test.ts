@@ -174,7 +174,7 @@ describe('game data is covered', () => {
       expect(lv.location, lv.id).toBe(t.location);
       expect(lv.human, lv.id).toBe(t.human);
       expect(lv.memo, lv.id).toEqual({ re: t.re, body: t.body, joke: t.joke });
-      const entries = !isTraining(lv) ? lv.map.targets.flatMap((tg) => tg.entries) : lv.map.targets.flatMap((t) => t.entries);
+      const entries = lv.map.targets.flatMap((tg) => tg.entries);
       for (const e of entries) expect({ route: e.route, difficulty: e.difficulty }, e.roomId).toEqual(en.routes[e.roomId]);
     }
     expect(RANKS.map((r) => r.title)).toEqual(en.ranks.map((r) => r.title));
