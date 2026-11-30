@@ -10,16 +10,17 @@ import type { Pilot, PilotEyes, PilotMouth } from './pilot';
 /** Radius of the cockpit glass the pilot sits under. */
 export const DOME_R = 33;
 
-const SKIN = '#86d97a';
-const SKIN_DARK = '#5aa856';
+const SKIN = '#76d3b0';
+const SKIN_DARK = '#4d9d89';
 const INK = C.ink;
 const TONGUE = '#ff7aa8';
 const MOUTH = '#3a1830';
-const BLUSH = '#ff8fb1';
+const SCARF = '#cb7292';
+const STRIPE = '#f3cd85';
 
-const HEAD_Y = -5;
-const WHEEL_Y = 16;
-const WHEEL_R = 10;
+const HEAD_Y = -3;
+const WHEEL_Y = 22;
+const WHEEL_R = 7;
 const SHOULDER_X = 9;
 const SHOULDER_Y = 12;
 /** Grip angles on the wheel rim at ten-to-two. */
@@ -41,8 +42,8 @@ class Eye {
 
   constructor(x: number, y: number, private readonly rx: number, private readonly ry: number, side: 1 | -1) {
     this.root.position.set(x, y);
-    this.white = new Graphics().ellipse(0, 0, rx, ry).fill(0xffffff).stroke({ color: INK, width: 1.8 });
-    this.pupil.addChild(new Graphics().circle(0, 0, rx * 0.42).fill(INK).circle(-rx * 0.15, -rx * 0.17, rx * 0.14).fill(0xffffff));
+    this.white = new Graphics().ellipse(0, 0, rx, ry).fill('#fff4dc').stroke({ color: INK, width: 1.35 });
+    this.pupil.addChild(new Graphics().ellipse(0, 0, rx * 0.64, ry * 0.7).fill(INK).circle(-rx * 0.18, -ry * 0.32, rx * 0.23).fill(0xffffff));
     const sp = new Graphics();
     // a three-turn spiral, drawn once and spun
     sp.moveTo(0, 0);
@@ -77,17 +78,17 @@ class Eye {
     this.happy.visible = mode === 'happy';
     if (!opened) return;
     const wide = mode === 'wide';
-    this.open.scale.set(wide ? 1.22 : 1);
+    this.open.scale.set(wide ? 1.1 : 1);
     this.pupil.visible = mode !== 'spin';
     this.spiral.visible = mode === 'spin';
     this.spiral.rotation = spin;
     this.lid.visible = mode === 'lid';
-    this.pupil.scale.set(wide ? 0.62 : 1);
-    this.pupil.position.set(lookX * this.rx * 0.42, lookY * this.ry * 0.38 + (mode === 'lid' ? this.ry * 0.25 : 0));
+    this.pupil.scale.set(wide ? 0.75 : 1);
+    this.pupil.position.set(lookX * this.rx * 0.28, lookY * this.ry * 0.25 + (mode === 'lid' ? this.ry * 0.25 : 0));
   }
 }
 
-/** Zib: head, googly eyes, wobbly antennae, a mouth for every mood and both hands on the wheel. */
+/** Zib: head, cream eyes, wobbly antennae, a mouth for every mood and both hands on the wheel. */
 export class PilotView {
   readonly root = new Container();
   private readonly body = new Container();
@@ -97,10 +98,9 @@ export class PilotView {
   // normal blend: an additive 7 px halo between the stalk and the bobble split the saucer's batch
   private readonly tipL = new Glow(glowTexture(GLOW.mint));
   private readonly tipR = new Glow(glowTexture(GLOW.mint));
-  private readonly eyeL = new Eye(-6.5, -2.5, 6.6, 7.6, 1);
-  private readonly eyeR = new Eye(6.8, -2, 5.3, 6.3, -1);
-  private readonly cheekL: Graphics;
-  private readonly cheekR: Graphics;
+  private readonly eyeL = new Eye(-7.2, -2.3, 6.5, 7.6, 1);
+  private readonly eyeR = new Eye(7.1, -1.8, 6.7, 7.8, -1);
+  private readonly scarfTail = new Graphics();
   private readonly mouths: Record<PilotMouth, Container>;
   private readonly tongueTip = new Container();
   private readonly openMouth = new Container();
@@ -116,27 +116,27 @@ export class PilotView {
   private mouthOn: PilotMouth = 'tongue';
 
   constructor() {
-    // torso, mostly hidden behind the wheel
-    this.body.addChild(new Graphics().ellipse(0, 15, 11, 8).fill(SKIN).stroke({ color: INK, width: 2 }));
+    this.body.addChild(new Graphics().ellipse(0, 14, 12, 8).fill('#468c89').stroke({ color: INK, width: 2 })
+      .poly([-7, 10, 0, 17, 7, 10]).fill('#f6e3b9').poly([0, 14, 3, 18, 1, 22, -2, 18]).fill('#74364f'));
 
-    // antennae: a bent stalk and a glowing bobble, pivoting at the scalp
-    for (const [ant, tip, x] of [[this.antL, this.tipL, -5.5], [this.antR, this.tipR, 5.5]] as const) {
-      ant.position.set(x, -10);
-      const stalk = new Graphics().moveTo(0, 0).quadraticCurveTo(x * 0.3, -6, 0, -10.5).stroke({ color: INK, width: 3.6, cap: 'round' })
-        .moveTo(0, 0).quadraticCurveTo(x * 0.3, -6, 0, -10.5).stroke({ color: SKIN, width: 1.8, cap: 'round' });
-      tip.place(0, -12.5, 7, 7, 0.55);
-      ant.addChild(stalk, tip, new Graphics().circle(0, -12.5, 3.3).fill(C.mint).stroke({ color: INK, width: 1.6 }));
+    for (const [ant, tip, side] of [[this.antL, this.tipL, -1], [this.antR, this.tipR, 1]] as const) {
+      ant.position.set(side * 5, -13);
+      const stalk = new Graphics();
+      for (const [width, color] of [[3.9, INK], [2, SKIN]] as const) {
+        stalk.moveTo(0, 1).bezierCurveTo(side * 4, -9, side * 13, -15, side * 13, -8)
+          .stroke({ color, width, cap: 'round' });
+      }
+      tip.place(side * 13, -8, 6, 6, 0.55);
+      ant.addChild(stalk, tip, new Graphics().circle(side * 13, -8, 3.2).fill(C.mint)
+        .stroke({ color: INK, width: 1.4 }).circle(side * 13 - 0.7, -9, 0.9).fill('#e8fff3'));
     }
 
-    // head: a lumpy wide bulb with a highlight, a button nose and blush
-    const skull = new Graphics()
-      .ellipse(0, 0, 16, 13.5).fill(SKIN).stroke({ color: INK, width: 2.4 })
-      .ellipse(-6, -8, 6, 2.6).fill({ color: 0xffffff, alpha: 0.35 });
-    this.cheekL = new Graphics().ellipse(0, 0, 3.4, 2.2).fill({ color: BLUSH, alpha: 0.7 });
-    this.cheekR = new Graphics().ellipse(0, 0, 3.4, 2.2).fill({ color: BLUSH, alpha: 0.7 });
-    this.cheekL.position.set(-11.5, 4.5);
-    this.cheekR.position.set(11.5, 4.5);
-    const nose = new Graphics().ellipse(0, 3.6, 2.4, 1.8).fill(SKIN_DARK).stroke({ color: INK, width: 1.2 });
+    const skull = new Graphics().moveTo(-15.6, 3).bezierCurveTo(-17.8, -10, -10, -17.5, 0, -17.5)
+      .bezierCurveTo(12, -18, 17.2, -9, 16, 2).bezierCurveTo(15, 11, 8, 16.5, 1, 16.5)
+      .bezierCurveTo(-7, 16.5, -14, 12, -15.6, 3).closePath().fill(SKIN).stroke({ color: INK, width: 1.8 })
+      .moveTo(-11, -10.5).quadraticCurveTo(-8, -14.2, -3, -14.6).stroke({ color: '#afebcd', width: 1.8, cap: 'round' })
+      .moveTo(-11, -10.2).quadraticCurveTo(-9, -12.5, -6, -12.1)
+      .moveTo(4.4, -11.8).quadraticCurveTo(7.4, -12.8, 10.2, -10.6).stroke({ color: '#346659', width: 1.2, cap: 'round' });
 
     // mouths
     const tongue = new Container();
@@ -146,7 +146,7 @@ export class PilotView {
     tongue.addChild(this.tongueTip);
     const grin = new Container();
     grin.addChild(new Graphics().moveTo(-7.5, -0.5).quadraticCurveTo(0, 10, 7.5, -0.5).closePath().fill(MOUTH).stroke({ color: INK, width: 1.8, join: 'round' })
-      .rect(-5.5, -0.3, 11, 2.2).fill(0xffffff)
+      .moveTo(-6.4, -0.1).quadraticCurveTo(0, 2, 6.4, -0.1).quadraticCurveTo(2, 3.3, -2, 2).closePath().fill('#fff4dc')
       .ellipse(0, 5, 3, 1.6).fill(TONGUE));
     this.openMouth.addChild(new Graphics().ellipse(0, 0, 4.2, 4.8).fill(MOUTH).stroke({ color: INK, width: 1.8 })
       .ellipse(0, 2.6, 2.6, 1.6).fill(TONGUE));
@@ -165,7 +165,7 @@ export class PilotView {
     puff.addChild(new Graphics().moveTo(-2.5, 0.5).lineTo(2.5, 0.5).stroke({ color: INK, width: 1.8, cap: 'round' }));
     this.mouths = { tongue, grin, open, teeth, wavy, whistle, puff };
     const mouth = new Container();
-    mouth.position.set(0, 8.2);
+    mouth.position.set(0, 6.5);
     for (const k of Object.keys(this.mouths) as PilotMouth[]) {
       const m = this.mouths[k];
       m.visible = k === this.mouthOn;
@@ -173,8 +173,20 @@ export class PilotView {
     }
 
     this.head.position.set(0, HEAD_Y);
-    this.head.addChild(this.antL, this.antR, skull, this.cheekL, this.cheekR, this.eyeL.root, this.eyeR.root, nose, mouth);
-    this.body.addChild(this.head);
+    this.head.addChild(this.antL, this.antR, skull, this.eyeL.root, this.eyeR.root, mouth);
+    const scarf = new Graphics().moveTo(-13, 7).quadraticCurveTo(-1, 14, 12.5, 7.5)
+      .quadraticCurveTo(16, 11, 12, 15).quadraticCurveTo(0, 21, -13, 14).quadraticCurveTo(-16, 10, -13, 7)
+      .closePath().fill(SCARF).stroke({ color: INK, width: 1.6 })
+      .moveTo(-6, 11).lineTo(-7, 16).moveTo(6, 11.7).lineTo(7, 16).stroke({ color: STRIPE, width: 2.5 });
+    this.scarfTail.moveTo(1, -3).bezierCurveTo(-10, -8, -16, 3, -28, -2)
+      .lineTo(-29, 5).bezierCurveTo(-17, 11, -9, 0, 1, 4).closePath().fill(SCARF).stroke({ color: INK, width: 1.6 })
+      .moveTo(-9, -3.7).lineTo(-8, 3).moveTo(-20, 0).lineTo(-20.5, 6.2).stroke({ color: STRIPE, width: 2.8 });
+    for (let i = 0; i < 3; i++) {
+      this.scarfTail.moveTo(-28.5, i * 2.4 - 1).lineTo(-32, i * 2.4 - 2).stroke({ color: SCARF, width: 1.4 });
+    }
+    this.scarfTail.label = 'zib-scarf-tail';
+    this.scarfTail.position.set(-10, 11);
+    this.body.addChild(this.head, this.scarfTail, scarf);
 
     // dizzy stars round the head
     for (let i = 0; i < 3; i++) {
@@ -212,31 +224,31 @@ export class PilotView {
     this.handR = hand();
     this.handR.scale.x = -1;
 
-    this.root.addChild(this.body, this.wheel, this.armL, this.armR, this.handL, this.handR, this.sweat, this.note, ...this.stars);
+    const dash = new Graphics().moveTo(-24, 14).quadraticCurveTo(0, 20, 24, 14)
+      .quadraticCurveTo(16, 30, 0, 30).quadraticCurveTo(-16, 30, -24, 14).closePath()
+      .fill('#2d4d56').stroke({ color: INK, width: 1.6 });
+    this.root.addChild(this.body, dash, this.wheel, this.armL, this.armR, this.handL, this.handR, this.sweat, this.note, ...this.stars);
   }
 
   sync(p: Pilot, t: number, rm: boolean): void {
     const bx = p.lean * 3.2 + p.shake;
-    const by = p.duck * 8 + p.hop;
+    const by = p.duck * 13 + p.hop;
     this.body.position.set(bx, by);
+    this.body.scale.y = 1 - p.duck * 0.22;
     this.head.rotation = p.lean * 0.16;
     const sq = p.squash;
     // caught: the long face of a scream
     const long = p.palms * 0.16;
     this.head.scale.set(1 + sq * 0.14 - long * 0.5, 1 - sq * 0.1 + long);
-    this.antL.rotation = -0.48 + p.antL;
-    this.antR.rotation = 0.48 + p.antR;
+    this.antL.rotation = -0.07 + p.antL;
+    this.antR.rotation = 0.04 + p.antR;
     const glow = 0.35 + (rm ? 0 : 0.2 * Math.sin(t * 5));
     this.tipL.alpha = glow;
     this.tipR.alpha = glow;
 
     this.eyeL.sync(p.eyes, p.lookX, p.lookY, p.spin);
     this.eyeR.sync(p.eyes, p.lookX, p.lookY, -p.spin * 1.3);
-    const puff = p.mouth === 'puff' ? 1.7 : 1;
-    this.cheekL.scale.set(puff * (1 - sq * 0.35), puff * (1 + sq * 0.25));
-    this.cheekR.scale.set(puff * (1 - sq * 0.35), puff * (1 + sq * 0.25));
-    this.cheekL.x = -11.5 + sq * 1.5;
-    this.cheekR.x = 11.5 - sq * 1.5;
+    this.scarfTail.rotation = p.scarfAngle;
 
     if (p.mouth !== this.mouthOn) {
       this.mouths[this.mouthOn].visible = false;
@@ -249,11 +261,8 @@ export class PilotView {
 
     this.wheel.rotation = p.wheel;
 
-    // hands: on the rim at ten-to-two (they turn with the wheel), up in the air, or up the nose
+    // hands: on the rim at ten-to-two (they turn with the wheel), up in the air, or reaching for the scarf
     const up = p.handsUp;
-    const pick = p.pick;
-    const noseX = bx + Math.sin(this.head.rotation) * -3.6;
-    const noseY = by + HEAD_Y + 4.5;
     let lx = Math.cos(GRIP_L + p.wheel) * WHEEL_R;
     let ly = WHEEL_Y + Math.sin(GRIP_L + p.wheel) * WHEEL_R;
     let rx = Math.cos(GRIP_R + p.wheel) * WHEEL_R;
@@ -268,16 +277,16 @@ export class PilotView {
     ly += (by + HEAD_Y + 5 - ly) * palms;
     rx += (bx + 14.5 - rx) * palms;
     ry += (by + HEAD_Y + 5 - ry) * palms;
-    const dig = rm ? 0 : Math.sin(t * 15) * 0.7 * pick;
-    lx += (noseX - 2 - lx) * pick;
-    ly += (noseY + 3 + dig - ly) * pick;
+    // Grip the moving cloth partway along its length.
+    lx += (bx - 10 - Math.cos(p.scarfAngle) * 10 - lx) * p.scarfHand;
+    ly += (by + 11 - Math.sin(p.scarfAngle) * 10 - ly) * p.scarfHand;
     if (this.coverEars) {
       lx = bx - 17; rx = bx + 17;
       ly = ry = by + HEAD_Y - 1;
     }
     this.handL.position.set(lx, ly);
     this.handR.position.set(rx, ry);
-    this.handL.rotation = pick * -0.6;
+    this.handL.rotation = p.scarfHand * -0.6;
     this.reach(this.armL, bx - SHOULDER_X, by + SHOULDER_Y, lx, ly);
     this.reach(this.armR, bx + SHOULDER_X, by + SHOULDER_Y, rx, ry);
 

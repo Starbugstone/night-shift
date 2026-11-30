@@ -8,16 +8,16 @@
 export type PilotMood =
   | 'caught' //   the photo flash: pinprick pupils, a long scream, hands slapped to the cheeks
   | 'cheer' //    locked onto a ring: happy eyes, grin, hands up, hopping
-  | 'dizzy' //    just bonked something: spinning eyes, tongue lolling, wheel spinning free
+  | 'dizzy' //    just bonked something: scarf over one eye, one hand lifts it
   | 'panic' //    a detector sees the saucer: ducks behind the wheel, huge eyes, gritted teeth, sweat
-  | 'phew' //     slipped out of sight with the fuse half-burnt: eyes shut, cheeks puffed
+  | 'phew' //     slipped out of sight with the fuse half-burnt: checks left and right before sitting back up
   | 'innocent' // respawned after a photo: half-lidded eyes, whistling, nothing to see here
   | 'turn' //     a sharp turn: wheel cranked, body thrown sideways, cheeks squashed, tongue out
   | 'zoom' //     flat out: face pushed back, manic grin
   | 'bored' //    parked a while: heavy lids
   | 'yawn' //     parked longer: a big yawn
-  | 'pick' //     parked longer still: one hand off the wheel, finger up the nose
-  | 'cruise'; //  default: tongue out in concentration
+  | 'tidy' //     parked longer still: straightens the scarf and frees a bent antenna
+  | 'cruise'; //  default: small open smile
 
 export type PilotEyes = 'open' | 'wide' | 'spin' | 'x' | 'shut' | 'squeeze' | 'happy' | 'lid';
 export type PilotMouth = 'tongue' | 'grin' | 'open' | 'teeth' | 'wavy' | 'whistle' | 'puff';
@@ -49,11 +49,11 @@ export const PILOT = {
   parked: 25,
   /** Parked this long before boredom sets in (s). */
   boredAfter: 2.2,
-  /** The parked loop after boredom: bored, yawn, bored, pick (s, cumulative ends). */
+  /** The parked loop after boredom: bored, yawn, bored, scarf adjustment (s, cumulative ends). */
   yawnAt: 0.8,
   yawnEnd: 2.4,
-  pickAt: 4.2,
-  pickEnd: 6.6,
+  tidyAt: 4.2,
+  tidyEnd: 6.6,
   loop: 7.6,
   /** Heading turn rate (rad/s) that counts as a sharp turn, above `turnSpeed` px/s. */
   turnRate: 2.4,
@@ -95,7 +95,7 @@ export class Pilot {
   /** Seconds in the current mood. */
   moodT = 0;
   eyes: PilotEyes = 'open';
-  mouth: PilotMouth = 'tongue';
+  mouth: PilotMouth = 'grin';
   /** 0..1 how open the 'open' mouth is (talking flaps, yawns, screams). */
   mouthOpen = 0;
   /** Wheel rotation (rad, + = clockwise = turning right on screen). */
@@ -120,8 +120,10 @@ export class Pilot {
   spin = 0;
   /** Vertical hop (px, negative = up). */
   hop = 0;
-  /** 0..1 left hand off the wheel towards the nose (pick). */
-  pick = 0;
+  /** Scarf rotation from its resting direction. The tip follows the pilot a beat late. */
+  scarfAngle = 0;
+  /** Left hand reaches for the loose end on a bump or to straighten the knot. */
+  scarfHand = 0;
   /** 0..1 both hands off the wheel, up in the air (cheer). */
   handsUp = 0;
   /** 0..1 both hands slapped to the cheeks (caught). */
@@ -153,7 +155,7 @@ export class Pilot {
     this.moodT = 0;
     this.wheel = this.lean = this.duck = this.squash = this.lookX = this.lookY = this.tongue = 0;
     this.antL = this.antR = this.antLv = this.antRv = 0;
-    this.spin = this.hop = this.pick = this.handsUp = this.palms = this.shake = this.stars = 0;
+    this.scarfAngle = this.spin = this.hop = this.scarfHand = this.handsUp = this.palms = this.shake = this.stars = 0;
     this.sweat = -1;
     this.turnRate = this.turnHold = this.dizzyT = this.phewT = this.parkedT = this.peakSus = 0;
     this.wasExposed = false;
@@ -217,7 +219,7 @@ export class Pilot {
     else if (speed > PILOT.maxSpeed * PILOT.zoomFrac) mood = 'zoom';
     else if (this.parkedT > PILOT.boredAfter) {
       const p = (this.parkedT - PILOT.boredAfter) % PILOT.loop;
-      mood = p >= PILOT.yawnAt && p < PILOT.yawnEnd ? 'yawn' : p >= PILOT.pickAt && p < PILOT.pickEnd ? 'pick' : 'bored';
+      mood = p >= PILOT.yawnAt && p < PILOT.yawnEnd ? 'yawn' : p >= PILOT.tidyAt && p < PILOT.tidyEnd ? 'tidy' : 'bored';
     } else mood = 'cruise';
     if (mood !== this.mood) {
       this.mood = mood;
@@ -232,11 +234,10 @@ export class Pilot {
     const mt = this.moodT;
     const t = this.t;
 
-    // wheel follows the turn; spins free when dizzy, jitters when panicking
+    // Keep the steering hand on the wheel even while the other retrieves the scarf.
     let wheelTo = clamp(this.turnRate * 0.32, -2.2, 2.2);
     if (m === 'caught' || m === 'cheer') wheelTo = 0;
-    if (m === 'dizzy' && !rm) this.wheel += 9 * dt;
-    else this.wheel += (wheelTo - this.wheel) * ease(m === 'turn' ? 16 : 9, dt);
+    this.wheel += (wheelTo - this.wheel) * ease(m === 'turn' ? 16 : 9, dt);
     if (rm) this.wheel = clamp(this.wheel, -0.6, 0.6);
 
     // thrown sideways, away from the saucer's sideways acceleration (out of a turn, back on a shove)
@@ -245,7 +246,9 @@ export class Pilot {
     const sqTo = m === 'turn' ? clamp(Math.abs(this.turnRate) / 6, 0.45, 1) : m === 'zoom' ? 0.35 : 0;
     this.squash += (sqTo - this.squash) * ease(12, dt);
 
-    const duckTo = m === 'panic' ? 0.45 + 0.55 * clamp(inp.sus, 0, 1) : m === 'caught' ? 0.2 : 0;
+    const tidying = m === 'tidy' && mt < 1.48;
+    const checking = m === 'phew' && mt < 0.58;
+    const duckTo = checking ? 0.8 : m === 'panic' ? 0.45 + 0.55 * clamp(inp.sus, 0, 1) : m === 'caught' ? 0.2 : 0;
     this.duck += (duckTo - this.duck) * ease(14, dt);
 
     // eyes look where the saucer is going; panic stares straight out
@@ -253,9 +256,10 @@ export class Pilot {
     let ly = speed > 30 ? clamp(inp.vy / 300, -1, 1) : 0;
     if (m === 'panic') ((lx = 0), (ly = -0.2));
     if (m === 'bored' || m === 'yawn' || m === 'innocent') ((lx = Math.sin(t * 0.7) * 0.6), (ly = -0.5));
+    if (checking) lx = mt < 0.28 ? -1 : 1;
     if (rm) ((lx = 0), (ly = 0));
-    this.lookX += (lx - this.lookX) * ease(10, dt);
-    this.lookY += (ly - this.lookY) * ease(10, dt);
+    this.lookX += (lx - this.lookX) * ease(26, dt);
+    this.lookY += (ly - this.lookY) * ease(26, dt);
     this.tongue += (clamp(this.wheel * 0.7 + this.lean, -1, 1) - this.tongue) * ease(8, dt);
 
     // antennae: damped springs dragged by the saucer's acceleration (they lag, then boing)
@@ -269,8 +273,9 @@ export class Pilot {
       const splay = clamp(ay * 0.0003, -0.4, 0.4);
       const wave = m === 'cheer' ? Math.sin(t * 16) * 0.35 : 0;
       const tremble = m === 'panic' ? Math.sin(t * 47) * 0.06 : 0;
-      const droop = m === 'bored' || m === 'yawn' ? 0.35 : 0;
-      const restL = -droop + wave + tremble - splay;
+      const droop = m === 'panic' || checking ? 0.78 : m === 'bored' || m === 'yawn' ? 0.35 : 0;
+      const tucked = tidying ? 1.25 : 0;
+      const restL = -tucked - droop + wave + tremble - splay;
       const restR = droop - wave + tremble + splay;
       this.antLv += (-stiff * (this.antL - restL) - damp * this.antLv + push) * dt;
       this.antRv += (-stiff * (this.antR - restR) - damp * this.antRv + push) * dt;
@@ -283,8 +288,12 @@ export class Pilot {
     this.hop = rm ? 0 : m === 'cheer' ? -Math.abs(Math.sin(mt * 9)) * 3.5 : m === 'zoom' ? Math.sin(t * 31) * 0.5 : 0;
     this.shake = rm || m !== 'panic' ? 0 : Math.sin(t * 61) * 0.7;
     this.sweat = m === 'panic' ? (rm ? 0.3 : (mt * 1.6) % 1) : -1;
-    const pickTo = m === 'pick' ? 1 : 0;
-    this.pick += (pickTo - this.pick) * ease(7, dt);
+    const flipped = m === 'dizzy' && mt < 0.66;
+    const lift = flipped ? 2.05 : tidying ? 0.48 : 0;
+    const drift = clamp(this.lean * 0.5 + inp.vy / 850, -0.65, 0.65);
+    this.scarfAngle = rm ? 0 : this.scarfAngle + (lift + drift - this.scarfAngle) * ease(flipped ? 22 : 5, dt);
+    const reach = tidying || (m === 'dizzy' && mt > 0.26 && mt < 0.86) ? 1 : 0;
+    this.scarfHand += (reach - this.scarfHand) * ease(12, dt);
     this.handsUp += ((m === 'cheer' ? 1 : 0) - this.handsUp) * ease(14, dt);
     // the photo is taken on the first caught frame, so the scream pose snaps in
     this.palms = m === 'caught' ? 1 : this.palms * (1 - ease(18, dt));
@@ -310,7 +319,7 @@ export class Pilot {
         this.mouth = 'teeth';
         break;
       case 'phew':
-        this.eyes = 'shut';
+        this.eyes = checking ? 'open' : 'shut';
         this.mouth = 'puff';
         break;
       case 'innocent':
@@ -322,9 +331,9 @@ export class Pilot {
         this.mouth = 'grin';
         break;
       case 'bored':
-      case 'pick':
+      case 'tidy':
         this.eyes = 'lid';
-        this.mouth = m === 'pick' ? 'tongue' : 'wavy';
+        this.mouth = m === 'tidy' ? 'grin' : 'wavy';
         break;
       case 'yawn': {
         const k = mt / (PILOT.yawnEnd - PILOT.yawnAt);
@@ -335,7 +344,7 @@ export class Pilot {
       }
       default:
         this.eyes = blink ? 'shut' : 'open';
-        this.mouth = 'tongue';
+        this.mouth = m === 'turn' ? 'tongue' : 'grin';
     }
     // Zib's lines come out of this mouth
     if (inp.talking && (m === 'cruise' || m === 'turn' || m === 'bored' || m === 'innocent' || m === 'phew' || m === 'zoom')) {

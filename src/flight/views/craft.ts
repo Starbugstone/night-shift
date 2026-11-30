@@ -26,7 +26,7 @@ const SIZE = FLIGHT_HUD.saucer;
 const SHIELD_R = SIZE / 2 + 15;
 const RIM_COUNT = 10;
 /** The cockpit sits a little above the hull's centre (where the art draws its dome). */
-const DOME_Y = -2;
+const DOME_Y = -6;
 const COLLAR_R = DOME_R + 6;
 /** Rim lamps: radius and y offset, matching the art's lamp ring. */
 const LAMP_R = SIZE * LAMP_RING.r;
@@ -319,17 +319,10 @@ function paintGlass(g: CanvasRenderingContext2D): void {
   g.fill();
   g.lineCap = 'round';
   g.beginPath();
-  g.arc(0, 0, R * 0.8, Math.PI * 1.08, Math.PI * 1.42);
+  g.arc(0, 0, R * 0.92, Math.PI * 1.08, Math.PI * 1.31);
   g.strokeStyle = 'rgba(255,255,255,0.6)';
   g.lineWidth = 3.5;
   g.stroke();
-  g.beginPath();
-  g.arc(0, 0, R * 0.8, Math.PI * 1.5, Math.PI * 1.56);
-  g.stroke();
-  g.beginPath();
-  g.arc(R * 0.42, R * 0.5, 2, 0, TAU);
-  g.fillStyle = 'rgba(255,255,255,0.4)';
-  g.fill();
   g.beginPath();
   g.arc(0, 0, R, 0, TAU);
   g.strokeStyle = 'rgba(216,255,235,0.55)';

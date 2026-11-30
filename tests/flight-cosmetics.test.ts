@@ -57,7 +57,7 @@ function fly(level: LevelDef, look: SaucerLook): string {
   };
   const shift = level;
   const scene = new DeepFlightScene({ ctx, level: shift, run: new DeepRun(shift, workOrderNumber(level.id) - 1), onLocked() {}, onSunrise() {}, onQuotaMet() {}, onQuit() {} });
-  void scene.view;
+  expect(scene.view.getChildByLabel('zib-scarf-tail', true), level.id).toBeTruthy();
   const trace: string[] = [];
   for (let f = 0; f < FRAMES; f++) {
     const t = f * DT;

@@ -17,7 +17,7 @@ The entire Grimsby night beat is staffed by two people: an exhausted middle mana
 ### Main cast
 
 #### Intern Zib (the player)
-- **Who:** A wide-eyed, green, over-caffeinated junior intern on their first solo night rotation. Flies with their tongue poking out, picks their nose when parked (`src/flight/pilot.ts`), and treats Earth like a weird, fragile thrift shop.
+- **Who:** A wide-eyed, green, over-caffeinated junior intern on their first solo night rotation. Leans into turns and straightens their pink-and-gold scarf when parked (`src/flight/pilot.ts`), and treats Earth like a weird, fragile thrift shop.
 - **What Zib wants:** **A permanent badge, a paid contract, and their own parking ring** — mostly so their mother stops phoning Head Office to ask if Zib is eating enough and whether saucers have airbags.
 - **Comic flaw:** Enthusiastic, polite, and mildly kleptomaniac. Zib cries over a stolen UFO snow globe, puts a hospital bedpan on their head, names a set of stolen dentures "Gary," and polishes a silver butt plug assuming it is a decorative probe.
 - **Arc:** Starts terrified of headlights and desperate for Vrell's approval (L1–L2) → discovers genuine pride in pulling off impossible shifts while leaving a chaotic trail of souvenirs (L3–L5) → realizes the Bureau's rules are ridiculous *and* that Vrell is secretly covering for them (L6–L7) → outsmarts a billion-glorb rival firm with sheer stubbornness and wins real respect and an actual salary (L8) → saves Grimsby and gets their own parking ring (2199).
