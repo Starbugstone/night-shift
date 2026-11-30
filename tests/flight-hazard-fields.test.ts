@@ -86,11 +86,12 @@ describe('hazard fields of the maps the deep engine already flew', () => {
   });
 
   for (const { id, level } of maps()) {
-  it(`${id} samples the same frames as before the merge`, () => runs.check('fields', id, () => {
+  it(`${id} samples the same frames as before the merge`, () => runs.check('fields', id, (done) => {
     const now = entryOf(level);
     const retuned = `${id}: its hazard definitions changed since the fixture was taken. If that was on purpose, its new entry is ${JSON.stringify(now)}`;
     expect(now.defs, retuned).toBe(before[id]!.defs);
     expect(now.frames, `${id}: the same hazard definitions now sample differently`).toBe(before[id]!.frames);
+    done();
   }));
   }
 });

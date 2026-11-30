@@ -233,9 +233,11 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
   /** Counts the levels the case below checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
   const runs = levelRuns({ pickups: LEVELS });
   it('every level in LEVELS draws each map pickup with PickupLook and catches it the same way', () => {
-    const bad = LEVELS.flatMap((level) => runs.check('pickups', level.id, () => checkLevel(level)));
+    for (const level of LEVELS) runs.check('pickups', level.id, (done) => {
+      expect(checkLevel(level), level.id).toEqual([]);
+      done();
+    });
     const kinds = new Set(LEVELS.flatMap((level) => expectedPickups(level).map((p) => p.kind)));
-    expect(bad).toEqual([]);
     // the walk met every kind there is
     expect([...kinds].sort()).toEqual(['ape', 'time_car', 'town']);
   }, SIM_BUDGET);

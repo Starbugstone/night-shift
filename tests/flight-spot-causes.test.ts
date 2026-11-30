@@ -73,7 +73,7 @@ const runs = levelRuns<string>({ detectors: LEVELS, themes: LEVELS, resolve: LEV
 
 /** Runs `check` on every detector of every level in LEVELS, counting each level as `family`. */
 function eachSpot(family: string, check: (s: Spot) => void): void {
-  for (const level of LEVELS) runs.check(family, level.id, () => { for (const s of spotsOf(level)) check(s); });
+  for (const level of LEVELS) runs.check(family, level.id, (done) => { for (const s of spotsOf(level)) check(s); done(); });
 }
 
 const where = (s: Spot): string => `${s.level.id} hazard ${s.index} (${s.type}${s.skin ? ':' + s.skin : ''} -> ${s.cause})`;
@@ -82,15 +82,16 @@ describe('spot causes on the maps', () => {
   it('finds the detectors and every map in LEVELS, the training shifts included', () => {
     const types = detectorTypes();
     for (const t of ['car', 'watcher', 'camera', 'steward', 'dog'] as const) expect(types.has(t), t).toBe(true);
-    for (const level of LEVELS) runs.check('detectors', level.id, () => expect(spotsOf(level).length, `${level.id} has a detector`).toBeGreaterThan(0));
+    for (const level of LEVELS) runs.check('detectors', level.id, (done) => { expect(spotsOf(level).length, `${level.id} has a detector`).toBeGreaterThan(0); done(); });
   });
 
   it('classifies every cause and every map theme', () => {
     for (const cause of SPOT_CAUSES) {
       expect(MODERN_CAUSES.has(cause) || HOME[cause] !== undefined, `${cause}: add it to MODERN_CAUSES or HOME`).toBe(true);
     }
-    for (const level of LEVELS) runs.check('themes', level.id, () => {
+    for (const level of LEVELS) runs.check('themes', level.id, (done) => {
       expect(MODERN.has(level.map.theme) || PERIOD.has(level.map.theme), `${level.id}: classify theme ${level.map.theme}`).toBe(true);
+      done();
     });
   });
 

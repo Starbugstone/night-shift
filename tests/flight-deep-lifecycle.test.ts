@@ -47,7 +47,7 @@ const runs = levelRuns({ sighting: LEVELS, delivery: TIMED, opener: TIMED.filter
 
 describe('a sighting counts when it happens', () => {
   for (const lv of DEEP) {
-  it(lv.id, () => runs.check('sighting', lv.id, () => {
+  it(lv.id, () => runs.check('sighting', lv.id, (done) => {
     const { ctx, run, scene, onSunrise } = flight(lv);
     const finite = Number.isFinite(run.budget);
     scene.update(DT);
@@ -61,13 +61,14 @@ describe('a sighting counts when it happens', () => {
       // the deadline came while the card was up: the report still has the sighting
       expect(onSunrise).toHaveBeenCalledOnce();
       expect(run.summary().spotted).toBe(1);
-      return;
+    } else {
+      expect(scene.st).toBeGreaterThan(SPOT_SKIP);
+      Object.assign(ctx.pointer, { down: true, pressed: true });
+      scene.update(DT);
+      expect(scene.state).toBe('fly');
+      expect(run.spotted).toBe(1);
     }
-    expect(scene.st).toBeGreaterThan(SPOT_SKIP);
-    Object.assign(ctx.pointer, { down: true, pressed: true });
-    scene.update(DT);
-    expect(scene.state).toBe('fly');
-    expect(run.spotted).toBe(1);
+    done();
   }));
   }
 
@@ -89,7 +90,7 @@ describe('a sighting counts when it happens', () => {
 describe('an accepted delivery is safe from the deadline', () => {
   const timed = DEEP.filter((lv) => Number.isFinite(lv.budgetSec));
   for (const lv of timed) {
-  it(lv.id, () => runs.check('delivery', lv.id, () => {
+  it(lv.id, () => runs.check('delivery', lv.id, (done) => {
     for (const delivered of [true, false]) {
       const run = new DeepRun(lv, workOrderNumber(lv.id) - 1);
       const target = lv.map.targets.findIndex((tg) => tg.entries.length > 0);
@@ -109,6 +110,7 @@ describe('an accepted delivery is safe from the deadline', () => {
         expect(inner.update).toHaveBeenCalledTimes(3 * 60 + 1);
       }
     }
+    done();
   }));
   }
 });
@@ -128,7 +130,7 @@ describe('the deadline warning cuts in over every shift opener', () => {
     expect(timedOpeners.some((lv) => lv.id === 'level12')).toBe(true);
   });
   for (const lv of timedOpeners) {
-  it(lv.id, () => runs.check('opener', lv.id, () => {
+  it(lv.id, () => runs.check('opener', lv.id, (done) => {
     const { run, scene, onSunrise } = flight(lv);
     const zib = tr().humor.deepZib as unknown as Record<string, readonly string[]>;
     const opener = zib[deepStartEvent(lv.id)!]!;
@@ -148,6 +150,7 @@ describe('the deadline warning cuts in over every shift opener', () => {
       if (scene.zibText !== warning) { cut.push(`${(i * DT).toFixed(2)} s: ${scene.zibText}`); break; }
     }
     expect(cut, 'the warning was cut while being read').toEqual([]);
+    done();
   }));
   }
 });

@@ -152,8 +152,9 @@ describe('target portraits', () => {
   /** Counts the levels the case below checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
   const runs = levelRuns({ heads: LEVELS });
   it('every target in LEVELS (the training shifts included) names a head that is in the manifest', () => {
-    for (const lv of LEVELS) runs.check('heads', lv.id, () => {
+    for (const lv of LEVELS) runs.check('heads', lv.id, (done) => {
       for (const t of lv.map.targets) expect(ART[targetHeadKey(t)], `${lv.id} ${t.short}`).toBeDefined();
+      done();
     });
   });
 });

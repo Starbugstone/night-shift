@@ -99,7 +99,7 @@ describe('verse card on every recital level', () => {
   });
 
   for (const [id, lang, level] of RECITAL_LEVELS.flatMap(level => (['en', 'fr'] as Lang[]).map(lang => [level.id, lang, level] as const))) {
-  it(`${id} stays up for readSeconds() and hides at expiry (${lang})`, () => runs.check(`verse ${lang}`, id, () => {
+  it(`${id} stays up for readSeconds() and hides at expiry (${lang})`, () => runs.check(`verse ${lang}`, id, (done) => {
     setLang(lang);
     const short: string[] = [];
     const late: string[] = [];
@@ -119,11 +119,12 @@ describe('verse card on every recital level', () => {
     expect(total, 'no verse was read: the spots no longer reach a poet').toBeGreaterThan(20);
     expect(short, 'hidden with reading time left').toEqual([]);
     expect(late, 'still up after the reading time').toEqual([]);
+    done();
   }), SIM_BUDGET);
   }
 
   for (const level of RECITAL_LEVELS) {
-  it(`${level.id}: a sighting drops the verse instead of resuming it after the respawn`, () => runs.check('sighting', level.id, () => {
+  it(`${level.id}: a sighting drops the verse instead of resuming it after the respawn`, () => runs.check('sighting', level.id, (done) => {
     // the first hover spot where a poet starts reading
     let reading: ReturnType<typeof hover> | null = null;
     for (const [x, y] of spots(level)) {
@@ -149,6 +150,7 @@ describe('verse card on every recital level', () => {
     step(false);
     view.sync(cam);
     expect(view.bubble.visible).toBe(false);
+    done();
   }));
   }
 });

@@ -437,7 +437,7 @@ describe('optional map collectibles', () => {
     expect(validateSave({ levels: { level2: { mapCollectible: '__proto__' } } }).levels.level2.mapCollectible).toBeUndefined();
     // Every level's collectible id (L2's included: one report builder since the merge) round-trips and stays recorded on skipped replays
     let cur = reloaded;
-    for (const lv of COLLECTING) runs.check('roundtrip', lv.id, () => {
+    for (const lv of COLLECTING) runs.check('roundtrip', lv.id, (done) => {
       const id = lv.map.collectible!.id;
       const got = applyDeepRun(cur, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: id });
       expect(writeSave(store, got.save)).toBe(true);
@@ -446,6 +446,7 @@ describe('optional map collectibles', () => {
       const skipped = applyDeepRun(back, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false });
       expect(skipped.save.levels[lv.id].mapCollectible, `${lv.id} kept after skip`).toBe(id);
       cur = skipped.save;
+      done();
     });
   });
 });

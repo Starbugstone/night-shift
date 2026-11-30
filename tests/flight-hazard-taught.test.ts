@@ -87,13 +87,14 @@ function optionalFields(): Set<string> {
   const count = new Map<string, number>();
   const fields = new Map<string, Map<string, number>>();
   // every level in LEVELS: L1 and L2 fly the one engine and list their hazards as every level does since the merge
-  for (const l of LEVELS) runs.check('optional', l.id, () => {
+  for (const l of LEVELS) runs.check('optional', l.id, (done) => {
     for (const h of l.map.hazards) {
       count.set(h.type, (count.get(h.type) ?? 0) + 1);
       const m = fields.get(h.type) ?? new Map<string, number>();
       fields.set(h.type, m);
       for (const [k, v] of Object.entries(h)) if (v !== undefined) m.set(k, (m.get(k) ?? 0) + 1);
     }
+    done();
   });
   const out = new Set<string>();
   for (const [type, m] of fields) for (const [k, n] of m) if (n < count.get(type)!) out.add(`${type}.${k}`);
@@ -116,7 +117,7 @@ function firstUse(levels: readonly LevelDef[], family?: 'verdict' | 'found' | 'u
   const first = new Map<string, string>();
   for (const l of levels) {
     const walk = (): void => { for (const f of featuresOf(l, optional)) if (!first.has(f)) first.set(f, l.id); };
-    if (family) runs.check(family, l.id, walk);
+    if (family) runs.check(family, l.id, (done) => { walk(); done(); });
     else walk();
   }
   return first;

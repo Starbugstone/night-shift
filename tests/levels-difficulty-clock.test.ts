@@ -67,7 +67,7 @@ const runs = levelRuns({ clock: LEVELS });
 describe('the difficulty model charges room time like the game', () => {
   for (const level of deep) {
     const rooms = level.map.targets.flatMap((target, t) => target.troop ? [] : target.entries.map((entry, e) => ({ roomId: entry.roomId as RoomId, t, e })));
-    it(`${level.id}: every room charges the same shift time in the model and in the game`, () => runs.check('clock', level.id, () => {
+    it(`${level.id}: every room charges the same shift time in the model and in the game`, () => runs.check('clock', level.id, (done) => {
       const off: string[] = [];
       for (const { roomId, t, e } of rooms) {
         for (const profile of [PROFILES.skilled, PROFILES.casual]) {
@@ -80,6 +80,7 @@ describe('the difficulty model charges room time like the game', () => {
         }
       }
       expect(off).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 });

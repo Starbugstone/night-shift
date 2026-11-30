@@ -223,18 +223,20 @@ describe('flight lessons follow their hazards', () => {
     const lesson = FLIGHT_LESSONS[level.id];
     if (!lesson) continue;
     describe(`${level.id}: ${lesson.tip()}`, () => {
-      it(`has a ${lesson.hazard} on its map`, () => runs.check('hazard', level.id, () => {
+      it(`has a ${lesson.hazard} on its map`, () => runs.check('hazard', level.id, (done) => {
         expect(level.map.hazards.some(d => d.type === lesson.hazard)).toBe(true);
+        done();
       }));
 
-      it('shows on the first playable approach, before the saucer meets the hazard', () => runs.check('first', level.id, () => {
+      it('shows on the first playable approach, before the saucer meets the hazard', () => runs.check('first', level.id, (done) => {
         const log = playRoute(level, lesson);
         expect(log.shown, `never shown on the autopilot shift (met at ${log.met?.toFixed(2)} s, ${log.where})`).not.toBeNull();
         if (log.met !== null) expect(log.shown!, `met at ${log.met.toFixed(2)} s (${log.where}) before the tip showed`).toBeLessThanOrEqual(log.met);
+        done();
       }));
 
       // v0.2 council R2 (Fable): L5 spawns in a lighthouse shadow, so the tip flashed for 0.48 s and retired
-      it('never retires before its tip has been on screen for its reading time', () => runs.check('retire', level.id, () => {
+      it('never retires before its tip has been on screen for its reading time', () => runs.check('retire', level.id, (done) => {
         const sim = new DeepFlightSim(level.map, new Set(), 0);
         sim.place(level.map.start.x, level.map.start.y, 0.4);
         const ap = new FlightAutopilot(sim);
@@ -256,12 +258,13 @@ describe('flight lessons follow their hazards', () => {
           const st = flightLessonState(run);
           if (st?.spent) {
             expect(st.shownSec, `retired after ${st.shownSec.toFixed(2)} s of ${need.toFixed(1)} s`).toBeGreaterThanOrEqual(need - 0.05);
-            return;
+            break;
           }
         }
+        done();
       }));
 
-      it('a tip that comes up stays for its hold: no showing ends in flight sooner (EN, FR)', () => runs.check('hold', level.id, () => {
+      it('a tip that comes up stays for its hold: no showing ends in flight sooner (EN, FR)', () => runs.check('hold', level.id, (done) => {
         const lang = getLang();
         const short: string[] = [];
         const repeats: string[] = [];
@@ -285,13 +288,17 @@ describe('flight lessons follow their hazards', () => {
         }
         expect(short).toEqual([]);
         expect(repeats).toEqual([]);
+        done();
       }));
 
-      it('stays quiet at the spawn when the spawn is far from the hazard', () => runs.check('quiet', level.id, () => {
-        if (nearSpawn(level, lesson)) return;
-        const sim = new DeepFlightSim(level.map, new Set(), 0);
-        sim.place(level.map.start.x, level.map.start.y, 0.4);
-        expect(flightLesson(fakeScene(level, sim, { legs: 0 }))).toBe('');
+      it('stays quiet at the spawn when the spawn is far from the hazard', () => runs.check('quiet', level.id, (done) => {
+        // a spawn next to its hazard may show the tip at once: nothing to check there (no early return: R11 Sol P2)
+        if (!nearSpawn(level, lesson)) {
+          const sim = new DeepFlightSim(level.map, new Set(), 0);
+          sim.place(level.map.start.x, level.map.start.y, 0.4);
+          expect(flightLesson(fakeScene(level, sim, { legs: 0 }))).toBe('');
+        }
+        done();
       }));
     });
   }

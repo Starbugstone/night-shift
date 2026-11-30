@@ -383,7 +383,7 @@ describe('route pills on the real flight view', () => {
   });
 
   for (const level of deep) {
-    it(`${level.id}: no shown pill covers a solid line or strays from its ring (EN, FR)`, () => runs.check('shift', level.id, () => {
+    it(`${level.id}: no shown pill covers a solid line or strays from its ring (EN, FR)`, () => runs.check('shift', level.id, (done) => {
       const out = fresh();
       const lang = getLang();
       try {
@@ -403,10 +403,11 @@ describe('route pills on the real flight view', () => {
       expect(shortLocks(out)).toEqual([]);
       FLICKERS.push(...out.flickers.map(f => `default ${f}`));
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
+      done();
     }), SIM_BUDGET);
 
     // round 5 (Fable): the floor for every ring a player can lock, not only the autopilot's choice
-    it(`${level.id}: every entry ring, the autopilot steered to it, showed its pill before the lock (EN, FR)`, () => runs.check('steered', level.id, () => {
+    it(`${level.id}: every entry ring, the autopilot steered to it, showed its pill before the lock (EN, FR)`, () => runs.check('steered', level.id, (done) => {
       const out = fresh();
       const missing = flySteered(level, out);
       for (const l of out.locks) STEERED.push(`${level.id}\t${l.key}\t${l.room}\t${l.shown.toFixed(2)}\t${l.on.toFixed(2)}\t${l.need.toFixed(2)}`);
@@ -418,6 +419,7 @@ describe('route pills on the real flight view', () => {
       expect(out.far.slice(0, 6)).toEqual([]);
       expect(shortLocks(out)).toEqual([]);
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 
@@ -604,7 +606,7 @@ describe('route pills on the real flight view', () => {
     const lang = getLang();
     const gaps: string[] = [];
     try {
-      for (const level of deep) runs.check('launch', level.id, () => {
+      for (const level of deep) runs.check('launch', level.id, (done) => {
         const seen = new Map<string, Map<string, number>>();
         for (const l of LANGS) {
           setLang(l);
@@ -619,6 +621,7 @@ describe('route pills on the real flight view', () => {
             if (Math.abs(a - b) > 0.5) gaps.push(`${level.id} ${ring}: pill shown ${a.toFixed(2)} s in en, ${b.toFixed(2)} s in ${l}`);
           }
         }
+        done();
       });
     } finally {
       setLang(lang);

@@ -6,6 +6,11 @@
 // `REGISTERED.push(level.id)` and before `it(...)` removed six pill-view cases while the walk check still passed. So a
 // guard counts a level only inside the test body that checks it, once that check has returned (`levelRuns`), and an
 // `afterAll` checks every case family ran on every level.
+//
+// Release council R11 (Sol P2): returning was not enough either. An early `return` for single-target levels inside the
+// pill-view body, or an empty body, still counted the level. So a body ends with an explicit `done()` after its checks,
+// and a level counts only when the body called it and then returned. tests/shell-training-exclusions.test.ts checks
+// in the source that every walker body ends with `done()` and has no `return` before it.
 import { afterAll, expect, onTestFinished } from 'vitest';
 import { LEVELS } from '../src/levels/levels';
 
@@ -29,34 +34,46 @@ export function levelRunProblems(of: Readonly<Record<string, readonly { readonly
   return bad;
 }
 
+/** The completion signal of a level's check: the last statement of the body, after every assertion. */
+export type LevelDone = () => void;
+
 /** Counts the levels a cross-level guard really checked, per case family. */
 export interface LevelRuns<F extends string> {
   /**
-   * Runs `body`, the check of level `id` for `family`, and counts the level once `body` returns (or its promise
-   * resolves). Call it inside the test body: called at registration (outside a test) it throws.
+   * Runs `body`, the check of level `id` for `family`, and counts the level once `body` has called `done()` and then
+   * returned (or its promise resolved). A body that returns without calling `done()` (an early `return`, an empty
+   * body) throws, and the afterAll names its family and level. Call it inside the test body: called at registration
+   * (outside a test) it throws.
    */
-  check<T>(family: F, id: string, body: () => T): T;
+  check<T>(family: F, id: string, body: (done: LevelDone) => T): T;
   /** The ids each family has counted so far (for the mutation checks). */
   readonly ran: ReadonlyMap<F, readonly string[]>;
+  /** `family: id` of each body that returned without calling `done()` (for the mutation checks). */
+  readonly unsignalled: readonly string[];
+  /**
+   * What is wrong so far: each body that returned without `done()`, then (unless a counted case already failed, which
+   * makes the file red anyway) each level a family never ran and each stray. The afterAll of `levelRuns` checks it.
+   */
+  problems(): string[];
 }
 
 /**
- * Sets up the run count of a cross-level guard: `of` names each case family and the levels it must run (LEVELS, or a
- * filter of LEVELS by level data, never a list of level ids). Registers an `afterAll` in the calling suite that fails
- * unless every family ran exactly its levels. A level whose case was skipped (`continue` before `it`, `it.skip`, a
- * `-t` filter) or cut short counts as never walked. When a counted case already failed, the file is red anyway and the
- * levels it cut short are not reported again.
+ * The run count of `levelRuns` without its afterAll (the mutation checks use it): `of` names each case family and the
+ * levels it must run.
  */
-export function levelRuns<F extends string>(of: Readonly<Record<F, readonly { readonly id: string }[]>>): LevelRuns<F> {
+export function levelCounter<F extends string>(of: Readonly<Record<F, readonly { readonly id: string }[]>>): LevelRuns<F> {
   const ran = new Map<F, string[]>((Object.keys(of) as F[]).map((f) => [f, []]));
+  const unsignalled: string[] = [];
   let failed = false;
-  afterAll(() => {
-    if (failed) return;
-    expect(levelRunProblems(of, ran), 'every case family ran on every level in its list (counted inside the test bodies)').toEqual([]);
-  });
   return {
     ran,
-    check<T>(family: F, id: string, body: () => T): T {
+    unsignalled,
+    problems() {
+      // reported even when a case failed: a body that skipped its done() is the bug, not a side effect of another failure
+      const skipped = unsignalled.map((u) => `${u}: the check returned without calling done()`);
+      return failed ? skipped : [...skipped, ...levelRunProblems(of, ran)];
+    },
+    check<T>(family: F, id: string, body: (done: LevelDone) => T): T {
       const list = ran.get(family);
       if (!list) throw new Error(`levelRuns: no case family "${family}"`);
       try {
@@ -64,10 +81,31 @@ export function levelRuns<F extends string>(of: Readonly<Record<F, readonly { re
       } catch {
         throw new Error(`levelRuns: ${family} counted ${id} outside a test body. Count a level inside the test that checks it, never where the test is registered (R10 Sol P2)`);
       }
-      const out = body();
-      if (out instanceof Promise) return out.then((v: unknown) => { list.push(id); return v; }) as T;
-      list.push(id);
+      let signalled = false;
+      const count = (): void => {
+        if (signalled) { list.push(id); return; }
+        unsignalled.push(`${family}: ${id}`);
+        throw new Error(`levelRuns: the ${family} check of ${id} returned without calling done(). End the body with done(), after its assertions, and never return before it (R11 Sol P2)`);
+      };
+      const out = body(() => { signalled = true; });
+      if (out instanceof Promise) return out.then((v: unknown) => { count(); return v; }) as T;
+      count();
       return out;
     },
   };
+}
+
+/**
+ * Sets up the run count of a cross-level guard: `of` names each case family and the levels it must run (LEVELS, or a
+ * filter of LEVELS by level data listed with its reason in SUBSETS of tests/shell-training-exclusions.test.ts, never a
+ * list of level ids). Registers an `afterAll` in the calling suite that fails unless every family ran exactly its
+ * levels and every check ended with `done()`. A level whose case was skipped (`continue` before `it`, `it.skip`, a `-t`
+ * filter), cut short or left before `done()` counts as never walked.
+ */
+export function levelRuns<F extends string>(of: Readonly<Record<F, readonly { readonly id: string }[]>>): LevelRuns<F> {
+  const runs = levelCounter(of);
+  afterAll(() => {
+    expect(runs.problems(), 'every case family ran on every level in its list, each check ending with done() (counted inside the test bodies)').toEqual([]);
+  });
+  return runs;
 }

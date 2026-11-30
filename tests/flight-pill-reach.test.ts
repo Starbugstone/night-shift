@@ -132,7 +132,7 @@ describe('route pills stay next to their rings', () => {
   });
 
   for (const level of deep) {
-    it(`${level.id}: no shown pill is more than ${PILL_FAR} gaps from its ring, or across a solid line (EN, FR)`, () => runs.check('reach', level.id, () => {
+    it(`${level.id}: no shown pill is more than ${PILL_FAR} gaps from its ring, or across a solid line (EN, FR)`, () => runs.check('reach', level.id, (done) => {
       const samples = fly(level);
       expect(samples.length).toBeGreaterThan(5);
       const lang = getLang();
@@ -148,6 +148,7 @@ describe('route pills stay next to their rings', () => {
         setLang(lang);
       }
       expect(far.slice(0, 8)).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 

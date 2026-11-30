@@ -115,8 +115,9 @@ describe('every entry ring has a lock window without upgrades', () => {
   });
 
   for (const level of deep) {
-    it(`${level.id}: every entry ring can be timed (hover ${HOLD} s within ${SPOT_R} px of the centre)`, () => runs.check('lock', level.id, () => {
+    it(`${level.id}: every entry ring can be timed (hover ${HOLD} s within ${SPOT_R} px of the centre)`, () => runs.check('lock', level.id, (done) => {
       expect(faults(level.map)).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 

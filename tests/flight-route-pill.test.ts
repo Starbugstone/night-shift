@@ -97,7 +97,7 @@ describe('route pill placement', () => {
   });
 
   it('places disjoint entry labels while panning every work order in English and French', () => {
-    for (const level of LEVELS) runs.check('panning', level.id, () => {
+    for (const level of LEVELS) runs.check('panning', level.id, (done) => {
       const map = level.map;
       const entries = level.map.targets.flatMap(t => t.entries);
       for (const lang of LANGS) {
@@ -125,13 +125,14 @@ describe('route pill placement', () => {
           }
         }
       }
+      done();
     });
   });
 
   it('keeps every pill clear of the HUD, of every ring and of every other pill on screen', () => {
     const misses: string[] = [];
     // every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379)
-    for (const level of LEVELS) runs.check('clear', level.id, () => {
+    for (const level of LEVELS) runs.check('clear', level.id, (done) => {
       const m = level.map;
       const entries = m.targets.flatMap((tg) => tg.entries);
       for (const e of entries) {
@@ -156,6 +157,7 @@ describe('route pill placement', () => {
           }
         }
       }
+      done();
     });
     expect(misses).toEqual([]);
   });

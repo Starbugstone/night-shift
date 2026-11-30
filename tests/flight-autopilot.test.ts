@@ -56,17 +56,19 @@ describe('deep flight coverage', () => {
 
 for (const level of DEEP.filter((l) => !(l.id in OWN_DRIVER))) {
   describe(`${level.id} ${level.title}: flight legs`, () => {
-    it('the autopilot visits every target without being spotted', () => runs.check('visit', level.id, () => {
+    it('the autopilot visits every target without being spotted', () => runs.check('visit', level.id, (done) => {
       const r = runHeadless(level.map, [], autopilotController(), 400);
       log(`[autopilot ${level.id}] ${fmt(r)}`);
       overview(level, level.id, r);
       expect(r.spots, JSON.stringify(r.spots, null, 1)).toEqual([]);
       expect(r.done).toBe(true);
       expect(new Set(r.legs.map((l) => l.target)).size).toBe(level.map.targets.length);
+      done();
     }));
 
-    it('stops a naive beeline at each of the four start times', () => runs.check('beeline', level.id, () => {
+    it('stops a naive beeline at each of the four start times', () => runs.check('beeline', level.id, (done) => {
       expect(beelineFlight(level)).toBe(BEELINE_DELAYS.length);
+      done();
     }));
   });
 }

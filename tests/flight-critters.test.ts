@@ -368,7 +368,7 @@ describe('decor critters and detector animals (F20)', () => {
   });
 
   for (const level of LEVELS) {
-    it(`${level.id}: cats react harmlessly, animals that see you bark (EN, FR)`, () => runs.check('critters', level.id, () => {
+    it(`${level.id}: cats react harmlessly, animals that see you bark (EN, FR)`, () => runs.check('critters', level.id, (done) => {
       const cats: CatCheck = { cats: 0, problems: [] };
       const animals: AnimalCheck = { animals: 0, problems: [] };
       inLangs(() => {
@@ -377,6 +377,7 @@ describe('decor critters and detector animals (F20)', () => {
       });
       process.stdout.write(`[critters ${level.id}] ${cats.cats} cat checks, ${animals.animals} animal checks, ${cats.problems.length + animals.problems.length} problems\n`);
       expect([...cats.problems, ...animals.problems].slice(0, 8)).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 
@@ -432,7 +433,7 @@ describe('decor critters and detector animals (F20)', () => {
           return c >= 0 && this.defs[c]!.type === 'dog' ? c : -1;
         };
         // every level's dogs, L1's and L2's included (the one engine since the merge, 788c379)
-        for (const level of LEVELS) runs.check('dogs', level.id, () => {
+        for (const level of LEVELS) runs.check('dogs', level.id, (done) => {
           const dogs = level.map.hazards.filter((h) => h.type === 'dog').length;
           for (let k = 0; k < dogs; k++) {
             const alone: AnimalCheck = { animals: 0, problems: [] };
@@ -442,6 +443,7 @@ describe('decor critters and detector animals (F20)', () => {
             expect(alone.problems, `${level.id} dog ${k} alone`).toEqual([]);
             if (level.id === 'level11') expect(shipped.problems.some((p) => p.includes('no bark'))).toBe(true);
           }
+          done();
         });
       } finally {
         proto.barks = barks;

@@ -192,7 +192,7 @@ describe('route pills never hide a detector edge', () => {
   });
 
   for (const level of LEVELS) {
-    it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => runs.check('edges', level.id, () => {
+    it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => runs.check('edges', level.id, (done) => {
       const out: PillCheck = { meetings: 0, outlines: 0, hidden: [], frames: 0, delivered: 0 };
       // every level in LEVELS on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379)
       inLangs(() => flyDeep(level, 300, out));
@@ -201,6 +201,7 @@ describe('route pills never hide a detector edge', () => {
       process.stdout.write(`[pill-edges ${level.id}] ${out.frames} frames, ${out.delivered} rooms delivered: ${out.meetings} pill-frames meet a tell (${out.outlines} outline meetings), ${out.hidden.length} hidden\n`);
       expect(delivered, 'the autopilot flies the whole shift in both languages').toBeGreaterThanOrEqual(2 * level.map.targets.filter(t => t.entries.length > 0).length);
       expect(out.hidden.slice(0, 6)).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 

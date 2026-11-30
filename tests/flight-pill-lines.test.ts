@@ -106,7 +106,7 @@ describe('route pills keep off solid lines', () => {
   });
 
   for (const level of deep) {
-    it(`${level.id}: no pill covers a solid line at the launch or along the autopilot shift (EN, FR)`, () => runs.check('lines', level.id, () => {
+    it(`${level.id}: no pill covers a solid line at the launch or along the autopilot shift (EN, FR)`, () => runs.check('lines', level.id, (done) => {
       const samples = fly(level);
       expect(samples.length).toBeGreaterThan(5);
       const lang = getLang();
@@ -130,6 +130,7 @@ describe('route pills keep off solid lines', () => {
         setLang(lang);
       }
       expect(hits.slice(0, 8)).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 

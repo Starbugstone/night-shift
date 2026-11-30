@@ -137,7 +137,7 @@ describe('every level keeps its projector with its detectors reordered', () => {
   const runs = levelRuns({ projector: LEVELS });
 
   for (const level of levels) {
-  it(level.id, () => runs.check('projector', level.id, () => {
+  it(level.id, () => runs.check('projector', level.id, (done) => {
     const defs = level.map.hazards;
     const moved = new HazardField([DECOY_CAMERA, ...[...defs].reverse()]);
     const plain = new HazardField(defs);
@@ -146,19 +146,21 @@ describe('every level keeps its projector with its detectors reordered', () => {
     expect(count(plain)).toBe(projectors);
     expect(count(moved)).toBe(projectors);
     expect(projectorSees(moved, -1)).toBe(false);
-    if (!projectors) return;
-    // the saucer in the projector's beam: whichever index detects it, the applause follows the projector
-    const p = DRIVE_IN_PROJECTOR;
-    const x = p.x + Math.cos(p.base) * p.range * 0.5;
-    const y = p.y + Math.sin(p.base) * p.range * 0.5;
-    const lit = new Float64Array(64).fill(1);
-    for (const field of [plain, moved]) {
-      field.sample(0);
-      const cause = field.detect(x, y, lit);
-      expect(cause).toBeGreaterThanOrEqual(0);
-      expect(projectorSees(field, cause)).toBe(field.defs[cause] === p);
+    if (projectors) {
+      // the saucer in the projector's beam: whichever index detects it, the applause follows the projector
+      const p = DRIVE_IN_PROJECTOR;
+      const x = p.x + Math.cos(p.base) * p.range * 0.5;
+      const y = p.y + Math.sin(p.base) * p.range * 0.5;
+      const lit = new Float64Array(64).fill(1);
+      for (const field of [plain, moved]) {
+        field.sample(0);
+        const cause = field.detect(x, y, lit);
+        expect(cause).toBeGreaterThanOrEqual(0);
+        expect(projectorSees(field, cause)).toBe(field.defs[cause] === p);
+      }
+      expect(projectorSees(moved, moved.defs.indexOf(p))).toBe(true);
     }
-    expect(projectorSees(moved, moved.defs.indexOf(p))).toBe(true);
+    done();
   }));
   }
 
@@ -186,12 +188,13 @@ describe('every level keeps its recital audience with its detectors reordered (r
   });
 
   for (const level of levels) {
-  it(`${level.id}: each listener keeps the same recital`, () => runs.check('listeners', level.id, () => {
+  it(`${level.id}: each listener keeps the same recital`, () => runs.check('listeners', level.id, (done) => {
     const defs = level.map.hazards;
     for (const moved of [[DECOY_WIRE, ...[...defs].reverse()], [...defs].reverse()]) {
       const want = listenerRecitals(defs).map(i => (i >= 0 ? defs[i] : null));
       expect(listenerRecitals(moved).map(i => (i >= 0 ? moved[i] : null))).toEqual(want);
     }
+    done();
   }));
   }
 
@@ -215,13 +218,14 @@ describe('every level keeps its recital audience with its detectors reordered (r
   }
 
   for (const level of recitalLevels) {
-  it(`${level.id}: the RecitalView slumps the same listeners on the same frames`, () => runs.check('slumps', level.id, () => {
+  it(`${level.id}: the RecitalView slumps the same listeners on the same frames`, () => runs.check('slumps', level.id, (done) => {
     const plain = slumps(level);
     expect(plain.map(f => f.length).every(n => n > 0), JSON.stringify(plain.map(f => f.length))).toBe(true);
     const hazards = level.map.hazards;
     for (const moved of [[DECOY_WIRE, ...hazards], [DECOY_WIRE, ...[...hazards].reverse()]]) {
       expect(slumps({ ...level, map: { ...level.map, hazards: moved } })).toEqual(plain);
     }
+    done();
   }));
   }
 });

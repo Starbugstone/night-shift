@@ -6,9 +6,10 @@
 // the training shifts (`isTraining`, `card === 'training'`) only on a line listed in ALLOWED below, with the design
 // reason the training shifts differ. Every other mention fails, so a guard that skips L1 and L2 cannot come back
 // unnoticed. A listed line that is gone fails too (the list only shrinks).
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels/levels';
-import { levelRunProblems, levelRuns, levelWalkProblems } from './every-level';
+import { levelCounter, levelRunProblems, levelRuns, levelWalkProblems } from './every-level';
 
 const RAW = import.meta.glob(['./**/*.ts', '!./shell-training-exclusions.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -139,18 +140,211 @@ const WALKERS = [
 const HAND_COUNT = /\bexpectEveryLevel\(|\b(?:REGISTERED|registered)(?:\.\w+)?\.push\(|\b\w*[wW]alked\.push\(|\b[A-Z_]*_WALKED\b/;
 
 /**
- * A walker that no longer proves its walk: no `levelRuns(` count, no `.check(` inside a test, ids recorded by hand
- * (R10 Sol P2: a registration-time list counts cases that never run), or a `.length` compare against LEVELS.
+ * The case families that walk a subset of LEVELS on purpose, by file (release council R11, Sol P3): every other family's
+ * list is LEVELS itself. `filter` is the family's list as the source writes it, with the file's own level lists inlined
+ * (`TIMED.filter(...)` reads `LEVELS.filter(...).filter(...)`); `why` says why the other levels have nothing to check.
+ * Filtering L1 out of a family and its loop together left every check green before this list.
  */
-function unwalked(files: Readonly<Record<string, string>>): string[] {
+const SUBSETS: Readonly<Record<string, readonly { families: readonly string[]; filter: string; why: string }[]>> = {
+  'flight-hazard-fields.test.ts': [{ families: ['fields'], filter: "[...LEVELS, { id: 'field_check' }]", why: 'every level plus Field Check, the one more map the deep engine flies' }],
+  'flight-autopilot.test.ts': [{ families: ['visit', 'beeline'], filter: 'LEVELS.filter((level) => !(level.id in OWN_DRIVER))', why: 'the levels whose targets the plain flight autopilot can fly; OWN_DRIVER names the test of each other one' }],
+  'flight-lesson-route.test.ts': [{ families: ['hazard', 'first', 'retire', 'hold', 'quiet'], filter: 'LEVELS.filter(l => FLIGHT_LESSONS[l.id])', why: 'only a level with a flight lesson has a lesson tip to time against its hazard' }],
+  'flight-deep-lifecycle.test.ts': [
+    { families: ['delivery'], filter: 'LEVELS.filter((lv) => Number.isFinite(lv.budgetSec))', why: 'only a level with a deadline can lose a delivery to the deadline' },
+    { families: ['opener'], filter: 'LEVELS.filter((lv) => Number.isFinite(lv.budgetSec)).filter((lv) => deepStartEvent(lv.id) !== null)', why: 'only a level with both a deadline and a shift opener can cut the opener with the warning' },
+  ],
+  'flight-collectible.test.ts': [{ families: ['roundtrip'], filter: 'LEVELS.filter((lv) => lv.map.collectible)', why: 'only a level with a map collectible has a pickup to save and reload (L1 has none)' }],
+  'flight-2199-verse.test.ts': [{ families: ['sighting', 'verse en', 'verse fr'], filter: 'LEVELS.filter(l => l.map.hazards.some(isReciter))', why: 'only a level with a reciting poet shows a verse card' }],
+  'shell-data-couplings.test.ts': [{ families: ['slumps'], filter: "LEVELS.filter(l => l.map.theme === 'grimsby2199')", why: 'only the Grimsby 2199 maps draw the RecitalView whose listeners slump' }],
+};
+
+/** Source text with its spacing made canonical, so a filter compares as written whatever the line breaks. */
+const canon = (src: string): string => src.replace(/\s+/g, ' ').replace(/ ?([^\w$ ]) ?/g, '$1');
+
+/** Each source parsed once: the mutation checks change one walker and reread the others. */
+const PARSED = new Map<string, ts.SourceFile>();
+function parsed(file: string, src: string): ts.SourceFile {
+  const key = `${file}\0${src}`;
+  let sf = PARSED.get(key);
+  if (!sf) PARSED.set(key, sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
+  return sf;
+}
+const lineOf = (sf: ts.SourceFile, node: ts.Node): number => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+const isFunction = (n: ts.Node): n is ts.FunctionLikeDeclaration => ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n) || ts.isGetAccessor(n) || ts.isSetAccessor(n) || ts.isConstructorDeclaration(n);
+function each(node: ts.Node, visit: (n: ts.Node) => boolean | void): void {
+  if (visit(node) === false) return;
+  ts.forEachChild(node, (c) => each(c, visit));
+}
+
+/** The `runs.check(` calls in a file, each with its level check (the callback). */
+function levelChecks(sf: ts.SourceFile): { call: ts.CallExpression; body: ts.Expression | undefined }[] {
+  const out: { call: ts.CallExpression; body: ts.Expression | undefined }[] = [];
+  each(sf, (n) => {
+    if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'check' && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === 'runs') out.push({ call: n, body: n.arguments[2] });
+  });
+  return out;
+}
+
+/**
+ * What is wrong with the level checks of a walker (R11 Sol P2): each `runs.check` body is written inline, takes
+ * `done`, has at least one statement before it, ends with `done();` and calls it nowhere else, and never returns
+ * (a `return` in a nested function is that function's own).
+ */
+function bodyProblems(file: string, sf: ts.SourceFile): string[] {
+  const bad: string[] = [];
+  const checks = levelChecks(sf);
+  if (checks.length === 0) bad.push(`${file}: counts no level inside the test bodies that check it (levelRuns, runs.check)`);
+  each(sf, (n) => {
+    if (ts.isPropertyAccessExpression(n) && n.name.text === 'check' && ts.isIdentifier(n.expression) && n.expression.text === 'runs' && !(ts.isCallExpression(n.parent) && n.parent.expression === n)) bad.push(`${file}:${lineOf(sf, n)}: runs.check is taken without calling it; call it with the level check inline`);
+    if (ts.isVariableDeclaration(n) && n.initializer && ts.isCallExpression(n.initializer) && ts.isIdentifier(n.initializer.expression) && n.initializer.expression.text === 'levelRuns' && n.name.getText(sf) !== 'runs') bad.push(`${file}:${lineOf(sf, n)}: name the level count runs`);
+  });
+  for (const { call, body } of checks) {
+    const at = `${file}:${lineOf(sf, call)}`;
+    if (!body || !(ts.isArrowFunction(body) || ts.isFunctionExpression(body))) { bad.push(`${at}: pass the level check inline, as (done) => { ...; done(); }`); continue; }
+    if (body.parameters.length !== 1 || body.parameters[0]!.name.getText(sf) !== 'done') bad.push(`${at}: the level check takes done and nothing else`);
+    if (!ts.isBlock(body.body)) { bad.push(`${at}: the level check is an expression; write a block that ends with done()`); continue; }
+    const statements = body.body.statements;
+    const last = statements[statements.length - 1];
+    const ends = !!last && ts.isExpressionStatement(last) && ts.isCallExpression(last.expression) && ts.isIdentifier(last.expression.expression) && last.expression.expression.text === 'done' && last.expression.arguments.length === 0;
+    if (statements.length === 0 || (ends && statements.length === 1)) bad.push(`${at}: the level check is empty: it checks nothing before done()`);
+    else if (!ends) bad.push(`${at}: the level check does not end with done(); call it last, after the assertions`);
+    let dones = 0;
+    each(body.body, (n) => {
+      if (ts.isIdentifier(n) && n.text === 'done' && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n)) dones++;
+      if (isFunction(n)) return false;
+      if (ts.isReturnStatement(n)) bad.push(`${file}:${lineOf(sf, n)}: the level check returns before done(); wrap the rest in an if instead, so every level reaches done()`);
+    });
+    each(body.body, (n) => { if (isFunction(n)) { each(n, (m) => { if (ts.isIdentifier(m) && m.text === 'done' && !(ts.isPropertyAccessExpression(m.parent) && m.parent.name === m)) dones++; }); return false; } });
+    if (ends && dones !== 1) bad.push(`${at}: done is used ${dones} times; call it once, as the last statement`);
+  }
+  return bad;
+}
+
+/** The families a `levelRuns({...})` call declares, each with the list expression it walks. */
+function familyLists(file: string, sf: ts.SourceFile): { family: string; list: ts.Expression; at: string }[] | string[] {
+  const out: { family: string; list: ts.Expression; at: string }[] = [];
+  const bad: string[] = [];
+  each(sf, (n) => {
+    if (!(ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'levelRuns')) return;
+    const at = `${file}:${lineOf(sf, n)}`;
+    const arg = n.arguments[0];
+    if (!arg || !ts.isObjectLiteralExpression(arg)) { bad.push(`${at}: write the families of levelRuns as an object literal`); return; }
+    for (const p of arg.properties) {
+      if (ts.isPropertyAssignment(p)) out.push({ family: ts.isComputedPropertyName(p.name) ? p.name.expression.getText(sf) : ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : p.name.getText(sf), list: p.initializer, at });
+      else if (ts.isShorthandPropertyAssignment(p)) out.push({ family: p.name.text, list: p.name, at });
+      else if (ts.isSpreadAssignment(p)) {
+        // `...Object.fromEntries(LANGS.map((lang) => [`text ${lang}`, LEVELS]))`: one family per key
+        const e = p.expression;
+        const map = ts.isCallExpression(e) && e.expression.getText(sf) === 'Object.fromEntries' ? e.arguments[0] : undefined;
+        const fn = map && ts.isCallExpression(map) && ts.isPropertyAccessExpression(map.expression) && map.expression.name.text === 'map' ? map.arguments[0] : undefined;
+        const pair = fn && ts.isArrowFunction(fn) && ts.isArrayLiteralExpression(fn.body) && fn.body.elements.length === 2 ? fn.body : undefined;
+        if (pair) out.push({ family: pair.elements[0]!.getText(sf), list: pair.elements[1]!, at });
+        else bad.push(`${at}: spread families only as Object.fromEntries(keys.map((k) => [family, levels]))`);
+      } else bad.push(`${at}: write each family as family: levels`);
+    }
+  });
+  return bad.length ? bad : out;
+}
+
+/** The variables of a file that have a value, by name. */
+const DECLS = new WeakMap<ts.SourceFile, Map<string, ts.VariableDeclaration[]>>();
+function declsOf(sf: ts.SourceFile): Map<string, ts.VariableDeclaration[]> {
+  let decls = DECLS.get(sf);
+  if (decls) return decls;
+  decls = new Map();
+  const into = decls;
+  each(sf, (n) => { if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) into.set(n.name.text, [...(into.get(n.name.text) ?? []), n]); });
+  DECLS.set(sf, decls);
+  return decls;
+}
+
+/** `list` as source text, with the file's own level lists (a const whose value walks LEVELS) inlined. */
+function inlined(sf: ts.SourceFile, list: ts.Expression, bad: string[], file: string, depth = 0): string {
+  const decls = declsOf(sf);
+  const params = new Set<string>();
+  each(list, (n) => { if (ts.isParameter(n)) params.add(n.name.getText(sf)); });
+  const edits: { from: number; to: number; text: string }[] = [];
+  each(list, (n) => {
+    if (!ts.isIdentifier(n) || params.has(n.text) || (ts.isPropertyAccessExpression(n.parent) && n.parent.name === n) || (ts.isPropertyAssignment(n.parent) && n.parent.name === n) || ts.isParameter(n.parent)) return;
+    const found = decls.get(n.text);
+    if (!found) return;
+    const init = found[0]!.initializer!;
+    if (isFunction(init) || depth > 8) return;
+    const text = inlined(sf, init, bad, file, depth + 1);
+    if (!/\bLEVELS\b/.test(text)) return;
+    if (found.length > 1) { bad.push(`${file}:${lineOf(sf, n)}: ${n.text} names several level lists; give each its own name`); return; }
+    const bare = ts.isCallExpression(init) || ts.isIdentifier(init) || ts.isPropertyAccessExpression(init) || ts.isElementAccessExpression(init) || ts.isArrayLiteralExpression(init) || ts.isParenthesizedExpression(init);
+    edits.push({ from: n.getStart(sf), to: n.end, text: bare ? text : `(${text})` });
+  });
+  let text = list.getText(sf);
+  const start = list.getStart(sf);
+  for (const e of edits.sort((a, b) => b.from - a.from)) text = text.slice(0, e.from - start) + e.text + text.slice(e.to - start);
+  return text;
+}
+
+/**
+ * What is wrong with the level lists of a walker (R11 Sol P3): each family walks LEVELS itself (imported, never
+ * redeclared), or the subset SUBSETS lists for it, exactly as written there, with a reason.
+ */
+function listProblems(file: string, sf: ts.SourceFile, subsets: typeof SUBSETS): string[] {
+  const bad: string[] = [];
+  const families = familyLists(file, sf);
+  if (families.length && typeof families[0] === 'string') return families as string[];
+  const imported = sf.statements.some((s) => ts.isImportDeclaration(s) && (s.moduleSpecifier as ts.StringLiteral).text === '../src/levels/levels'
+    && !!s.importClause?.namedBindings && ts.isNamedImports(s.importClause.namedBindings) && s.importClause.namedBindings.elements.some((e) => e.name.text === 'LEVELS' && !e.propertyName));
+  let redeclared = false;
+  each(sf, (n) => { if ((ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isBindingElement(n)) && n.name.getText(sf) === 'LEVELS') redeclared = true; });
+  if (!imported || redeclared) bad.push(`${file}: import LEVELS from '../src/levels/levels' and never redeclare it`);
+  const listed = new Map<string, { filter: string; why: string }>();
+  for (const s of subsets[file] ?? []) for (const f of s.families) listed.set(f, s);
+  const seen = new Set<string>();
+  for (const { family, list, at } of families as { family: string; list: ts.Expression; at: string }[]) {
+    seen.add(family);
+    const walks = inlined(sf, list, bad, file);
+    const subset = listed.get(family);
+    if (canon(walks) === 'LEVELS') {
+      if (subset) bad.push(`${file}: the ${family} family walks LEVELS now; take it off SUBSETS`);
+      continue;
+    }
+    if (!subset) bad.push(`${at}: the ${family} family walks ${canon(walks)}, not LEVELS. Walk LEVELS itself, or list the subset in SUBSETS with its filter and the reason the other levels have nothing to check (R11 Sol P3)`);
+    else if (canon(walks) !== canon(subset.filter)) bad.push(`${at}: the ${family} family walks ${canon(walks)}, not the subset SUBSETS lists (${canon(subset.filter)})`);
+  }
+  for (const s of subsets[file] ?? []) {
+    for (const f of s.families) if (!seen.has(f)) bad.push(`${file}: SUBSETS lists a ${f} family the file no longer has`);
+    if (s.why.length < 30) bad.push(`${file}: give the reason the ${s.families.join(', ')} subset skips the other levels`);
+  }
+  return bad;
+}
+
+/** What is wrong with one walker, `src` of `file` (see unwalked). */
+function walkerProblems(file: string, src: string, subsets: typeof SUBSETS = SUBSETS): string[] {
+  const bad: string[] = [];
+  if (!/\blevelRuns(?:<\w+>)?\(/.test(src)) bad.push(`${file}: counts no level inside the test bodies that check it (levelRuns, runs.check)`);
+  const hand = src.split('\n').findIndex((line) => !/^\s*(\/\/|\*|\/\*\*)/.test(line) && HAND_COUNT.test(line));
+  if (hand >= 0) bad.push(`${file}:${hand + 1}: records level ids by hand; count each level with runs.check inside the test that checks it`);
+  if (/\.length\)\.toBe\(LEVELS\.length\)/.test(src)) bad.push(`${file}: a length compare against LEVELS proves nothing about which levels ran`);
+  const sf = parsed(file, src);
+  bad.push(...bodyProblems(file, sf), ...listProblems(file, sf, subsets));
+  return bad;
+}
+
+/**
+ * A walker that no longer proves its walk: no `levelRuns(` count, no `.check(` inside a test, ids recorded by hand
+ * (R10 Sol P2: a registration-time list counts cases that never run), a `.length` compare against LEVELS, a level
+ * check that can return before `done()` (R11 Sol P2), or a family list that is not LEVELS nor a listed subset (R11 Sol
+ * P3). A file that counts with levelRuns must be on WALKERS.
+ */
+function unwalked(files: Readonly<Record<string, string>>, subsets: typeof SUBSETS = SUBSETS): string[] {
   const bad: string[] = [];
   for (const file of WALKERS) {
     const src = files[`./${file}`];
-    if (src === undefined) { bad.push(`${file}: gone; take it off WALKERS`); continue; }
-    if (!/\blevelRuns(?:<\w+>)?\(/.test(src) || !/\bruns\.check\(/.test(src)) bad.push(`${file}: counts no level inside the test bodies that check it (levelRuns, runs.check)`);
-    const hand = src.split('\n').findIndex((line) => !/^\s*(\/\/|\*|\/\*\*)/.test(line) && HAND_COUNT.test(line));
-    if (hand >= 0) bad.push(`${file}:${hand + 1}: records level ids by hand; count each level with runs.check inside the test that checks it`);
-    if (/\.length\)\.toBe\(LEVELS\.length\)/.test(src)) bad.push(`${file}: a length compare against LEVELS proves nothing about which levels ran`);
+    if (src === undefined) bad.push(`${file}: gone; take it off WALKERS`);
+    else bad.push(...walkerProblems(file, src, subsets));
+  }
+  for (const file of Object.keys(subsets)) if (!(WALKERS as readonly string[]).includes(file)) bad.push(`${file}: listed in SUBSETS but not on WALKERS`);
+  for (const [path, src] of Object.entries(files)) {
+    const file = short(path);
+    if (file !== 'every-level.ts' && /\blevelRuns(?:<\w+>)?\(/.test(src) && !(WALKERS as readonly string[]).includes(file)) bad.push(`${file}: counts levels with levelRuns but is not on WALKERS`);
   }
   return bad;
 }
@@ -159,7 +353,7 @@ function unwalked(files: Readonly<Record<string, string>>): string[] {
 const PROBE = levelRuns({ probe: LEVELS });
 const AT_REGISTRATION = ((): string => {
   try {
-    PROBE.check('probe', LEVELS[0]!.id, () => undefined);
+    PROBE.check('probe', LEVELS[0]!.id, (done) => done());
     return 'counted';
   } catch (e) {
     return String(e);
@@ -247,7 +441,10 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       expect(() => PROBE.check('probe', LEVELS[0]!.id, () => { throw new Error('the check failed'); })).toThrow('the check failed');
       expect(PROBE.ran.get('probe'), 'a check that threw counts nothing').toEqual([]);
       // this file's own afterAll checks the probe walked every level
-      for (const level of LEVELS) PROBE.check('probe', level.id, () => expect(level.map.targets.length).toBeGreaterThan(0));
+      for (const level of LEVELS) PROBE.check('probe', level.id, (done) => {
+        expect(level.map.targets.length).toBeGreaterThan(0);
+        done();
+      });
       expect(PROBE.ran.get('probe')).toEqual(LEVELS.map((l) => l.id));
     });
 
@@ -277,7 +474,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
     });
 
     it('fails a widened guard that drops its run count, or proves its walk by length (R9 Sol P2)', () => {
-      const old = pillView[1].replace(/runs\.check\('(\w+)', level\.id, (\(\) => \{)/g, '$2').replace("it('walks every level in LEVELS, the training shifts included, EN and FR (counted as each case runs)', () => {\n", "$&    expect(deep.length).toBe(LEVELS.length);\n");
+      const old = pillView[1].replace(/runs\.check\('(\w+)', level\.id, (\(done\) => \{)/g, '$2').replace("it('walks every level in LEVELS, the training shifts included, EN and FR (counted as each case runs)', () => {\n", "$&    expect(deep.length).toBe(LEVELS.length);\n");
       expect(old).not.toBe(pillView[1]);
       const bad = unwalked({ ...RAW, [pillView[0]]: old }).join('\n');
       expect(bad).toMatch(/flight-pill-view\.test\.ts: counts no level inside the test bodies/);
@@ -294,6 +491,88 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
         const hand = `${src}\nconst walked: string[] = [];\nfor (const level of LEVELS) { walked.push(level.id); }\nexpectEveryLevel(walked);\n`;
         expect(unwalked({ ...RAW, [path]: hand }).join('\n'), file).toMatch(new RegExp(`${file.replace(/\./g, '\\.')}:\\d+: records level ids by hand`));
       }
+    });
+
+    /** `src` with the body of `file`'s first `runs.check` of `family` rewritten by `edit`, statement by statement. */
+    const mutateCheck = (file: string, family: string, edit: (statements: string[]) => string[]): string => {
+      const src = RAW[`./${file}`]!;
+      const sf = parsed(file, src);
+      const found = levelChecks(sf).find(({ call }) => call.arguments[0]!.getText(sf) === `'${family}'`);
+      const body = found?.body;
+      if (!body || !(ts.isArrowFunction(body) || ts.isFunctionExpression(body)) || !ts.isBlock(body.body)) throw new Error(`${file}: no ${family} check`);
+      const block = body.body;
+      return `${src.slice(0, block.getStart(sf))}{\n${edit(block.statements.map((st) => st.getText(sf))).join('\n')}\n}${src.slice(block.end)}`;
+    };
+    /** pill-view and two other walkers, each with one of its families. */
+    const MUTANTS = [['flight-pill-view.test.ts', 'shift'], ['flight-ring-lock-window.test.ts', 'lock'], ['shell-data-couplings.test.ts', 'projector']] as const;
+    const fails = (file: string, src: string): string => walkerProblems(file, src).join('\n');
+    const at = (file: string, rest: string): RegExp => new RegExp(`${file.replace(/\./g, '\\.')}:\\d+: ${rest}`);
+
+    it('passes every walker as it is: each level check ends with done(), each family walks LEVELS or a listed subset (R11 Sol P2, P3)', () => {
+      for (const [file] of MUTANTS) expect(fails(file, RAW[`./${file}`]!), file).toBe('');
+    });
+
+    it('counts nothing for a check that returns before done(), or never calls it (R11 Sol P2)', async () => {
+      const c = levelCounter({ probe: LEVELS });
+      const one = LEVELS.find((l) => l.map.targets.length === 1)!;
+      // Sol's form: an early return for single-target levels inside the body
+      const sol = (level: typeof one) => (done: () => void): void => {
+        if (level.map.targets.length === 1) return;
+        expect(level.map.targets.length).toBeGreaterThan(1);
+        done();
+      };
+      expect(() => c.check('probe', one.id, sol(one))).toThrow(`the probe check of ${one.id} returned without calling done()`);
+      expect(() => c.check('probe', 'level1', () => {})).toThrow('the probe check of level1 returned without calling done()');
+      await expect(c.check('probe', 'level2', async () => {})).rejects.toThrow('the probe check of level2 returned without calling done()');
+      expect(() => c.check('probe', 'level3', (done) => { done(); throw new Error('an assertion after done() failed'); })).toThrow('an assertion after done()');
+      expect(c.ran.get('probe'), 'nothing counted').toEqual([]);
+      expect(c.unsignalled).toEqual([`probe: ${one.id}`, 'probe: level1', 'probe: level2']);
+      // the afterAll names the family and the level, even with every other level walked
+      for (const level of LEVELS) c.check('probe', level.id, (done) => { expect(level.id).toBeTruthy(); done(); });
+      expect(c.problems()).toEqual([`probe: ${one.id}: the check returned without calling done()`, 'probe: level1: the check returned without calling done()', 'probe: level2: the check returned without calling done()']);
+    });
+
+    it('fails Sol\'s early return, an empty body and done() moved before the assertions, in the source (R11 Sol P2)', () => {
+      for (const [file, family] of MUTANTS) {
+        const sol = mutateCheck(file, family, (st) => ['if (level.map.targets.length === 1) return;', ...st]);
+        expect(fails(file, sol), `${file}: early return`).toMatch(at(file, 'the level check returns before done\\(\\)'));
+        expect(fails(file, mutateCheck(file, family, () => [])), `${file}: empty`).toMatch(at(file, 'the level check is empty'));
+        expect(fails(file, mutateCheck(file, family, () => ['done();'])), `${file}: only done()`).toMatch(at(file, 'the level check is empty'));
+        const early = mutateCheck(file, family, (st) => ['done();', ...st.slice(0, -1)]);
+        expect(fails(file, early), `${file}: done() first`).toMatch(at(file, 'the level check does not end with done\\(\\)'));
+        const twice = mutateCheck(file, family, (st) => ['done();', ...st]);
+        expect(fails(file, twice), `${file}: done() twice`).toMatch(at(file, 'done is used 2 times'));
+        // a return inside a nested function is that function's own
+        expect(fails(file, mutateCheck(file, family, (st) => ['const f = (): number => { return 1; };', 'f();', ...st])), `${file}: nested return`).toBe('');
+      }
+      const named = RAW['./flight-ring-lock-window.test.ts']!.replace("runs.check('lock', level.id, (done) => {", "runs.check('lock', level.id, lockCheck(level)); const unused = ((done: () => void) => {");
+      expect(fails('flight-ring-lock-window.test.ts', named)).toMatch(at('flight-ring-lock-window.test.ts', 'pass the level check inline'));
+    });
+
+    it('fails L1 filtered out of a family and its loop together, and an unlisted subset (R11 Sol P3)', () => {
+      const noL1 = (src: string): string => src.split('\n').map((line) => (/^import\b/.test(line) ? line : line.replace(/\bLEVELS\b/g, "LEVELS.filter((l) => l.id !== 'level1')"))).join('\n');
+      for (const [file, family] of MUTANTS) {
+        const src = RAW[`./${file}`]!;
+        expect(fails(file, noL1(src)), `${file}: no L1`).toMatch(at(file, `the ${family} family walks LEVELS\\.filter\\(\\(l\\)=>l\\.id!=='level1'\\), not LEVELS`));
+        const call = src.match(/levelRuns(?:<\w+>)?\(\{[^\n]*\}\)/)![0];
+        const subset = src.replace(call, call.replace(new RegExp(`\\b${family}: LEVELS\\b`), `${family}: LEVELS.filter((l) => l.map.targets.length > 1)`));
+        expect(subset, file).not.toBe(src);
+        expect(fails(file, subset), `${file}: unlisted subset`).toMatch(at(file, `the ${family} family walks LEVELS\\.filter\\(\\(l\\)=>l\\.map\\.targets\\.length>1\\), not LEVELS`));
+        // the same subset behind a name of its own is inlined, and fails the same way
+        const named = subset.replace('LEVELS.filter((l) => l.map.targets.length > 1)', 'MANY') + '\nconst MANY = LEVELS.filter((l) => l.map.targets.length > 1);\n';
+        expect(fails(file, named), `${file}: named subset`).toMatch(at(file, `the ${family} family walks LEVELS\\.filter\\(\\(l\\)=>l\\.map\\.targets\\.length>1\\), not LEVELS`));
+      }
+      // a listed subset filtered further: L2 out of the collectible round trip (L1 has no pickup)
+      const collect = RAW['./flight-collectible.test.ts']!.replace('LEVELS.filter((lv) => lv.map.collectible)', "LEVELS.filter((lv) => lv.map.collectible && lv.id !== 'level2')");
+      expect(fails('flight-collectible.test.ts', collect)).toMatch(at('flight-collectible.test.ts', 'the roundtrip family walks .*, not the subset SUBSETS lists'));
+      // a listed subset without its reason, or a stale entry
+      const thin = { ...SUBSETS, 'flight-collectible.test.ts': [{ ...SUBSETS['flight-collectible.test.ts']![0]!, why: 'has a pickup' }] };
+      expect(unwalked(RAW, thin).join('\n')).toMatch(/flight-collectible\.test\.ts: give the reason the roundtrip subset/);
+      const stale = { ...SUBSETS, 'flight-pill-view.test.ts': [{ families: ['shift'], filter: 'LEVELS', why: 'a stale entry for a family that walks LEVELS itself' }] };
+      expect(unwalked(RAW, stale).join('\n')).toMatch(/flight-pill-view\.test\.ts: the shift family walks LEVELS now; take it off SUBSETS/);
+      // a local LEVELS that shadows the import
+      const shadow = RAW['./flight-ring-lock-window.test.ts']!.replace('const runs = levelRuns(', "const LEVELS = ALL.filter((l) => l.id !== 'level1');\nconst runs = levelRuns(");
+      expect(fails('flight-ring-lock-window.test.ts', shadow)).toMatch(/flight-ring-lock-window\.test\.ts: import LEVELS from '\.\.\/src\/levels\/levels' and never redeclare it/);
     });
 
     it('fails an allowed line that is gone, and a stale reason', () => {

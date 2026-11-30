@@ -261,11 +261,12 @@ describe('every entrance is accessible for an average player', () => {
   });
 
   for (const level of deep) {
-    it(`${level.id}: a casual player gets into every entry ring`, async () => runs.check('entry', level.id, async () => {
+    it(`${level.id}: a casual player gets into every entry ring`, async () => runs.check('entry', level.id, async (done) => {
       const rows: RingEntry[] = [];
       const faults = entryFaults(level.id, level.map, rows);
       await appendTable(rows);
       expect(faults).toEqual([]);
+      done();
     }), SIM_BUDGET);
   }
 

@@ -183,12 +183,13 @@ describe('no cue repeats like an ambient loop', () => {
   }, SIM_BUDGET);
 
   for (const { id } of LEVELS) {
-  it(`flight ${id}: parked at the launch for 60 s, then flown`, () => runs.check('flight', id, () => {
+  it(`flight ${id}: parked at the launch for 60 s, then flown`, () => runs.check('flight', id, (done) => {
     const parked = flight(id, 60, 60);
     const route = flight(id, 0, 300);
     process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
     expect({ parked: over(parked.peaks()), route: over(route.peaks()) })
       .toEqual({ parked: [], route: [] });
+    done();
   }), SIM_BUDGET);
   }
 
