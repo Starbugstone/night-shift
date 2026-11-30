@@ -353,7 +353,8 @@ export const en = {
     reset: {
       button: 'Reset progress',
       title: 'Start over from scratch?',
-      body: 'The Bureau will shred your whole file: every star, Glorb, upgrade and trophy, and the Specimen Archive. Sound and language settings stay.',
+      // v4 council R8 (Neon): the helpers economy has Saucer Bay looks and helpers, not upgrades
+      body: 'The Bureau will shred your whole file: every star, Glorb, Saucer Bay look, helper and trophy, and the Specimen Archive. Sound and language settings stay.',
       erase: 'Erase everything',
       keep: 'Keep my progress',
       done: 'File shredded. Welcome aboard, intern.',
@@ -576,7 +577,7 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. One tripod has a cold. It glows amber, then sneezes. Cross after the sneeze.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. The tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
       joke: "I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },
@@ -2711,7 +2712,10 @@ export const en = {
     // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
     lockedOrder: 'Locked work order',
     lockedStatus: 'Classified',
-    lockedHint: 'Classified. This file opens once you clear the work order before it.',
+    lockedHint: 'Classified. Keep clearing work orders to open this file.', // v4 council R8 (Neon): L12 needs both era orders
+    // v4 council R8 (Neon F7): preprod's display-only "show all" toggle (src/ui/trophies.ts)
+    previewMine: 'Preprod · my save',
+    previewAll: 'Preprod · show all',
     close: 'Close',
     wing: 'Wing {n}/{total}',
     tabSouvenirs: 'Souvenirs · {n}/{max}',
@@ -3381,7 +3385,7 @@ export const en = {
     list: {
       beam_dampener: { name: 'Beam Dampener', effect: 'Specimens swing about 30% less.' },
       hush_drive: { name: 'Hush Drive', effect: 'Wake meters fill 25% slower.' },
-      snooze_ray: { name: 'Snooze Ray', effect: 'Once per building, a double-tap calms every sleeper.' },
+      snooze_ray: { name: 'Snooze Ray', effect: 'Once per abduction, a double-tap calms every sleeper.' }, // v4 council R8 (Neon): single-screen rooms too
       low_detection: { name: 'Lower Town Detection', effect: 'Spotting fuse lasts 1.5× longer. Cones stay put.' },
     },
   },

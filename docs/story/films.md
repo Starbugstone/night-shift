@@ -1,6 +1,6 @@
 # Night Shift: Season 1 films
 
-Fable wrote these six storyboards on 2026-11-28. Use the prompts to paint the keyframes and the shot blocks to build the films. Films 1 to 5 have painted frames. Films 2 to 5 are built, and The Missing Exhibit still needs its frames. [Storytelling rules](rules.md#6-films-and-interludes)
+Fable wrote these six storyboards on 2026-11-28. Use the prompts to paint the keyframes and the shot blocks to build the films. All six films have painted frames and ship in the game. [Storytelling rules](rules.md#6-films-and-interludes)
 
 ## The six films
 
@@ -12,7 +12,7 @@ A film plays every two to four shifts (user, 2026-11-28). The table follows play
 | 2 | `probation` | Off Probation / Fin de période d’essai | After the first delivery report of L2 (Spin City), before the Field Check offer. | 6 | the Field Check offer, then Work Order #0003 (the bakery) and #0004 (the garage). |
 | 6 | `missing_exhibit` | The Missing Exhibit / La pièce manquante | After the first delivery report of L4 (Downtown Graveyard Shift), before the L5 memo. | 6 | the L5 memo ("The Mayor's desk flagged an unaccounted crate down at Barnacle Bay") and the lighthouse. The crate is shown closed; the dolphin is left to the memo. |
 | 3 | `prior_art` | Prior Art / Antériorité | After the first delivery report of L7 (SS Buffet Royale). It unlocks L8. | 6 | Work Order #0010, Patent Valley. Echo and her stamp are shown but not named; the L8 memo names the apes. |
-| 4 | `adequate` | Adequate / Correct | After the first delivery report of L8 (Patent Valley). It opens Work Order #0011 (1955). | 6 | Work Order #0011, Crest Valley, 12 November 1955. |
+| 4 | `adequate` | Hired / Embauché | After the first delivery report of L8 (Patent Valley). It opens Work Order #0011 (1955). | 6 | Work Order #0011, Crest Valley, 12 November 1955. |
 | 5 | `outro` | The Parking Ring / L’anneau | After the first delivery report of the 2199 shift (`level12`). Same seen-beat as today: `dispatch2199Finale`. | 7 | Dispatch, with the dial quiet and every delivered order replayable. The ring in the last frame is the one named in `dispatch2199.parking`. |
 
 Rules for all six:
@@ -648,7 +648,7 @@ THE FRAME: Wide shot inside the basement chamber, dust sheets pulled to the floo
 - Tokens: `Krix`, `OBELISK™` and `Temporal Dispatch` are all `notBefore level7 after`; this film plays after L7's first delivery, so they are allowed. `pay` not matched. No "toaster" in a line. No dawn or sunrise word (L8's clock is a countdown).
 - Hands over to: Work Order #0010, Patent Valley. Echo and her stamp are shown but not named; the L8 memo names the apes.
 
-## Film 4: Adequate (`adequate`)
+## Film 4: Hired (`adequate`)
 
 - **Title card:** Hired / Embauché (working title: Adequate; Vrell's word is « correct » in French). Sub-line: Season 1 · Temporal Dispatch / Saison 1 · Dispatch temporel.
 - Trigger. After the first delivery report of L8 (Patent Valley). It opens Work Order #0011 (1955).

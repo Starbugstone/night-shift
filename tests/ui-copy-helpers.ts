@@ -72,6 +72,9 @@ export const LEVEL_TABLES: Readonly<Record<string, string>> = {
   level12: 'dispatch2199',
 };
 
+/** Tables open from the title or Work Orders before the first shift: tied to the first level. v4 council R8 (Neon F6). */
+export const GLOBAL_TABLES: readonly string[] = ['bay', 'options', 'economyNote', 'title.reset'];
+
 /**
  * Every string the game ties to one level, in the current language (call after `setLang`). A string tied
  * to several levels (an item two rooms can yield, a tip) is listed at the earliest one.
@@ -151,6 +154,13 @@ export function tiedStrings(lang: Lang): TiedString[] {
     const level = (at < 0 ? LEVELS[LEVELS.length - 1]! : LEVELS[at]!).id as LevelId;
     add(level, 'during', `ranks.${r}`, t.ranks[r]);
   });
+  // v4 council R8 (Neon F6): screens open from the first shift (Saucer Bay, Options and its helpers, the refund note,
+  // the reset card) are read before any story moment, so a cosmetic or helper line cannot leak a later token
+  for (const table of GLOBAL_TABLES) {
+    const v = table.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], t);
+    if (typeof v !== 'object' || v === null) throw new Error(`GLOBAL_TABLES: no table ${table} in ${lang}`);
+    add(LEVELS[0]!.id as LevelId, 'during', table, v);
+  }
   setLang('en');
   return out.filter((s) => s.text.trim().length > 0);
 }

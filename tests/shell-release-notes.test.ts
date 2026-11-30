@@ -7,6 +7,7 @@ import frNotes from '../docs/RELEASE-NOTES-0.2.fr.md?raw';
 import { RELEASE_LABEL } from '../src/core/version';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
+import { FILM_IDS } from '../src/ui/films';
 
 /** One section's text, whitespace (line wraps, no-break spaces) folded to single spaces. */
 const section = (notes: string, title: string): string => {
@@ -19,9 +20,14 @@ const fold = (s: string): string => s.replace(/\s+/g, ' ');
 const bullets = (s: string): number => s.split(' - ').length - 1;
 
 const NOTES = [
-  { lang: 'en', notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset },
-  { lang: 'fr', notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset },
+  { lang: 'en', notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset, films: 'Story films', dict: en },
+  { lang: 'fr', notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset, films: 'Films de la saison', dict: fr },
 ] as const;
+
+const COUNT_WORDS: Readonly<Record<'en' | 'fr', readonly string[]>> = {
+  en: ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'],
+  fr: ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'],
+};
 
 describe('the v0.2 release notes match the game', () => {
   it.each(NOTES)('$lang: Saves names the damaged-save notice and the confirmed reset in the game\'s words', ({ notes, saves, reset }) => {
@@ -41,5 +47,24 @@ describe('the v0.2 release notes match the game', () => {
 
   it('EN and FR list the same number of fixes', () => {
     expect(bullets(section(frNotes, 'Corrections'))).toBe(bullets(section(enNotes, 'Fixed')));
+  });
+
+  // v4 council R8 (Neon): the notes promised "the Bureau epilogue" after the outro film replaced it. They name the
+  // films the game ships, by their in-game titles, and nothing the game no longer has.
+  it.each(NOTES)('$lang: the films section names exactly the films the game ships', ({ lang, notes, films, dict }) => {
+    const titles = FILM_IDS.map((id) => dict.films[id].title);
+    const text = section(notes, films);
+    const named = [...text.matchAll(/\*([^*]+)\*/g)].map((m) => m[1]!).filter((n) => !text.includes(`**${n}**`));
+    expect(new Set(named)).toEqual(new Set(titles));
+    expect(text).toContain(`**${dict.films.replay}**`);
+    expect(fold(text).toLowerCase()).toContain(`${COUNT_WORDS[lang][titles.length]} `);
+  });
+
+  it.each(NOTES)('$lang: no epilogue or interlude the game does not ship', ({ notes, dict }) => {
+    const shipped = FILM_IDS.map((id) => `${dict.films[id].title} ${dict.films[id].sub}`).join(' ');
+    for (const word of [/[ée]pilogue/i, /interlude/i]) {
+      if (word.test(shipped)) continue;
+      expect(fold(notes)).not.toMatch(word);
+    }
   });
 });
