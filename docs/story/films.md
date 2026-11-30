@@ -91,14 +91,14 @@ Hard rule: no text, letters or numbers in any picture. Anything that needs words
 - Trigger. Before L1: the first time Work Order #0001 opens its memo, on a save where L1 is not delivered. It plays after the title, never on top of it.
 - Logline. Last quarter's intern (Krix, not yet named) wrecks a routine pickup, is fired and walks off with the client list to a nameless rival in a lilac limo; Zib, his unpaid replacement, is handed the patched saucer and sent to Route 9.
 - Status. Approved and painted. Built in `src/ui/films.ts`. Its lines were changed on 2026-11-28 to keep the L7 twist: no name and no firm before L7 (see Decisions).
-- Length. 6 shots, 20.1 s authored, about 42.3 s with the reading holds.
+- Length. 6 shots, 20.1 s authored, about 44.2 s with the reading holds.
 
 ### Storyboard
 
 | Shot | We see | What changes | Why now | Line (EN / FR) | Camera and sound |
 | --- | --- | --- | --- | --- | --- |
 | 1. The Incident | A quiet street at night. Krix in the saucer dome admires his wristwatch. Below him the beam holds a snoring man in striped pyjamas who hugs a chrome toaster, drifting towards the power lines. | Krix is not looking where he flies. | Opening image: a routine pickup about to go wrong. | **Bureau file:** Last quarter's intern. Routine pickup. He was looking at his watch.<br>**Dossier du Bureau :** Le stagiaire du trimestre dernier. Mission de routine. Il regardait sa montre. | Open on the watch, drift down-right to the sleeper and the wires. Two soft ticks. Cut on the move. |
-| 2. The Zap | The saucer rim hits the wires in a burst of amber sparks. The beam shatters. The sleeper lands in a bush, still asleep; two slices of toast pop out of the toaster. A neighbour in a bathrobe takes a flash photo. | The pickup fails, and there is a witness with a photo. | Because Krix was not looking. | **Bureau file:** The power lines were solid. The bread was toast. So was he.<br>**Dossier du Bureau :** Les lignes électriques étaient solides. Le pain était grillé. Lui aussi. | Smash cut on the spark, whip down to the sleeper as the toast pops, flash from the neighbour's camera. Crash, pop, shutter. Dissolve out. |
+| 2. The Zap | The saucer rim hits the wires in a burst of amber sparks. The beam shatters. The sleeper lands in a bush, still asleep; two slices of toast pop out of the toaster. A neighbour in a bathrobe takes a flash photo. | The pickup fails, and there is a witness with a photo. | Because Krix was not looking. | **Bureau file:** The power lines were solid. The beam cut out. A neighbour got the photo.<br>**Dossier du Bureau :** Les lignes électriques étaient solides. Le rayon a lâché. Un voisin a eu la photo. | Smash cut on the spark, whip down to the sleeper as the toast pops, flash from the neighbour's camera. Crash, pop, shutter. Dissolve out. |
 | 3. Fired | Vrell's office. Vrell, furious, slams a rubber stamp on a clipboard. The scorched toaster sits in a glass box on his desk. Krix strolls out of the door with a rolled map hidden behind his back, towards a black limo with a lilac slab emblem. | Krix loses his job and leaves with the client list for a rival. | Because of the wreck and the photo. | **Bureau file:** Vrell fired him. Someone else snapped him up before the ink dried.<br>**Dossier du Bureau :** Vrell l’a viré. Quelqu’un d’autre l’a récupéré avant que l’encre sèche. | Dissolve in. The stamp lands with a thud and a small jolt, then pan right past the toaster to Krix and the limo. Cut. |
 | 4. The Recruit | Seen from behind Vrell and his coffee: Zib stands in the bright doorway with a battered suitcase, the scarf, and an envelope held out proudly. | The replacement arrives: small, keen and unpaid. | Because the post is now empty. | **Bureau file:** Enter Zib. Works for free. Their mum wrote the reference.<br>**Dossier du Bureau :** Voici Zib. Travaille bénévolement. Sa mère a écrit la lettre de recommandation. | Hard cut, slow push-in on Zib from behind Vrell's shoulder. A two-note hello. Cut. |
 | 5. The Keys | Hangar. Vrell, mug in hand, drops a keyring with a tiny saucer fob into Zib's cupped hands. Behind them the dented saucer sits in its mint ring with a sticking plaster on the rim. | Zib gets the saucer, such as it is. | Because someone has to fly tonight. | **Vrell:** “Here are the keys. That bandage is load-bearing. Leave it alone.”<br>**Vrell :** « Les clés. C'est ce pansement qui tient la soucoupe. Ne l'enlevez pas. » | Cut. Hold the two-shot, then a small push onto the keys and the patched saucer. Key jingle. Cut. |
@@ -135,9 +135,9 @@ THE FRAME: Wide low-angle night shot of a quiet small-town street: cosy houses w
 
 - Cue. Smash cut into the spark: white-amber flash and a two-frame shake. Whip down to the sleeper, still asleep, as the toast pops. The neighbour gets the photo.
 - Who. `narration`
-- **Line EN:** The power lines were solid. The bread was toast. So was he. (59 characters)
-- **Line FR:** Les lignes électriques étaient solides. Le pain était grillé. Lui aussi. (72 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.6, `holdAt` 2.4, `read` 5.8 s
+- **Line EN:** The power lines were solid. The beam cut out. A neighbour got the photo. (72 characters)
+- **Line FR:** Les lignes électriques étaient solides. Le rayon a lâché. Un voisin a eu la photo. (82 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.6, `holdAt` 2.4, `read` 6.5 s
 - Action length. 2.8 s, plus a 0.6 s hold before the next shot
 - **Camera keys:** `[[0, 0.3, 0.34, 1.62, 0], [0.45, 0.31, 0.35, 1.58, 0, 'linear'], [1.8, 0.56, 0.62, 1.12, 0, 'inOutCubic'], [3.4, 0.575, 0.63, 1.07, 0, 'linear']]`
 - Transition in. smash
@@ -267,9 +267,9 @@ THE FRAME: Dramatic wide shot looking out from inside the open orbital hangar ba
 
 - Sets up: Krix by face only (the captions say "last quarter's intern"), the toaster, the power lines, the client list (the rolled map), a nameless rival (the black limo with its lilac upright-rectangle emblem), the evidence box, Zib's scarf and mother, the bandage, Route 9.
 - Tokens: no `Krix`, no `OBELISK™`, no pay word. Film 1 is tied to L1 (during) in `tests/ui-copy-helpers.ts`, so `tests/ui-copy-continuity.test.ts` checks it.
-- Pays off later: the face and the limo pay off in `prior_art_3`, where Krix stands by the same limo with the client list and the toaster; that is the first time the films name him and the firm.
+- Pays off later: the face and the limo pay off in `prior_art_3`, where Krix stands by the same limo with the client list and the toaster; Prior Art names him. The next memo names the firm.
 - The neighbour with the camera in `opening_2` is deliberately unrecognisable (bathrobe, back-lit, face hidden by the camera). It is not Mrs. Pruitt: she is introduced cleanly in #0004.
-- "The bread was toast" does not match the `toaster` gag counter (cap 11, already at 11). No line in any film may contain the word "toaster"; the picture carries it.
+- The picture carries the toaster gag. The caption follows the beam failure and the witness with the camera.
 - Hands over to: the L1 memo ("Last quarter's intern returned a man still clutching his toaster") and the farmhouse on Route 9.
 
 Film 1 notes for the build: the sound names above map the animatic's own cues (tick, zap, pop, shutter, thud, hello, keys, sputter, iris) onto the game's sounds and are a proposal; the lines, timings and camera keys are the approved ones. `holdAt` is new (the animatic had none). Three keys sit outside the vertical bounds and rely on the engine's clamp, exactly as they did in the approved animatic, which clamped them the same way: the start of `opening_1` (y 0.30 at ×1.56, limit 0.321) and the last two keys of `opening_2` (y 0.62 at ×1.12 and y 0.63 at ×1.07, limits 0.554 and 0.533). Film 1 is already being built in `src/ui/films.ts`; where its caption windows and `holdAt` values differ from the animatic's (for instance the last caption ending before the iris starts), the built values stand.
@@ -278,9 +278,9 @@ Film 1 notes for the build: the sound names above map the animatic's own cues (t
 
 - **Title card:** Off Probation / Fin de période d’essai. Sub-line: Season 1 · Birch Lane, next / Saison 1 · Chemin des Bouleaux.
 - Trigger. After the first delivery report of L2 (Spin City), before the Field Check offer.
-- Logline. Zib delivers Larry so cleanly that Vrell has nothing to stamp; Head Office answers by asking for three sleepers in one night, so Vrell issues the cheapest lanyard in the galaxy and two small calls on Birch Lane first.
+- Logline. Zib delivers Larry so cleanly that Vrell has nothing to stamp; Head Office answers by asking for three sleepers in one night, so Vrell issues the cheapest lanyard in the galaxy and splits that quota between a baker and two neighbours.
 - Status. Painted (2026-11-28) and built in `src/ui/films.ts`. Camera fitted to the painted frames by the director.
-- Length. 6 shots, 19.6 s authored, about 44.5 s with the reading holds.
+- Length. 6 shots, 19.6 s authored, about 41.1 s with the reading holds.
 
 ### Storyboard
 
@@ -290,7 +290,7 @@ Film 1 notes for the build: the sound names above map the animatic's own cues (t
 | 2. Nothing to Stamp | Office. Vrell holds his stamp in the air over a clean, blank form and cannot find a reason to bring it down. On the desk, next to the box with Krix's toaster, stands a second glass box: empty, polished, with a little cushion. | Vrell expected to fire a second intern and has no grounds. | Because the delivery was clean. | **Vrell:** “No bruises. No lawsuit. And I had a display case ready for you.”<br>**Vrell :** « Ni bleus, ni procès. Dire que je vous avais préparé une vitrine. » | Cut. Hold on the hovering stamp, then pan right past the toaster to the empty box. One clock tick. Cut. |
 | 3. The Tube | A brass canister has just dropped out of the pneumatic tube onto the desk. Vrell reads the order from it: a sheet with three little houses drawn in a row and a red star seal. His glasses slide; his mug tips. Zib peeks in, delighted. | Head Office raises the quota to three sleepers in one night. | But a clean report gets noticed upstairs. | **Bureau file:** Head Office read the report. It wants three sleepers tonight.<br>**Dossier du Bureau :** Le siège a lu le rapport. Il veut trois dormeurs pour ce soir. | Cut on the canister landing: a thud and a small jolt, then a soft alert. Push in on the three houses. Cut. |
 | 4. The Lanyard | Vrell lowers a lanyard over Zib's bowed head like a medal: hazard tape, a blank card, a paperclip. Zib glows. | Zib is off probation, with the cheapest badge the Bureau has. | Because of that, a trainee can't fly it: Vrell has to promote them. | **Zib:** “A real lanyard! Should it say TEMPORARY on both sides?”<br>**Zib :** « Un vrai badge ! Pourquoi il y a écrit PROVISOIRE des deux côtés ? » | Cut. Start on the two-shot, push in on the card and Zib's face. A soft pickup chime as it lands. Cut. |
-| 5. Two Calls First | The wall map of the town, drawn with no words. At the top, three red pins in a ring of houses. Vrell's pointer taps two small amber pins on the lane below them: a loaf and a garage door. Zib looks up, lanyard on. | Vrell hedges: two small calls before the big order. | But he doesn't trust a two-shift pilot with three houses. | **Vrell:** “The suburbs can wait. First the baker, then the garage. Both live jobs.”<br>**Vrell :** « La banlieue attendra. D'abord deux missions : la boulangerie, le garage. » | Cut. Start on the three red pins, tilt down-left to the two amber pins as the pointer taps them. Cut. |
+| 5. Two Calls First | The wall map of the town, drawn with no words. At the top, three red pins in a ring of houses. Vrell's pointer taps two small amber pins on the lane below them: a loaf and a garage door. Zib looks up, lanyard on. | Vrell splits the quota into one baker and two neighbours. | Because Birch Lane gives Zib the three deliveries in two calls. | **Vrell:** “Not three at once. One baker first, then two at the garage. Both live.”<br>**Vrell :** « Pas trois d’un coup. Une boulangère, puis deux au garage. En vrai. » | Cut. Start on the three red pins, tilt down-left to the two amber pins as the pointer taps them. Cut. |
 | 6. Birch Lane | Dusk over a quiet lane. The saucer hangs small in the sky. Below: Larry's laundromat van parked at the turn, a bakery with a warm window and a cat on its roof, and a porch whose light has just come on, throwing a hard-edged cone on the path. | Zib is over Birch Lane; the first new hazard is lit. | Because that is where the two calls are. | **Vrell:** “Birch Lane. Porch lights bite. Do the practice drill. Or don't.”<br>**Vrell :** « Chemin des Bouleaux. Les lampes mordent. Faites l'exercice. Ou pas. » | Cut tight on the saucer, sweep down the lane, push in on the porch as its light snaps on, iris onto the light. Hands over to the Field Check offer. |
 
 ### Shots
@@ -401,9 +401,9 @@ THE FRAME: Close two-shot in the office, composed like a medal ceremony. On the 
 
 - Cue. Cut to the three red pins and their string triangle (81% across, 17% down). Hold, then tilt down and left along the lane and ease out to the two amber pins (the loaf at 56%, 32%; the garage at 64%, 39%) with the pointer's tip on the loaf pin. The red ring stays in the top right corner; Zib's antennae rise into the bottom of the frame.
 - Who. `vrell`
-- **Line EN:** “The suburbs can wait. First the baker, then the garage. Both live jobs.” (73 characters)
-- **Line FR:** « La banlieue attendra. D'abord deux missions : la boulangerie, le garage. » (88 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.96, `holdAt` 2.86, `read` 6.9 s
+- **Line EN:** “Not three at once. One baker first, then two at the garage. Both live.” (72 characters)
+- **Line FR:** « Pas trois d’un coup. Une boulangère, puis deux au garage. En vrai. » (70 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.96, `holdAt` 2.86, `read` 5.8 s
 - Action length. 3.2 s
 - **Camera keys:** `[[0, 0.79, 0.28, 1.8, 0], [0.8, 0.785, 0.285, 1.8, 0, 'linear'], [2.8, 0.56, 0.4, 1.45, 0, 'inOutSine'], [3.2, 0.56, 0.4, 1.44, 0, 'linear']]`
 - Transition in. cut
@@ -461,17 +461,17 @@ THE FRAME: High-angle dusk view of a quiet suburban lane that runs from the bott
 - Trigger. After the first delivery report of L7 (SS Buffet Royale). It unlocks L8.
 - Logline. The manifest in the Captain's jacket is signed by Krix: he has sent an OBELISK™ slab three million years back so that apes patent the Bureau's beam, the royalty bills are already arriving, and Vrell breaks open Basement B-4 to send Zib after him.
 - Status. Painted (Astra, 2026-11-28) and reviewed by the director; cameras fitted to the painted frames. Built in `src/ui/films.ts`.
-- Length. 6 shots, 20.1 s authored, about 45.3 s with the reading holds.
+- Length. 6 shots, 20.1 s authored, about 44.7 s with the reading holds.
 
 ### Storyboard
 
 | Shot | We see | What changes | Why now | Line (EN / FR) | Camera and sound |
 | --- | --- | --- | --- | --- | --- |
-| 1. The Jacket | Bureau intake bench. Captain Sterling sleeps sitting up. Zib, wearing his captain's cap, lifts a folded paper out of his jacket with two fingers. | The Bureau has the ship's manifest. | Opening image: the debrief the L7 memo promised ("we'll check his pockets"). | **Bureau file:** The Captain slept through the debrief. His jacket had more to say.<br>**Dossier du Bureau :** Le commandant a dormi pendant tout le débriefing. Sa veste en avait plus à dire. | Open on the snoring Captain, slide right to Zib's fingers and the paper. One snore. Cut. |
-| 2. The Signature | Close on the manifest in Vrell's hands under the lamp: a drawing of a black slab in a crate, a lilac seal shaped like the slab, and a signature that is a one-stroke doodle of a smug face with antennae and round glasses. Behind it, out of focus, the toaster in its box. | The buyer of the museum's stone is OBELISK™, and Krix signed for it. | Because of the paper in the jacket. | **Vrell:** “The museum's black rock. Buyer: OBELISK™. Signature: Krix.”<br>**Vrell :** « La pierre noire du musée. Acheteur : OBELISK™. Signature : Krix. » | Cut. Start on the drawn slab and its seal, push down and in on the doodle signature. A soft focus click, then an alert. Dissolve out. |
+| 1. The Jacket | Bureau intake bench. Captain Sterling sleeps sitting up. Zib, wearing his captain's cap, lifts a folded paper out of his jacket with two fingers. | The Bureau has the ship's manifest. | The L7 report just found the manifest in Sterling's jacket. | **Bureau file:** The Captain slept through the debrief. His jacket had more to say.<br>**Dossier du Bureau :** Le commandant a dormi pendant tout le débriefing. Sa veste en avait plus à dire. | Open on the snoring Captain, slide right to Zib's fingers and the paper. One snore. Cut. |
+| 2. The Signature | Close on the manifest in Vrell's hands under the lamp: a drawing of a black slab in a crate, a lilac seal shaped like the slab, and a signature that is a one-stroke doodle of a smug face with antennae and round glasses. Behind it, out of focus, the toaster in its box. | The offshore buyer is linked to Krix, the intern from the opening. | Because of the paper in the jacket. | **Vrell:** “The museum's black rock. Same offshore outfit. Signature: Krix.”<br>**Vrell :** « La pierre noire du musée. Le même cabinet offshore. Signature : Krix. » | Cut. Start on the drawn slab and its seal, push down and in on the doodle signature. A soft focus click, then an alert. Dissolve out. |
 | 3. The Racket | A dry riverbed long before people. Krix leans on the black limo with the client-list map unrolled and the toaster under his arm, checking his watch. Beside him the black slab stands upright; three apes crowd round it, and the one in stone spectacles already holds a tablet and a stamp. | We learn what Krix did with the stone and the client list: he made apes the owners of the beam. | Because his signature raises the question: what did he want a rock for? | **Bureau file:** Krix sent the slab back three million years. The apes just patented our beam.<br>**Dossier du Bureau :** Krix a renvoyé sa dalle à la préhistoire. Les singes ont breveté notre rayon. | Dissolve in on Krix checking his watch (as in film 1). Pan left to the slab and the apes. A low hum. Cut. |
 | 4. The Royalties | The office. The pneumatic tube spews a fountain of bills, each with the lilac slab seal. Vrell is buried to the chest, one bill stuck to his glasses. Zib has one on an antenna. Through the window, a bill is stuck across the saucer's bandage. | The patent is already costing the Bureau: it will be billed for every beam it ever fired. | Because the apes own the beam and Krix owns the apes' lawyers. | **Vrell:** “Royalties. On every beam we ever fired. Backdated to the Stone Age.”<br>**Vrell :** « Des droits sur chaque tir de rayon. Depuis l'âge de pierre. » | Cut on the tube erupting, with a soft alert. Drop from the tube mouth to Vrell buried in paper. Cut. |
-| 5. Basement B-4 | A basement corridor. Vrell heaves on a crowbar wedged in the padlock of a hazard-striped vault door with a brass hourglass on it. Zib holds his mug for him with both hands. The padlock snaps. | Vrell breaks a rule himself: he opens the sealed time department. | Because the only way to stop a patent filed three million years ago is to get there first. | **Vrell:** “Temporal Dispatch. Sealed since 1985. Head Office must never know.”<br>**Vrell :** « Le Dispatch temporel. Scellé depuis 1985. Le siège ne doit jamais le savoir. » | Cut. Slow push on the padlock while the door creaks; it snaps with a crash and a jolt, then the frame settles. Cut. |
+| 5. Basement B-4 | A basement corridor. Vrell heaves on a crowbar wedged in the padlock of a hazard-striped vault door with a brass hourglass on it. Zib holds his mug for him with both hands. The padlock snaps. | Vrell breaks a rule himself: he opens the sealed time department. | Because the only way to stop a patent filed three million years ago is to get there first. | **Vrell:** “The old time vault. Sealed since 1985. Head Office must never know.”<br>**Vrell :** « Le vieux coffre temporel. Scellé depuis 1985. Le siège ne doit rien savoir. » | Cut. Slow push on the padlock while the door creaks; it snaps with a crash and a jolt, then the frame settles. Cut. |
 | 6. Three Million Years | Inside B-4. Dust sheets on the floor. Vrell at the chrono console, hand on the lever, the big dial glowing. Behind it the time gate is lit, and in it the riverbed with the black slab. The patched saucer tips into the gate with Zib in the dome. | Zib is sent back in time, off the books. | Because the door is open and the patent is filed before the night is out. | **Vrell:** “Get in, kid. Back three million years. I want my coffee hot when we get home.”<br>**Vrell :** « Montez, Zib. Trois millions d'années aller-retour. Mon café doit rester chaud. » | Cut tight on the dial and the lever, sweep back to the gate, push through it and iris onto the slab. Ticks, then the gate's hum. Hands over to L8. |
 
 ### Shots
@@ -507,9 +507,9 @@ THE FRAME: Medium shot of a metal intake bench at the edge of the hangar, under 
 
 - Cue. Cut to the paper. Start on the drawing of the slab and the lilac seal, then push down the sheet until the doodled signature sits just above the caption.
 - Who. `vrell`
-- **Line EN:** “The museum's black rock. Buyer: OBELISK™. Signature: Krix.” (60 characters)
-- **Line FR:** « La pierre noire du musée. Acheteur : OBELISK™. Signature : Krix. » (68 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 5.5 s
+- **Line EN:** “The museum's black rock. Same offshore outfit. Signature: Krix.” (65 characters)
+- **Line FR:** « La pierre noire du musée. Le même cabinet offshore. Signature : Krix. » (73 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 5.9 s
 - Action length. 3 s
 - **Camera keys:** `[[0, 0.55, 0.4, 1.4, 0], [0.6, 0.55, 0.4, 1.42, 0, 'linear'], [2.7, 0.5, 0.66, 1.55, 0, 'inOutSine'], [3, 0.5, 0.66, 1.57, 0, 'linear']]`
 - Transition in. cut
@@ -589,8 +589,8 @@ THE FRAME: Medium shot of the office in chaos. The brass pneumatic tube at the t
 
 - Cue. Cut to the door, framed right of centre on the padlock. Push in as Vrell strains. On the snap, a small jolt; ease back a touch and hold on the chain.
 - Who. `vrell`
-- **Line EN:** “Temporal Dispatch. Sealed since 1985. Head Office must never know.” (68 characters)
-- **Line FR:** « Le Dispatch temporel. Scellé depuis 1985. Le siège ne doit jamais le savoir. » (80 characters)
+- **Line EN:** “The old time vault. Sealed since 1985. Head Office must never know.” (69 characters)
+- **Line FR:** « Le vieux coffre temporel. Scellé depuis 1985. Le siège ne doit rien savoir. » (79 characters)
 - **Caption:** `capIn` 0.4, `capOut` 3.08, `holdAt` 2.98, `read` 6.3 s
 - Action length. 3.4 s
 - **Camera keys:** `[[0, 0.56, 0.46, 1.2, 0], [2.3, 0.56, 0.45, 1.45, 0, 'inCubic'], [3.4, 0.56, 0.45, 1.4, 0, 'outSine']]`
@@ -643,9 +643,9 @@ THE FRAME: Wide shot inside the basement chamber, dust sheets pulled to the floo
 ### Continuity check
 
 - Pays off film 1: Krix (shot 3 repeats his watch-checking pose), the toaster (in his arm, and in the box behind the manifest), the client list (the same rolled map, now unrolled in the riverbed), the OBELISK™ limo and its lilac slab.
-- Pays off the levels: the black rock missing from Grimsby Museum (L4), the crate at Barnacle Bay (L5), the manifest in the Captain's jacket (L7 memo), "Bring a crowbar" (L7 first-clear line), the pneumatic tube from film 2.
+- Pays off the levels: the black rock missing from Grimsby Museum (L4), the crate at Barnacle Bay (L5), the manifest that slipped out of the Captain's jacket in the L7 report, the pneumatic tube from film 2.
 - Reference: the apes round the black monolith (2001: A Space Odyssey), carried by the picture only. One reference in the film.
-- Tokens: `Krix`, `OBELISK™` and `Temporal Dispatch` are all `notBefore level7 after`; this film plays after L7's first delivery, so they are allowed. `pay` not matched. No "toaster" in a line. No dawn or sunrise word (L8's clock is a countdown).
+- Tokens: Krix is named here. OBELISK™ and Temporal Dispatch are named in the L8 memo. `pay` not matched. No "toaster" in a line. No dawn or sunrise word (L8's clock is a countdown).
 - Hands over to: Work Order #0010, Patent Valley. Echo and her stamp are shown but not named; the L8 memo names the apes.
 
 ## Film 4: Hired (`adequate`)
@@ -654,15 +654,15 @@ THE FRAME: Wide shot inside the basement chamber, dust sheets pulled to the floo
 - Trigger. After the first delivery report of L8 (Patent Valley). It opens Work Order #0011 (1955).
 - Logline. Three ape witnesses and two biscuits void the patent, OBELISK™'s own lawyers bill Krix for the bone, Vrell takes back the lanyard only to pin on a staff badge, and then the time dial starts humming by itself.
 - Status. Painted (Astra, 2026-11-28) and reviewed by the director; cameras fitted to the painted frames. Built in `src/ui/films.ts`.
-- Length. 6 shots, 19 s authored, about 40.3 s with the reading holds.
+- Length. 6 shots, 19 s authored, about 39.8 s with the reading holds.
 
 ### Storyboard
 
 | Shot | We see | What changes | Why now | Line (EN / FR) | Camera and sound |
 | --- | --- | --- | --- | --- | --- |
 | 1. The Witnesses | The intake bench. Flint, Reed and Echo sit in a row, each with a paper tag on the wrist and a square biscuit. Flint bites his, Reed sniffs his, Echo studies hers through her stone spectacles like a contract. | The three witnesses are in the Bureau, and they can be bought with biscuits. | The photo and the Mayor show how the last shift ended. | **Bureau file:** Star witnesses, three million years old. One biscuit each.<br>**Dossier du Bureau :** Témoins clés, vieux de trois millions d’années. Un biscuit chacun. | Open on Flint, pan right along the bench to Echo and her biscuit. Cut on the move. |
-| 2. Void | Echo brings her stone stamp down on a stone tablet carved with a saucer and its beam. The tablet cracks in two. She has one biscuit in her teeth and another in her free hand. | The patent on the beam is void, struck out by its own clerk. | Because the clerk who filed it is sitting on the Bureau's bench, eating its biscuits. | **Bureau file:** The clerk threw out the claim herself. The second biscuit helped.<br>**Dossier du Bureau :** La greffière a rejeté la demande elle-même. Le deuxième biscuit a aidé. | Smash cut on the stamp landing: flash, shake, a stamp thud. Drift down to the cracked tablet. Cut. |
-| 3. The Bone Bill | A tall Bureau counter. On it, a big bone with an evidence tag. A bill unrolls from the counter, through Krix's hands and across the floor. Krix reads it: antennae limp, collar sagging, the toaster under his arm. | Krix loses: his own firm hands him the bill. | Because with the patent void, somebody has to pay for the slab, the apes and the bone. | **Bureau file:** OBELISK™ paid the costs. Then its lawyers billed Krix for the bone.<br>**Dossier du Bureau :** OBELISK™ a payé les frais. Puis ses avocats ont facturé l’os à Krix. | Cut. Start on the tagged bone, follow the bill down to Krix's face. A soft stamp. Cut. |
+| 2. Void | Echo brings her stone stamp down on a stone tablet carved with a saucer and its beam. The tablet cracks in two. She has one biscuit in her teeth and another in her free hand. | The patent on the beam is void, struck out by its own clerk. | Because the clerk who filed it is sitting on the Bureau's bench, eating its biscuits. | **Bureau file:** Echo voided her own patent. The second biscuit helped.<br>**Dossier du Bureau :** Écho a annulé son propre brevet. Le deuxième biscuit a aidé. | Smash cut on the stamp landing: flash, shake, a stamp thud. Drift down to the cracked tablet. Cut. |
+| 3. The Bone Bill | A tall Bureau counter. On it, a big bone with an evidence tag. A bill unrolls from the counter, through Krix's hands and across the floor. Krix reads it: antennae limp, collar sagging, the toaster under his arm. | Krix loses: his own firm hands him the bill. | Because with the patent void, somebody has to pay for the slab, the apes and the bone. | **Bureau file:** Krix showed up for his cut. OBELISK™ billed him for the bone instead.<br>**Dossier du Bureau :** Krix est venu réclamer sa part. OBELISK™ lui a facturé l’os à la place. | Cut. Start on the tagged bone, follow the bill down to Krix's face. A soft stamp. Cut. |
 | 4. Hand It Over | The office. Vrell holds out a flat hand, stern. Zib clutches the hazard-tape lanyard to their chest with both hands, eyes huge and wobbling, antennae down. A small closed cream box sits on the desk between them. | It looks as if Zib is being let go. | But the win was run off the books, and Vrell's face gives nothing away. | **Vrell:** “Hand over the lanyard, Zib. It says TEMPORARY for a reason.”<br>**Vrell :** « Rendez le badge, Zib. Il y a bien écrit PROVISOIRE dessus. » | Cut. Hold the two-shot, then a slow push onto Zib's worried face. No sound. Cut. |
 | 5. Hired | Vrell pins a shiny mint saucer badge on Zib's scarf. The box is open and empty; the lanyard lies in the in-tray. Zib cries happy tears and holds a pay envelope with a glowing coin in it. Vrell looks away to hide a very small smile. | Zib is hired, with pay. Vrell said "adequate" and meant the opposite. | Because the lanyard had to go to make room for the real badge. | **Vrell:** “You're on the payroll. Head Office said genius. I said adequate.”<br>**Vrell :** « Vous voilà salarié. Le siège a dit : génial. Moi, j’ai dit : correct. » | Cut tight on the badge going on, pull back and up to both faces. The success chime. Cut. |
 | 6. The Dial | Zib and Vrell freeze mid-celebration and look left. Through the open stairwell door, down the steps, the chrono console is awake: the dial blazes, its needle spinning, dust jumping off it. Nobody is near it. | Temporal Dispatch has a new date, and nobody asked for it. | But the dial they used once has not been switched off. | **Zib:** “Uh, Vrell? The time dial is humming. It says 1955.”<br>**Zib :** « Euh, Vrell ? Le cadran s’est mis à ronronner. Il affiche 1955. » | Cut on their frozen faces, whip left to the stairwell, push in on the dial, iris onto it. Ticks that speed up. Hands over to Work Order #0011. |
@@ -698,9 +698,9 @@ THE FRAME: Medium shot of the metal intake bench at the edge of the hangar, unde
 
 - Cue. Smash cut onto the stamp as it lands. After the shake, drift down and ease out to show the tablet split in two, Echo's face and the second biscuit.
 - Who. `narration`
-- **Line EN:** The clerk threw out the claim herself. The second biscuit helped. (65 characters)
-- **Line FR:** La greffière a rejeté la demande elle-même. Le deuxième biscuit a aidé. (71 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.48, `holdAt` 2.38, `read` 5.7 s
+- **Line EN:** Echo voided her own patent. The second biscuit helped. (54 characters)
+- **Line FR:** Écho a annulé son propre brevet. Le deuxième biscuit a aidé. (60 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.48, `holdAt` 2.38, `read` 5.0 s
 - Action length. 2.8 s
 - **Camera keys:** `[[0, 0.48, 0.46, 1.7, 0], [0.4, 0.48, 0.465, 1.68, 0, 'linear'], [2.6, 0.53, 0.555, 1.2, 0, 'inOutSine'], [2.8, 0.53, 0.555, 1.19, 0, 'linear']]`
 - Transition in. smash
@@ -722,9 +722,9 @@ THE FRAME: Close shot of Echo alone at a Bureau desk under the amber lamp (the s
 
 - Cue. Cut to the bone on the counter. Follow the bill as it runs off the counter and down, and stop on Krix's face as he reaches the total.
 - Who. `narration`
-- **Line EN:** OBELISK™ paid the costs. Then its lawyers billed Krix for the bone. (67 characters)
-- **Line FR:** OBELISK™ a payé les frais. Puis ses avocats ont facturé l’os à Krix. (68 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.78, `holdAt` 2.68, `read` 5.5 s
+- **Line EN:** Krix showed up for his cut. OBELISK™ billed him for the bone instead. (69 characters)
+- **Line FR:** Krix est venu réclamer sa part. OBELISK™ lui a facturé l’os à la place. (71 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.78, `holdAt` 2.68, `read` 5.7 s
 - Action length. 3.2 s
 - **Camera keys:** `[[0, 0.26, 0.37, 1.6, 0], [0.6, 0.265, 0.372, 1.6, 0, 'linear'], [3, 0.6, 0.37, 1.5, 0, 'inOutSine'], [3.2, 0.6, 0.37, 1.5, 0, 'linear']]`
 - Transition in. cut
@@ -828,7 +828,7 @@ THE FRAME: Wide shot of the office looking towards its back wall. On the right, 
 
 ### Continuity check
 
-- Pays off: the complimentary biscuit every specimen gets (story bible); Echo as the valley's patent clerk and the bone (L8); Krix and the toaster (films 1 and 3); the lanyard from film 2 and "Pass probation and we might even issue you a lanyard" (L1); "You're hired, Zib. Actual salary. Don't touch the time dial." (L8 first-clear line: nobody touches it, it starts by itself).
+- The hearing from the L8 report pays off Echo's filing deadline and the biscuit gag. Krix gets a bill, and Zib trades the temporary lanyard for a staff badge. The dial starts by itself.
 - Krix is shown at a Bureau counter, not in the saucer's hold or on the ridge, so the shot is true whether or not the player picked him up in L8.
 - Tokens: `pay` ("on the payroll", "salarié") is `notBefore level8 after`: allowed here and nowhere earlier. `Krix`, `OBELISK™` allowed since L7. The line still says "Zib", never "Agent Zib" (`agent title` starts with the L9 memo).
 - "Adequate" gag counter: cap 5, at 4 today. Shot 5 is the fifth and last. If the film's title is put in the string table it must not be "Adequate": use "Hired" / « Embauché » for the in-game title card, or raise the cap (open question 3).
@@ -841,7 +841,7 @@ THE FRAME: Wide shot of the office looking towards its back wall. On the right, 
 - Trigger. After the first delivery report of the 2199 shift (`level12`). Same seen-beat as today: `dispatch2199Finale`.
 - Logline. The bypass is voided with Zib's signature first, Krix gets the bill, Bubbles is gone and has left Zib her ring, Vrell's pension vests and goes in the drawer marked Later, and Zib's saucer floats in its own pool.
 - Status. Painted (Astra, 2026-11-28) and reviewed by the director; cameras fitted to the painted frames. Built in `src/ui/films.ts`; it took over the route of the three-panel `DispatchFinale`, which stays in the tree. Replaces the three panels of `DispatchFinale` and keeps their beats.
-- Length. 7 shots, 22.7 s authored, about 45.5 s with the reading holds.
+- Length. 7 shots, 22.7 s authored, about 46.1 s with the reading holds.
 
 ### Storyboard
 
@@ -849,9 +849,9 @@ THE FRAME: Wide shot of the office looking towards its back wall. On the right, 
 | --- | --- | --- | --- | --- | --- |
 | 1. Order Void | Vrell's desk. A blueprint: a wide road drawn dead straight through a cluster of tiny houses and a lighthouse. Vrell's stamp lands on it and leaves a red barred circle. Under it, two signatures: a loopy mint one on top, a tight purple one below. Zib holds the pen. | The bypass is cancelled, and Zib's name is above Vrell's. | The photo and the Mayor show how the last shift ended. | **Bureau file:** Hyperspace bypass voided. Zib signed first. Vrell countersigned.<br>**Dossier du Bureau :** La déviation hyperspatiale est annulée. Zib a signé, puis Vrell a contresigné. | Open on the stamp landing (thud, small jolt), slide down-right to the two signatures. Cut. |
 | 2. The Bill | Across the desk sits Krix. Vrell's arm slides a very long bill towards him. Krix's gold pen hovers; one lens has fogged. On the desk, his toaster pops two slices. | Krix pays for the demolition he sold. | Because with the order void, the charges go back to the seller. | **Krix:** “All this for selling one small town? Do you take toast?”<br>**Krix :** « Tout ça pour avoir vendu une petite ville ? Vous acceptez les tartines ? » | Cut. Start on the bill and the hovering pen, rise to Krix's face; the toast pops with a jolt and a soft pop, and the frame nudges right to it. Cut. |
-| 3. The Empty Tank | The porthole tank in the wall beside the desk. The water still ripples, but the tank is empty. A damp note is stuck to the glass. Wet fin-prints lead across the floor and out. Zib stands with one hand on the glass, antennae down. | Bubbles has left the Bureau. | But when Zib turns to tell the colleague who found the planning notice, she is not there. | **Bubbles’ note:** So long, and thanks for all the fish.<br>**Mot de Bubulle :** Salut, et encore merci pour le poisson. | Cut. Start on Zib's back, push past them onto the note on the glass. No sound: let the room go quiet. Cut. |
+| 3. The Empty Tank | The porthole tank in the wall beside the desk. The water still ripples, but the tank is empty. A damp note is stuck to the glass. Wet fin-prints lead across the floor and out. Zib stands with one hand on the glass, antennae down. | Bubbles has left the Bureau. | But when Zib turns to tell the colleague who found the planning notice, she is not there. | **Bubbles’ note:** Audit closed. Sardines were stale. Back to the sea, Zib.<br>**Mot de Bubulle :** Audit clos. Sardines pas fraîches. Je rentre en mer, Zib. | Cut. Start on Zib's back, push past them onto the note on the glass. No sound: let the room go quiet. Cut. |
 | 4. The Transfer | Close on Zib's hands. Behind the note there was a card: a parking permit with a mint ring drawn on it, signed with a wet fin-print. Above it, Zib's eyes widen and their antennae lift. | Bubbles has signed her parking ring over to Zib. | Because the note had something behind it. | **Bubbles’ note:** Nobody coached me. I’m just that good.<br>**Mot de Bubulle :** Personne ne m’a donné de cours. Je suis douée, c’est tout. | Cut tight on the card and the fin-print, tilt up to Zib's face as it lights mint. A soft pickup chime. Cut. |
-| 5. Vested | Vrell at his desk. Behind him a wall calendar with every square crossed out. He brings a gold stamp down on a cream form with a little deckchair drawn on it, and for once he is smiling. | Vrell's pension is his. He can leave. | Because the quarter he had to survive ended tonight. | **Bureau file:** Vrell qualified for his pension that night. He'd filled out the form in 1953.<br>**Dossier du Bureau :** Vrell a eu droit à sa retraite ce soir-là. Il avait rempli le formulaire en 1953. | Cut. Start on the crossed-out calendar, come down to the form; the gold stamp lands (thud, small jolt). Cut. |
+| 5. Vested | Vrell at his desk. Behind him a wall calendar with every square crossed out. He brings a gold stamp down on a cream form with a little deckchair drawn on it, and for once he is smiling. | Vrell's pension is his. He can leave. | Because the quarter he had to survive ended tonight. | **Bureau file:** Eleven weeks up: Vrell’s pension vested. He’d dated the form on the 1953 trip.<br>**Dossier du Bureau :** Onze semaines, et retraite acquise. Il avait daté la fiche lors du saut en 1953. | Cut. Start on the crossed-out calendar, come down to the form; the gold stamp lands (thud, small jolt). Cut. |
 | 6. Later | The bottom drawer of the desk is open: a folded deckchair, a flat beach ball and a dusty party hat are already in it. Vrell slides the stamped form in on top, and looks over his glasses at Zib, who is waving the permit at the hangar window. | Vrell chooses to stay and keeps the retirement for later. | But across the room is the reason not to leave yet. | **Vrell:** “I'll file it under 'Later'. Somebody has to sign your forms.”<br>**Vrell :** « Je le range dans Plus tard. Quelqu'un doit bien signer vos formulaires. » | Cut on the open drawer (a creak), rise and ease back to Vrell's glance across the room. Cut. |
 | 7. The Pool | The hangar. Bubbles' ring is a round pool, lit from below. The patched saucer floats in it like a bath toy, Zib in the dome with both arms up. On the ring's post: a pennant in Zib's scarf stripes, with the permit hanging from the old lanyard. Far behind the window, Vrell and his mug. | Zib has their own parking ring. It has a pool. | Because the permit is in their name now. | **Zib:** “It has a POOL.”<br>**Zib :** « Il y a une PISCINE. » | Cut tight on the pennant and the permit, sweep back to the whole ring, push in on the saucer, iris onto it. The success chime, then the lullaby under the iris. Hands back to Dispatch. |
 
@@ -915,9 +915,9 @@ THE FRAME: Medium shot across the desk from Vrell's side. Krix sits on the far s
 
 - Cue. Cut to Zib from behind, small in front of the tank, the wet fin-prints on the floor. Push slowly past their shoulder until the damp note fills the frame.
 - Who. `bubbles (written note)` (existing string `dispatch2199.note`, reused word for word)
-- **Line EN:** So long, and thanks for all the fish. (37 characters)
-- **Line FR:** Salut, et encore merci pour le poisson. (39 characters)
-- **Caption:** `capIn` 0.9, `capOut` 3.08, `holdAt` 2.98, `read` 3.6 s
+- **Line EN:** Audit closed. Sardines were stale. Back to the sea, Zib. (56 characters)
+- **Line FR:** Audit clos. Sardines pas fraîches. Je rentre en mer, Zib. (57 characters)
+- **Caption:** `capIn` 0.9, `capOut` 3.08, `holdAt` 2.98, `read` 4.8 s
 - Action length. 3.4 s
 - **Camera keys:** `[[0, 0.42, 0.5, 1.25, 0], [0.6, 0.425, 0.5, 1.25, 0, 'linear'], [3, 0.62, 0.38, 1.75, 0, 'inOutSine'], [3.4, 0.62, 0.38, 1.76, 0, 'linear']]`
 - Transition in. cut
@@ -967,9 +967,9 @@ THE FRAME: Close-up of Zib from the chest up, facing us, in front of the softly 
 
 - Cue. Cut to the calendar, every day crossed. Come down and left to the form just before the gold stamp lands on it, and stay on Vrell's smile.
 - Who. `narration`
-- **Line EN:** Vrell qualified for his pension that night. He'd filled out the form in 1953. (77 characters)
-- **Line FR:** Vrell a eu droit à sa retraite ce soir-là. Il avait rempli le formulaire en 1953. (81 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 6.4 s
+- **Line EN:** Eleven weeks up: Vrell’s pension vested. He’d dated the form on the 1953 trip. (78 characters)
+- **Line FR:** Onze semaines, et retraite acquise. Il avait daté la fiche lors du saut en 1953. (80 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 6.3 s
 - Action length. 3 s
 - **Camera keys:** `[[0, 0.72, 0.335, 1.5, 0], [0.5, 0.72, 0.335, 1.5, 0, 'linear'], [1.8, 0.48, 0.47, 1.32, 0, 'inOutSine'], [3, 0.48, 0.48, 1.3, 0, 'linear']]`
 - Transition in. cut
@@ -1049,9 +1049,8 @@ THE FRAME: Wide shot inside the hangar at night. In the centre of the frame, the
 
 - Keeps every beat of the shipped three-panel finale: void (shot 1), bill and the toast pop (shot 2), note (shot 3), permit and transfer (shot 4), vested (shot 5), later (shot 6), pool (shot 7). "Received" becomes Krix's pen hovering over the bill.
 - Pays off the season: Zib's name ahead of Vrell's (story bible, Vrell's arc); Krix, the toaster and the toast from film 1; "who taught a dolphin to write?" (L5 first-clear line) answered by Bubbles herself; "Parking ring: waitlisted. Behind Bubbles." (rank flavour); Vrell's pension, "eleven weeks away" at the Field Check (decision D6: he files the form under Later and stays); the lanyard from film 2, kept to hold the permit.
-- Reused strings, word for word, so no gag counter moves: shot 3 is `dispatch2199.note`, shot 4 is `dispatch2199.transfer`, shot 7 is `dispatch2199.pool`. The `fish farewell` gag has a global cap of 1: the film must show the existing key, never a second copy of the sentence.
-- Tokens: `fish farewell` and `Zib's parking ring` are `notBefore level12 during`: allowed. `tripods`/`thermometer origin` are not used. The year 1953 in shot 5 is allowed: the 1953 shift is a prerequisite of 2199 (decision D7) and the story bible makes Vrell a rookie that year. No "toaster", no "adequate" (the report's first-clear line, just before this film, has Vrell's "adequate" for Zib's mother).
-- Reference: one, the dolphins' goodbye from The Hitchhiker's Guide to the Galaxy, in the French edition's wording in FR.
+- Reused strings, word for word, so no gag counter moves: shot 3 is `dispatch2199.note`, shot 4 is `dispatch2199.transfer`, shot 7 is `dispatch2199.pool`. Bubbles closes her audit in her own words.
+- Tokens: `Zib's parking ring` is `notBefore level12 during`: allowed. `tripods`/`thermometer origin` are not used. Shot 5 recalls the 1953 trip, when Vrell dated the form. Both era shifts must be delivered before 2199 (decision D7). No "toaster", no "adequate" (the report's first-clear line, just before this film, has Vrell's "adequate" for Zib's mother).
 - Hands over to: Dispatch, with the dial quiet and every delivered order replayable. The ring in the last frame is the one named in `dispatch2199.parking`.
 
 ## Film 6: The Missing Exhibit (`missing_exhibit`)
@@ -1061,19 +1060,19 @@ Fable wrote film 6 last. It plays third, after L4, between Off Probation and Pri
 - **Title card:** The Missing Exhibit / La pièce manquante. Sub-line: Season 1 · Barnacle Bay, next / Saison 1 · Barnacle Bay.
 - Trigger. After the first delivery report of L4 (Downtown Graveyard Shift). It plays before the L5 memo.
 - Why this slot. A film plays every two to four shifts (user, 2026-11-28). After Off Probation come the bakery, the garage, Maple Court and the City Centre: L4 is the last shift that may pass without a film, and it leaves three shifts (L5, L6, L7) before Prior Art. It is also where the story turns. Until L4 the town's trouble is all of Zib's making (the photo, the complaint, the Mayor); L4 is the first time the Bureau finds something it did not do. After L3 the film would only have the scandal to tell, with no turn.
-- Logline. Mrs. Pruitt's photo makes the front page. Vrell signed every sighting report. Zib shows him the one piece in Nigel's ledger that the Bureau never took. A rival working without a permit gets Vrell's attention, and he sends Zib after the crate at Barnacle Bay.
+- Logline. Mrs. Pruitt's photo makes the front page. Vrell signed every sighting report. Zib shows him the one piece in Nigel's ledger that the Bureau never took. Vrell recognizes the seal from the car that took the last intern away. He sends Zib after the crate at Barnacle Bay.
 - Status. Painted (Astra, 2026-11-28) and reviewed by the director; cameras fitted. All six frames are kept as painted: no repaint. Shot 1's line now says "awake since 1994" (user, 2026-11-29), to set up the Season 2 finale (story/decisions.md, S2-2). Data in `src/ui/films.ts`, shot ids `front_page`, `signature_line`, `except_one`, `out_the_back`, `no_permit`, `barnacle_bay`.
-- Length. 6 shots, 19.6 s authored, about 44.5 s with the reading holds.
+- Length. 6 shots, 19.6 s authored, about 45.7 s with the reading holds.
 
 ### Storyboard
 
 | Shot | We see | What changes | Why now | Line (EN / FR) | Camera and sound |
 | --- | --- | --- | --- | --- | --- |
 | 1. Front Page | Morning on the steps of City Hall. A small blurry saucer photo is pinned to the noticeboard. Mrs. Pruitt holds up the Gazette: the same photo fills its front page. A stack of copies at her feet. Gary points; behind them the Mayor yawns in pyjamas and his chain of office, one slipper on. | The Gazette prints the photo. The Mayor is back, mostly intact. | The photo and the Mayor show how the last shift ended. | **Bureau file:** Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.<br>**Dossier du Bureau :** Mme Pruitt, qui veille depuis 1994, a sa photo en une. Elle a acheté tout le tirage. | Open tight on the pinned photo, slide right and widen to the whole steps: front page, stack of copies, Gary, the Mayor. A soft shutter. Cut. |
-| 2. The Signature Line | The office. The wall map is now a crime board: six red pins on one red string, a clipping on each. Vrell reads the Gazette, one eyelid twitching, coffee slopping onto six forms that all end in the same scribble. | Vrell sees that he signed every report. | The Gazette reaches the Bureau. Vrell co-signed every shift. | **Vrell:** “Six shifts in Grimsby. I signed every report. My eye is twitching.”<br>**Vrell :** « Six missions à Grimsby. J'ai signé tous les rapports. Ma paupière tremble. » | Cut. Start on the string of pins, follow it down and left to Vrell's twitching eye and the six signed forms. A soft alert. Cut. |
+| 2. The Signature Line | The office. The wall map is now a crime board: six red pins on one red string, a clipping on each. Vrell reads the Gazette, one eyelid twitching, coffee slopping onto six forms that all end in the same scribble. | Vrell sees that he signed every report. | The Gazette reaches the Bureau. Vrell co-signed every shift. | **Vrell:** “Eleven sleepers in Grimsby. I signed every report. My eye is twitching.”<br>**Vrell :** « Onze dormeurs à Grimsby. J’ai signé tous les rapports. Ma paupière tremble. » | Cut. Start on the string of pins, follow it down and left to Vrell's twitching eye and the six signed forms. A soft alert. Cut. |
 | 3. Except One | Zib holds Nigel's museum ledger open over the desk. Every row has an exhibit and a green tick, except one: struck out in black, with a black upright rectangle, a small boat and a lilac seal. Zib points at it. | The Bureau learns that something left Grimsby that it did not take. | But the L4 memo told Zib to check the ledger, and Zib does what memos say. | **Zib:** “I checked Nigel's ledger! There's a tick next to everything except this one.”<br>**Zib :** « J'ai vérifié le registre de Nigel ! Tout est coché, sauf cette pièce. » | Cut on the ledger landing. Push down the page to the struck-out row. Cut on the black rectangle. |
-| 4. Out the Back | The museum, a week ago. Nigel sleeps at his desk, pen in hand, a signed slip under it. The plinth is empty: a clean tall rectangle in the dust. At the loading door, a gloved hand wheels a tall crate out towards the harbour. | Someone bought the piece and shipped it by boat. | The crossed-out row records the sale and shipment. | **Bureau file:** An "offshore consultancy" bought the black rock. Nigel signed in his sleep.<br>**Dossier du Bureau :** Un « cabinet offshore » a acheté la pierre noire. Nigel a signé en dormant. | Dissolve. Open on Nigel, pan right across the empty plinth to the crate leaving. A snore, then a creak. Cut. |
-| 5. No Permit | Back at the map. Vrell is on his feet and pushes a black pin into the coast, by a lighthouse. A black string runs to it from the City Hall pin. In his other hand, a shipping docket with a crate on it. Zib salutes. The Gazette lies on the floor. | Vrell stops worrying about the headlines and starts a hunt. | Because a rival working his town with no paperwork offends him more than a front page. | **Vrell:** “Somebody else is working my town. Without a permit. Follow that crate.”<br>**Vrell :** « On vient travailler dans ma ville. Sans permis. Suivez cette caisse. » | Cut on the pin going in: a thud and a small jolt. Ease back to both of them. Cut. |
+| 4. Out the Back | The museum, a week ago. Nigel sleeps at his desk, pen in hand, a signed slip under it. The plinth is empty: a clean tall rectangle in the dust. At the loading door, a gloved hand wheels a tall crate out towards the harbour. | Someone bought the piece and shipped it by boat. | The crossed-out row records the sale and shipment. | **Bureau file:** An "offshore consultancy" took the black rock. They knew Nigel sleeps on duty.<br>**Dossier du Bureau :** Un « cabinet offshore » a pris la pierre noire. Ils savaient que Nigel dort en poste. | Dissolve. Open on Nigel, pan right across the empty plinth to the crate leaving. A snore, then a creak. Cut. |
+| 5. No Permit | Back at the map. Vrell is on his feet and pushes a black pin into the coast, by a lighthouse. A black string runs to it from the City Hall pin. In his other hand, a shipping docket with a crate on it. Zib salutes. The Gazette lies on the floor. | Vrell links this shipment to the car from the opening. | The same seal is on the shipping paperwork. | **Vrell:** “That seal was on the car that picked up my intern. Follow the crate.”<br>**Vrell :** « Ce cachet était sur la voiture qui a emmené le stagiaire. Suivez la caisse. » | Cut on the pin going in: a thud and a small jolt. Ease back to both of them. Cut. |
 | 6. Barnacle Bay | Dusk over a fishing harbour. The lighthouse throws a hard-edged cone across the pier. The saucer hides behind the harbour crane. At the end of the pier, alone under a lamp, stands the crate, a thin lilac glow between its slats. | Zib is over Barnacle Bay, and the crate is in sight. | The Mayor's desk logged the crate at Barnacle Bay. | **Vrell:** “City Hall logged the crate at Barnacle Bay. Keep out of the light.”<br>**Vrell :** « La mairie a repéré la caisse à Barnacle Bay. Restez dans l'ombre. » | Cut tight on the lighthouse lamp as it flares, sweep back to the harbour, push in on the crate, iris onto it. Hands over to the L5 memo. |
 
 ### Shots
@@ -1109,9 +1108,9 @@ THE FRAME: Early-morning exterior on the stone steps of a small town hall with c
 
 - Cue. Cut to the wall map from film 2, now a crime board: red pins on a red string, each with a clipping of the same blurry photo. The opening frame holds five of the six pins and lets the string run off the right edge, which hides the painted gap in the string between the bakery pin and the Maple Court pin. Follow the string down and left to Vrell at his desk behind the Gazette, one eyelid caught mid-twitch, coffee slopping out of his mug, and settle with the fan of six signed forms just above the caption.
 - Who. `vrell`
-- **Line EN:** “Six shifts in Grimsby. I signed every report. My eye is twitching.” (68 characters)
-- **Line FR:** « Six missions à Grimsby. J'ai signé tous les rapports. Ma paupière tremble. » (78 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 6.2 s
+- **Line EN:** “Eleven sleepers in Grimsby. I signed every report. My eye is twitching.” (73 characters)
+- **Line FR:** « Onze dormeurs à Grimsby. J’ai signé tous les rapports. Ma paupière tremble. » (79 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.58, `read` 6.3 s
 - Action length. 3 s
 - **Camera keys:** `[[0, 0.615, 0.315, 1.6, 0], [0.7, 0.615, 0.32, 1.6, 0, 'linear'], [2.7, 0.42, 0.59, 1.5, 0, 'inOutSine'], [3, 0.42, 0.59, 1.51, 0, 'linear']]`
 - Transition in. cut
@@ -1163,9 +1162,9 @@ THE FRAME: Close shot over Vrell's desk. Zib stands on tiptoe behind the open mu
 
 - Cue. Dissolve to the museum, a week ago. Open on Nigel asleep at his desk, a pen in his limp hand and the signed slip under it, framed low so that the slip sits just above the caption. Pan right and up, across the empty plinth and its clean rectangle in the dust, and settle on the tall crate being wheeled out of the loading door by a gloved hand, with the wheel tracks, the wristwatch and the boat on the harbour in the frame.
 - Who. `narration`
-- **Line EN:** An "offshore consultancy" bought the black rock. Nigel signed in his sleep. (75 characters)
-- **Line FR:** Un « cabinet offshore » a acheté la pierre noire. Nigel a signé en dormant. (75 characters)
-- **Caption:** `capIn` 0.9, `capOut` 3.18, `holdAt` 3.08, `read` 6.0 s
+- **Line EN:** An "offshore consultancy" took the black rock. They knew Nigel sleeps on duty. (78 characters)
+- **Line FR:** Un « cabinet offshore » a pris la pierre noire. Ils savaient que Nigel dort en poste. (85 characters)
+- **Caption:** `capIn` 0.9, `capOut` 3.18, `holdAt` 3.08, `read` 6.7 s
 - Action length. 3.6 s
 - **Camera keys:** `[[0, 0.27, 0.585, 1.45, 0], [0.9, 0.275, 0.585, 1.45, 0, 'linear'], [3.2, 0.69, 0.45, 1.35, 0, 'inOutSine'], [3.6, 0.695, 0.45, 1.35, 0, 'linear']]`
 - Transition in. dissolve, 0.6 s
@@ -1188,9 +1187,9 @@ THE FRAME: Wide night interior of a small-town museum hall in deep indigo, lit b
 
 - Cue. Cut on a black pin going into the coast of the map, by the lighthouse, with a jolt. Ease back almost to the whole frame: Vrell is out of his chair for once, mitten still on the pin, a shipping docket in his other hand; a black string runs from the town-hall pin to the new one; Zib salutes with the ledger under one arm. The newspaper is on the floor, under the caption.
 - Who. `vrell`
-- **Line EN:** “Somebody else is working my town. Without a permit. Follow that crate.” (72 characters)
-- **Line FR:** « On vient travailler dans ma ville. Sans permis. Suivez cette caisse. » (72 characters)
-- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.6, `read` 5.8 s
+- **Line EN:** “That seal was on the car that picked up my intern. Follow the crate.” (70 characters)
+- **Line FR:** « Ce cachet était sur la voiture qui a emmené le stagiaire. Suivez la caisse. » (79 characters)
+- **Caption:** `capIn` 0.5, `capOut` 2.68, `holdAt` 2.6, `read` 6.3 s
 - Action length. 3 s
 - **Camera keys:** `[[0, 0.36, 0.3, 1.8, 0], [0.5, 0.36, 0.3, 1.78, 0, 'linear'], [2.6, 0.51, 0.48, 1.05, 0, 'inOutSine'], [3, 0.51, 0.48, 1.05, 0, 'linear']]`
 - Transition in. cut
@@ -1250,7 +1249,7 @@ THE FRAME: Wide dusk view over a small fishing harbour, deep indigo sea and sky 
 - Plants for film 3, in the picture only: the lilac seal on the ledger row (the same seal as on the manifest in `prior_art_2`), the lilac glow in the crate, and the wristwatch on the gloved hand in shot 4. Show only the gloved hand. The rival's face and name stay hidden until L7. If the watch reads as too much in the painted frame, the camera can stop at x 0.72 as written and the painter can drop it: the beat does not need it.
 - The crate is the L5 town pickup (`flight/pickup_obelisk_crate.svg`, "Unaccounted crate"). In the film it stays closed: what is inside is L5's and L7's business (the trophy card says it was forwarded to the SS Buffet Royale).
 - Canon: Zib wears the temporary lanyard (film 2 to film 4). Zib is still unpaid and the lines never say otherwise. Vrell is "panicking as the sightings pile up on his signature line" (GDD-6, Field Check to L4) and begins to side with Zib; this film is the first time he stands up. The office has no porthole tank yet: Bubbles arrives after L5.
-- The six pins count the six shifts so far (Route 9, Spin City, the bakery, the garage, Maple Court, City Centre). The Field Check is optional and has no pin.
+- The six pins mark Route 9, Spin City, the bakery, the garage, Maple Court and City Centre. Together those orders account for eleven sleepers. The Field Check has no pin.
 - Reference: none needed. "Follow that crate" leans on the oldest line in chase films and names nothing.
 - Reads with the captions off: a photo becomes a front page; the alien boss has the paper and a map full of pins; the little one shows a ledger with one row struck out; a sleeping guard, an empty plinth and a crate leaving; the boss pins the coast; the saucer finds the crate at a harbour.
 - Running jokes on screen: the wall map, the lanyard (picture only), Vrell's twitching eye. Three.

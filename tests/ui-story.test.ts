@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AbductResult, FlightResult } from '../src/contracts';
 import { VIEW_W } from '../src/contracts';
 import { setLang, tr, type Lang } from '../src/i18n';
-import { deepStartEvent, deepZibLine, loadingTips, storyFirstClear } from '../src/levels/humor';
+import { deepStartEvent, deepZibLine, flightZibLine, loadingTips, storyFirstClear } from '../src/levels/humor';
 import { LEVELS } from '../src/levels/levels';
 import { RANKS, type RunOutcome } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
@@ -104,6 +104,28 @@ describe('v4 story copy & hooks', () => {
         const line = deepZibLine(evt, 0);
         expect(line.length, `${lang}:${evt}`).toBeGreaterThan(10);
         expect(line.length, `${lang}:${evt}`).toBeLessThanOrEqual(96);
+      }
+    }
+  });
+
+  it('each shift gives Zib a distinct opener in both languages', () => {
+    for (const lang of LANGS) {
+      setLang(lang);
+      const heard = new Map<string, string>();
+      for (const level of LEVELS) {
+        const own = level.zib?.start;
+        const deep = deepStartEvent(level.id);
+        const cue = own ? 'start' : deep;
+        expect(cue, `${lang}:${level.id} has an opener`).not.toBeNull();
+        if (!cue) continue;
+        const variants = own ? tr().humor.zib[own] : tr().humor.deepZib[deep!];
+        expect(variants.length, `${lang}:${level.id}`).toBeGreaterThan(0);
+        for (let i = 0; i < variants.length; i++) {
+          const line = flightZibLine(level, cue, i);
+          expect(line, `${lang}:${level.id}`).not.toBe('');
+          expect(heard.get(line), `${lang}:${level.id} repeats an opener: ${line}`).toBeUndefined();
+          heard.set(line, level.id);
+        }
       }
     }
   });
