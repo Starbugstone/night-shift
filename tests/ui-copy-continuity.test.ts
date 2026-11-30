@@ -119,8 +119,8 @@ const TOKENS: Readonly<Record<string, StoryToken>> = {
     why: 'the War of the Worlds twist belongs to 1953 (review S2); 1122 may be played first',
   },
   'thermometer origin': {
-    en: /(?:grandpa|grandfather) doyle.{0,60}thermometer|thermometer.{0,60}(?:grandpa|grandfather) doyle/i,
-    fr: /(?:grand-père|papi|pépé) doyle.{0,60}thermomètre|thermomètre.{0,60}(?:grand-père|papi|pépé) doyle/i,
+    en: /(?:grandpa|grandfather) doyle.{0,60}thermometer|thermometer.{0,60}(?:grandpa|grandfather) doyle|doyle['’]s granddad.{0,60}thermometer/i,
+    fr: /(?:grand-père|papi|pépé) (?:de )?doyle.{0,60}thermomètre|thermomètre.{0,60}(?:grand-père|papi|pépé) (?:de )?doyle/i,
     kind: 'notBefore', level: 'level11', when: 'after', why: 'paid off once, at the 1953 first clear (decisions.md)',
   },
   'temporary lanyard': {

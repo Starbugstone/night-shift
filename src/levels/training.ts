@@ -145,7 +145,7 @@ export const TRAINING_TOWN: DeepLevelDef = {
   practiceAfter: 'fieldCheck',
   lessons: ['souvenirHint'],
   zib: {
-    start: 'start', driver: 'cone', dog: 'bark', neon: 'neon', wire: 'powerline', highSus: 'highSus',
+    start: 'start2', driver: 'cone', dog: 'bark', neon: 'neon', wire: 'powerline', highSus: 'highSus',
     nearRing: 'nearRing', locked: 'locked', respawn: 'respawn',
   },
   lockTick: true,

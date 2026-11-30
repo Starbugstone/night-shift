@@ -16,6 +16,7 @@ export const SPOTTED_SHOUTS: readonly string[] = en.humor.spottedShouts;
 
 export type ZibEvent =
   | 'start'
+  | 'start2'
   | 'cone'
   | 'bark'
   | 'neon'

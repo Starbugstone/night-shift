@@ -106,6 +106,7 @@ const upgrades = {
 
 const zib = {
   start: ['Okay. Okay okay okay. Be cool, Zib.', "Deep breaths. Don't throw up. Again."],
+  start2: ['Does the dryer take Glorbs?', 'Doyle lived. I can do this. Breathe.'],
   cone: ['Headlights! Act natural!', 'Look like a cloud. LOOK LIKE A CLOUD.'],
   bark: ['Good doggy… sleepy doggy…', "Shh! Shhh! Who's a quiet boy?"],
   neon: ['The buzzy light is scrambling my brain!', 'Ooh, pretty. Ow, steering.'],
@@ -158,11 +159,11 @@ const deepZib = {
   // v4 Birch Lane
   birchHandprint: ["Caught white-handed. And it isn’t even my hand."],
   birchRetry: ["Around the lamp this time. It knows what I look like now."],
-  birchLaunch: ["Binoculars and a binder. Vrell, I think she’s one of us."],
+  birchLaunch: ["Two sleepers. One neighbour who never blinks. I can do this. Probably."],
   birchBinLid: ["Is that one of ours? …It’s a bin lid. Nice lines, though."],
   birchReturned: ["One aboard. That ties my record. They’re making me do it twice."],
   // v0.2 copy: the Bakery opener (Zib's first live call)
-  birchBakery: ["First live call. If anyone asks, I’m only here for the dough."],
+  birchBakery: ["First live call. Right. Do I knock, or will that wake the cat?"],
   // v4 L9 1955
   // v4 1122
   start10: ["No horses. Just coconuts. Vrell, is that what you meant by a company car?"],
@@ -181,8 +182,8 @@ const deepZib = {
   start12: ["They’ve sent poets. Vrell, are their books loaded?"],
   demolition: ["Demolition in thirty seconds!"],
   start9: [
-    "1955! Where we're flying, we don't need roads—just the west turnout!",
-    'Nov 12, 1955! Three witnesses—and intercept that time car from the west turnout!',
+    "1955! Do I blend in better with chrome, or does that make me look like a hubcap?",
+    "1955! If I pass my grandad's saucer, do I wave or act like I don't know him?",
   ],
   timeCarWarn: [
     'Hear that engine? Take the west turnout and meet it up the road!',
@@ -216,13 +217,13 @@ const deepZib = {
   eraLight: ["That lamp's looking at ME. Back into the dark!", 'Spotlight! Act like a cloud. A completely ordinary cloud.'],
   eraWatcher: ["That regular's looking straight out the window!"],
   eraPolice: ['1955 patrol car. Its headlights can see just fine!'],
-  start3: ['Three houses before dawn. Suburbia: ring doorbells, dogs, and grudges.', "Three specimens before sunrise. That's one more than I've ever done. Total."],
+  start3: ['Three houses before dawn. Suburbia: ring doorbells, dogs, and grudges.', 'Three houses in one cul-de-sac. Do I park in the middle or keep the engine running?'],
   start4: ['Downtown Grimsby. Mom said cities are where saucers go to get towed.', 'Okay. Downtown. Be cool. Act like a pigeon.'],
   // v4 story
-  start5: ["Barnacle Bay! Wait—I'm abducting a DOLPHIN? Do I need a bucket?", 'Seaside shift. Hide from the lighthouse. Keep the mammal damp.'],
-  start6: ["St. Mildred's. Humans pay to get probed here? Earth is deeply weird.", 'Form 7-B audit. Brass thermometer ready. Please nobody wake up.'],
-  start7: ['A whole cruise ship, off-books. Vrell is definitely getting us both fired.', 'SS Buffet Royale. Grab the captain, dodge the camera, ignore the shrimp.'],
-  start8: ["Three million years ago and it's STILL Grimsby. Beat Echo's deadline!", "Roaming apes, black slabs, and a filing clock. Where's Krix?!"],
+  start5: ["Barnacle Bay! Wait—I'm abducting a DOLPHIN? Do I need a bucket?", 'Does a dolphin fit in the hold, or do I leave the dome cracked?'],
+  start6: ["St. Mildred's. Humans pay to get probed here? Earth is deeply weird.", 'Wait—do I knock before I probe, or does the beam count as knocking?'],
+  start7: ['A whole cruise ship, off-books. Vrell is definitely getting us both fired.', "The floor's moving! Do saucers get seasick, or is that just me?"],
+  start8: ["Three million years ago and it's STILL Grimsby. Where's Krix?!", "If I'm three million years early, do I still have to clock in?"],
   twoOfThree: [
     "Two in the hold! One more and I'm basically a real employee.",
     "Two down, one to go. Please don't sneeze on the beam, Zib.",
@@ -541,7 +542,7 @@ export const en = {
       human: "Baker Mabel",
       collect: "Mabel",
       body: "Zib, your first live call is the bakery on Birch Lane. Collect Mabel. There’s a cherry pie cooling on the back windowsill. If it comes aboard, I’ll weigh it before Accounting does.",
-      joke: "Her cat Crumb sleeps on the keys. Mabel must ask permission to open.",
+      joke: "Her cat Crumb sleeps on the bakery keys. Lift Mabel gently. One bump and he’ll be up before the bread.",
       signoff: "— Vrell. Leave the till.",
       re: "Work Order #{num} · Baker Mabel’s First Batch",
     },
@@ -551,8 +552,8 @@ export const en = {
       blurb: "Two sleepers. One neighbour who isn’t.",
       human: "Nora Finch & Len Briggs",
       collect: "Nora & Len",
-      body: "Bring in Nora from the Hendersons’ garage and Len from next door before dawn. Mrs. Pruitt across the lane hasn’t slept since 1994. The Hendersons left their garden gnome behind. He’s sulking by Len’s east drive.",
-      joke: "The alarm code is behind the laser. Gary from Neighbourhood Watch fitted the laser for free. It’s caught him four times.",
+      body: "Bring in Nora from the Hendersons’ garage and Len from next door before dawn. Mrs. Pruitt watches from across the lane. The garden gnome is by Len’s east drive.",
+      joke: "The alarm code is behind the laser. Gary fitted it for free. It’s caught him four times.",
       signoff: "— Vrell. Don’t water the fern. It’s plastic.",
       re: "Work Order #{num} · While the Hendersons Are Away",
     },
@@ -565,7 +566,7 @@ export const en = {
       human: "Rodney, the Knight & Tom",
       collect: "Three witnesses",
       re: "Work Order #{num} · Ni!",
-      body: "Agent Zib, Krix is out on appeal and back with OBELISK™. Our rivals want the Holy Grail to charge by the month for eternal life. Their three witnesses signed in their sleep. Bring them in by dawn so Legal can void the signatures. The knights by the west hedge demand a shrubbery. The time window only takes still passengers: let go in the exit and wait for the bar, or they arrive in instalments. Half-wake Sir Rodney and he bravely runs away.",
+      body: "Agent Zib, bring in three witnesses before dawn so Legal can void their signatures. They signed in their sleep. Krix is back with OBELISK™. Our rivals want the Holy Grail to charge by the month for eternal life. The exit only takes still passengers. Let go and wait for the bar to fill. Half-wake Sir Rodney and he runs away. The knights by the west hedge demand a shrubbery.",
       joke: "The French are throwing cows. If the road moos, move.",
       signoff: "— Vrell. No jousting on Bureau time.",
     },
@@ -577,8 +578,8 @@ export const en = {
       human: "Clive, Sylvie & Matt",
       collect: "Clive, Sylvie & Matt",
       re: "Work Order #{num} · The War of the Colds",
-      body: "Agent Zib, the drive-in is showing an invasion. The machine out front is ours. It was supposed to be counting people. Three of them know it isn’t in the film. Bring them in by dawn. In the west farmyard, a tripod leg props up the coop. Three tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
-      joke: "I was a rookie pilot that night. Half the division had colds. I’ll tell you what I did about it when you get back.",
+      body: "Agent Zib, I was a rookie pilot in 1953. We went to the drive-in to count people. Only three saw that our machines were real. Bring them in before dawn. A tripod leg props up the coop in the west farmyard. Three tripods have colds. Each glows amber, then sneezes. Cross after a sneeze.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
+      joke: "I’ll tell you how we handled sick leave when you get back.",
       signoff: "— Vrell. Keep your windows up.",
     },
     // v4 2199
@@ -589,8 +590,8 @@ export const en = {
       human: "Artie, Penny & Moe",
       collect: "Artie, Penny & Moe",
       re: "Work Order #{num} · Grimsby, 2199",
-      body: "Agent Zib, Bubbles found an OBELISK™ hyperspace bypass notice. Krix sold Grimsby as vacant. File Artie, Penny and Moe before the fleet starts digging. Always know where your towel is. Yours is on the west harbour rack.",
-      joke: "The plans were on display at the planning office in Alpha Centauri. For fifty years.",
+      body: "Agent Zib, the dial went dark. Then Bubbles found a notice. OBELISK™ plans to bulldoze Grimsby for a bypass in 2199. Krix sold the town as vacant. Bring in Artie, Penny and Moe before the fleet starts digging. Your towel is on the west harbour rack.",
+      joke: "No local permit, no hearing, and the notice was filed in a cellar in Alpha Centauri. I am taking this personally.",
       signoff: "— Vrell. On Form 12-C, tick WHOLE TOWN.",
     },
     level9: {
@@ -622,8 +623,8 @@ export const en = {
       human: 'Larry',
       collect: 'Laundromat Larry',
       re: 'Work Order #{num} — Laundromat Larry',
-      body: "Doyle's pickup headed into town, and his missing-slipper flyer is already pinned up at Spin City Laundromat. Grab Larry, the night attendant—six years asleep on duty, a Bureau role model. Watch the van, the diner neon, and the power lines.",
-      joke: "Power lines are solid. Last quarter's intern learned that right before the toaster incident. If anything from the dryer comes along—boxers, an odd sock—use tongs.",
+      body: "Collect Larry, the night attendant at Spin City Laundromat. Avoid the van and the diner neon. Power lines are solid. Doyle’s missing-slipper flyer is pinned up at Spin City.",
+      joke: "Six years asleep on duty. A Bureau role model. If anything comes out of the dryer with him, use tongs.",
       signoff: '— Vrell. Still watching.', // v4 story
     },
     level3: {
@@ -633,7 +634,7 @@ export const en = {
       human: 'Dave, Barb & Gary',
       collect: 'Dave, Barb & Gary',
       re: 'Work Order #{num} — Maple Court (bulk order)',
-      body: "Three before dawn this time, Zib. Dentist Dave, Coach Barb and Gary from Neighbourhood Watch. Watch for the cruiser. Mrs. Pruitt has binoculars trained on the street from her window. Gary’s been shopping: rooftop cameras sweep the road, so slip behind the beam. Bats fly in solid flocks. They don’t swerve; you do.", // v0.2 follow-up: teaches the cameras and bat flocks
+      body: "Bring in Dentist Dave, Coach Barb and Gary from Neighbourhood Watch before dawn. Avoid the cruiser and Mrs. Pruitt’s binoculars. Slip behind the rooftop cameras’ beams. Go around solid flocks of bats. They’ll knock the saucer off course.", // v0.2 follow-up: teaches the cameras and bat flocks
       joke: "Gary’s new lasers have caught him eleven times. A volunteer astronomer is on Birch Lane with a SETI dish, if you fancy a detour.",
       signoff: '— Vrell. Co-signed under mild protest.', // v4 story
     },
@@ -644,8 +645,8 @@ export const en = {
       human: 'Nigel, Kev & the Mayor',
       collect: 'Nigel, Kev & the Mayor',
       re: 'Work Order #{num} — Grimsby Centre (containment)',
-      body: "Thanks to Gary's CCTV complaint and Mrs. Pruitt's photo on City Hall's board, Head Office wants a civic audit: Night Guard Nigel at the museum, DJ Kev at the Bassment, and Mayor Whitlock. Watch the police chopper, traffic, and neon. The crane swings a solid boom. Office windows flicker, then light the street: Accounting works late.", // v0.2 follow-up: teaches the crane and the office windows
-      joke: "The Mayor is an elected official, so file Form 9-V (Votes, Alien). Also check Nigel's ledger—someone shipped an unlisted black rock out of that museum last week.",
+      body: "Bring in Night Guard Nigel, DJ Kev and Mayor Whitlock for a civic audit. Gary’s CCTV complaint and Mrs. Pruitt's photo got Head Office’s attention. Avoid the police chopper, traffic and neon. Stay clear of the crane’s swinging boom. Office windows flicker before they light the street.", // v0.2 follow-up: teaches the crane and the office windows
+      joke: "The Mayor is an elected official, so file Form 9-V. Check Nigel’s ledger. Someone shipped an unlisted black rock out of the museum.",
       signoff: '— Vrell. My eye is twitching.', // v4 story
     },
     level5: {
@@ -689,7 +690,7 @@ export const en = {
       human: 'Captain Sterling, Chef Marco & Greg',
       collect: 'Captain Sterling, Chef Marco & Greg',
       re: 'Work Order #{num} — SS Buffet Royale (off-books)',
-      body: "A clinic chart flagged a passenger sailing from Pete's harbour—on the exact ship carrying Grimsby's missing black stone. Grab Captain Sterling, Chef Marco and all-inclusive Greg. The Captain naps with the manifest in his jacket; we'll check his pockets at debrief. Dodge the deck photographer and brace for the swell. Stewards patrol with torches, hunting towels on sunloungers.", // v0.2 follow-up: teaches the deck stewards
+      body: "A clinic chart flagged a passenger sailing from Pete's harbour—on the exact ship carrying Grimsby's missing black stone. Grab Captain Sterling, Chef Marco and all-inclusive Greg. Dodge the deck photographer and brace for the swell. Stewards patrol with torches, hunting towels on sunloungers.", // v0.2 follow-up: teaches the deck stewards
       joke: "Budget approved by nobody; we're billing this as maritime research. Mrs. Pruitt's sister Doris is on deck with the same binder. Do not beam up the shrimp tower.",
       signoff: '— Vrell. Burn this memo after reading.', // v4 story
     },
@@ -766,7 +767,7 @@ export const en = {
     void: "ORDER VOID",
     bill: "DEMOLITION CHARGES · BILL TO KRIX",
     received: "RECEIVED",
-    note: "So long, and thanks for all the fish.",
+    note: "Audit closed. Sardines were stale. Back to the sea, Zib.",
     transfer: "Nobody coached me. I’m just that good.",
     vested: "PENSION VESTED",
     later: "LATER",
@@ -956,7 +957,7 @@ export const en = {
       level5: ['FLYING HUBCAP STEALS DOLPHIN, LEAVES POLITE NOTE', 'HUBCAP SPOTTED AT PIER — AQUARIUM DOLPHIN LEAVES NOTE, QUITS', 'LIGHTHOUSE KEEPER: "IT WASN\'T A BOAT"'],
       level6: ['LOCAL MAN PROBED WITH GOOSE FEATHER, RATES EXPERIENCE 4/5', "ST. MILDRED'S PATIENTS PROBED BY FEATHER, RATE WAIT TIME 'FASTER'", 'HOSPITAL WAITING TIMES DROP AS PATIENTS VANISH'],
       // v4 L8
-      level8: ['PREHISTORIC APE PATENTS SKY — FILING DEADLINE MISSED BY SECONDS', 'PREHISTORIC APE INVENTS STICK — DEMANDS ROYALTY FROM SKY', 'SLAB INVOKES RIGHT TO REMAIN SILENT, HUMS ANYWAY'],
+      level8: ['PREHISTORIC APE CLAIMS THE SKY. CLERK ASKS FOR PROOF OF ADDRESS.', 'PREHISTORIC APE INVENTS STICK — DEMANDS ROYALTY FROM SKY', 'SLAB INVOKES RIGHT TO REMAIN SILENT, HUMS ANYWAY'],
       level7: ["CRUISE GUESTS SNAP UFO — MRS. PRUITT'S SISTER CLAIMS £14.99 BOUNTY", 'CRUISE GUESTS REPORT UFO, ALSO FREE SHRIMP', 'CAPTAIN MISSING, SHIP SAILS ON, NOBODY NOTICES'],
       generic: ['SAUCER SEEN AGAIN, COUNCIL "LOOKING INTO IT"', 'ALIENS SPOTTED: "THEY WAVED"', 'LOCAL SKY HAS "A THING IN IT", EXPERTS CONFIRM'],
     } as Record<string, Lines>,
@@ -1360,24 +1361,24 @@ export const en = {
     // v4 story: Vrell's scripted arc lines on a level's first delivery
     storyFirstClear: {
       // v4 Birch Lane
-      birch_bakery: "Crumb opened at five. He knocked the card reader off the counter. Cash only.",
-      birch_neighbours: "Both aboard. Mrs. Pruitt has logged the saucer as an extension without planning permission.",
+      birch_bakery: "Mabel’s logged. Crumb can open up. Next stop up Birch Lane: the Hendersons’ garage and the workshop next door.",
+      birch_neighbours: "Both aboard. Mrs. Pruitt logged us for building without planning permission. Now for Maple Court—all three houses.",
       // v4 L9 1955
       // v4 1122
-      level10: "Claim denied. Krix called his toaster to the stand. The court gave it two minutes to pop.",
+      level10: "Claim denied. Krix called his toaster to the stand. The court gave it two minutes to pop. Back to the dial.",
       // v4 1953
-      level11: "Grandpa Doyle lent me his brass thermometer. I checked my sick crew from behind. The drive-in thought it was a probe.",
+      level11: "Doyle’s granddad lent me his brass thermometer. The drive-in mistook a fever check for a probe. Back to the dial.",
       // v4 2199
       level12: "Three residents. Grimsby stays. Your mother called, Zib. I told her: adequate.",
-      level9: "Three 1955 witnesses logged and the timeline held. Bonus: OBELISK™ Legal can't patent time travel now. Why is it blinking two more dates?",
+      level9: "1955 cleared. OBELISK™ can’t patent time travel. The dial’s showing two more dates, both in the past.",
       level1: "Not dead, not fired, and Doyle is in the hold. Take Route 9 into town—Spin City's night clerk is next.",
       level2: "Larry's logged. Accounting found forty socks on your saucer. Your temporary lanyard is in the tray. Come see me.",
       level3: "Suburbia cleared, though Gary filed a complaint and Mrs. Pruitt mailed your photo to City Hall. We're going downtown.",
       level4: "Mayor returned, mostly intact. The Gazette ran the photo anyway. Bring me Nigel's ledger, Zib. I'd like to read something that isn't about us.",
       level5: "Bubbles left a polite note—who taught a dolphin to write?—and Pete's log triggered a Compliance audit. Pack the brass thermometer.",
       level6: "Form 7-B passed, dignity barely bruised. Wait—one chart names the cruise ship carrying Grimsby's missing rock. Set sail.",
-      level7: 'Captain, chef and Greg logged. There\'s a shipping manifest folded up in Sterling\'s jacket. My office, Zib.',
-      level8: 'Five apes logged before dawn. Echo still has her stamp. Wait in my office, Zib, and bring your lanyard.',
+      level7: "Captain, chef and Greg logged—and this slipped out of Sterling's jacket: the crate's shipping manifest. My office, Zib.",
+      level8: "Five apes logged. We beat the filing deadline. Krix is due at the hearing. My office, Zib. Bring your lanyard.",
     },
   },
 
@@ -1538,7 +1539,7 @@ export const en = {
         missed: ["The bone stayed on Earth. Humanity gets to invent tools after all. Shame—they'll use them to build alarm clocks.",
           "Zib left the bone with Flint's lawyer. Good luck prising anything loose from that grip.",
           // v4 easter eggs
-          'The bone stayed in the cave. Echo files it at dawn: one patent, three million years of royalties. To OBELISK™.'],
+          'The bone stayed in the cave. OBELISK™ can still try patenting it. They can bill everyone with a dog.'],
       },
       // v4 easter eggs: the Captain's mast souvenir (L7)
       'blue heart pendant': {
@@ -2631,7 +2632,7 @@ export const en = {
         missedComment: "Leave the leg, then. Without it, every egg would roll into the crater.",
       },
       // v4 2199
-      bypass_towel: { name: "Bypass towel", memoHint: "your towel", comment: "Good. For once the emergency equipment is machine washable.", missedComment: "Left your towel on the rack. Space travel rule one, Zib." },
+      bypass_towel: { name: "Bypass towel", memoHint: "your towel", comment: "Good. For once the emergency equipment is machine washable.", missedComment: "Left your towel on the rack. Do not ask Accounting to expense a second one." },
       time_car: {
         name: "Time car",
         memoHint: "gull-wing time car",
@@ -3297,7 +3298,7 @@ export const en = {
       sub: 'Season 1 · Route 9, tonight',
       lines: {
         incident: 'Last quarter\'s intern. Routine pickup. He was looking at his watch.',
-        zap: 'The power lines were solid. The bread was toast. So was he.',
+        zap: 'The saucer hit a power line. The beam cut out. A neighbour took a photo.',
         fired: 'Vrell fired him. Someone else snapped him up before the ink dried.',
         arrives: 'Enter Zib. Works for free. Their mum wrote the reference.',
         keys: 'Here are the keys. That bandage is load-bearing. Leave it alone.',
@@ -3312,7 +3313,7 @@ export const en = {
         nothing_to_stamp: 'No bruises. No lawsuit. And I had a display case ready for you.',
         tube: 'Head Office read the report. It wants three sleepers tonight.',
         lanyard: 'A real lanyard! Should it say TEMPORARY on both sides?',
-        two_calls_first: 'The suburbs can wait. First the baker, then the garage. Both live jobs.',
+        two_calls_first: 'One at the bakery, then two up the lane. These are live jobs.',
         birch_lane: 'Birch Lane. Porch lights bite. Do the practice drill. Or don\'t.',
       },
     },
@@ -3321,10 +3322,10 @@ export const en = {
       sub: 'Season 1 · Barnacle Bay, next',
       lines: {
         front_page: 'Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.',
-        signature_line: 'Six shifts in Grimsby. I signed every report. My eye is twitching.',
+        signature_line: 'Eleven sleepers, six shifts. I signed every report. My eye is twitching.',
         except_one: 'I checked Nigel\'s ledger! There\'s a tick next to everything except this one.',
-        out_the_back: 'An "offshore consultancy" bought the black rock. Nigel signed in his sleep.',
-        no_permit: 'Somebody else is working my town. Without a permit. Follow that crate.',
+        out_the_back: 'An "offshore consultancy" took the black rock. They knew Nigel sleeps on duty.',
+        no_permit: 'That seal was on the car that picked up my intern. Follow the crate.',
         barnacle_bay: 'City Hall logged the crate at Barnacle Bay. Keep out of the light.',
       },
     },
@@ -3333,10 +3334,10 @@ export const en = {
       sub: 'Season 1 · Patent Valley, very early',
       lines: {
         jacket: 'The Captain slept through the debrief. His jacket had more to say.',
-        signature: 'The museum\'s black rock. Buyer: OBELISK™. Signature: Krix.',
-        racket: 'Krix sent the slab back three million years. The apes just patented our beam.',
-        royalties: 'Royalties. On every beam we ever fired. Backdated to the Stone Age.',
-        basement: 'Temporal Dispatch. Sealed since 1985. Head Office must never know.',
+        signature: 'The museum\'s black rock. Same offshore outfit. Signature: Krix.',
+        racket: 'Krix sent the slab back in time. The apes want to patent our beam.',
+        royalties: 'If they get it, we owe royalties on every beam we ever fired.',
+        basement: 'The old time vault. Sealed since 1985. Head Office must never know.',
         three_million_years: 'Get in, kid. Back three million years. I want my coffee hot when we get home.',
       },
     },
@@ -3345,8 +3346,8 @@ export const en = {
       sub: 'Season 1 · Temporal Dispatch',
       lines: {
         witnesses: 'Star witnesses, three million years old. One biscuit each.',
-        void: 'The clerk threw out the claim herself. The second biscuit helped.',
-        bone_bill: 'OBELISK™ paid the costs. Then its lawyers billed Krix for the bone.',
+        void: 'Echo threw out her own claim. The second biscuit helped.',
+        bone_bill: 'Krix showed up for his cut. OBELISK™ billed him for the bone instead.',
         hand_it_over: 'Hand over the lanyard, Zib. It says TEMPORARY for a reason.',
         hired: 'You\'re on the payroll. Head Office said genius. I said adequate.',
         dial: 'Uh, Vrell? The time dial is humming. It says 1955.',
@@ -3358,7 +3359,7 @@ export const en = {
       lines: {
         order_void: 'Hyperspace bypass voided. Zib signed first. Vrell countersigned.',
         bill: 'All this for selling one small town? Do you take toast?',
-        vested: 'Vrell qualified for his pension that night. He\'d filled out the form in 1953.',
+        vested: 'Vrell’s pension came due. He’d dated the form during their trip to 1953.',
         later: 'I\'ll file it under \'Later\'. Somebody has to sign your forms.',
       },
     },

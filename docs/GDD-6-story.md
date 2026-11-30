@@ -321,7 +321,7 @@ Each sketch assumes three panels at 540×960, at most 18 words per panel, with a
 - **Panel 3** (The Temporal Dispatch console blinks **1955**.)
   - **Zib:** `"Uh, Vrell? The time dial is humming."`
 
-The L9 first-clear handoff adds the line “Why is it blinking two more dates?” The dial opens **1122** and **1953** at that point. **2199** unlocks after both. The 2199 script owns Vrell’s reply to Zib’s mother, the vested retirement form, Bubbles’ farewell and the parking ring.
+After L9, the dial opens two orders, **1122** and **1953**. Once both are delivered, the dial goes dark and Bubbles sends the Bureau a lead to **2199**. The finale pays off Vrell’s reply to Zib’s mother, the pension form and the parking ring.
 
 ---
 
