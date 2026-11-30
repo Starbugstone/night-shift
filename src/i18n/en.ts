@@ -2590,7 +2590,7 @@ export const en = {
     prompts: {
       porch: 'Pass the porch sensor — slide out to cool the fuse.',
       ring: 'Hover in the mint ring to lock on.',
-      doorLip: 'Lift past the door lip — let go to settle the swing.',
+      doorLip: 'Clear the door lip. Swinging? Let go.',
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'A clipboard fell! Watch both meters.',
       retry: 'Retries reset this room, not your whole shift.',

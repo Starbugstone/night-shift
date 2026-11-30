@@ -2528,7 +2528,7 @@ export const fr: Strings = {
     prompts: {
       porch: "Passez devant le détecteur — sortez pour calmer l'alerte.",
       ring: "Faites du surplace dans l'anneau vert pour verrouiller.",
-      doorLip: 'Passez le cadre de porte — lâchez pour calmer le ballant.',
+      doorLip: 'Passez le cadre. Ça balance ? Lâchez.',
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'Porte-bloc tombé ! Regardez les jauges.',
       retry: 'Réessayer relance la pièce, pas toute la nuit.',
