@@ -34,7 +34,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const DT = 1 / 60;
 const EVERY = 10;
@@ -319,8 +319,8 @@ function flyDeep(level: DeepLevelDef, limit: number, out: Check, tamper?: Tamper
 
 /** Every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379), so their pills are held to the same rule. */
 const deep = LEVELS;
-/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
-const REGISTERED: string[] = [];
+/** Each case family counts the levels its test bodies checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns({ shift: LEVELS, steered: LEVELS, launch: LEVELS });
 const fresh = (): Check => ({ frames: 0, pills: 0, delivered: 0, covers: [], far: [], seen: new Map(), onScreen: new Map(), locks: [], flickers: [], unreached: new Set() });
 /**
  * The locks whose pill showed for less than its read time (sampled every EVERY frames). The autopilot sometimes reaches
@@ -377,15 +377,13 @@ function flySteered(level: DeepLevelDef, out: Check, langs: readonly (typeof LAN
 }
 
 describe('route pills on the real flight view', () => {
-  it('walks every level in LEVELS, the training shifts included, EN and FR', () => {
-    expectEveryLevel(REGISTERED);
+  it('walks every level in LEVELS, the training shifts included, EN and FR (counted as each case runs)', () => {
     expect(deep.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });
 
   for (const level of deep) {
-    REGISTERED.push(level.id);
-    it(`${level.id}: no shown pill covers a solid line or strays from its ring (EN, FR)`, () => {
+    it(`${level.id}: no shown pill covers a solid line or strays from its ring (EN, FR)`, () => runs.check('shift', level.id, () => {
       const out = fresh();
       const lang = getLang();
       try {
@@ -405,10 +403,10 @@ describe('route pills on the real flight view', () => {
       expect(shortLocks(out)).toEqual([]);
       FLICKERS.push(...out.flickers.map(f => `default ${f}`));
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
-    }, SIM_BUDGET);
+    }), SIM_BUDGET);
 
     // round 5 (Fable): the floor for every ring a player can lock, not only the autopilot's choice
-    it(`${level.id}: every entry ring, the autopilot steered to it, showed its pill before the lock (EN, FR)`, () => {
+    it(`${level.id}: every entry ring, the autopilot steered to it, showed its pill before the lock (EN, FR)`, () => runs.check('steered', level.id, () => {
       const out = fresh();
       const missing = flySteered(level, out);
       for (const l of out.locks) STEERED.push(`${level.id}\t${l.key}\t${l.room}\t${l.shown.toFixed(2)}\t${l.on.toFixed(2)}\t${l.need.toFixed(2)}`);
@@ -420,7 +418,7 @@ describe('route pills on the real flight view', () => {
       expect(out.far.slice(0, 6)).toEqual([]);
       expect(shortLocks(out)).toEqual([]);
       expect(out.flickers.slice(0, 6), 'no pill flashes for less than PILL_HOLD_FRAMES').toEqual([]);
-    }, SIM_BUDGET);
+    }), SIM_BUDGET);
   }
 
   // mutation (council round 6, Opus F2): a static camera parked over Gary's skylight made both Gary rings "unreached"
@@ -605,10 +603,8 @@ describe('route pills on the real flight view', () => {
   it('every ring\'s pill shows at the launch in every language about as long as in English', () => {
     const lang = getLang();
     const gaps: string[] = [];
-    const walked: string[] = [];
     try {
-      for (const level of deep) {
-        walked.push(level.id);
+      for (const level of deep) runs.check('launch', level.id, () => {
         const seen = new Map<string, Map<string, number>>();
         for (const l of LANGS) {
           setLang(l);
@@ -623,11 +619,10 @@ describe('route pills on the real flight view', () => {
             if (Math.abs(a - b) > 0.5) gaps.push(`${level.id} ${ring}: pill shown ${a.toFixed(2)} s in en, ${b.toFixed(2)} s in ${l}`);
           }
         }
-      }
+      });
     } finally {
       setLang(lang);
     }
-    expectEveryLevel(walked);
     expect(gaps).toEqual([]);
   }, SIM_BUDGET);
 });

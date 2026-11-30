@@ -22,13 +22,16 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { deepReport } from '../src/ui/report';
 import { applyAttempt, attemptReport } from './levels-attempt-harness';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const DT = 1 / 60;
 const tutorial = LEVELS[1]!;
 if (!isTraining(tutorial) || !tutorial.map.collectible) throw new Error('The L2 tutorial needs a map pickup');
 const level = tutorial;
 const flyer = tutorial.map.collectible;
+/** The levels with a map pickup; the round-trip case counts each one it checked and an afterAll checks them (R9, R10 Sol P2). */
+const COLLECTING = LEVELS.filter((lv) => lv.map.collectible);
+const runs = levelRuns({ roundtrip: COLLECTING });
 
 const delivery: AbductResult = {
   delivered: true, woke: false, timeSec: 12, bonks: 0, dignity: 100, snores: 0, itemsStolen: [], aborted: false,
@@ -434,11 +437,8 @@ describe('optional map collectibles', () => {
     expect(validateSave({ levels: { level2: { mapCollectible: '__proto__' } } }).levels.level2.mapCollectible).toBeUndefined();
     // Every level's collectible id (L2's included: one report builder since the merge) round-trips and stays recorded on skipped replays
     let cur = reloaded;
-    const walked: string[] = [];
-    for (const lv of LEVELS) {
-      if (!lv.map.collectible) continue;
-      walked.push(lv.id);
-      const id = lv.map.collectible.id;
+    for (const lv of COLLECTING) runs.check('roundtrip', lv.id, () => {
+      const id = lv.map.collectible!.id;
       const got = applyDeepRun(cur, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false, mapCollectible: id });
       expect(writeSave(store, got.save)).toBe(true);
       const back = loadSave(store);
@@ -446,7 +446,6 @@ describe('optional map collectibles', () => {
       const skipped = applyDeepRun(back, lv.id, { delivered: 3, elapsedSec: 90, spotted: 0, failedAbductions: 0, sunrise: false });
       expect(skipped.save.levels[lv.id].mapCollectible, `${lv.id} kept after skip`).toBe(id);
       cur = skipped.save;
-    }
-    expectEveryLevel(walked, LEVELS.filter((lv) => lv.map.collectible));
+    });
   });
 });

@@ -136,3 +136,51 @@ describe('docs/REGRESSIONS.md keeps every row the code names', () => {
     expect(lostRows(cut, CODE).length).toBeGreaterThan(10);
   });
 });
+
+// Release council R10 (Sol P3): deleting only the E12 and F23 rows left the checks above green: no code cites them by
+// id. ROW_IDS freezes every row id the file held on 2026-11-30 (d20ece5). A listed row must stay; a new row may be
+// added (append its id here when it lands). A row retired on purpose needs the user's OK and leaves this list with it.
+const ROW_IDS: readonly string[] = [
+  'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10', 'L11', 'L12', 'L13', 'L14', 'L15', 'L16', 'L17', 'L18', 'L19', 'L20', 'L21', 'L22', 'L23', 'L24',
+  'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15',
+  'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'F13', 'F14', 'F15', 'F16', 'F17', 'F18', 'F19', 'F20', 'F21', 'F22', 'F23',
+  'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'C17', 'C18', 'C19', 'C20', 'C21', 'C22', 'C23', 'C24', 'C25', 'C26', 'C27', 'C28', 'C29', 'C30', 'C31',
+  'G1', 'G2', 'G3', 'G4',
+  'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E14', 'E15', 'E16', 'E17', 'E18', 'E19', 'E20', 'E21', 'E22', 'E23', 'E24', 'E25', 'E26', 'E27', 'E28', 'E29',
+  'P1', 'P2', 'P3', 'P4', 'P5', 'P6',
+];
+
+/** The row ids of `doc`'s id tables (first column `#`). */
+export function rowIds(doc: string): Set<string> {
+  return new Set(tables(doc).filter((t) => t.header[0] === '#').flatMap((t) => t.rows.map((r) => r.cells[0] ?? '')));
+}
+
+/** The frozen row ids `doc` no longer has. */
+export function droppedRows(doc: string, frozen: readonly string[] = ROW_IDS): string[] {
+  const ids = rowIds(doc);
+  return frozen.filter((id) => !ids.has(id)).map((id) => `row ${id} is gone (ROW_IDS lists every row; never delete one to pass)`);
+}
+
+describe('docs/REGRESSIONS.md keeps every row it ever had (R10 Sol P3)', () => {
+  it('has every frozen row, each listed once', () => {
+    expect(ROW_IDS.length).toBe(132);
+    expect(new Set(ROW_IDS).size).toBe(ROW_IDS.length);
+    expect(droppedRows(regressions)).toEqual([]);
+  });
+
+  it('catches one deleted row, and lets a new row in (mutation check)', () => {
+    const without = (doc: string, id: string): string => {
+      const out = doc.split('\n').filter((line) => !line.startsWith(`| ${id} |`)).join('\n');
+      expect(out, id).not.toBe(doc);
+      return out;
+    };
+    expect(droppedRows(without(regressions, 'E12'))).toEqual(['row E12 is gone (ROW_IDS lists every row; never delete one to pass)']);
+    expect(droppedRows(without(without(regressions, 'E12'), 'F23')).map((p) => p.split(' ')[1])).toEqual(['F23', 'E12']);
+    // Sol's probe: the cited-id and table checks alone stay green without E12 and F23
+    expect(lostRows(without(without(regressions, 'E12'), 'F23'), CODE)).toEqual([]);
+    const added = regressions.replace('\n| P6 |', '\n| P7 | a new class | a rule | `tests/docs-regressions.test.ts` | guarded |\n| P6 |');
+    expect(added).not.toBe(regressions);
+    expect(rowIds(added).has('P7')).toBe(true);
+    expect(droppedRows(added)).toEqual([]);
+  });
+});

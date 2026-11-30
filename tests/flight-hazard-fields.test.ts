@@ -12,7 +12,7 @@ import { HazardField } from '../src/flight/hazards';
 import { FIELD_CHECK } from '../src/levels/field-check';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const SECONDS = 60;
 
@@ -78,21 +78,19 @@ function entryOf(level: DeepLevelDef): Entry {
 describe('hazard fields of the maps the deep engine already flew', () => {
   const before = recorded as Record<string, Entry>;
 
-  /** The map ids the cases below registered (R9 Sol P2: checked against LEVELS and the Field Check). */
-  const registered: string[] = [];
+  /** The cases below count the maps their test bodies sampled; an afterAll checks LEVELS and the Field Check (R9, R10 Sol P2). */
+  const runs = levelRuns({ fields: [...LEVELS, { id: 'field_check' }] });
 
   it('covers every level in LEVELS and the Field Check', () => {
     expect(Object.keys(before).sort()).toEqual(maps().map(m => m.id).sort());
-    expectEveryLevel(registered, [...LEVELS, { id: 'field_check' }]);
   });
 
   for (const { id, level } of maps()) {
-  registered.push(id);
-  it(`${id} samples the same frames as before the merge`, () => {
+  it(`${id} samples the same frames as before the merge`, () => runs.check('fields', id, () => {
     const now = entryOf(level);
     const retuned = `${id}: its hazard definitions changed since the fixture was taken. If that was on purpose, its new entry is ${JSON.stringify(now)}`;
     expect(now.defs, retuned).toBe(before[id]!.defs);
     expect(now.frames, `${id}: the same hazard definitions now sample differently`).toBe(before[id]!.frames);
-  });
+  }));
   }
 });

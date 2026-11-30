@@ -16,7 +16,7 @@ import { deepStartEvent } from '../src/levels/humor';
 import { readSeconds } from '../src/core/read-time';
 import type { DeepLevelDef } from '../src/levels/types';
 import { DeepAbductScene } from '../src/ui/deep-abduct';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const DT = 1 / 60;
 // L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
@@ -38,22 +38,16 @@ function flight(lv: DeepLevelDef) {
   return { ctx, run, scene, onSunrise };
 }
 
-/** The level ids each describe below registered a case for (R9 Sol P2: checked against LEVELS, not the list's length). */
-const REGISTERED = { sighting: [] as string[], delivery: [] as string[], opener: [] as string[] };
-
-describe('the lifecycle guards walk every level', () => {
-  it('registers a sighting case for every level in LEVELS, and a deadline case for every timed one', () => {
-    expectEveryLevel(REGISTERED.sighting);
-    const timed = LEVELS.filter((lv) => Number.isFinite(lv.budgetSec));
-    expectEveryLevel(REGISTERED.delivery, timed);
-    expectEveryLevel(REGISTERED.opener, timed.filter((lv) => deepStartEvent(lv.id) !== null));
-  });
-});
+/**
+ * Each describe below counts the levels its test bodies checked; an afterAll checks a sighting case ran for every level
+ * in LEVELS and a deadline case for every timed one (R9, R10 Sol P2: not the list's length, not the registrations).
+ */
+const TIMED = LEVELS.filter((lv) => Number.isFinite(lv.budgetSec));
+const runs = levelRuns({ sighting: LEVELS, delivery: TIMED, opener: TIMED.filter((lv) => deepStartEvent(lv.id) !== null) });
 
 describe('a sighting counts when it happens', () => {
   for (const lv of DEEP) {
-  REGISTERED.sighting.push(lv.id);
-  it(lv.id, () => {
+  it(lv.id, () => runs.check('sighting', lv.id, () => {
     const { ctx, run, scene, onSunrise } = flight(lv);
     const finite = Number.isFinite(run.budget);
     scene.update(DT);
@@ -74,7 +68,7 @@ describe('a sighting counts when it happens', () => {
     scene.update(DT);
     expect(scene.state).toBe('fly');
     expect(run.spotted).toBe(1);
-  });
+  }));
   }
 
   it('the respawn tap does not count it twice', () => {
@@ -95,8 +89,7 @@ describe('a sighting counts when it happens', () => {
 describe('an accepted delivery is safe from the deadline', () => {
   const timed = DEEP.filter((lv) => Number.isFinite(lv.budgetSec));
   for (const lv of timed) {
-  REGISTERED.delivery.push(lv.id);
-  it(lv.id, () => {
+  it(lv.id, () => runs.check('delivery', lv.id, () => {
     for (const delivered of [true, false]) {
       const run = new DeepRun(lv, workOrderNumber(lv.id) - 1);
       const target = lv.map.targets.findIndex((tg) => tg.entries.length > 0);
@@ -116,7 +109,7 @@ describe('an accepted delivery is safe from the deadline', () => {
         expect(inner.update).toHaveBeenCalledTimes(3 * 60 + 1);
       }
     }
-  });
+  }));
   }
 });
 
@@ -135,8 +128,7 @@ describe('the deadline warning cuts in over every shift opener', () => {
     expect(timedOpeners.some((lv) => lv.id === 'level12')).toBe(true);
   });
   for (const lv of timedOpeners) {
-  REGISTERED.opener.push(lv.id);
-  it(lv.id, () => {
+  it(lv.id, () => runs.check('opener', lv.id, () => {
     const { run, scene, onSunrise } = flight(lv);
     const zib = tr().humor.deepZib as unknown as Record<string, readonly string[]>;
     const opener = zib[deepStartEvent(lv.id)!]!;
@@ -156,7 +148,7 @@ describe('the deadline warning cuts in over every shift opener', () => {
       if (scene.zibText !== warning) { cut.push(`${(i * DT).toFixed(2)} s: ${scene.zibText}`); break; }
     }
     expect(cut, 'the warning was cut while being read').toEqual([]);
-  });
+  }));
   }
 });
 

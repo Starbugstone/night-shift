@@ -31,8 +31,11 @@ const COLLAR_R = DOME_R + 6;
 /** Rim lamps: radius and y offset, matching the art's lamp ring. */
 const LAMP_R = SIZE * LAMP_RING.r;
 const LAMP_Y = SIZE * LAMP_RING.y;
-/** v0.2 helpers & bay: where an ornament sits on the hull (upright, on the rim's top right). */
-const ORNAMENT_AT = { x: SIZE * 0.29, y: -SIZE * 0.3 } as const;
+/**
+ * v0.2 helpers & bay: where an ornament sits on the hull (upright, on the rim's top right). Council R10 (Fable): about
+ * 5 px further out since the dome rose and the antennae curve outward, so the toaster no longer hides the right bobble.
+ */
+const ORNAMENT_AT = { x: SIZE * 0.33, y: -SIZE * 0.33 } as const;
 const TRAIL_STYLES: readonly TrailStyle[] = ['bars', 'dots', 'bubbles'];
 
 export class SaucerView {

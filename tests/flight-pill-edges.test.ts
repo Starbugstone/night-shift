@@ -17,7 +17,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef, LevelDef } from '../src/levels/types';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -182,19 +182,17 @@ function inLangs(fly: () => void): void {
 }
 
 
-/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS). */
-const REGISTERED: string[] = [];
+/** Each case family counts the levels its test bodies checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns({ edges: LEVELS });
 
 describe('route pills never hide a detector edge', () => {
-  it('walks every level, EN and FR', () => {
-    expectEveryLevel(REGISTERED);
+  it('walks every level, EN and FR (counted as each case runs)', () => {
     expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
   });
 
   for (const level of LEVELS) {
-    REGISTERED.push(level.id);
-    it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => {
+    it(`${level.id}: at the launch and along the shift, every pill is drawn under the tells it meets (EN, FR)`, () => runs.check('edges', level.id, () => {
       const out: PillCheck = { meetings: 0, outlines: 0, hidden: [], frames: 0, delivered: 0 };
       // every level in LEVELS on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379)
       inLangs(() => flyDeep(level, 300, out));
@@ -203,7 +201,7 @@ describe('route pills never hide a detector edge', () => {
       process.stdout.write(`[pill-edges ${level.id}] ${out.frames} frames, ${out.delivered} rooms delivered: ${out.meetings} pill-frames meet a tell (${out.outlines} outline meetings), ${out.hidden.length} hidden\n`);
       expect(delivered, 'the autopilot flies the whole shift in both languages').toBeGreaterThanOrEqual(2 * level.map.targets.filter(t => t.entries.length > 0).length);
       expect(out.hidden.slice(0, 6)).toEqual([]);
-    }, SIM_BUDGET);
+    }), SIM_BUDGET);
   }
 
   it('catches the old layering, pills above the tells (mutation check)', () => {

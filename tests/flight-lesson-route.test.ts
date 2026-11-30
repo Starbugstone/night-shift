@@ -22,7 +22,7 @@ import { getLang, LANGS, setLang } from '../src/i18n';
 import { FRESH_LINE_SECONDS } from '../src/core/read-time';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 /** The dispatch banner hides lessons for the first seconds of a shift (DeepFlightScene). */
 const BANNER_SEC = 3;
@@ -207,8 +207,9 @@ function nearSpawn(level: DeepLevelDef, lesson: FlightLesson): boolean {
 
 // L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
 const DEEP = LEVELS;
-/** The levels whose lesson cases this file registered (R9 Sol P2: checked against every level with a lesson). */
-const REGISTERED: string[] = [];
+/** The levels with a flight lesson. Each case family counts the levels its test bodies checked; an afterAll checks them (R9, R10 Sol P2). */
+const LESSONED = LEVELS.filter(l => FLIGHT_LESSONS[l.id]);
+const runs = levelRuns({ hazard: LESSONED, first: LESSONED, retire: LESSONED, hold: LESSONED, quiet: LESSONED });
 
 describe('flight lessons follow their hazards', () => {
   setLang('en');
@@ -216,26 +217,24 @@ describe('flight lessons follow their hazards', () => {
   it('every lesson belongs to a level in LEVELS', () => {
     const ids = new Set(DEEP.map(l => l.id as string));
     expect(Object.keys(FLIGHT_LESSONS).filter(id => !ids.has(id))).toEqual([]);
-    expectEveryLevel(REGISTERED, LEVELS.filter(l => FLIGHT_LESSONS[l.id]));
   });
 
   for (const level of DEEP) {
     const lesson = FLIGHT_LESSONS[level.id];
     if (!lesson) continue;
-    REGISTERED.push(level.id);
     describe(`${level.id}: ${lesson.tip()}`, () => {
-      it(`has a ${lesson.hazard} on its map`, () => {
+      it(`has a ${lesson.hazard} on its map`, () => runs.check('hazard', level.id, () => {
         expect(level.map.hazards.some(d => d.type === lesson.hazard)).toBe(true);
-      });
+      }));
 
-      it('shows on the first playable approach, before the saucer meets the hazard', () => {
+      it('shows on the first playable approach, before the saucer meets the hazard', () => runs.check('first', level.id, () => {
         const log = playRoute(level, lesson);
         expect(log.shown, `never shown on the autopilot shift (met at ${log.met?.toFixed(2)} s, ${log.where})`).not.toBeNull();
         if (log.met !== null) expect(log.shown!, `met at ${log.met.toFixed(2)} s (${log.where}) before the tip showed`).toBeLessThanOrEqual(log.met);
-      });
+      }));
 
       // v0.2 council R2 (Fable): L5 spawns in a lighthouse shadow, so the tip flashed for 0.48 s and retired
-      it('never retires before its tip has been on screen for its reading time', () => {
+      it('never retires before its tip has been on screen for its reading time', () => runs.check('retire', level.id, () => {
         const sim = new DeepFlightSim(level.map, new Set(), 0);
         sim.place(level.map.start.x, level.map.start.y, 0.4);
         const ap = new FlightAutopilot(sim);
@@ -260,9 +259,9 @@ describe('flight lessons follow their hazards', () => {
             return;
           }
         }
-      });
+      }));
 
-      it('a tip that comes up stays for its hold: no showing ends in flight sooner (EN, FR)', () => {
+      it('a tip that comes up stays for its hold: no showing ends in flight sooner (EN, FR)', () => runs.check('hold', level.id, () => {
         const lang = getLang();
         const short: string[] = [];
         const repeats: string[] = [];
@@ -286,14 +285,14 @@ describe('flight lessons follow their hazards', () => {
         }
         expect(short).toEqual([]);
         expect(repeats).toEqual([]);
-      });
+      }));
 
-      it('stays quiet at the spawn when the spawn is far from the hazard', () => {
+      it('stays quiet at the spawn when the spawn is far from the hazard', () => runs.check('quiet', level.id, () => {
         if (nearSpawn(level, lesson)) return;
         const sim = new DeepFlightSim(level.map, new Set(), 0);
         sim.place(level.map.start.x, level.map.start.y, 0.4);
         expect(flightLesson(fakeScene(level, sim, { legs: 0 }))).toBe('');
-      });
+      }));
     });
   }
 });

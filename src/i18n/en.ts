@@ -3318,7 +3318,8 @@ export const en = {
       sub: 'Season 1 · Barnacle Bay, next',
       lines: {
         front_page: 'Mrs. Pruitt, awake since 1994, got her photo on the front page. She bought every copy.',
-        signature_line: 'Eleven sleepers, six shifts. I signed every report. My eye is twitching.',
+        // v4 council R10 (Sol P3): no count, the film follows L4 on any save (a v1 save reached it after four orders)
+        signature_line: 'Sleeper after sleeper. I signed every single report. My eye is twitching.',
         except_one: 'I checked Nigel\'s ledger! There\'s a tick next to everything except this one.',
         out_the_back: 'An "offshore consultancy" took the black rock. They knew Nigel sleeps on duty.',
         no_permit: 'That seal was on the car that picked up my intern. Follow the crate.',

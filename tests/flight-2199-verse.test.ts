@@ -14,7 +14,7 @@ import type { CameraHazard, HazardDef } from '../src/flight/hazards';
 import { readSeconds } from '../src/core/read-time';
 import { setLang, type Lang } from '../src/i18n';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const DT = 1 / 60;
 const isReciter = (d: HazardDef): d is CameraHazard => d.type === 'camera' && d.skin === 'reciter2199_top';
@@ -89,20 +89,17 @@ function farFromPoets(level: DeepLevelDef): [number, number] {
 }
 
 describe('verse card on every recital level', () => {
-  /** The level ids (and languages) the cases below registered (R9 Sol P2: checked against every level with a reciter). */
-  const registered = { verse: [] as string[], sighting: [] as string[] };
+  /** The cases below count the levels (per language) their test bodies checked; an afterAll checks every level with a reciter (R9, R10 Sol P2). */
+  const reciters = LEVELS.filter(l => l.map.hazards.some(isReciter));
+  const runs = levelRuns({ sighting: reciters, 'verse en': reciters, 'verse fr': reciters });
 
   it('finds the recital levels from their hazards', () => {
-    const reciters = LEVELS.filter(l => l.map.hazards.some(isReciter));
-    expectEveryLevel(registered.sighting, reciters);
-    for (const lang of ['en', 'fr']) expectEveryLevel(registered.verse.filter(k => k.endsWith(` ${lang}`)).map(k => k.split(' ')[0]!), reciters);
     expect(RECITAL_LEVELS.length).toBeGreaterThanOrEqual(1);
     expect(RECITAL_LEVELS.some(l => l.id === 'level12')).toBe(true);
   });
 
   for (const [id, lang, level] of RECITAL_LEVELS.flatMap(level => (['en', 'fr'] as Lang[]).map(lang => [level.id, lang, level] as const))) {
-  registered.verse.push(`${id} ${lang}`);
-  it(`${id} stays up for readSeconds() and hides at expiry (${lang})`, () => {
+  it(`${id} stays up for readSeconds() and hides at expiry (${lang})`, () => runs.check(`verse ${lang}`, id, () => {
     setLang(lang);
     const short: string[] = [];
     const late: string[] = [];
@@ -122,12 +119,11 @@ describe('verse card on every recital level', () => {
     expect(total, 'no verse was read: the spots no longer reach a poet').toBeGreaterThan(20);
     expect(short, 'hidden with reading time left').toEqual([]);
     expect(late, 'still up after the reading time').toEqual([]);
-  }, SIM_BUDGET);
+  }), SIM_BUDGET);
   }
 
   for (const level of RECITAL_LEVELS) {
-  registered.sighting.push(level.id);
-  it(`${level.id}: a sighting drops the verse instead of resuming it after the respawn`, () => {
+  it(`${level.id}: a sighting drops the verse instead of resuming it after the respawn`, () => runs.check('sighting', level.id, () => {
     // the first hover spot where a poet starts reading
     let reading: ReturnType<typeof hover> | null = null;
     for (const [x, y] of spots(level)) {
@@ -153,6 +149,6 @@ describe('verse card on every recital level', () => {
     step(false);
     view.sync(cam);
     expect(view.bubble.visible).toBe(false);
-  });
+  }));
   }
 });

@@ -15,7 +15,7 @@ import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { playAbduction, PROFILES, simulationHost, type RoomSetup } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -164,14 +164,10 @@ function over(peaks: Map<SfxName, number>, skip: ReadonlySet<SfxName> = new Set(
   return [...peaks].filter(([n, c]) => c > CAP && !skip.has(n)).map(([n, c]) => `${n}×${c}/min`);
 }
 
-/** The level ids the flight cases below registered (R9 Sol P2: checked against LEVELS). */
-const REGISTERED: string[] = [];
+/** The flight cases count the levels their test bodies flew; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns({ flight: LEVELS });
 
 describe('no cue repeats like an ambient loop', () => {
-  it('flies every level in LEVELS', () => {
-    expectEveryLevel(REGISTERED);
-  });
-
   it.each(Object.keys(ROOMS) as RoomId[])('room %s: autopilot run and 120 s idle', (id) => {
     const auto = roomRun(id, true, 120);
     const idle = roomRun(id, false, 120);
@@ -187,14 +183,13 @@ describe('no cue repeats like an ambient loop', () => {
   }, SIM_BUDGET);
 
   for (const { id } of LEVELS) {
-  REGISTERED.push(id);
-  it(`flight ${id}: parked at the launch for 60 s, then flown`, () => {
+  it(`flight ${id}: parked at the launch for 60 s, then flown`, () => runs.check('flight', id, () => {
     const parked = flight(id, 60, 60);
     const route = flight(id, 0, 300);
     process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
     expect({ parked: over(parked.peaks()), route: over(route.peaks()) })
       .toEqual({ parked: [], route: [] });
-  }, SIM_BUDGET);
+  }), SIM_BUDGET);
   }
 
   it('keeps the hazard-timing cues audible where they matter', () => {

@@ -83,7 +83,8 @@ class Eye {
     this.spiral.visible = mode === 'spin';
     this.spiral.rotation = spin;
     this.lid.visible = mode === 'lid';
-    this.pupil.scale.set(wide ? 0.75 : 1);
+    // council R10 (Fable): under the heavy lid a full pupil filled the open half of the eye and read as sunglasses
+    this.pupil.scale.set(wide ? 0.75 : mode === 'lid' ? 0.6 : 1);
     this.pupil.position.set(lookX * this.rx * 0.28, lookY * this.ry * 0.25 + (mode === 'lid' ? this.ry * 0.25 : 0));
   }
 }

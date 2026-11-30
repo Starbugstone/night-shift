@@ -35,7 +35,7 @@ import { DeepRun } from '../src/levels/run';
 import type { DeepLevelDef } from '../src/levels/types';
 import { C } from '../src/ui/theme';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 declare const process: { stdout: { write(s: string): void } };
 const DT = 1 / 60;
@@ -344,12 +344,11 @@ function checkAnimals(level: DeepLevelDef, out: AnimalCheck): void {
   for (let k = 0; k < count('flock'); k++) checkFlock(level, k, out);
 }
 
-/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS). */
-const REGISTERED: string[] = [];
+/** Each case family counts the levels its test bodies checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns({ critters: LEVELS, dogs: LEVELS });
 
 describe('decor critters and detector animals (F20)', () => {
-  it('walks every level, EN and FR, and every animal kind is met somewhere', () => {
-    expectEveryLevel(REGISTERED);
+  it('walks every level, EN and FR (counted as each case runs), and every animal kind is met somewhere', () => {
     expect(LEVELS.length).toBeGreaterThan(10);
     expect(LANGS).toEqual(expect.arrayContaining(['en', 'fr']));
     const deep = LEVELS;
@@ -369,8 +368,7 @@ describe('decor critters and detector animals (F20)', () => {
   });
 
   for (const level of LEVELS) {
-    REGISTERED.push(level.id);
-    it(`${level.id}: cats react harmlessly, animals that see you bark (EN, FR)`, () => {
+    it(`${level.id}: cats react harmlessly, animals that see you bark (EN, FR)`, () => runs.check('critters', level.id, () => {
       const cats: CatCheck = { cats: 0, problems: [] };
       const animals: AnimalCheck = { animals: 0, problems: [] };
       inLangs(() => {
@@ -379,7 +377,7 @@ describe('decor critters and detector animals (F20)', () => {
       });
       process.stdout.write(`[critters ${level.id}] ${cats.cats} cat checks, ${animals.animals} animal checks, ${cats.problems.length + animals.problems.length} problems\n`);
       expect([...cats.problems, ...animals.problems].slice(0, 8)).toEqual([]);
-    }, SIM_BUDGET);
+    }), SIM_BUDGET);
   }
 
   describe('mutation checks', () => {
@@ -434,9 +432,7 @@ describe('decor critters and detector animals (F20)', () => {
           return c >= 0 && this.defs[c]!.type === 'dog' ? c : -1;
         };
         // every level's dogs, L1's and L2's included (the one engine since the merge, 788c379)
-        const walked: string[] = [];
-        for (const level of LEVELS) {
-          walked.push(level.id);
+        for (const level of LEVELS) runs.check('dogs', level.id, () => {
           const dogs = level.map.hazards.filter((h) => h.type === 'dog').length;
           for (let k = 0; k < dogs; k++) {
             const alone: AnimalCheck = { animals: 0, problems: [] };
@@ -446,8 +442,7 @@ describe('decor critters and detector animals (F20)', () => {
             expect(alone.problems, `${level.id} dog ${k} alone`).toEqual([]);
             if (level.id === 'level11') expect(shipped.problems.some((p) => p.includes('no bark'))).toBe(true);
           }
-        }
-        expectEveryLevel(walked);
+        });
       } finally {
         proto.barks = barks;
         proto.barkingDog = barkingDog;

@@ -19,7 +19,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { HUD_ROW } from '../src/ui/hud';
 import { runHeadless } from './flight-deep-harness';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 // the deep flight HUD under the top bar, with the view's 4 px of air: minimap and the widest target chips
 const HUD: Box[] = [{ x: 435, y: 81, w: 98, h: 127 }, { x: 6, y: 80, w: 355, h: 50 }];
@@ -96,19 +96,17 @@ function pills(s: Sample): { box: Box; roomId: string }[] {
 
 // L1 and L2 fly the one deep engine since the merge (788c379): this guard walks them too.
 const deep: readonly DeepLevelDef[] = LEVELS;
-/** The level ids the per-level cases below registered (R9 Sol P2: checked against LEVELS, not `deep.length`). */
-const REGISTERED: string[] = [];
+/** Each case family counts the levels its test bodies checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns({ lines: LEVELS });
 
 describe('route pills keep off solid lines', () => {
-  it('walks every level in LEVELS, and some of them have solid lines', () => {
-    expectEveryLevel(REGISTERED);
+  it('walks every level in LEVELS (counted as each case runs), and some of them have solid lines', () => {
     expect(deep.length).toBeGreaterThan(10);
     expect(deep.filter(l => l.map.hazards.some(h => h.type === 'wire' || h.type === 'crane')).length).toBeGreaterThan(2);
   });
 
   for (const level of deep) {
-    REGISTERED.push(level.id);
-    it(`${level.id}: no pill covers a solid line at the launch or along the autopilot shift (EN, FR)`, () => {
+    it(`${level.id}: no pill covers a solid line at the launch or along the autopilot shift (EN, FR)`, () => runs.check('lines', level.id, () => {
       const samples = fly(level);
       expect(samples.length).toBeGreaterThan(5);
       const lang = getLang();
@@ -132,7 +130,7 @@ describe('route pills keep off solid lines', () => {
         setLang(lang);
       }
       expect(hits.slice(0, 8)).toEqual([]);
-    }, SIM_BUDGET);
+    }), SIM_BUDGET);
   }
 
   it('the old view (no line obstacles) let the L12 launch pill sit on the survey cable (mutation check)', () => {

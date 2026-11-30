@@ -16,7 +16,7 @@ import { targetHeadKey } from '../src/ui/draw';
 import { autopilotController, runHeadless } from './flight-deep-harness';
 import { humanFlightController, PROFILES } from './difficulty/human';
 import { SIM_BUDGET } from './budget';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 const DT = 1 / 60;
 const LEVEL2 = LEVELS.find((l) => l.id === 'level2')!;
@@ -149,12 +149,11 @@ describe('once per run, never over a hazard line', () => {
 // Every deep target's HUD chip, Work Orders mugshot and retry card find a portrait (the Captain's
 // art is `human/sterling_head`, not `human/captain_head`: his chip was blank).
 describe('target portraits', () => {
+  /** Counts the levels the case below checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+  const runs = levelRuns({ heads: LEVELS });
   it('every target in LEVELS (the training shifts included) names a head that is in the manifest', () => {
-    const walked: string[] = [];
-    for (const lv of LEVELS) {
-      walked.push(lv.id);
+    for (const lv of LEVELS) runs.check('heads', lv.id, () => {
       for (const t of lv.map.targets) expect(ART[targetHeadKey(t)], `${lv.id} ${t.short}`).toBeDefined();
-    }
-    expectEveryLevel(walked);
+    });
   });
 });

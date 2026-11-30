@@ -8,7 +8,7 @@
 // unnoticed. A listed line that is gone fails too (the list only shrinks).
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels/levels';
-import { levelWalkProblems } from './every-level';
+import { levelRunProblems, levelRuns, levelWalkProblems } from './every-level';
 
 const RAW = import.meta.glob(['./**/*.ts', '!./shell-training-exclusions.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -120,9 +120,11 @@ function merged(): Record<string, { why: string; lines: readonly string[] }> {
 const short = (path: string): string => path.replace(/^\.\//, '');
 
 /**
- * The cross-level guards widened by E29 (release council R9, Sol P2): each checks the level ids it registered or visited
- * against LEVELS with `expectEveryLevel` (tests/every-level.ts), so walking `deep.slice(2)`, or dropping L1 and L2 by id
- * or by a filter, fails the guard itself instead of keeping `deep.length === LEVELS.length` true.
+ * The cross-level guards widened by E29 (release council R9, Sol P2): walking `deep.slice(2)`, or dropping L1 and L2 by
+ * id or by a filter, must fail the guard itself instead of keeping `deep.length === LEVELS.length` true. Since council
+ * R10 (Sol P2) each counts a level only inside the test body that checks it (`levelRuns` in tests/every-level.ts, whose
+ * afterAll checks every case family against LEVELS): counting at registration let a `continue` placed after
+ * `REGISTERED.push(level.id)` drop six pill-view cases while the walk check passed.
  */
 const WALKERS = [
   'flight-pill-view.test.ts', 'flight-ring-lock-window.test.ts', 'flight-ring-average-entry.test.ts', 'flight-pill-reach.test.ts',
@@ -133,17 +135,36 @@ const WALKERS = [
   'audio-repeats.test.ts',
 ] as const;
 
-/** A walker that no longer checks its walk: no `expectEveryLevel(` call, or a `.length` compare against LEVELS left as its only proof. */
+/** Recording level ids by hand, the R9 way: a list pushed to at registration (or before the check) and checked later. */
+const HAND_COUNT = /\bexpectEveryLevel\(|\b(?:REGISTERED|registered)(?:\.\w+)?\.push\(|\b\w*[wW]alked\.push\(|\b[A-Z_]*_WALKED\b/;
+
+/**
+ * A walker that no longer proves its walk: no `levelRuns(` count, no `.check(` inside a test, ids recorded by hand
+ * (R10 Sol P2: a registration-time list counts cases that never run), or a `.length` compare against LEVELS.
+ */
 function unwalked(files: Readonly<Record<string, string>>): string[] {
   const bad: string[] = [];
   for (const file of WALKERS) {
     const src = files[`./${file}`];
     if (src === undefined) { bad.push(`${file}: gone; take it off WALKERS`); continue; }
-    if (!/\bexpectEveryLevel\(/.test(src)) bad.push(`${file}: checks no walked level ids against LEVELS (expectEveryLevel)`);
+    if (!/\blevelRuns(?:<\w+>)?\(/.test(src) || !/\bruns\.check\(/.test(src)) bad.push(`${file}: counts no level inside the test bodies that check it (levelRuns, runs.check)`);
+    const hand = src.split('\n').findIndex((line) => !/^\s*(\/\/|\*|\/\*\*)/.test(line) && HAND_COUNT.test(line));
+    if (hand >= 0) bad.push(`${file}:${hand + 1}: records level ids by hand; count each level with runs.check inside the test that checks it`);
     if (/\.length\)\.toBe\(LEVELS\.length\)/.test(src)) bad.push(`${file}: a length compare against LEVELS proves nothing about which levels ran`);
   }
   return bad;
 }
+
+/** levelRuns' answer to a count made where a test is registered, outside any test body (R10 Sol P2). */
+const PROBE = levelRuns({ probe: LEVELS });
+const AT_REGISTRATION = ((): string => {
+  try {
+    PROBE.check('probe', LEVELS[0]!.id, () => undefined);
+    return 'counted';
+  } catch (e) {
+    return String(e);
+  }
+})();
 
 /** Where `snippet` occurs in `src`: a snippet may span lines (a `\n` in it); returns the line of each mention it covers. */
 function covered(src: string, snippet: string): number[] {
@@ -220,6 +241,31 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       expect(violations({ ...RAW, './flight-new.test.ts': fresh }, merged()).join('\n')).toMatch(/flight-new\.test\.ts:2: names the training shifts/);
     });
 
+    it('counts a level only inside a test body, once its check returned (R10 Sol P2)', () => {
+      expect(AT_REGISTRATION).toMatch(/counted level1 outside a test body/);
+      expect(PROBE.ran.get('probe')).toEqual([]);
+      expect(() => PROBE.check('probe', LEVELS[0]!.id, () => { throw new Error('the check failed'); })).toThrow('the check failed');
+      expect(PROBE.ran.get('probe'), 'a check that threw counts nothing').toEqual([]);
+      // this file's own afterAll checks the probe walked every level
+      for (const level of LEVELS) PROBE.check('probe', level.id, () => expect(level.map.targets.length).toBeGreaterThan(0));
+      expect(PROBE.ran.get('probe')).toEqual(LEVELS.map((l) => l.id));
+    });
+
+    it('fails each skip form at run time: a continue after registration, a slice, an id or a data filter (R10 Sol P2)', () => {
+      const ids = LEVELS.map((l) => l.id);
+      const ran = (list: readonly string[]): Map<string, readonly string[]> => new Map([['shift', list], ['steered', ids]]);
+      const of = { shift: LEVELS, steered: LEVELS };
+      expect(levelRunProblems(of, ran(ids))).toEqual([]);
+      // Sol's form: `if (level.map.targets.length === 1) continue;` after the registration, before `it(...)`
+      const sol = LEVELS.filter((l) => l.map.targets.length !== 1).map((l) => l.id);
+      expect(sol.length).toBeLessThan(ids.length);
+      expect(levelRunProblems(of, ran(sol))).toEqual(LEVELS.filter((l) => l.map.targets.length === 1).map((l) => `shift: ${l.id}: never walked`));
+      expect(levelRunProblems(of, ran(ids.slice(2)))).toEqual([`shift: ${ids[0]}: never walked`, `shift: ${ids[1]}: never walked`]);
+      expect(levelRunProblems(of, ran(ids.filter((id) => id !== 'level1')))).toEqual(['shift: level1: never walked']);
+      expect(levelRunProblems(of, new Map([['shift', ids]]))).toEqual(ids.map((id) => `steered: ${id}: never walked`));
+      expect(levelRunProblems({ shift: [] }, new Map())).toEqual(['shift: the list to walk is empty']);
+    });
+
     it('fails a walk that drops the training shifts by slice, by id or by filter (R9 Sol P2)', () => {
       const ids = LEVELS.map((l) => l.id);
       expect(levelWalkProblems(ids)).toEqual([]);
@@ -230,12 +276,24 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       expect(levelWalkProblems([...ids, 'not_a_level'])).toEqual(['not_a_level: walked but not in the list']);
     });
 
-    it('fails a widened guard that drops its walk check, or proves its walk by length (R9 Sol P2)', () => {
-      const old = pillView[1].replace('    expectEveryLevel(REGISTERED);\n', '    expect(deep.length).toBe(LEVELS.length);\n').replace('    expectEveryLevel(walked);\n', '');
+    it('fails a widened guard that drops its run count, or proves its walk by length (R9 Sol P2)', () => {
+      const old = pillView[1].replace(/runs\.check\('(\w+)', level\.id, (\(\) => \{)/g, '$2').replace("it('walks every level in LEVELS, the training shifts included, EN and FR (counted as each case runs)', () => {\n", "$&    expect(deep.length).toBe(LEVELS.length);\n");
       expect(old).not.toBe(pillView[1]);
       const bad = unwalked({ ...RAW, [pillView[0]]: old }).join('\n');
-      expect(bad).toMatch(/flight-pill-view\.test\.ts: checks no walked level ids/);
+      expect(bad).toMatch(/flight-pill-view\.test\.ts: counts no level inside the test bodies/);
       expect(bad).toMatch(/flight-pill-view\.test\.ts: a length compare/);
+    });
+
+    it('fails a walker that records its level ids at registration, the R9 way (R10 Sol P2)', () => {
+      // Sol's mutation on the R9 pill-view: the ids pushed where the cases are registered, a continue after the push
+      const r9 = pillView[1].replace('  for (const level of deep) {\n    it(', '  for (const level of deep) {\n    REGISTERED.push(level.id);\n    if (level.map.targets.length === 1) continue;\n    it(');
+      expect(r9).not.toBe(pillView[1]);
+      expect(unwalked({ ...RAW, [pillView[0]]: r9 }).join('\n')).toMatch(/flight-pill-view\.test\.ts:\d+: records level ids by hand/);
+      for (const file of ['flight-ring-lock-window.test.ts', 'shell-data-couplings.test.ts', 'flight-route-pill.test.ts']) {
+        const [path, src] = Object.entries(RAW).find(([p]) => short(p) === file)!;
+        const hand = `${src}\nconst walked: string[] = [];\nfor (const level of LEVELS) { walked.push(level.id); }\nexpectEveryLevel(walked);\n`;
+        expect(unwalked({ ...RAW, [path]: hand }).join('\n'), file).toMatch(new RegExp(`${file.replace(/\./g, '\\.')}:\\d+: records level ids by hand`));
+      }
     });
 
     it('fails an allowed line that is gone, and a stale reason', () => {

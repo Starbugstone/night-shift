@@ -3256,7 +3256,8 @@ export const fr: Strings = {
       sub: 'Saison 1 · Barnacle Bay',
       lines: {
         front_page: 'Mme Pruitt, qui veille depuis 1994, a sa photo en une. Elle a acheté tout le tirage.',
-        signature_line: 'Onze dormeurs, six missions. J’ai signé chaque rapport. Ma paupière tremble.',
+        // v4 council R10 (Sol P3): no count, the film follows L4 on any save (a v1 save reached it after four orders)
+        signature_line: 'Dormeur après dormeur, j’ai signé chaque rapport. Ma paupière tremble.',
         except_one: 'J\'ai vérifié le registre de Nigel ! Tout est coché, sauf cette pièce.',
         out_the_back: 'Un « cabinet offshore » a pris la pierre noire. Ils savaient que Nigel dort en poste.',
         no_permit: 'Ce cachet était sur la voiture qui a emmené le stagiaire. Suivez la caisse.',

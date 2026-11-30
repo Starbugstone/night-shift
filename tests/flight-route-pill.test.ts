@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 import { VIEW_H, VIEW_W } from '../src/contracts';
 import { LEVELS } from '../src/levels/levels';
 import { LANGS, TABLES } from '../src/i18n';
@@ -37,6 +37,8 @@ function expectClear(p: Box, hud: Box[], rings: [number, number][], what: string
 }
 
 describe('route pill placement', () => {
+  /** Each case family counts the levels its test body checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+  const runs = levelRuns({ panning: LEVELS, clear: LEVELS });
   it('leaves a pill alone when nothing is in the way', () => {
     expect(place([minimap, chips(110)], [[250, 520]], 0, 300, -1)).toMatchObject({ x: 100, y: 520 - GAP - 20 });
   });
@@ -95,9 +97,7 @@ describe('route pill placement', () => {
   });
 
   it('places disjoint entry labels while panning every work order in English and French', () => {
-    const walked: string[] = [];
-    for (const level of LEVELS) {
-      walked.push(level.id);
+    for (const level of LEVELS) runs.check('panning', level.id, () => {
       const map = level.map;
       const entries = level.map.targets.flatMap(t => t.entries);
       for (const lang of LANGS) {
@@ -125,16 +125,13 @@ describe('route pill placement', () => {
           }
         }
       }
-    }
-    expectEveryLevel(walked);
+    });
   });
 
   it('keeps every pill clear of the HUD, of every ring and of every other pill on screen', () => {
     const misses: string[] = [];
     // every level in LEVELS: L1 and L2 fly the one deep engine since the merge (788c379)
-    const walked: string[] = [];
-    for (const level of LEVELS) {
-      walked.push(level.id);
+    for (const level of LEVELS) runs.check('clear', level.id, () => {
       const m = level.map;
       const entries = m.targets.flatMap((tg) => tg.entries);
       for (const e of entries) {
@@ -159,8 +156,7 @@ describe('route pill placement', () => {
           }
         }
       }
-    }
-    expectEveryLevel(walked);
+    });
     expect(misses).toEqual([]);
   });
 });

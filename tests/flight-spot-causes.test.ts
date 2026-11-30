@@ -14,7 +14,7 @@ import { HazardField, SPOT_CAUSES, type HazardDef, type SpotCause } from '../src
 import { LANGS, table } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef, DeepMap } from '../src/levels/types';
-import { expectEveryLevel } from './every-level';
+import { levelRuns } from './every-level';
 
 type Theme = DeepMap['theme'];
 
@@ -60,14 +60,20 @@ const HOME: Readonly<Partial<Record<SpotCause, readonly Theme[]>>> = {
 
 interface Spot { level: DeepLevelDef; index: number; type: HazardDef['type']; skin: string; cause: SpotCause }
 
-function spots(): Spot[] {
+function spotsOf(level: DeepLevelDef): Spot[] {
   const types = detectorTypes();
-  return LEVELS.flatMap(level => {
-    const field = new HazardField(level.map.hazards);
-    return level.map.hazards.flatMap((h, index) => types.has(h.type)
-      ? [{ level, index, type: h.type, skin: (h as { skin?: string }).skin ?? '', cause: field.spotCause(index) }]
-      : []);
-  });
+  const field = new HazardField(level.map.hazards);
+  return level.map.hazards.flatMap((h, index) => types.has(h.type)
+    ? [{ level, index, type: h.type, skin: (h as { skin?: string }).skin ?? '', cause: field.spotCause(index) }]
+    : []);
+}
+
+/** Each case family counts the levels its test body checked; an afterAll checks them against LEVELS (R9, R10 Sol P2). */
+const runs = levelRuns<string>({ detectors: LEVELS, themes: LEVELS, resolve: LEVELS, era: LEVELS, ...Object.fromEntries(LANGS.map(lang => [`text ${lang}`, LEVELS])) });
+
+/** Runs `check` on every detector of every level in LEVELS, counting each level as `family`. */
+function eachSpot(family: string, check: (s: Spot) => void): void {
+  for (const level of LEVELS) runs.check(family, level.id, () => { for (const s of spotsOf(level)) check(s); });
 }
 
 const where = (s: Spot): string => `${s.level.id} hazard ${s.index} (${s.type}${s.skin ? ':' + s.skin : ''} -> ${s.cause})`;
@@ -76,37 +82,33 @@ describe('spot causes on the maps', () => {
   it('finds the detectors and every map in LEVELS, the training shifts included', () => {
     const types = detectorTypes();
     for (const t of ['car', 'watcher', 'camera', 'steward', 'dog'] as const) expect(types.has(t), t).toBe(true);
-    const all = spots();
-    expectEveryLevel(all.map(s => s.level.id));
+    for (const level of LEVELS) runs.check('detectors', level.id, () => expect(spotsOf(level).length, `${level.id} has a detector`).toBeGreaterThan(0));
   });
 
   it('classifies every cause and every map theme', () => {
     for (const cause of SPOT_CAUSES) {
       expect(MODERN_CAUSES.has(cause) || HOME[cause] !== undefined, `${cause}: add it to MODERN_CAUSES or HOME`).toBe(true);
     }
-    const walked: string[] = [];
-    for (const level of LEVELS) {
-      walked.push(level.id);
+    for (const level of LEVELS) runs.check('themes', level.id, () => {
       expect(MODERN.has(level.map.theme) || PERIOD.has(level.map.theme), `${level.id}: classify theme ${level.map.theme}`).toBe(true);
-    }
-    expectEveryLevel(walked);
+    });
   });
 
   it('resolves every detector to a cause the SPOTTED card knows, never the window fallback', () => {
     const known = new Set<string>(SPOT_CAUSES);
-    for (const s of spots()) {
+    eachSpot('resolve', (s) => {
       expect(known.has(s.cause), where(s)).toBe(true);
       if (s.type !== 'window') expect(s.cause, `${where(s)}: spotCause fell through to its default`).not.toBe('window');
-    }
+    });
   });
 
   it('keeps each cause in its own era', () => {
-    for (const s of spots()) {
+    eachSpot('era', (s) => {
       const theme = s.level.map.theme;
       const home = HOME[s.cause];
       if (home) expect(home, `${where(s)} belongs to ${home.join('/')}, not ${theme}`).toContain(theme);
       else if (!TIMELESS.has(s.cause)) expect(MODERN.has(theme), `${where(s)}: a present-day cause on a ${theme} map`).toBe(true);
-    }
+    });
   });
 
   it.each(LANGS)('gives every cause on a map its own card text and Zib lines (%s)', (lang) => {
@@ -114,7 +116,7 @@ describe('spot causes on the maps', () => {
     const humor = words.humor as unknown as Record<string, Record<string, readonly string[] | undefined>>;
     const labels = words.flight.photo.labels as Record<string, string | undefined>;
     const filled = (lines: readonly string[] | undefined): boolean => !!lines && lines.length > 0 && lines.every(l => l.trim().length > 0);
-    for (const s of spots()) {
+    eachSpot(`text ${lang}`, (s) => {
       expect(labels[s.cause]?.trim(), `${where(s)}: flight.photo.labels`).toBeTruthy();
       // the caption, Zib's excuse and Zib's first-sight line have no safe fallback
       expect(filled(humor.spotCaptions![s.cause]), `${where(s)}: humor.spotCaptions`).toBe(true);
@@ -122,6 +124,6 @@ describe('spot causes on the maps', () => {
       expect(filled(humor.deepZib![s.cause]), `${where(s)}: humor.deepZib (Zib's first-sight line)`).toBe(true);
       // the witness may shout the generic lines in the present day, never in another era
       if (HOME[s.cause]) expect(filled(humor.spotShouts![s.cause]), `${where(s)}: humor.spotShouts`).toBe(true);
-    }
+    });
   });
 });

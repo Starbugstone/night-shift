@@ -598,22 +598,24 @@ class SideSaucer extends Container {
   private readonly lights: Graphics[] = [];
   private readonly glows: Glow[] = [];
 
-  /** `paint`: a Saucer Bay hull palette (v0.2 helpers & bay), or null for the stock blue-grey hull. */
+  /** `paint`: a Saucer Bay hull palette (v0.2 helpers & bay), or null for the stock teal hull of the flight saucer. */
   constructor(paint: HullPalette | null = null) {
     super();
     // dome glass behind Zib
     const dome = new Graphics();
     ellipseArc(dome, 0, -14, 36, 34, Math.PI, 0).closePath().fill('rgba(124,255,203,0.55)');
-    const zib = new Graphics().ellipse(0, -30, 14, 13).fill('#7fd27a');
-    this.eyesOpen = new Graphics().ellipse(-5, -32, 3.5, 4.5).ellipse(5, -32, 3.5, 4.5).fill(C.ink);
-    this.eyesShut = new Graphics().ellipse(-5, -32, 3.5, 0.8).ellipse(5, -32, 3.5, 0.8).fill(C.ink);
+    // council R10 (Fable): Zib as the films and the flight draw him, mint skin and two cream eye whites (pilot-view.ts)
+    const zib = new Graphics().ellipse(0, -30, 14, 13).fill('#76d3b0').stroke({ color: C.ink, width: 1.5 });
+    this.eyesOpen = new Graphics().ellipse(-5.2, -31.5, 4.4, 5.2).ellipse(5.2, -31.5, 4.4, 5.2).fill('#fff4dc').stroke({ color: C.ink, width: 1.2 })
+      .ellipse(-4.8, -31, 2.5, 3.1).ellipse(5.6, -31, 2.5, 3.1).fill(C.ink);
+    this.eyesShut = new Graphics().moveTo(-9, -31.5).lineTo(-1.6, -31.5).moveTo(1.6, -31.5).lineTo(9, -31.5).stroke({ color: C.ink, width: 1.6, cap: 'round' });
     const glass = new Graphics();
     ellipseArc(glass, 0, -14, 27, 26, Math.PI * 1.12, Math.PI * 1.36).stroke({ color: 'rgba(255,255,255,0.6)', width: 3, cap: 'round' });
     ellipseArc(glass, 0, -14, 36, 34, Math.PI, 0).stroke({ color: C.ink, width: 4, join: 'round' });
     const hull = new Graphics()
       .ellipse(0, 0, 86, 24)
-      .fill(paint?.mid ?? '#9fb3d6');
-    ellipseArc(hull, 0, 8, 70, 13, 0, Math.PI).closePath().fill(paint?.dark ?? '#7b8db3');
+      .fill(paint?.mid ?? '#6fb8aa');
+    ellipseArc(hull, 0, 8, 70, 13, 0, Math.PI).closePath().fill(paint?.dark ?? '#509286');
     if (paint && paint.pattern === 'stripes') hull.rect(-14, -23, 9, 46).rect(8, -23, 9, 46).fill({ color: paint.patternColor, alpha: 0.85 });
     hull.ellipse(-8, -11, 56, 6).fill('rgba(255,255,255,0.3)').ellipse(0, 0, 86, 24).stroke({ color: C.ink, width: 4 });
     this.addChild(dome, zib, this.eyesOpen, this.eyesShut, glass, hull);
