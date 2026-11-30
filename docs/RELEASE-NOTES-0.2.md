@@ -19,13 +19,19 @@ Clear **Clocking Out at 10:04 (1955)** to open the new Temporal Dispatch dates. 
 - **Ni! (Grimsby Keep, 1122).** Krix wants the Holy Grail so OBELISK™ can sell eternal life by the
   month. Bring in three sleeping witnesses past taunting battlements, flying cows, a killer rabbit
   and a Black Knight who is fine, really.
-- **The War of the Colds (Route 9 Drive-In, 1953).** A tripod with a cold staggers across the
-  screen and sneezes a heat ray. The front rows applaud. Cross after the sneeze.
+- **The War of the Colds (Route 9 Drive-In, 1953).** Three tripods with colds stagger across the
+  screen and sneeze heat rays. The front rows applaud. Cross after a sneeze.
 - **Your Town Is in the Way (Grimsby, 2199).** The season finale. Grimsby is in the way of a
   hyperspace bypass, and three residents need to be on the census before the demolition fleet
   arrives. Slip past the poetry guards, don't panic, and bring a towel.
 
-Once the finale is delivered, every date stays open to replay, and so does the Bureau epilogue.
+Once the finale is delivered, every date stays open to replay.
+
+## Story films
+
+Six short films tell the season's story, one every few shifts: *The Opening*, *Off Probation*,
+*The Missing Exhibit*, *Prior Art*, *Hired* and *The Parking Ring*. Each one plays the first time
+you reach it. To see it again, tap **Watch film** on that shift's memo.
 
 ## Town pickups
 
@@ -62,6 +68,14 @@ on-screen tip. They include the sneezing tripod, the killer rabbit, the crane bo
 office windows and the rooftop cameras. Tips stay up long enough to read, and room tips appear along
 the route you take.
 
+After Spin City you can try the **Field Check**, an optional practice house with a porch sensor, a
+door lip and a sleeping decoy. It gives no stars or Glorbs and has no clock. Skip it if you like, and
+replay it later from the bakery memo.
+
+Draughts show arrows that point the way the air blows. Creaky floors show their edges before they
+creak, and a gauge beside the specimen shows when you drag too fast. Each one gets a tip the first
+time you meet it.
+
 ## Sound and art
 
 - Gameplay sounds are softer and more cartoony, and the background loops are gone.
@@ -95,3 +109,6 @@ within reach, behind its confirmation card.
 - Exit signs stay on screen in French too, and shift memos never run into the performance goals.
 - Vrell's close-call remarks now match the seconds shown on the report.
 - The title screen now follows the release version automatically (**v0.2**).
+- Work orders open in order. Clearing a shift opens the next one, and the trophy room no longer
+  shows or leads into shifts you haven't reached.
+- On Android, text no longer disappears when you switch to another app and come back.

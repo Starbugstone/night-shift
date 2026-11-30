@@ -20,14 +20,21 @@ Jouez 1122 et 1953 dans l’ordre de votre choix, puis le final :
 - **Sacré Graal ! (Fort de Grimsby, 1122).** Krix veut le Saint Graal pour qu’OBELISK™ vende la vie
   éternelle par abonnement. Ramenez trois témoins endormis malgré des remparts moqueurs, des vaches
   catapultées, un lapin tueur et un Chevalier noir qui va très bien, merci.
-- **La Guerre des rhumes (Drive-in de la route 9, 1953).** Un tripode enrhumé traverse l’écran en
-  titubant et éternue un rayon thermique. Les premiers rangs applaudissent. Passez après
-  l’éternuement.
+- **La Guerre des rhumes (Drive-in de la route 9, 1953).** Trois tripodes enrhumés traversent
+  l’écran en titubant et éternuent des rayons thermiques. Les premiers rangs applaudissent. Passez
+  après un éternuement.
 - **Votre ville gêne le passage (Grimsby, 2199).** Le final de la saison. Grimsby se trouve sur le
   tracé d’une déviation hyperspatiale, et trois habitants doivent être recensés avant l’arrivée de
   la flotte de démolition. Échappez aux gardes-poètes, pas de panique, et prenez votre serviette.
 
-Une fois le final livré, chaque date reste ouverte, et l’épilogue du Bureau aussi.
+Une fois le final livré, chaque date reste ouverte.
+
+## Films de la saison
+
+Six courts films racontent l’histoire de la saison au fil des services : *L’ouverture*, *Fin de
+période d’essai*, *La pièce manquante*, *Antériorité*, *Embauché* et *L’anneau*. Chacun se lance la
+première fois que vous y arrivez. Pour le revoir, touchez **Voir le film** sur la note de service
+correspondante.
 
 ## Trouvailles en ville
 
@@ -66,6 +73,15 @@ Le jeu présente chaque nouveau danger la première fois que vous le croisez, da
 ou par une astuce à l’écran. C’est le cas du tripode enrhumé, du lapin tueur, de la flèche de la
 grue, des fenêtres de bureau qui clignotent et des caméras sur les toits. Les astuces restent assez
 longtemps pour être lues, et celles des pièces s’affichent sur le chemin que vous prenez.
+
+Après Spin City, vous pouvez essayer le **Test terrain**, une maison d’entraînement facultative avec
+un détecteur de perron, un cadre de porte et un leurre endormi. Il ne rapporte ni étoile ni Glorb et
+n’a pas de chrono. Passez-le si vous voulez, et rejouez-le plus tard depuis la note de service de la
+boulangerie.
+
+Les courants d’air affichent des flèches dans le sens où l’air souffle. Les planchers qui grincent
+montrent leurs bords avant de grincer, et une jauge à côté du spécimen indique quand vous tirez trop
+vite. Chacun a son astuce la première fois que vous le croisez.
 
 ## Son et graphismes
 
@@ -107,3 +123,6 @@ confirmation.
 - Les remarques de Vrell sur les livraisons de justesse affichent désormais le même nombre de
   secondes que le rapport.
 - L’écran titre suit désormais automatiquement le numéro de version (**v0.2**).
+- Les ordres de mission s’ouvrent dans l’ordre. Terminer un service ouvre le suivant, et la salle des
+  trophées ne montre plus les services pas encore atteints et ne vous y envoie plus.
+- Sur Android, le texte ne disparaît plus quand vous passez à une autre appli puis revenez au jeu.

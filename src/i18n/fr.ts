@@ -47,7 +47,8 @@ export const fr: Strings = {
     reset: {
       button: 'Recommencer à zéro',
       title: 'Tout recommencer ?',
-      body: 'Le Bureau va broyer tout votre dossier : étoiles, Glorbs, améliorations, trophées et archives des spécimens. Vos réglages de son et de langue sont conservés.',
+      // v4 council R8 (Neon): the helpers economy has Saucer Bay looks and helpers, not upgrades
+      body: 'Le Bureau va broyer tout votre dossier : étoiles, Glorbs, décos du Hangar, aides, trophées et archives des spécimens. Vos réglages de son et de langue sont conservés.',
       erase: 'Tout effacer',
       keep: 'Garder ma progression',
       done: 'Dossier broyé. Bienvenue à bord, stagiaire.',
@@ -269,7 +270,7 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film. Ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Un tripode est enrhumé. Il vire à l’orange, puis éternue. Passez après l’éternuement.", // v0.2 follow-up: teaches the sneezing tripod
+      body: "Agent Zib, le drive-in projette un film d’invasion. Notre engin, devant l’écran, devait compter les gens. Trois d’entre eux savent qu’il n’est pas dans le film. Ramenez-les avant l’aube. Dans la cour à l’ouest, une patte de tripode soutient le poulailler. Trois tripodes sont enrhumés. Chacun vire à l’orange, puis éternue. Passez après un éternuement.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
       joke: "J’étais jeune pilote, ce soir-là. La moitié de la division était enrhumée. Je vous raconterai ce que j’ai fait à votre retour.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
@@ -537,7 +538,7 @@ export const fr: Strings = {
     later: "PLUS TARD",
     pool: "Il y a une PISCINE.",
     tray: "DOMICILE : CE BUREAU",
-    practice: "Essayer la bifurcation",
+    practice: "Tester le vol", // v4 council R8 (Neon): fits 139 px unsqueezed
     replay: "Épilogue du Bureau",
     skip: "Passer",
     permit: "TRANSFERT DE STATIONNEMENT",
@@ -2649,7 +2650,10 @@ export const fr: Strings = {
     // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
     lockedOrder: 'Ordre verrouillé',
     lockedStatus: 'Classé secret',
-    lockedHint: 'Classé secret. Ce dossier s’ouvre une fois l’ordre précédent terminé.',
+    lockedHint: 'Classé secret. Terminez les ordres en cours pour ouvrir ce dossier.', // v4 council R8 (Neon): L12 needs both era orders
+    // v4 council R8 (Neon F7): preprod's display-only "show all" toggle (src/ui/trophies.ts)
+    previewMine: 'Préprod · ma partie', // fits the 196 px button at 16 px
+    previewAll: 'Préprod · tout voir',
     close: 'Fermer',
     wing: 'Aile {n}/{total}',
     tabSouvenirs: 'Butin · {n}/{max}',
@@ -3268,7 +3272,7 @@ export const fr: Strings = {
       lines: {
         jacket: 'Le commandant a dormi pendant tout le débriefing. Sa veste en avait plus à dire.',
         signature: 'La pierre noire du musée. Acheteur : OBELISK™. Signature : Krix.',
-        racket: 'Krix a renvoyé sa dalle à la préhistoire. Les singes ont breveté notre rayon.',
+        racket: 'Krix a renvoyé la dalle à la préhistoire. Les singes ont breveté notre rayon.', // v4 council R8 (Neon)
         royalties: 'Des droits sur chaque tir de rayon. Depuis l\'âge de pierre.',
         basement: 'Le Dispatch temporel. Scellé depuis 1985. Le siège ne doit jamais le savoir.',
         three_million_years: 'Montez, Zib. Trois millions d\'années aller-retour. Mon café doit rester chaud.',
@@ -3293,7 +3297,7 @@ export const fr: Strings = {
         order_void: 'La déviation hyperspatiale est annulée. Zib a signé, puis Vrell a contresigné.',
         bill: 'Tout ça pour avoir vendu une petite ville ? Vous acceptez les tartines ?',
         vested: 'Vrell a eu droit à sa retraite ce soir-là. Il avait rempli le formulaire en 1953.',
-        later: 'Je le range dans Plus tard. Quelqu\'un doit bien signer vos formulaires.',
+        later: 'Je le range dans « Plus tard ». Quelqu\'un doit bien signer vos formulaires.', // v4 council R8 (Neon)
       },
     },
   },
@@ -3319,7 +3323,7 @@ export const fr: Strings = {
     list: {
       beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens ballottent environ 30 % de moins.' },
       hush_drive: { name: 'Moteur Feutré', effect: 'Les jauges de réveil montent 25 % moins vite.' },
-      snooze_ray: { name: 'Rayon Dodo', effect: 'Un double tap par bâtiment calme les dormeurs.' },
+      snooze_ray: { name: 'Rayon Dodo', effect: 'Un double tap par enlèvement calme les dormeurs.' }, // v4 council R8 (Neon): single-screen rooms too
       low_detection: { name: 'Ville moins vigilante', effect: 'Délai de repérage 1,5× plus long. Les cônes ne bougent pas.' },
     },
   },
