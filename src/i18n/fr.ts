@@ -3293,7 +3293,7 @@ export const fr: Strings = {
       lines: {
         order_void: 'La déviation hyperspatiale est annulée. Zib a signé, puis Vrell a contresigné.',
         bill: 'Tout ça pour avoir vendu une petite ville ? Vous acceptez les tartines ?',
-        vested: 'Vrell a droit à sa retraite. Il a daté le formulaire pendant leur voyage en 1953.',
+        vested: 'Vrell a droit à sa retraite. Il avait fait dater le formulaire par Zib en 1953.',
         later: 'Je le range dans « Plus tard ». Quelqu\'un doit bien signer vos formulaires.', // v4 council R8 (Neon)
       },
     },

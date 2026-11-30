@@ -3355,7 +3355,7 @@ export const en = {
       lines: {
         order_void: 'Hyperspace bypass voided. Zib signed first. Vrell countersigned.',
         bill: 'All this for selling one small town? Do you take toast?',
-        vested: 'Vrell’s pension came due. He’d dated the form during their trip to 1953.',
+        vested: 'Vrell’s pension came due. He’d had Zib date the form in 1953.',
         later: 'I\'ll file it under \'Later\'. Somebody has to sign your forms.',
       },
     },
