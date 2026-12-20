@@ -51,7 +51,12 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const saveSource = await readFile(resolve('src/levels/save.ts'), 'utf8');
 const saveKey = saveSource.match(/export const SAVE_KEY = '([^']+)'/)?.[1];
 assert(saveKey, 'SAVE_KEY not found in src/levels/save.ts');
+// A page under /preprod/ (or the preprod host) keeps its own save key (src/core/storage.ts isPreprodSite).
+const storageSource = await readFile(resolve('src/core/storage.ts'), 'utf8');
+const preprodSaveKey = storageSource.match(/export const PREPROD_SAVE_KEY = '([^']+)'/)?.[1];
+assert(preprodSaveKey, 'PREPROD_SAVE_KEY not found in src/core/storage.ts');
 provenance.saveKey = saveKey;
+provenance.preprodSaveKey = preprodSaveKey;
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
     interrupted = signal;
@@ -91,7 +96,10 @@ function controls(page) {
     now = await page.evaluate((count) => window.__verifyStep(count), frames);
   };
   const scene = () => observe(() => window.__nightShift?.scene);
-  const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), saveKey);
+  const stored = () => page.evaluate(async ([key, preprodKey]) => {
+    const { isPreprodSite } = await import('/src/core/storage.ts');
+    return JSON.parse(localStorage.getItem(isPreprodSite(location) ? preprodKey : key));
+  }, [saveKey, preprodSaveKey]);
   const save = () => observe(() => window.__nightShift.save);
   const capture = async (name) => {
     assert.match(name, /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/);
@@ -116,6 +124,19 @@ function controls(page) {
     }
     assert.equal(await scene(), expected);
   };
+  /** Wait until the scene is one of `names`, let its transition settle, and return its name. */
+  const nextScene = async (names, maxFrames = 900, settleFrames = 30) => {
+    for (let frames = 0; frames <= maxFrames; frames += 4) {
+      const actual = await scene();
+      if (names.includes(actual)) {
+        await expectScene(actual, settleFrames);
+        return actual;
+      }
+      await step(4);
+    }
+    await capture('unexpected-entry');
+    assert.fail('Expected one of ' + names.join(', ') + '; scene is ' + await scene());
+  };
   const open = async (path = '/', expected = 'title') => {
     assert.equal(new URL(path, base).origin, base, 'Use the verification origin');
     record('open', { path, expected });
@@ -124,8 +145,8 @@ function controls(page) {
     const response = await page.goto(new URL(path, base).href, { timeout: provenance.loadSeconds * 1000 });
     assert.equal(response?.status(), 200, 'Vite response');
     const canvas = page.locator('#game');
-    await canvas.waitFor();
-    const box = await canvas.boundingBox();
+    await canvas.waitFor({ timeout: provenance.loadSeconds * 1000 });
+    const box = await canvas.boundingBox({ timeout: provenance.loadSeconds * 1000 });
     const scale = Math.min(box.width / 540, box.height / 960);
     cursor = {
       scale,
@@ -134,7 +155,14 @@ function controls(page) {
     };
     const deadline = Date.now() + provenance.loadSeconds * 1000;
     while (Date.now() < deadline) {
-      await step(4);
+      // The loading scene gives up after 8 s of game time without decode progress and views pick their sprites
+      // when built. Stepping the virtual clock ahead of real decoding would capture temporary fallbacks.
+      // Hold the clock while the art is still decoding (`LoadingScene.assets`), then step.
+      const decoding = await observe(() => {
+        const { scene: name, active } = window.__nightShift ?? {};
+        return name === 'loading' && active?.assets?.done === false;
+      });
+      if (!decoding) await step(4);
       const actual = await scene();
       if (actual && actual !== 'loading') {
         if (!provenance.drawEveryFrame) await observe(() => { window.__nightShift.drawing = false; });
@@ -188,7 +216,7 @@ function controls(page) {
     await page.evaluate(([n, a]) => window.__nightShift.goto(n, a), [name, arg]);
     await expectScene(expected);
   };
-  return { page, observe, record, step, scene, stored, save, capture, expectScene, open, goto, move, down, up, tap, drag };
+  return { page, observe, record, step, scene, stored, save, capture, expectScene, nextScene, open, goto, move, down, up, tap, drag };
 }
 
 // World-space tutorial approaches, shared with scripts/e2e-playthrough.cjs, with input on the virtual clock.
@@ -208,6 +236,8 @@ async function flyRing(game, roomId) {
   let index = 0;
   let held = false;
   let captured = false;
+  let sightings = 0;
+  let onCard = false;
   for (let command = 0; command < 1800; command++) {
     const flight = await game.observe(() => {
       const { scene, active } = window.__nightShift;
@@ -216,10 +246,26 @@ async function flyRing(game, roomId) {
       return { x, y, vx, vy, camX: active.sim.camX, camY: active.sim.camY, state: active.state };
     });
     if (!flight) break;
+    if (flight.state === 'spotted') {
+      // The SPOTTED card waits for a fresh press after SPOT_SKIP (0.9 s); a held pointer never closes it.
+      if (held) await game.up();
+      held = false;
+      index = 0;
+      if (!onCard) {
+        sightings++;
+        game.record('spotted', { sightings, x: flight.x, y: flight.y });
+        if (sightings === 1) await game.capture(roomId + '-flight-spotted');
+      }
+      onCard = true;
+      await game.step(60);
+      await game.tap(270, 520);
+      await game.step(4);
+      continue;
+    }
+    onCard = false;
     if (flight.state !== 'fly') {
       if (held) await game.up();
       held = false;
-      if (flight.state === 'spotted') index = 0;
       if (flight.state === 'locking' && !captured) {
         await game.capture(roomId + '-flight-lock');
         captured = true;
@@ -268,7 +314,15 @@ async function pilotRoom(game, roomId, { keepReport = false } = {}) {
       camera: sim?.camera };
   }, roomId);
   assert(initial.matches, 'Active room must be ' + roomId);
-  game.record('room-start', { roomId, ...initial });
+  // The shift around the room: which target this room delivers, and what was delivered before it.
+  const shift = await game.observe(() => {
+    const r = window.__nightShift.run;
+    return r && { current: r.current, delivered: [...r.delivered] };
+  });
+  assert(shift?.current?.roomId === roomId, 'The shift must be in room ' + roomId + ': ' + JSON.stringify(shift));
+  const target = shift.current.target;
+  assert.equal(shift.delivered[target], false, 'Target ' + target + ' must not be delivered before ' + roomId);
+  game.record('room-start', { roomId, target, deliveredBefore: shift.delivered, ...initial });
   await game.capture(roomId + '-room-start');
   // The beam heads for a held pointer: press where the pilot wants it and keep the button down.
   const first = await game.observe(() => window.__nightShift.active.debug.autopilotFinger(3 / 60));
@@ -294,15 +348,42 @@ async function pilotRoom(game, roomId, { keepReport = false } = {}) {
   await game.up();
   game.record('room-end', { result });
   await game.capture(roomId + '-room-end');
-  if (result?.delivered || result?.failReason) {
-    await game.expectScene('report', 210);
+  // A delivery with specimens still to fetch flies on (no report); a failed room opens the room choice.
+  const next = result?.delivered || result?.failReason ? await game.nextScene(['report', 'flight', 'choice'], 900, 30) : null;
+  game.record('room-next', { next });
+  if (next === 'flight') {
+    await game.capture(roomId + '-back-to-flight');
+    const run = await game.observe(() => {
+      const r = window.__nightShift.run;
+      return r && { phase: r.phase, current: r.current, delivered: [...r.delivered] };
+    });
+    game.record('room-delivered-flight-on', { run });
+    assert(run && run.phase === 'flight' && run.current === null, 'Flight resumes between rooms: ' + JSON.stringify(run));
+    assert.equal(run.delivered[target], true, 'This room newly delivers target ' + target);
+    assert.deepEqual(run.delivered.map((d, i) => d && i !== target), shift.delivered, 'No other target changed');
+    assert(run.delivered.some((d) => !d), 'Flight resumes only with specimens left');
+    assert.equal((await game.save()).reports, before.reports, 'An intermediate delivery files no report');
+    assert.equal((await game.stored())?.reports ?? 0, before.reports, 'No additional report reached storage');
+  } else if (next === 'choice') {
+    await game.capture(roomId + '-choice');
+    game.record('room-failed', { result });
+    assert.fail('The room ended on the room choice. Room result ' + JSON.stringify(result));
+  }
+  if (next === 'report') {
+    // read the stamp first: a first delivery with a film after it rolls into `film` by itself
+    const stamp = await game.observe(() => window.__nightShift.active.model?.delivered);
+    game.record('report-stamp', { delivered: stamp });
+    assert.equal(stamp, true, 'The report is stamped delivered');
+    await game.step(180);
     await game.capture(roomId + '-report');
     const stored = await game.stored();
     assert.deepEqual(stored, await game.save(), 'Report write to localStorage');
     assert.equal(stored.reports, before.reports + 1, 'Exactly one report filed');
+    assert.equal(shift.delivered.filter((d) => !d).length, 1, 'A report follows only the last undelivered target');
     game.record('report-saved', { stored });
     if (!keepReport) {
-      await game.open();
+      // Drop the room fixture, keeping the path that selects preprod's separate save.
+      await game.open(new URL(game.page.url()).pathname);
       const reloaded = await game.save();
       assert.deepEqual(reloaded, stored, 'Same-context reload restores saved progress');
       game.record('report-reloaded', { reloaded });
@@ -311,9 +392,11 @@ async function pilotRoom(game, roomId, { keepReport = false } = {}) {
       await game.capture(roomId + '-reloaded-orders');
     }
   }
+  assert(next === 'report' || next === 'flight', 'Delivery must lead to a report or back to flight, not ' + next);
   assert.equal(result?.delivered, true, JSON.stringify(result));
   assert.equal(result?.woke, false, JSON.stringify(result));
   assert(captured, 'Capture the beam moving during the drag');
+  return { result, next };
 }
 
 try {
@@ -322,6 +405,9 @@ try {
     root,
     cacheDir: resolve(runtime, 'vite'),
     server: { host: '127.0.0.1', port, strictPort: true, watch: null },
+    // Scan only the game page for dependencies: by default Vite crawls every *.html under the root, including the
+    // stale builds and capture pages under review/, which can stall the first load past the canvas wait.
+    optimizeDeps: { entries: ['index.html'] },
   });
   await server.listen();
   assert.deepEqual(server.httpServer.address(), { address: '127.0.0.1', family: 'IPv4', port });
@@ -351,7 +437,16 @@ try {
   assert.match(await page.title(), /Night Shift/);
   assert.equal(await game.stored(), null, 'Doctor requires a fresh browser context');
   assert.deepEqual(errors, [], 'Doctor browser errors');
-  console.log('Doctor passed:', base, provenance.revision.slice(0, 8), 'title ready, empty', saveKey);
+  provenance.art = await game.observe(() => {
+    const assets = window.__nightShift.active?.shell?.assets;
+    return assets ? { loaded: assets.loaded, total: assets.total } : null;
+  });
+  provenance.economy = await game.observe(() => window.__nightShift.economy);
+  const art = provenance.art ? provenance.art.loaded + '/' + provenance.art.total : 'unknown';
+  assert(provenance.art?.total > 0 && provenance.art.loaded === provenance.art.total,
+    'Doctor requires all manifest artwork to load, got ' + art);
+  console.log('Doctor passed:', base, provenance.revision.slice(0, 8), 'title ready, empty', saveKey,
+    'art', art, 'economy', provenance.economy);
 
   if (target.endsWith('.mjs')) {
     const { default: journey } = await import(pathToFileURL(resolve(target)));
