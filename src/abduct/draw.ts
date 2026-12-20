@@ -7,7 +7,8 @@ import type { GameContext } from '../contracts';
 import { HUD_ROW } from '../ui/views/hud';
 import { artSprite } from '../ui/views/art';
 import { humanPartKey } from './human-parts';
-import { Joint, type Ragdoll } from './ragdoll';
+import { clamp, Joint, type Ragdoll } from './ragdoll';
+import { addDetail, type LooseDetail } from './views/loose-detail';
 import { type Human } from './rooms/layout';
 import { INK, bitmap } from './views/pieces';
 import { ellipse, roundBox } from './views/room-art';
@@ -97,12 +98,14 @@ function boneArt(ctx: GameContext, p: Part, head: boolean, awake: boolean): Spri
 
 export class HumanArt implements SpecimenArt {
   readonly root = new Container();
-  private readonly bones: { joint: Joint; end: Joint; arm: boolean; torso: boolean; far: boolean; sprite: Container }[] = [];
+  private readonly bones: { joint: Joint; end: Joint; arm: boolean; torso: boolean; far: boolean; sprite: Container; flex: number }[] = [];
+  private readonly details: LooseDetail[] = [];
+  private lastTime = -1;
   private readonly ape: ApeLimbProjection | null; // v4 L8
   private readonly sleeping: Sprite;
   private readonly awake: Sprite;
 
-  constructor(human: Human, ctx: GameContext) {
+  constructor(human: Human, private readonly ctx: GameContext) {
     const skin = human === 'marvin' ? '#9e6047' : '#d5a182';
     const head = part(humanPartKey(human, 'head'), skin);
     const awakeHead = part(humanPartKey(human, 'head_awake'), skin);
@@ -126,22 +129,30 @@ export class HumanArt implements SpecimenArt {
       const far = this.bones.length < 4;
       if (far && this.ape) sprite.tint = 0x9c9bb2; // v4 L8
       else if (far) sprite.alpha = 0.73;
-      this.bones.push({ joint, end, arm: p === upperArm, torso: p === torso, far, sprite });
+      this.bones.push({ joint, end, arm: p === upperArm, torso: p === torso, far, sprite, flex: 0 });
       this.root.addChild(sprite);
     }
     this.sleeping = boneArt(ctx, head, true, false);
     this.awake = boneArt(ctx, awakeHead, true, true);
     const neck = new Container({ label: head.key });
     neck.addChild(this.sleeping, this.awake);
-    this.bones.push({ joint: Joint.Neck, end: Joint.Head, arm: false, torso: false, far: false, sprite: neck });
+    this.bones.push({ joint: Joint.Neck, end: Joint.Head, arm: false, torso: false, far: false, sprite: neck, flex: 0 });
     this.root.addChild(neck);
+    for (const bone of this.bones) {
+      const detail = addDetail(human, bone.end, bone.sprite);
+      if (detail) this.details.push(detail);
+    }
   }
 
   sync(body: Ragdoll, awake: boolean, breath: number): void {
     this.awake.visible = awake;
     this.sleeping.visible = !awake;
     this.ape?.sync(body); // v4 L8
-    for (const { joint, end, arm, torso, far, sprite } of this.bones) {
+    const rm = this.ctx.reducedMotion;
+    const dt = this.lastTime < 0 ? 0 : clamp(this.ctx.time - this.lastTime, 0, 0.05);
+    this.lastTime = this.ctx.time;
+    for (const bone of this.bones) {
+      const { joint, end, arm, torso, far, sprite } = bone;
       let x = body.x[joint]!;
       let y = body.y[joint]!;
       if (arm) {
@@ -155,6 +166,15 @@ export class HumanArt implements SpecimenArt {
       sprite.position.set(x, y);
       sprite.rotation = Math.atan2(body.y[end]! - y, body.x[end]! - x) + (end === Joint.Head ? Math.PI / 2 : -Math.PI / 2);
       if (torso) sprite.scale.set(1 + breath * 0.07, 1 - breath * 0.012);
+      // Cloth bunches at a snagged cuff or ankle, then springs back as the limb comes free.
+      if (end === Joint.NearHand || end === Joint.FarHand || end === Joint.NearFoot || end === Joint.FarFoot) {
+        const strain = body.touching(end) ? clamp((Math.hypot(body.beamX - body.chestX, body.beamY - body.chestY) - 24) / 55, 0, 1) : 0;
+        bone.flex = rm ? 0 : bone.flex + (strain - bone.flex) * Math.min(1, dt * 18);
+        sprite.scale.set(1 + 0.065 * bone.flex, 1 - 0.035 * bone.flex);
+        // A drowsy wrist or toe twitch at the top of a snore. Keep planted feet planted.
+        if (!rm && !awake && !body.touching(end)) sprite.rotation += (far ? -0.055 : 0.055) * breath ** 5;
+      }
     }
+    for (const detail of this.details) detail.sync(body, dt, rm);
   }
 }

@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import leg from '../.github/workflows/pages-leg.yml?raw';
 import release from '../scripts/difficulty-release.mjs?raw';
+import { releaseGroups, releaseSeconds } from '../scripts/difficulty-schedule.mjs';
+import { LEVELS } from '../src/levels/levels';
 import { GROUPS, ROOT, SHARDS, caseProblems, levelIds, plan, reportCases, testFiles, unpassedCases, type JsonReport, type ListedCase } from '../scripts/ci-shards.mjs';
 import { HEAVY } from '../scripts/heavy-tests.mjs';
 
@@ -48,9 +50,40 @@ describe('CI shards cover the whole suite', () => {
   it('the workflow runs every entry and every sweep group, and nothing else', () => {
     expect(matrix('entry')).toEqual(plan().map((e) => e.id));
     expect(matrix('group')).toEqual(Array.from({ length: GROUPS }, (_, i) => String(i + 1)));
-    // the release script splits the sorted level ids (vitest list's order differs between processes), so every level
-    // is in exactly one group
-    expect(release).toMatch(/\[\.\.\.every\]\.sort\(\)\.filter\(\(_, i\) => i % groupCount === groupNo - 1\)/);
+    expect(release).toContain('const all = releaseGroups(every, groupCount)[groupNo - 1];');
+    expect(release).toContain('const queue = [...levels];');
+  });
+
+  it('sweeps every level exactly once regardless of discovery order, including unmeasured levels', () => {
+    const current = LEVELS.map(level => level.id);
+    for (const ids of [current, [...current, 'new_b', 'new_a']]) {
+      for (let count = 1; count <= ids.length; count++) {
+        const groups = releaseGroups(ids, count);
+        expect(groups).toHaveLength(count);
+        expect(groups.every(group => group.length > 0)).toBe(true);
+        expect(groups.flat().sort()).toEqual([...ids].sort());
+        expect(releaseGroups([...ids].reverse(), count)).toEqual(groups);
+        for (const group of groups) {
+          const weights = group.map(releaseSeconds);
+          expect(weights).toEqual([...weights].sort((a, b) => b - a));
+        }
+      }
+    }
+    expect(() => releaseGroups(current, current.length + 1)).toThrow();
+    expect(() => releaseGroups(current, 0)).toThrow();
+  });
+
+  it('balances measured work across the release jobs and breaks equal loads by group number', () => {
+    const ids = LEVELS.map(level => level.id);
+    const groups = releaseGroups(ids, GROUPS);
+    const loads = groups.map(() => 0);
+    expect(new Set(ids.map(releaseSeconds)).size).toBeGreaterThan(1);
+    for (const id of releaseGroups(ids, 1)[0]!) {
+      const index = loads.indexOf(Math.min(...loads));
+      expect(groups[index]).toContain(id);
+      loads[index] = loads[index]! + releaseSeconds(id);
+    }
+    expect(releaseGroups(['d', 'c', 'b', 'a'], 2)).toEqual([['a', 'c'], ['b', 'd']]);
   });
 
   it('the check fails when the shards do not add up to the discovered cases (mutation check)', () => {

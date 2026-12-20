@@ -14,6 +14,7 @@ import type { HazardState } from '../interior';
 import type { SwingingRect } from '../ragdoll';
 import { INK, MINT, RED, TAU, bitmap, box, circleInView, disc, intersects, Segment } from './pieces';
 import { paintSouvenir } from '../souvenir-art';
+import type { RoomResponse } from './room-response';
 import { SolidRims } from './solid-rim';
 import { paintRoom55 } from '../crest-valley-art';
 
@@ -548,7 +549,7 @@ export class BuildingView {
   private readonly dim = box(0, 0, VIEW_W + 16, VIEW_H + 16, '#0a0828');
   private readonly dawn = new Glow(glowTexture(GLOW.dawn), true);
 
-  constructor(building: Building, hazards: readonly HazardState[], exit: Sprite, assets: Assets) {
+  constructor(building: Building, hazards: readonly HazardState[], exit: Sprite, assets: Assets, response: RoomResponse) {
     const gags = new Container();
     const lights = new Container();
     for (const room of building.rooms) {
@@ -563,11 +564,14 @@ export class BuildingView {
           mount.sync(attach, sprite.y + (dual ? 28 : 17));
           layer.addChild(mount.root);
         }
-        if (!room.furniture.includes(sprite)) layer.addChild(prop(assets, sprite));
+        if (!room.furniture.includes(sprite)) layer.addChild(response.add(prop(assets, sprite), sprite));
       }
       for (const s of room.decor) if (s !== exit) layer.addChild(prop(assets, s));
-      for (const { sprite, colliders } of room.supports) layer.addChild(this.rims.wrap(prop(assets, sprite), sprite, colliders ?? [sprite]));
-      for (const s of room.furniture) layer.addChild(this.rims.wrap(prop(assets, s), s, [s]));
+      for (const { sprite, colliders } of room.supports) {
+        const areas = colliders ?? [sprite];
+        layer.addChild(response.add(this.rims.wrap(prop(assets, sprite), sprite, areas), sprite, areas));
+      }
+      for (const s of room.furniture) layer.addChild(response.add(this.rims.wrap(prop(assets, s), s, [s]), s, [s]));
       this.rooms.push({ root: layer, spec: room });
       this.root.addChild(layer);
       for (const s of room.furniture) this.furnish(s, gags, lights);

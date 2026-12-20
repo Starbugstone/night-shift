@@ -20,7 +20,9 @@ import { FLIGHT_HUD, RING_R, SAUCER, saucerSpeed, type Saucer } from '../sim';
 import { TAU, paintedSprite } from './world';
 import { dashedArc, ProgressArc } from './tells';
 import { hullTexture, LAMP_RING, ornamentTexture } from './saucer-paint';
-import { ORNAMENT_SIZE, STOCK_LOOK, trailOf, type TrailStyle } from '../../levels/cosmetics';
+import type { FlightState } from '../deep-sim';
+import { SaucerTrail } from './saucer-trail';
+import { ORNAMENT_SIZE, STOCK_LOOK } from '../../levels/cosmetics';
 
 const SIZE = FLIGHT_HUD.saucer;
 const SHIELD_R = SIZE / 2 + 15;
@@ -36,25 +38,23 @@ const LAMP_Y = SIZE * LAMP_RING.y;
  * 5 px further out since the dome rose and the antennae curve outward, so the toaster no longer hides the right bobble.
  */
 const ORNAMENT_AT = { x: SIZE * 0.33, y: -SIZE * 0.33 } as const;
-const TRAIL_STYLES: readonly TrailStyle[] = ['bars', 'dots', 'bubbles'];
 
 export class SaucerView {
   readonly root = new Container();
   readonly shadow = new Glow(glowTexture(GLOW.dark));
   readonly groundGlow = new Glow(glowTexture(GLOW.mint), true);
-  private readonly trails = new Container();
-  /** The rows of the trail style worn (v0.2 helpers & bay: bars, dots or bubbles, each built once). */
-  private bars: Container[] = [];
-  private readonly trailRows = new Map<TrailStyle, Container[]>();
-  private readonly trailSets = new Map<TrailStyle, Container>();
-  /** Dots and bubbles keep their shape when the trail stretches (bars stretch along their length). */
-  private uniformTrail = false;
+  private readonly trails = new SaucerTrail();
+  private readonly brake = new Glow(glowTexture(GLOW.mint), true);
+  private readonly canopy = new Container();
+  private bankX = 0;
+  private bankY = 0;
+  private braking = 0;
   private readonly hullArt = { art: false };
   private readonly hullSprite = new Sprite();
   private readonly ornament = new Sprite();
   private paintWorn = '';
   private ornamentWorn: string | null | undefined = undefined;
-  private trailWorn = '';
+  private trailWorn?: string;
   private readonly aura = new Glow(glowTexture(GLOW.mint), true);
   private readonly charge = new Glow(glowTexture(GLOW.mint), true);
   private readonly core = new Glow(glowTexture(GLOW.white), true);
@@ -77,6 +77,8 @@ export class SaucerView {
 
   /** `look`: the equipped cosmetics (v0.2 helpers & bay, views only); `wear` swaps them later (the Saucer Bay). */
   constructor(private readonly assets: Assets, look: SaucerLook = STOCK_LOOK) {
+    this.body.label = 'saucer-body';
+    this.brake.label = 'saucer-brake';
     // the art paints its own lamp housings; a painted hull gets small bulbs (see `wear`)
     this.hullSprite.anchor.set(0.5);
     this.hull.addChild(this.hullSprite);
@@ -101,25 +103,13 @@ export class SaucerView {
     this.pilotView.root.scale.set(1.12);
     this.ornament.anchor.set(0.5);
     this.ornament.position.set(ORNAMENT_AT.x, ORNAMENT_AT.y);
-    this.hull.addChild(this.sheen, cockpit, this.pilotView.root, glass, this.ornament, this.bonk);
-    for (const style of TRAIL_STYLES) {
-      const set = new Container();
-      const rows: Container[] = [];
-      for (let i = -1; i <= 1; i++) {
-        const row = trailRow(style, i);
-        row.position.set(-50, i * 26);
-        rows.push(row);
-        set.addChild(row);
-      }
-      this.trailRows.set(style, rows);
-      this.trailSets.set(style, set);
-      this.trails.addChild(set);
-    }
+    this.canopy.addChild(cockpit, this.pilotView.root, glass);
+    this.hull.addChild(this.sheen, this.canopy, this.ornament, this.bonk);
     this.squash.addChild(this.hull);
     this.body.addChild(this.squash);
     this.shield.addChild(this.shieldHalo, new Graphics().circle(0, 0, SHIELD_R)
       .fill({ color: C.mint, alpha: 0.14 }).stroke({ color: C.mint, alpha: 0.4, width: 3 }), this.countdown.root);
-    this.root.addChild(this.trails, this.aura, this.charge, this.core, this.body, this.shield);
+    this.root.addChild(this.trails.root, this.brake, this.aura, this.charge, this.core, this.body, this.shield);
     this.wear(look);
   }
 
@@ -143,13 +133,7 @@ export class SaucerView {
     }
     if (this.trailWorn !== look.trail) {
       this.trailWorn = look.trail;
-      const trail = trailOf(look.trail);
-      for (const [style, set] of this.trailSets) {
-        set.visible = style === trail.style;
-        set.tint = trail.color;
-      }
-      this.bars = this.trailRows.get(trail.style)!;
-      this.uniformTrail = trail.style !== 'bars';
+      this.trails.wear(look.trail);
     }
   }
 
@@ -166,7 +150,8 @@ export class SaucerView {
     p.talking = talking;
   }
 
-  sync(s: Saucer, t: number, rm: boolean, locking: boolean, st: number, lockK: number, wobble: number, ghost = 0, ghostMax = 1.6): void {
+  sync(s: Saucer, t: number, rm: boolean, locking: boolean, st: number, lockK: number, wobble: number, ghost = 0, ghostMax = 1.6,
+    impact?: Pick<FlightState, 'bumpSpeed' | 'bumpNx' | 'bumpNy'>): void {
     const speed = Math.min(1, saucerSpeed(s) / SAUCER.maxSpeed);
     const heading = Math.atan2(s.vy, s.vx);
     const wave = rm ? 0 : Math.sin(t * 2.4);
@@ -176,18 +161,23 @@ export class SaucerView {
     this.shadow.place(s.x + 22 + bob * 5, s.y + 34 + bob * 7, 66 - bob * 5, 58 - bob * 5, 0.7);
     this.groundGlow.place(s.x, s.y + 4, 86, 86, 0.2 + bob * 0.06 + lockK * 0.5);
     this.root.position.set(s.x, s.y);
-    this.trails.visible = speed > 0.4 && !rm;
-    if (this.trails.visible) {
-      this.trails.rotation = heading + Math.PI;
-      this.trails.alpha = (speed - 0.4) * 0.8;
-      for (let i = 0; i < 3; i++) {
-        const bar = this.bars[i]!;
-        bar.x = 50;
-        const k = (40 + speed * 60 - Math.abs(i - 1) * 20) / 100;
-        if (this.uniformTrail) bar.scale.set(k);
-        else bar.scale.x = k;
-      }
+    this.trails.sync(s, speed, dt, rm);
+    // The cockpit leans into the applied force while Zib lags behind. A braking
+    // burn appears on the leading rim only when the craft actually sheds speed.
+    const inp = this.pilotIn;
+    if (rm || dt < 0 || dt > 0.1 || s.stun > 0 || locking) {
+      this.bankX = this.bankY = this.braking = 0;
+    } else if (dt > 0) {
+      const follow = 1 - Math.exp(-13 * dt);
+      const dv = SAUCER.accel * dt;
+      const loss = Math.hypot(inp.vx, inp.vy) - saucerSpeed(s);
+      this.bankX += (clamp((s.vx - inp.vx) / dv, -1, 1) - this.bankX) * follow;
+      this.bankY += (clamp((s.vy - inp.vy) / dv, -1, 1) - this.bankY) * follow;
+      this.braking += (clamp(loss / dv, 0, 1) - this.braking) * follow;
     }
+    this.canopy.position.set(this.bankX * 3, this.bankY * 3);
+    this.brake.rotation = heading;
+    this.brake.place(Math.cos(heading) * 55, Math.sin(heading) * 55, 24, 39, this.braking * speed);
     // engine halo: a soft mint ring that swells with speed and breathes while hovering
     const hum = rm ? 0 : Math.sin(t * 7.3) * 0.03;
     this.aura.place(0, 0, 74 + speed * 10, 74 + speed * 10, 0.13 + speed * 0.13 + hum);
@@ -197,16 +187,19 @@ export class SaucerView {
     this.core.place(0, 0, 40 + a * 16, 40 + a * 16, 0.5 * a);
     const hover = 1 - speed;
     const scale = (1 + wave * 0.028 * hover) * (locking ? 1 - Math.min(0.15, st * 0.2) : 1);
-    this.body.y = -(wave * 0.5 + 0.5) * 3 * hover;
-    this.body.rotation = rm ? 0 : wobble * 0.3 + (s.stun > 0 ? Math.sin(t * 40) * 0.25 : 0);
-    this.body.alpha = ghost > 0 ? rm ? 0.75 : 0.72 + 0.14 * Math.sin(t * 9) : 1;
-    this.squash.rotation = heading;
-    this.squash.scale.set((1 - 0.14 * speed) * scale, (1 + 0.04 * speed) * scale);
-    this.hull.rotation = -heading;
-    // a bonk lights the hull amber for a moment
     if (s.stun > this.lastStun + 0.01) this.bonkT = 1;
     this.lastStun = s.stun;
     this.bonkT = Math.max(0, this.bonkT - dt * 4);
+    // Recoil mirrors the existing physical bounce. The shield and fuse stay centred.
+    const power = Math.min(1, (impact?.bumpSpeed ?? 0) / SAUCER.maxSpeed);
+    const recoil = rm ? 0 : this.bonkT * Math.sin((1 - this.bonkT) * TAU) * (2 + 6 * power);
+    this.body.x = (impact?.bumpNx ?? 0) * recoil;
+    this.body.y = (impact?.bumpNy ?? 0) * recoil - bob * 3 * hover;
+    this.body.rotation = rm ? 0 : wobble * 0.3 + this.bankX * 0.13 + recoil * 0.035;
+    this.body.alpha = ghost > 0 ? rm ? 0.75 : 0.72 + 0.14 * Math.sin(t * 9) : 1;
+    this.squash.rotation = heading;
+    this.squash.scale.set((1 - 0.14 * speed + this.braking * 0.1) * scale, (1 + 0.04 * speed) * scale);
+    this.hull.rotation = -heading;
     this.bonk.place(0, 0, SIZE * 0.55, SIZE * 0.55, this.bonkT * 0.6);
     this.sheen.alpha = 0.7 + (rm ? 0 : 0.2 * Math.sin(t * 1.3));
     const head = rm ? -1 : Math.floor(t * (locking ? 26 : 9)) % RIM_COUNT;
@@ -225,7 +218,6 @@ export class SaucerView {
       this.shieldHalo.place(0, 0, SHIELD_R + 26, SHIELD_R + 26, 0.22 + 0.2 * left);
       this.countdown.sync(left);
     }
-    const inp = this.pilotIn;
     inp.vx = s.vx;
     inp.vy = s.vy;
     inp.stun = s.stun;
@@ -233,22 +225,6 @@ export class SaucerView {
     if (locking) inp.phase = 'locking';
     this.pilotView.sync(this.pilot.update(dt, inp, rm), t, rm);
   }
-}
-
-/**
- * v0.2 helpers & bay: one row of a trail, drawn white (the trail's colour is a tint) from x 0 to 100 at the saucer's
- * tail: a bar, a row of dots fading in, or bubbles growing out. Built once per style; `sync` only scales rows.
- */
-function trailRow(style: TrailStyle, row: number): Container {
-  if (style === 'bars') return new Graphics().roundRect(-1, -2, 102, 4, 2).fill(0xffffff);
-  const g = new Graphics();
-  for (let k = 0; k < 6; k++) {
-    const x = 6 + k * 18;
-    const a = 0.25 + 0.75 * ((5 - k) / 5);
-    if (style === 'dots') g.circle(x, (k % 2 ? 2 : -2) * row, 2.6 - k * 0.2).fill({ color: 0xffffff, alpha: a });
-    else g.circle(x, ((k * 7) % 5) - 2, 2.2 + k * 0.7).stroke({ color: 0xffffff, alpha: a, width: 1.6 });
-  }
-  return g;
 }
 
 /** Additive moonlight along the top-left of the rim, plus a fainter bounce on the far side. */

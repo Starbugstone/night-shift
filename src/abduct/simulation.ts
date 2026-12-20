@@ -2,6 +2,7 @@ import { ART } from '../art-manifest';
 import { VIEW_H, VIEW_W, type AbductAutopilotIntent, type AbductResult, type AbductRules, type Audio, type AidId } from '../contracts';
 import { AbductPilot } from './autopilot';
 import { bodyPlanFor } from './body-plan';
+import { responseFor } from './inertia';
 import { WitnessReactions } from './invasion1953';
 import { MoistureSim } from './moisture';
 import { PhotoCapture } from './photo';
@@ -244,7 +245,7 @@ export class AbductSimulation {
       : undefined;
     this.solids = solids;
     const plan = bodyPlanFor(room.human);
-    this.body = new Ragdoll(room.pose, solids, upgrades.has('beam_dampener'), plan);
+    this.body = new Ragdoll(room.pose, solids, upgrades.has('beam_dampener'), plan, responseFor(room.human));
     if (room.exitSettleSec) this.grailExit = new GrailExit(this.body.chestX, this.body.chestY, room.exitSettleSec);
     // L5: moisture sheath (the dolphin) and water zones (src/abduct/moisture.ts)
     const wet = room.interior?.wet;
@@ -333,8 +334,14 @@ export class AbductSimulation {
     const toY = screenY + origin.y - body.beamY;
     const distance = Math.hypot(toX, toY);
     const step = pointStep(distance, dt);
-    if (step <= 0) return false;
+    if (step <= 0) {
+      body.trackPull(0, 0, dt);
+      return false;
+    }
+    const oldX = body.beamX;
+    const oldY = body.beamY;
     this.moveBeam(body.beamX + (toX / distance) * step, body.beamY + (toY / distance) * step);
+    body.trackPull(body.beamX - oldX, body.beamY - oldY, dt);
     return true;
   }
 

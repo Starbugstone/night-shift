@@ -12,6 +12,7 @@ import { drawJunctions, drawRoad, type GroundTheme } from '../draw-common';
 import { drawFallback, propSize } from '../props';
 import { paintApeRoof } from './monolith';
 import { drawPierProp } from '../pier-ground';
+import { sway } from './downwash';
 
 export const TAU = Math.PI * 2;
 
@@ -171,8 +172,7 @@ export function basicGround(g: CanvasRenderingContext2D, assets: Assets, key: st
 
 interface PropShadow {
   sprite: Sprite;
-  x: number;
-  y: number;
+  prop: PropDef;
   offset: number;
 }
 
@@ -181,7 +181,7 @@ export class PropLayer {
   private readonly sprites: Sprite[];
   private readonly margin: number[];
 
-  constructor(assets: Assets, props: readonly PropDef[]) {
+  constructor(assets: Assets, private readonly props: readonly PropDef[]) {
     this.sprites = props.map((p) => propSprite(assets, p));
     this.margin = props.map((p) => {
       const { w, h } = propSize(p);
@@ -190,10 +190,12 @@ export class PropLayer {
     for (const sprite of this.sprites) this.root.addChild(sprite);
   }
 
-  sync(cam: CameraView): void {
+  sync(cam: CameraView, sx: number, sy: number, t: number, rm: boolean): void {
     for (let i = 0; i < this.sprites.length; i++) {
       const s = this.sprites[i]!;
-      s.visible = cam.sees(s.x, s.y, this.margin[i]!);
+      const p = this.props[i]!;
+      s.visible = cam.sees(p.x, p.y, this.margin[i]!);
+      if (s.visible && p.kind === 'tree') sway(s, p, p.x, p.y, sx, sy, t, rm);
     }
   }
 }
@@ -211,17 +213,19 @@ export class ShadowsView {
       if (!sprite) continue;
       sprite.rotation = p.rot ?? 0;
       this.root.addChild(sprite);
-      this.shadows.push({ sprite, x: p.x, y: p.y, offset });
+      this.shadows.push({ sprite, prop: p, offset });
     }
   }
 
-  sync(cam: CameraView, dawn: number): void {
+  sync(cam: CameraView, dawn: number, sx: number, sy: number, t: number, rm: boolean): void {
     for (const s of this.shadows) {
       const off = s.offset * (1 + dawn * 0.8);
-      const x = s.x + off;
-      const y = s.y + off * 1.15;
+      const x = s.prop.x + off;
+      const y = s.prop.y + off * 1.15;
       s.sprite.visible = cam.sees(x, y, Math.max(s.sprite.width, s.sprite.height));
-      if (s.sprite.visible) s.sprite.position.set(x, y);
+      if (!s.sprite.visible) continue;
+      if (s.prop.kind === 'tree') sway(s.sprite, s.prop, x, y, sx, sy, t, rm);
+      else s.sprite.position.set(x, y);
     }
   }
 }

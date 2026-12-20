@@ -37,7 +37,7 @@ function hash(n: number): number {
 }
 
 export class Ambient {
-  /** Fireflies (suburb) / drifting dust motes (city): x, y, phase. */
+  /** Fireflies or drifting dust motes: x, y, phase. */
   readonly flies: Float32Array;
   /** Moths: lamp x, lamp y, phase. Three per lamp. */
   readonly moths: Float32Array;
@@ -70,10 +70,12 @@ export class Ambient {
   /** A sheet of newspaper blowing along the first long road: x0, y, length. */
   readonly paper: Float32Array;
   readonly suburb: boolean;
+  readonly fireflies: boolean;
 
   /** @param sayFor seconds a cat's bubble stays up: `readSeconds()` of its longest line. */
   constructor(map: DeepMap, readonly sayFor = FRESH_LINE_SECONDS) {
     this.suburb = map.theme === 'suburb';
+    this.fireflies = this.suburb || map.theme === 'farm' || map.theme === 'grail';
     const modern = map.theme !== 'storm55' && map.theme !== 'invasion53';
     const targets = new Set<PropDef>(map.targets.map((t) => t.building));
     const all = [...map.props, ...targets];
@@ -102,6 +104,12 @@ export class Ambient {
       if (p.key.endsWith('suburb_a')) smoke.push(p.x - w / 2 + w * 0.2, p.y - h / 2 + h * 0.2, hash(i) * 3);
       else if (p.key.endsWith('suburb_c')) smoke.push(p.x - w / 2 + w * 0.87, p.y - h / 2 + h * 0.2, hash(i) * 3);
     });
+    for (const p of all) {
+      if (p.key !== 'flight/farmhouse_top' || p.rot) continue;
+      const { w, h } = propSize(p);
+      // The pot's opening on the farmhouse roof is at (202, 20) in the 260 × 220 art.
+      smoke.push(p.x + w * (202 / 260 - 0.5), p.y + h * (20 / 220 - 0.5), hash(p.x));
+    }
     this.smoke = new Float32Array(smoke);
 
     const beacons: number[] = [];
@@ -122,7 +130,7 @@ export class Ambient {
     }
     this.moths = new Float32Array(moths);
 
-    const n = this.suburb ? 110 : 40;
+    const n = this.fireflies ? Math.min(110, Math.ceil(map.w * map.h / 52000)) : 40;
     this.flies = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       this.flies[i * 3] = hash(i * 1.37 + 2) * map.w;

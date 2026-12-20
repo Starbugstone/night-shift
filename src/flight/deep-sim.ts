@@ -50,6 +50,8 @@ export interface FlightState {
   /** Q8 (docs/ENGINE-MERGE.md): the unit normal of that bump, from the obstacle to the saucer (the sparks fly from the contact point). */
   bumpNx: number;
   bumpNy: number;
+  /** Approach speed along the surface normal, before the collision reverses it. */
+  bumpSpeed: number;
   /** Porch light that clicked on this step, or -1. */
   click: number;
 }
@@ -71,6 +73,7 @@ export function newFlightState(porches: number, ambulances = 0, photographers = 
     bump: -1,
     bumpNx: 0,
     bumpNy: 0,
+    bumpSpeed: 0,
     click: -1,
   };
 }
@@ -83,6 +86,7 @@ export function copyFlightState(dst: FlightState, src: FlightState): void {
   dst.s.vx = src.s.vx;
   dst.s.vy = src.s.vy;
   dst.s.stun = src.s.stun;
+  dst.s.trimTime = src.s.trimTime;
   dst.sus = src.sus;
   dst.cool = src.cool;
   dst.porchArm.set(src.porchArm);
@@ -95,6 +99,7 @@ export function copyFlightState(dst: FlightState, src: FlightState): void {
   dst.bump = src.bump;
   dst.bumpNx = src.bumpNx;
   dst.bumpNy = src.bumpNy;
+  dst.bumpSpeed = src.bumpSpeed;
   dst.click = src.click;
 }
 
@@ -129,11 +134,13 @@ export function stepFlight(
 
   st.bumpCd = Math.max(0, st.bumpCd - dt);
   st.bump = -1;
+  const vx = s.vx, vy = s.vy;
   const hit = field.collide(s, scratchHit);
   if (hit >= 0 && st.bumpCd <= 0) {
     st.bump = hit;
     st.bumpNx = scratchHit.nx;
     st.bumpNy = scratchHit.ny;
+    st.bumpSpeed = Math.max(0, -vx * st.bumpNx - vy * st.bumpNy);
     st.bumpCd = 0.4;
     s.stun = field.defs[hit]!.type === 'wire' ? 0.4 : BUMP_STUN;
   }
@@ -251,7 +258,7 @@ export class DeepFlightSim {
     const s = this.st.s;
     s.x = x;
     s.y = y;
-    s.vx = s.vy = s.stun = 0;
+    s.vx = s.vy = s.stun = s.trimTime = 0;
     this.st.sus = 0;
     this.st.cool = 0;
     this.st.safe = safe;

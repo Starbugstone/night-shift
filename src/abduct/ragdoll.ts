@@ -89,7 +89,7 @@ const TAU = Math.PI * 2;
  * it keeps up). Then, once the beam has stopped, an optional `hold`: a stiff, near-critically
  * damped spring that closes the last gap fast and stops the body dead instead of letting it drift.
  *
- * Touch keeps the lazy follow: the finger covers the body anyway and the swing is the comedy.
+ * Touch keeps the lazy spring, with a little help on sustained fast pulls and on release (trackPull).
  * A mouse aims with the eye, so the body has to go and stop where the cursor goes and stops.
  * Spring and cap stay the touch ones (a snagged limb is not yanked any harder, a body pressed to a
  * wall never fakes a bonk), and the hold's `drop` keeps the body hanging at the same height under
@@ -280,11 +280,17 @@ export class Ragdoll {
   private stillFor = 0;
   private lastBeamX = 0;
   private lastBeamY = 0;
+  private pullVx = 0;
+  private pullVy = 0;
+  private pullTime = 0;
+  private fastFor = 0;
+  private braking = 0;
 
   constructor(
     pose: Pose, readonly solids: readonly Solid[], private readonly dampener = false,
     /** The skeleton; humans (the default) are exactly the v2 table. */
     readonly plan: BodyPlan = HUMAN_PLAN,
+    private readonly response = 1,
   ) {
     const n = plan.joints;
     this.x = new Float64Array(n);
@@ -331,6 +337,20 @@ export class Ragdoll {
   get chestX(): number { return this.x[this.plan.axisTop]! * this.plan.chestTop + this.x[this.plan.axisBottom]! * this.plan.chestBottom; }
   get chestY(): number { return this.y[this.plan.axisTop]! * this.plan.chestTop + this.y[this.plan.axisBottom]! * this.plan.chestBottom; }
 
+  /** Feed actual travel, after room bounds, to the spring for this input frame only. */
+  trackPull(dx: number, dy: number, dt: number): void {
+    if (this.follow !== FOLLOW.touch || dt <= 0) return;
+    // A flick or hand tremor should not change the take-off from a bed. Build the
+    // assist only after a sustained fast stroke in one direction, and shed it on a turn.
+    if (this.pullVx * dx + this.pullVy * dy < 0) this.fastFor = 0;
+    this.pullVx = dx / dt;
+    this.pullVy = dy / dt;
+    const speed = Math.hypot(this.pullVx, this.pullVy);
+    this.fastFor = clamp(this.fastFor + (speed > 225 ? dt : -dt), 0, 0.34);
+    this.pullTime = dt;
+    this.braking = 0;
+  }
+
   /** Current torso rotation from upright (axis top straight above axis bottom), radians, + = clockwise. */
   get tilt(): number {
     const { axisTop: top, axisBottom: bottom } = this.plan;
@@ -346,9 +366,17 @@ export class Ragdoll {
     this.turn = tilt + clamp(wrapPi(from - tilt) + radians, -TURN.lead, TURN.lead);
   }
 
-  /** Downward speed of a joint over the last step, px/s. */
+  /** Joint velocity before constraint corrections, px/s. */
+  speedX(joint: number): number {
+    return this.vx[joint]!;
+  }
+
   speedY(joint: number): number {
     return this.vy[joint]!;
+  }
+
+  touching(joint: number): boolean {
+    return this.contactX[joint] !== 0 || this.contactY[joint] !== 0;
   }
 
   supported(joint: number): boolean { return this.contactY[joint]! < -0.5; }
@@ -445,8 +473,30 @@ export class Ragdoll {
         drop = follow.hold.drop * h;
       }
     }
-    const leadX = this.beamVx * follow.lead;
-    const leadY = this.beamVy * follow.lead;
+    let leadX = this.beamVx * follow.lead;
+    let leadY = this.beamVy * follow.lead;
+    if (this.pullTime > 0) {
+      this.pullTime = Math.max(0, this.pullTime - STEP);
+      if (lift < 1 && follow === FOLLOW.touch && !this.gripActive) {
+        // Help with the initial lift off the furniture. Fade out before the torso
+        // is upright so a timed crossing always has the ordinary swing.
+        // Help only when the torso is already travelling with a fast pull. A blocked limb
+        // or a sudden reversal gets no extra tug. Do not change the beam's own speed.
+        const along = this.pullVx * chestVx + this.pullVy * chestVy;
+        const pace = clamp((this.fastFor - 0.12) / 0.12, 0, 1) * clamp((along - 12000) / 18000, 0, 1);
+        const lead = 0.52 * pace * this.response * Math.min(1, (1 - lift) * 5);
+        leadX = this.pullVx * lead;
+        leadY = this.pullVy * lead;
+      }
+    } else if (this.pullVx !== 0 || this.pullVy !== 0) {
+      // Brake the torso over the first part of the stop. Leave the limbs free to swing.
+      this.fastFor = 0;
+      this.braking += STEP;
+      if (follow === FOLLOW.touch && !this.gripActive) {
+        c += 4 * this.response * Math.min(1, this.braking / 0.05, Math.max(0, (0.45 - this.braking) / 0.15));
+      }
+      if (this.braking >= 0.45 || follow !== FOLLOW.touch) this.pullVx = this.pullVy = 0;
+    }
     this.lastBeamX = this.beamX;
     this.lastBeamY = this.beamY;
     const pullX = clamp((this.beamX - this.chestX) * k + (leadX - chestVx) * c, -follow.max, follow.max);
@@ -470,7 +520,7 @@ export class Ragdoll {
       const tilt = wrapPi(Math.atan2(ny, nx) - Math.PI / 2);
       const error = clamp(wrapPi(this.turn - tilt), -TURN.lead, TURN.lead);
       this.turn = tilt + error;
-      spin = clamp(error * TURN.k - omega * TURN.c, -TURN.max, TURN.max);
+      spin = clamp((error * TURN.k - omega * TURN.c) * this.response, -TURN.max, TURN.max);
     }
     this.impacts.fill(0);
     this.touched.fill(0);

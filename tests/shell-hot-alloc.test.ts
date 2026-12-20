@@ -77,6 +77,8 @@ interface Module {
   fns: Map<string, ts.FunctionLikeDeclaration>;
   /** Classes by name. */
   classes: Map<string, ts.ClassLikeDeclaration>;
+  /** Scan roots in source order, including anonymous and same-named classes the lookup map can't represent. */
+  views: readonly ts.ClassLikeDeclaration[];
   /** Local name → [module file, exported name] for relative named imports. */
   imports: Map<string, [string, string]>;
   /** Interface name → the classes here that implement it (for fields typed by an interface). */
@@ -127,19 +129,24 @@ function parse(file: string, text: string): Parsed {
   if (hit) return hit;
   const src = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const classes = new Map<string, ts.ClassLikeDeclaration>();
+  const views: ts.ClassLikeDeclaration[] = [];
+  const viewFile = inScope(file);
   const implementers = new Map<string, ts.ClassLikeDeclaration[]>();
   const find = (n: ts.Node): void => {
-    if ((ts.isClassDeclaration(n) || ts.isClassExpression(n)) && n.name) {
-      classes.set(n.name.text, n);
-      for (const h of n.heritageClauses ?? []) {
-        if (h.token !== ts.SyntaxKind.ImplementsKeyword) continue;
-        for (const t of h.types) if (ts.isIdentifier(t.expression)) implementers.set(t.expression.text, [...implementers.get(t.expression.text) ?? [], n]);
+    if (ts.isClassDeclaration(n) || ts.isClassExpression(n)) {
+      if (viewFile || isViewClass(n)) views.push(n);
+      if (n.name) {
+        classes.set(n.name.text, n);
+        for (const h of n.heritageClauses ?? []) {
+          if (h.token !== ts.SyntaxKind.ImplementsKeyword) continue;
+          for (const t of h.types) if (ts.isIdentifier(t.expression)) implementers.set(t.expression.text, [...implementers.get(t.expression.text) ?? [], n]);
+        }
       }
     }
     ts.forEachChild(n, find);
   };
   find(src);
-  const parsed = { src, fns: topFunctions(src), classes, implementers };
+  const parsed = { src, fns: topFunctions(src), classes, views, implementers };
   byText.set(text, parsed);
   return parsed;
 }
@@ -327,13 +334,7 @@ export function hotAllocations(mods: Map<string, Module>): { found: string[]; ho
   type Job = { file: string; body: ts.Node; owner: string; methods: Map<string, ts.MethodDeclaration | ts.GetAccessorDeclaration> | null; fields: Map<string, string> | null };
   const queue: Job[] = [];
   for (const [file, mod] of mods) {
-    const classes: ts.ClassLikeDeclaration[] = [];
-    const find = (n: ts.Node): void => {
-      if ((ts.isClassDeclaration(n) || ts.isClassExpression(n)) && (inScope(file) || isViewClass(n))) classes.push(n);
-      ts.forEachChild(n, find);
-    };
-    find(mod.src);
-    for (const cls of classes) {
+    for (const cls of mod.views) {
       const methods = methodsOf(cls);
       const fields = fieldClasses(cls);
       for (const [name, m] of methods) {

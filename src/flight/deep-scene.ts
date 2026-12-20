@@ -481,10 +481,12 @@ export class DeepFlightScene implements Scene {
       // Q8 (docs/ENGINE-MERGE.md): the stars and sparks fly from where the saucer's rim touched
       const cx = s.x - st.bumpNx * SAUCER.radius * 0.7;
       const cy = s.y - st.bumpNy * SAUCER.radius * 0.7;
-      this.fx.burst(P_STAR, cx, cy, rm ? 2 : 4, 120, 260, 0.55, 11, PC.amber, 0, 2.2);
+      const kick = Math.min(1, st.bumpSpeed / SAUCER.maxSpeed);
+      this.fx.burst(P_STAR, cx, cy, rm ? 2 : 4, 80, 140 + 120 * kick, 0.55, 11, PC.amber, 0, 2.2);
       if (!rm) {
-        this.shake = 1;
-        this.fx.burst(P_SPARK, cx, cy, 8, 200, 420, 0.3, 3.5, PC.white, 0, 3);
+        this.shake = 0.25 + 0.75 * kick;
+        this.fx.burst(P_SPARK, cx, cy, 3 + Math.round(5 * kick), 115, 210 + 210 * kick,
+          0.3, 3.5, PC.white, 0, 3, Math.atan2(st.bumpNy, st.bumpNx), Math.PI);
       }
       this.say(cause, !this.seen.has(cause), true);
       this.seen.add(cause);

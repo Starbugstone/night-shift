@@ -36,6 +36,7 @@ import { BiscuitDrops } from './views/invasion1953';
 import { AMBER, DashedLine, DashedRect, INK, LIGHT, MINT, RED, TAU, box, circleInView, intersects } from './views/pieces';
 import { SleeperView } from './views/sleeper';
 import { art } from './views/room-art';
+import { RoomResponse, Tether } from './views/room-response';
 import { SingleScreenStage } from './views/single-screen';
 import type { RoomLook, RoomPieces, RoomStage } from './views/stage';
 import { LESSONS, type RoomLessons } from './room-lessons'; // v0.2 teaching
@@ -383,7 +384,6 @@ class DeepBeam {
   private readonly mint = glowTexture(GLOW.mint);
   private readonly amber = glowTexture(GLOW.amber);
   private readonly motes: Sprite[] = [];
-  private readonly line = new DashedLine(Math.hypot(VIEW_W, VIEW_H) + 150, 4, 9, 2.5);
 
   constructor() {
     this.root.addChild(this.shaft, this.base);
@@ -394,10 +394,9 @@ class DeepBeam {
       this.motes.push(mote);
       this.root.addChild(mote);
     }
-    this.root.addChild(this.line.root);
   }
 
-  sync(sim: AbductSimulation, x: number, y: number, cy: number, dragging: boolean, rm: boolean): void {
+  sync(sim: AbductSimulation, cy: number, dragging: boolean, rm: boolean): void {
     this.root.visible = !sim.delivered;
     if (!this.root.visible) return;
     const { chestX, chestY } = sim.body;
@@ -418,9 +417,6 @@ class DeepBeam {
       mote.tint = hot ? AMBER : '#d9fff0';
       mote.alpha = (0.7 - k * 0.6) * power;
     }
-    this.line.root.alpha = dragging ? 0.6 : 0.36;
-    this.line.root.scale.y = hot ? 1.6 : 1;
-    this.line.sync(x, y, chestX, chestY, hot ? AMBER : MINT);
   }
 }
 
@@ -541,7 +537,7 @@ class BuildingStage implements RoomStage {
     if (sim.wet) this.wet = new WetView(sim.wet);
     if (probes) this.paperwork = new ProbePaperwork(probes, assets, sim.room.exitZone);
     this.night = new DeepNight(building.bounds.y + building.bounds.h - 14);
-    this.building = new BuildingView(building, hazards, sim.room.exit, assets);
+    this.building = new BuildingView(building, hazards, sim.room.exit, assets, p.response);
     if (sim.room.human === 'doc' || sim.room.human === 'marvin') this.crestValley = new CrestValleyRoomDecor(assets, sim.room);
     if (sim.room.human === 'mabel' || sim.room.human === 'nora' || sim.room.human === 'len') this.birch = new BirchRoomDecor(sim, assets);
     this.exit = new DeepExit(sim, ctx, this.paperwork);
@@ -549,7 +545,7 @@ class BuildingStage implements RoomStage {
     this.sleepers = sleepers.map((s, i) => new SleeperView(s, assets, i));
 
     const world = p.world;
-    world.addChild(this.building.root, this.exit.root);
+    world.addChild(this.building.root, p.response.light, this.exit.root);
     if (sim.room.item.sprite.key === `room/${COMPLAINT_STAMP_ART}`) world.addChild(new Label({ size: 13, color: '#ffe3bb', weight: 700 })
       .set(tr().dispatch2199.tray, 473, 460, 210));
     if (this.crestValley) world.addChild(this.crestValley.back);
@@ -567,7 +563,7 @@ class BuildingStage implements RoomStage {
     for (const view of this.sleepers) world.addChild(view.root);
     world.addChild(this.beam.root);
     if (this.wet) world.addChild(this.wet.back);
-    world.addChild(p.sparkle.root, p.item, p.subject);
+    world.addChild(p.sparkle.root, p.item, p.subject, p.tether.root);
     if (sim.interior?.staffSpark) {
       this.staff = new EnchanterStaffView();
       world.addChild(this.staff.root);
@@ -615,7 +611,7 @@ class BuildingStage implements RoomStage {
     aim.x = clamp(beamX, cx + 27, cx + VIEW_W - 27);
     aim.y = clamp(beamY, cy + 102, cy + VIEW_H - 93);
     aim.hot = strain > 0.24;
-    this.beam.sync(sim, aim.x, aim.y, cy, input.dragging, rm);
+    this.beam.sync(sim, cy, input.dragging, rm);
     this.wet?.sync(cx, cy, t, rm);
     this.biscuits?.sync(t, sim.bonkSeq, chestX, chestY, rm);
     this.paperwork?.sync(body, t, rm, cx, cy);
@@ -708,6 +704,8 @@ export class DeepAbductView implements SceneView {
   private readonly sparkle = new ItemSparkle(); // v4 items
   private readonly turn: TurnTell;
   private readonly reticle: Reticle;
+  private readonly tether = new Tether();
+  private readonly response = new RoomResponse();
   private readonly delivery = new DeliveryView();
   private readonly speech: SpeechBubble;
   private readonly bang: WakeBurst;
@@ -754,7 +752,7 @@ export class DeepAbductView implements SceneView {
       root: this.root, world: this.world, subject: this.subject, specimen: this.specimen, item: this.item, sparkle: this.sparkle,
       speech: this.speech, bang: this.bang, snore: this.snore, turn: this.turn, reticle: this.reticle, delivery: this.delivery,
       particles: this.particles, souvenir: this.souvenir, popup: this.popup, snooze: this.snooze, vignette: this.vignette,
-      hud, failure: this.failure,
+      hud, failure: this.failure, response: this.response, tether: this.tether,
     };
     const building = sim.interior ? new BuildingStage(sim, ctx, pieces) : null;
     this.stage = building ?? new SingleScreenStage(sim, ctx, pieces);
@@ -774,9 +772,10 @@ export class DeepAbductView implements SceneView {
     this.stage.sync(dt, cx, cy, input);
     this.syncSpecimen(dt, cx, cy);
     const { aim } = this.stage;
-    this.reticle.root.visible = !delivered;
+    this.tether.root.visible = this.reticle.root.visible = !delivered;
     if (delivered) this.turn.root.visible = false;
     else {
+      this.tether.sync(body, aim, t, rm);
       this.turn.sync(aim.x, aim.y, input.dragging, input.turn, body.tilt, rm);
       this.reticle.sync(aim.x, aim.y, body.beamX, body.beamY, input.dragging, aim.hot, rm ? 0 : t * 1.4);
     }
@@ -854,6 +853,7 @@ export class DeepAbductView implements SceneView {
         fx.burst(P_SPARK, x, y, 4, 170, 320, 0.24, 3, PC.white, 0, 3);
       }
     }
+    this.response.sync(body, dt, sim.elapsed, rm, fx);
     this.stage.burst(fx, rm);
     if (this.lastWake !== sim.wakeSeq) {
       this.lastWake = sim.wakeSeq;

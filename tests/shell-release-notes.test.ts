@@ -4,6 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import enNotes from '../docs/RELEASE-NOTES-0.2.md?raw';
 import frNotes from '../docs/RELEASE-NOTES-0.2.fr.md?raw';
+import currentEn from '../docs/RELEASE-NOTES-0.3.md?raw';
+import currentFr from '../docs/RELEASE-NOTES-0.3.fr.md?raw';
 import { RELEASE_LABEL } from '../src/core/version';
 import { en } from '../src/i18n/en';
 import { fr } from '../src/i18n/fr';
@@ -20,8 +22,8 @@ const fold = (s: string): string => s.replace(/\s+/g, ' ');
 const bullets = (s: string): number => s.split(' - ').length - 1;
 
 const NOTES = [
-  { lang: 'en', notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset, films: 'Story films', dict: en },
-  { lang: 'fr', notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset, films: 'Films de la saison', dict: fr },
+  { lang: 'en', current: currentEn, notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset, films: 'Story films', dict: en },
+  { lang: 'fr', current: currentFr, notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset, films: 'Films de la saison', dict: fr },
 ] as const;
 
 const COUNT_WORDS: Readonly<Record<'en' | 'fr', readonly string[]>> = {
@@ -29,7 +31,7 @@ const COUNT_WORDS: Readonly<Record<'en' | 'fr', readonly string[]>> = {
   fr: ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'],
 };
 
-describe('the v0.2 release notes match the game', () => {
+describe('the release notes match the game', () => {
   it.each(NOTES)('$lang: Saves names the damaged-save notice and the confirmed reset in the game\'s words', ({ notes, saves, reset }) => {
     const text = section(notes, saves);
     for (const line of [reset.damagedKept, reset.damagedLost, reset.button]) expect(text).toContain(fold(line));
@@ -44,14 +46,21 @@ describe('the v0.2 release notes match the game', () => {
     expect(text).toMatch(lang === 'en' ? /opened but not cleared now wait their turn; everything you cleared stays open/ : /ouverts mais pas encore réussis attendent maintenant leur tour ; tout ce que vous avez réussi reste ouvert/);
   });
 
-  it.each(NOTES)('$lang: the version line says the title follows the release label', ({ notes, fixed }) => {
-    const text = section(notes, fixed);
+  it.each(NOTES)('$lang: the version line says the title follows the release label', ({ notes, current, fixed }) => {
+    const historical = section(notes, fixed);
+    expect(historical).toContain('**v0.2**');
+    expect(historical).not.toMatch(/version again|de nouveau la version/);
+    expect(historical).toMatch(/automatically|automatiquement/);
+    expect(current).toContain(`# Night Shift v${RELEASE_LABEL}`);
+    const text = section(current, fixed);
     expect(text).toContain(`**v${RELEASE_LABEL}**`);
     expect(text).not.toMatch(/version again|de nouveau la version/);
     expect(text).toMatch(/automatically|automatiquement/);
   });
 
   it('EN and FR list the same number of fixes', () => {
+    expect(bullets(section(currentEn, 'Fixed'))).toBeGreaterThan(0);
+    expect(bullets(section(currentFr, 'Corrections'))).toBe(bullets(section(currentEn, 'Fixed')));
     expect(bullets(section(frNotes, 'Corrections'))).toBe(bullets(section(enNotes, 'Fixed')));
   });
 

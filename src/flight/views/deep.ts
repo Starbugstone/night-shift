@@ -23,6 +23,7 @@ import { BULB_ROWS, SHIP, SHIP_BOTTOM, SHIP_LEFT, SHIP_RIGHT, drawShipGround } f
 import { FLIGHT_HUD } from '../sim';
 import { DeepSpottedView, photoStampFor } from '../spotted';
 import { AmbientView } from './ambient';
+import { Downwash } from './downwash';
 import { DETECTOR_TELLS, EntryLabels, EntryRingView, RING_CLEAR, ROUTE_PILLS, SaucerView } from './craft';
 import { DeepFlightHud } from './deep-hud';
 import { DriveInScenery } from './invasion1953';
@@ -342,6 +343,7 @@ export class DeepFlightView implements SceneView {
   private readonly props: PropLayer;
   private readonly groundProps: PropLayer;
   private readonly ambient: AmbientView;
+  private readonly downwash: Downwash;
   private readonly shadows: ShadowsView;
   private readonly eggs: EggView; // v4 easter eggs
   private readonly collectible: MapCollectibleView | null;
@@ -416,6 +418,7 @@ export class DeepFlightView implements SceneView {
     this.pickupToast = s.sim.collectible ? new MapCollectibleToast(s.sim.collectible.def.id) : null;
     this.targets = m.targets.map((tg) => new DeepTargetView(assets, tg));
     this.ambient = new AmbientView(s.ambient);
+    this.downwash = new Downwash(m);
     this.hazards = new HazardViews(s);
     this.driveIn = m.theme === 'invasion53' ? new DriveInScenery(assets) : null;
     this.saucer = new SaucerView(assets, s.ctx.saucerLook); // v0.2 helpers & bay: the equipped cosmetics
@@ -430,6 +433,7 @@ export class DeepFlightView implements SceneView {
       this.hazards.bubbles.addChild(this.recitals.bubble);
     }
     if (this.ship) world.addChild(this.ship.root);
+    if (this.downwash.sea) world.addChild(this.downwash.sea.root);
     if (this.birch) world.addChild(this.birch.ground);
     world.addChild(this.groundProps.root, this.ambient.ground, this.eggs.ground, this.shadows.root, this.props.root); // v4 easter eggs: streaks
     if (this.recitals) world.addChild(this.recitals.ground);
@@ -444,7 +448,7 @@ export class DeepFlightView implements SceneView {
       world.addChildAt(this.driveIn.ground, 2);
       world.addChild(this.driveIn.root);
     }
-    world.addChild(this.checkpoint.root, this.hazards.ground, this.ambient.steam, this.saucer.shadow);
+    world.addChild(this.downwash.air, this.checkpoint.root, this.hazards.ground, this.ambient.steam, this.saucer.shadow);
     for (const light of this.lights) this.upperWorld.addChild(light);
     this.upperWorld.addChild(this.eggs.lights); // v4 easter eggs
     // route pills draw under the detector tells, so no pill hides a cone's hard edge (F11)
@@ -509,15 +513,16 @@ export class DeepFlightView implements SceneView {
     this.hunt.sync(s.huntPosition, cam, t, rm);
     this.ground.sync(cam);
     this.ship?.sync(cam, t, rm);
-    this.groundProps.sync(cam);
+    this.downwash.sync(saucer.x, saucer.y, t, rm, dawn);
+    this.groundProps.sync(cam, saucer.x, saucer.y, t, rm);
     this.ambient.sync(cam, t, rm, dawn, saucer.x, saucer.y);
-    this.props.sync(cam);
+    this.props.sync(cam, saucer.x, saucer.y, t, rm);
     this.birch?.sync(t, rm);
     this.eggs.sync(cam, t, rm); // v4 easter eggs
     this.collectible?.sync(cam, t, rm, saucer.x, saucer.y);
     this.crestValley?.sync(cam, t, rm);
     this.pickupToast?.sync(s.collectibleToastT, rm);
-    this.shadows.sync(cam, dawn);
+    this.shadows.sync(cam, dawn, saucer.x, saucer.y, t, rm);
     for (let i = 0; i < this.targets.length; i++) this.targets[i]!.sync(cam, sim.delivered[i]!, i, t, rm);
     this.checkpoint.sync(s, cam, t, rm);
     for (const l of this.lights) {
@@ -635,7 +640,7 @@ export class DeepFlightView implements SceneView {
     // the ring the saucer is heading for (where it will be in 0.8 s) places its pill first
     this.labels.place(n, cam.x, cam.y, fuseBox, saucer.x + saucer.vx * 0.8 - cam.x, saucer.y + saucer.vy * 0.8 - cam.y, hard, ringsFrom);
     this.saucer.cue(s.state, s.state === 'fly' && sim.st.cause >= 0, sim.st.sus, s.zibT > 0, this.recitals?.coverEars); // v4 UFO pilot
-    this.saucer.sync(saucer, t, rm, locking, s.st, lock, sim.field.scramble(saucer.x, saucer.y), sim.st.safe, SAFE_WINDOW);
+    this.saucer.sync(saucer, t, rm, locking, s.st, lock, sim.field.scramble(saucer.x, saucer.y), sim.st.safe, SAFE_WINDOW, sim.st);
     this.fuse.sync(s, this.hazards, cam, t, rm);
     this.fx.sync();
     this.tints.sync(dawn, s.state === 'fly', sim.st.cause >= 0, sim.st.sus, locking, lock, s.st, t, rm);

@@ -6,6 +6,7 @@ import { tr } from '../../i18n';
 import { C } from '../../ui/theme';
 import { CAT_BOLT, CAT_COATS, catPos, type Ambient } from '../ambient';
 import type { CameraView } from './world';
+import { breeze } from './downwash';
 
 /**
  * A cat's "mrrp?": the paper speech pill the houses' quips use (decor talking), never a detector's
@@ -146,8 +147,8 @@ export class AmbientView {
     }
     const flyLight = glowTexture('200,255,140');
     for (let i = 0; i < a.flies.length; i += 3) {
-      const fly = a.suburb ? new Glow(flyLight, true).place(0, 0, 9) : new Sprite(Texture.WHITE);
-      if (!a.suburb) {
+      const fly = a.fireflies ? new Glow(flyLight, true).place(0, 0, 9) : new Sprite(Texture.WHITE);
+      if (!a.fireflies) {
         fly.anchor.set(0.5);
         fly.tint = '#bec8ff';
         fly.width = fly.height = 3;
@@ -209,8 +210,8 @@ export class AmbientView {
       say.root.visible = left > 0 && cam.sees(p.x, p.y, 120);
       if (say.root.visible) say.sync(p.x, p.y, a.catSaid[i]!, rm);
     }
-    this.syncVapor(this.chimneyPuffs, a.smoke, cam, t, rm, false);
-    this.syncVapor(this.gratePuffs, a.vents, cam, t, rm, true);
+    this.syncVapor(this.chimneyPuffs, a.smoke, cam, t, rm, false, sx, sy);
+    this.syncVapor(this.gratePuffs, a.vents, cam, t, rm, true, sx, sy);
     for (let i = 0; i < this.tvs.length; i++) {
       const g = this.tvs[i]!;
       const j = i * 4;
@@ -242,11 +243,11 @@ export class AmbientView {
       const j = i * 3;
       const x = a.moths[j]!;
       const y = a.moths[j + 1]!;
-      moth.visible = cam.sees(x, y, 60);
+      moth.visible = cam.sees(x, y, 70);
       if (!moth.visible) continue;
       const ph = a.moths[j + 2]!;
       const angle = rm ? ph : t * (1.6 + j % 5 * 0.23) + ph;
-      const r = 22 + 14 * Math.sin(angle * 0.7 + ph);
+      const r = 22 + 14 * Math.sin(angle * 0.7 + ph) + (rm ? 0 : 28 * breeze(x - sx, y - sy));
       const flap = rm ? 1 : 0.5 + 0.5 * Math.sin(t * 40 + ph);
       moth.position.set(x + Math.cos(angle) * r, y + Math.sin(angle * 1.3) * r * 0.8);
       moth.width = 4 + flap * 4;
@@ -260,23 +261,26 @@ export class AmbientView {
       const blink = rm ? 0.6 : Math.max(0, Math.sin(t * 1.4 + ph * 3));
       // the blink goes through alpha (0 between blinks), not `visible`, so it never changes the
       // render group's structure
-      fly.visible = cam.sees(x, y, 12);
+      fly.visible = cam.sees(x, y, 46);
       if (!fly.visible) continue;
-      fly.position.set(x, y);
-      fly.alpha = blink >= 0.08 ? blink * (a.suburb ? 1 - dawn : 0.35) : 0;
+      const gust = rm ? 0 : breeze(x - sx, y - sy) * 0.65;
+      fly.position.set(x + (x - sx) * gust, y + (y - sy) * gust);
+      fly.alpha = blink >= 0.08 ? blink * (a.fireflies ? 1 - dawn : 0.35) : 0;
     }
   }
 
-  private syncVapor(groups: readonly Vapor[], points: Float32Array, cam: CameraView, t: number, rm: boolean, grate: boolean): void {
+  private syncVapor(groups: readonly Vapor[], points: Float32Array, cam: CameraView, t: number, rm: boolean, grate: boolean, sx: number, sy: number): void {
     for (let i = 0; i < groups.length; i++) {
       const { root, dots } = groups[i]!;
-      root.visible = cam.sees(root.x, root.y, grate ? 70 : 90);
+      root.visible = cam.sees(root.x, root.y, 124);
       if (!root.visible) continue;
+      const push = rm ? 0 : breeze(root.x - sx, root.y - sy) * 0.8;
       for (let k = 0; k < dots.length; k++) {
         const dot = dots[k]!;
         const p = rm ? (grate ? 0.3 : 0.2) + k * 0.2 :
           (t * (grate ? 0.33 : 0.22) + points[i * 3 + 2]! + k / dots.length) % 1;
-        dot.position.set(grate ? Math.sin(p * 5 + k) * 9 + p * 16 : p * 46 + Math.sin(p * 6 + k) * 6, -p * (grate ? 46 : 58));
+        const drift = grate ? Math.sin(p * 5 + k) * 9 + p * 16 : p * 46 + Math.sin(p * 6 + k) * 6;
+        dot.position.set(drift + (root.x - sx) * push * p, -p * (grate ? 46 : 58) + (root.y - sy) * push * p);
         dot.scale.set((grate ? 7 + p * 17 : 6 + p * 15) / 16);
         dot.alpha = (grate ? 0.2 : 0.3) * Math.sin(Math.PI * p);
       }

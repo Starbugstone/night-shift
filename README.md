@@ -18,11 +18,20 @@ the autopilot proofs and progression ([page source](public/how-its-made.html), [
 ## Develop
 
 ```sh
-npm install
+npm ci
 npm run dev      # http://localhost:5173
-npm test
-npm run build
+npm run test:area -- tests/flight-handling.test.ts tests/abduct-handling.test.ts
+npm run test:fast
 ```
+
+Before a push, follow the [release gate](AGENTS.md#git-and-committing-shared-checkout)
+on the commit you will push. `npm run test:full` runs the full Vitest suite once,
+clears test filters and serializes heavy runs. Gameplay tuning also needs
+`npm run difficulty:release` for all levels at 20 seeds. `npm run build` checks
+types incrementally before bundling.
+
+Read the v0.3 release notes in [English](docs/RELEASE-NOTES-0.3.md) or
+[French](docs/RELEASE-NOTES-0.3.fr.md).
 
 ## Deploy
 

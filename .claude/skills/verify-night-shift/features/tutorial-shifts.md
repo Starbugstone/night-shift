@@ -30,6 +30,12 @@ Preconditions:
 - **The SPOTTED card.** It waits for a tap: release, then tap anywhere after 0.9 s. A held pointer never closes it.
 - **Restart choices.** From an active room, run `await game.tap(474, 47); await game.expectScene('choice')` (or `game.goto('choice', '<roomId>', 'choice')`). Capture the card. Tap **Retry** at `(270, 598)` and check the same room restarts. Repeat with **Back to flight** at `(270, 714)`, checking `flight` with `active.sim.saucer` on that ring and `active.run.elapsed` kept, and **Abandon shift** at `(270, 802)`, checking `workorders`. **Options** at `(270, 880)` comes back to the card.
 
+## Flight and lift checks for v0.3
+
+- Turn with drawing enabled. Hold to one side for half a second, then steer across the screen. The trail should curve behind the turn. On release the leading rim lights up and the saucer coasts. To brake more firmly at parking speed, hold about 8 logical pixels behind the centre for over 60 ms.
+- Use a touch pointer in `farm_chimney` to hold 235 logical pixels above the initial beam for 37 frames. Capture at release and 30 frames later. The reticle stays parked, the strands slacken as the chest catches up and the limbs keep swinging. Check the bonk count. A mouse press exercises a different spring.
+- Check the same scenes with reduced motion. The canopy should stay level, the trails and cushion rebound should be off, and the tether should still show the pull.
+
 ## Gotchas
 
 - Ring poses are world coordinates. The helper reads the current camera, then translates into screen and pointer coordinates. Releasing near the ring gives the saucer time to brake and hover.

@@ -485,7 +485,9 @@ export class SingleScreenStage implements RoomStage {
         }));
       }
       // Solid props wear the shared cream rim, as in every interior room (REGRESSIONS A3); decor does not.
-      back.addChild(isSolidFurniture(f, room.furniture) ? this.rims.wrap(prop(ctx, s), s, rimAreas(f)) : prop(ctx, s));
+      const areas = isSolidFurniture(f, room.furniture) ? rimAreas(f) : undefined;
+      const view = prop(ctx, s);
+      back.addChild(p.response.add(areas ? this.rims.wrap(view, s, areas) : view, s, areas));
       if (s.key === 'room/lamp') this.light(s.x + s.w / 2, s.y + 26, 190, true, false);
       if (s.key === 'room/fireplace' || s.key === 'room/fireplace_narrow') this.light(s.x + s.w / 2, s.y + s.h - 50, 170, true, true);
     }
@@ -498,8 +500,8 @@ export class SingleScreenStage implements RoomStage {
     this.leftItem = art(ctx, s.key, 0, 0, s.w, s.h);
     p.subject.addChild(p.sparkle.root, p.item, p.specimen.root);
     this.slurpMask.renderable = false;
-    p.world.addChild(back, this.beam.root, this.saucer.root, this.slurpMask, p.subject, this.leftItem, p.delivery.world,
-      this.dream.root, p.snore.root, p.speech.root, p.bang.root, p.turn.root, p.reticle.root, p.particles, p.souvenir.root, p.popup.root);
+    p.world.addChild(back, p.response.light, this.beam.root, this.saucer.root, this.slurpMask, p.subject, this.leftItem, p.delivery.world,
+      p.tether.root, this.dream.root, p.snore.root, p.speech.root, p.bang.root, p.turn.root, p.reticle.root, p.particles, p.souvenir.root, p.popup.root);
     p.root.addChild(this.backdrop, p.world, p.vignette, this.wakeAlarm, p.delivery.flash, p.hud, p.snooze.root, p.failure.root);
   }
 

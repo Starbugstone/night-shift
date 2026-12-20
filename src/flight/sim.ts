@@ -9,6 +9,8 @@ export interface Saucer {
   vy: number;
   /** Seconds of lost control after bumping a power line. */
   stun: number;
+  /** Time deliberately countersteering inside the dead zone. */
+  trimTime?: number;
 }
 
 export const SAUCER = {
@@ -19,6 +21,8 @@ export const SAUCER = {
   drag: 1.1,
   /** Strong drag after release: brakes into a hover. */
   brake: 4.2,
+  /** Extra damping for catching the saucer under a held thumb at parking speed. */
+  trimBrake: 7,
   /** Finger this close to the saucer = no thrust. */
   deadzone: 16,
   /** Finger this far away = full thrust. */
@@ -31,6 +35,11 @@ export const SAUCER = {
  */
 export function steerSaucer(s: Saucer, down: boolean, dx: number, dy: number, dt: number, steerRot = 0): void {
   const d = Math.hypot(dx, dy);
+  // Ignore a wobble across the centre. Build the extra braking only during a sustained
+  // countersteer close to the opposite heading, then drop it immediately on release.
+  const counter = down && s.stun <= 0 && d <= SAUCER.deadzone && d >= SAUCER.deadzone * 0.4
+    && dx * s.vx + dy * s.vy < -0.9 * d * saucerSpeed(s) && saucerSpeed(s) < LOCK.maxSpeed;
+  s.trimTime = counter ? (s.trimTime ?? 0) + dt : 0;
   if (down && s.stun <= 0 && d > SAUCER.deadzone) {
     const k = Math.min(1, (d - SAUCER.deadzone) / SAUCER.fullAt);
     let ux = dx / d;
@@ -48,7 +57,14 @@ export function steerSaucer(s: Saucer, down: boolean, dx: number, dy: number, dt
     s.vx *= f;
     s.vy *= f;
   } else {
-    const f = Math.exp(-(s.stun > 0 ? 1.5 : SAUCER.brake) * dt);
+    // At parking speed a thumb just behind the centre can check the last bit of
+    // drift without reversing thrust. Lifting the thumb always gives the usual coast.
+    let brake = s.stun > 0 ? 1.5 : SAUCER.brake;
+    if (s.trimTime > 0.06) {
+      const trim = Math.min(1, Math.max(0, 2 * (1 - saucerSpeed(s) / LOCK.maxSpeed)));
+      brake += SAUCER.trimBrake * trim;
+    }
+    const f = Math.exp(-brake * dt);
     s.vx *= f;
     s.vy *= f;
   }

@@ -15,6 +15,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { releaseGroups } from './difficulty-schedule.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const vitest = join(root, 'node_modules', '.bin', 'vitest');
@@ -57,15 +58,12 @@ if (groupNo < 1 || groupNo > groupCount) fail(`--group=${groupNo}/${groupCount}:
 
 const fileOf = levelFiles();
 const every = [...fileOf.keys()];
-// every groupCount-th level of the sorted ids, from the groupNo-th: `vitest list` collects files in parallel, so
-// its order differs between processes, and each group must pick from the same order (scripts/ci-shards.mjs check)
-const inGroup = new Set([...every].sort().filter((_, i) => i % groupCount === groupNo - 1));
-const all = every.filter(id => inGroup.has(id));
+const all = releaseGroups(every, groupCount)[groupNo - 1];
 const wanted = process.env.DIFFICULTY_LEVELS?.split(',').map(id => id.trim()).filter(Boolean);
 for (const id of wanted ?? []) if (!every.includes(id)) fail(`unknown level in DIFFICULTY_LEVELS: ${id}`);
 const levels = wanted?.length ? all.filter(id => wanted.includes(id)) : all;
-// Later levels have more rooms and detours: start them first so the slowest do not finish last alone.
-const queue = [...levels].reverse();
+if (!levels.length) fail('no levels selected in this group');
+const queue = [...levels]; // already longest first, including ungrouped local sweeps
 
 const started = Date.now();
 const results = new Map();

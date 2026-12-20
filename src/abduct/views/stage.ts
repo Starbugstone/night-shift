@@ -10,6 +10,7 @@ import type { SouvenirMarker, SouvenirPop } from '../souvenir';
 import type { TurnTell } from '../turn-draw';
 import type { AbductViewInput, DeliveryView, Reticle, SnoozeView, SnoreView, SpeechBubble, WakeBurst } from './effects';
 import type { FailureView } from './failure';
+import type { RoomResponse, Tether } from './room-response';
 import type { ItemSparkle } from './item-sparkle';
 
 /** How the pieces every room shares look on a stage. */
@@ -51,6 +52,8 @@ export interface RoomPieces {
   readonly snore: SnoreView;
   readonly turn: TurnTell;
   readonly reticle: Reticle;
+  readonly tether: Tether;
+  readonly response: RoomResponse;
   readonly delivery: DeliveryView;
   readonly particles: ParticleView;
   readonly souvenir: SouvenirMarker;
