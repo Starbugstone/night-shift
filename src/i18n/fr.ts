@@ -596,7 +596,7 @@ export const fr: Strings = {
   starLabels: {
     delivered: 'Livré',
     deliveredAll: 'Les 3 livrés',
-    asleep: 'Toujours endormi',
+    asleep: 'Doux rêves',
     ghost: 'Fantôme',
     nightOwl: 'Oiseau de nuit',
   },
@@ -3310,7 +3310,7 @@ export const fr: Strings = {
     soundOff: 'Coupé',
     language: 'Langue',
     helpers: 'AIDES',
-    disclaimer: 'Toutes les missions sont faisables sans aide. Besoin d’un coup de pouce ? Même avec les aides, vous pouvez gagner toutes les étoiles, y compris Fantôme.',
+    disclaimer: 'Besoin d’un coup de pouce ? Avec ou sans aide, toutes les étoiles restent à votre portée, y compris Fantôme.',
     on: 'OUI',
     off: 'NON',
     whereRoom: 'PIÈCES',
@@ -3321,7 +3321,7 @@ export const fr: Strings = {
     list: {
       beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens se balancent environ 30 % de moins.' },
       hush_drive: { name: 'Moteur Feutré', effect: 'Les jauges de réveil montent 25 % moins vite.' },
-      snooze_ray: { name: 'Rayon Dodo', effect: 'Touchez deux fois pour calmer les dormeurs. Une fois par enlèvement.' }, // v4 council R8 (Neon): single-screen rooms too
+      snooze_ray: { name: 'Rayon Dodo', effect: 'Touchez deux fois. Une berceuse par enlèvement.' }, // v4 council R8 (Neon): single-screen rooms too
       low_detection: { name: 'Ville moins vigilante', effect: 'Vous avez 50 % de temps en plus pour sortir des cônes.' },
     },
   },
@@ -3336,7 +3336,7 @@ export const fr: Strings = {
   bay: {
     button: 'Hangar',
     fromShop: 'Hangar ›',
-    title: 'HANGAR À SOUCOUPES',
+    title: 'LE HANGAR',
     subtitle: 'Nouveau look, même soucoupe. Elle vole comme avant.',
     tabs: { paint: 'Peinture', ornament: 'Déco', trail: 'Traînée' },
     buy: 'Acheter · {price}',

@@ -31,10 +31,11 @@ Une fois le final livré, chaque date reste ouverte.
 
 ## Films de la saison
 
-Six courts films racontent l’histoire de la saison au fil des services : *L’ouverture*, *Fin de
-période d’essai*, *La pièce manquante*, *Antériorité*, *Embauché* et *L’anneau*. Chacun se lance la
-première fois que vous y arrivez. Pour le revoir, touchez **Voir le film** sur la note de service
-correspondante.
+Au fil des missions, six courts métrages racontent la saison. Voici leurs titres dans la version actuelle.
+
+*Poste à pourvoir*, *Fin de la période d’essai*, *La pièce manquante*, *Antériorité*, *Embauché*
+et *L’anneau de parking* se lancent automatiquement au premier passage. Pour revoir un film,
+touchez **Voir le film** sur la note de service correspondante.
 
 ## Trouvailles en ville
 

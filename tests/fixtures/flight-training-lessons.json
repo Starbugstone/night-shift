@@ -1,5 +1,5 @@
 {
- "recordedAt": "preprod 6ec6954 (FlightScene, tests/training-flight-harness.ts flyTutorial)",
+ "recordedAt": "preprod 6ec6954 (FlightScene, tests/training-flight-harness.ts flyTutorial). French drag, release and hover wording revised for v0.3. All frame numbers unchanged.",
  "prompts": {
   "farm_window|first|steady|en": [
    "0:Drag anywhere to fly",
@@ -9,10 +9,10 @@
    "273:-"
   ],
   "farm_window|first|steady|fr": [
-   "0:Glissez n’importe où pour voler",
-   "40:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "40:Levez le doigt pour faire du surplace",
    "57:Traversez la route derrière le pick-up",
-   "98:Lâchez pour faire du surplace",
+   "98:Levez le doigt pour faire du surplace",
    "273:-"
   ],
   "farm_window|first|skilled|en": [
@@ -23,10 +23,10 @@
    "308:-"
   ],
   "farm_window|first|skilled|fr": [
-   "0:Glissez n’importe où pour voler",
-   "43:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "43:Levez le doigt pour faire du surplace",
    "65:Traversez la route derrière le pick-up",
-   "104:Lâchez pour faire du surplace",
+   "104:Levez le doigt pour faire du surplace",
    "308:-"
   ],
   "farm_window|first|casual|en": [
@@ -37,10 +37,10 @@
    "339:-"
   ],
   "farm_window|first|casual|fr": [
-   "0:Glissez n’importe où pour voler",
-   "43:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "43:Levez le doigt pour faire du surplace",
    "56:Traversez la route derrière le pick-up",
-   "109:Lâchez pour faire du surplace",
+   "109:Levez le doigt pour faire du surplace",
    "339:-"
   ],
   "farm_window|replay|steady|en": [],
@@ -58,11 +58,11 @@
    "304:-"
   ],
   "farm_chimney|first|steady|fr": [
-   "0:Glissez n’importe où pour voler",
-   "40:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "40:Levez le doigt pour faire du surplace",
    "78:Traversez la route derrière le pick-up",
-   "109:Lâchez pour faire du surplace",
-   "303:1 s dans un anneau pour verrouiller",
+   "109:Levez le doigt pour faire du surplace",
+   "303:Restez 1 s dans un anneau pour verrouiller",
    "304:-"
   ],
   "farm_chimney|first|skilled|en": [
@@ -73,10 +73,10 @@
    "352:-"
   ],
   "farm_chimney|first|skilled|fr": [
-   "0:Glissez n’importe où pour voler",
-   "43:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "43:Levez le doigt pour faire du surplace",
    "89:Traversez la route derrière le pick-up",
-   "119:Lâchez pour faire du surplace",
+   "119:Levez le doigt pour faire du surplace",
    "352:-"
   ],
   "farm_chimney|first|casual|en": [
@@ -87,10 +87,10 @@
    "384:-"
   ],
   "farm_chimney|first|casual|fr": [
-   "0:Glissez n’importe où pour voler",
-   "43:Lâchez pour faire du surplace",
+   "0:Glissez le doigt pour voler",
+   "43:Levez le doigt pour faire du surplace",
    "84:Traversez la route derrière le pick-up",
-   "128:Lâchez pour faire du surplace",
+   "128:Levez le doigt pour faire du surplace",
    "384:-"
   ],
   "farm_chimney|replay|steady|en": [],

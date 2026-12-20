@@ -3290,7 +3290,7 @@ export const en = {
     quote: { open: '“', close: '”' },
     speakers: { narration: 'Bureau file', vrell: 'Vrell', zib: 'Zib', krix: 'Krix', bubbles: 'Bubbles’ note' },
     opening: {
-      title: 'Job Opening',
+      title: 'The Opening',
       sub: 'Season 1 · Route 9, tonight',
       lines: {
         incident: 'Last quarter’s intern. Routine pickup. He glanced at his watch.',

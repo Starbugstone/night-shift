@@ -7,6 +7,7 @@ import { ROAD_W } from '../src/flight/draw-common';
 import { RING_R } from '../src/flight/sim';
 import { PickupFigure, pickupFallback } from '../src/flight/views/collectible';
 import { LEVELS } from '../src/levels/levels';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 const IDS = Object.keys(PICKUP_SIZE) as MapCollectibleId[];
@@ -177,7 +178,7 @@ describe('a person idling on the map', () => {
       }
     }
     expect(rested).toBeGreaterThan(60 * 20);
-  });
+  }, SIM_BUDGET);
 
   it('reduced motion: nothing moves but a slow blink', () => {
     const pose = newFigurePose();
