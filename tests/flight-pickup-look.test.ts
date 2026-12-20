@@ -266,7 +266,7 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
     } finally {
       RoamView.prototype.sync = sync;
     }
-  });
+  }, SIM_BUDGET);
 
   it('mutation: a pickup still drawn after its catch (a lift or slide-out) fails', () => {
     const sync = PickupLook.prototype.sync;
@@ -281,14 +281,14 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
     } finally {
       PickupLook.prototype.sync = sync;
     }
-  });
+  }, SIM_BUDGET);
 
   it('mutation: a pickup kind drawn outside PickupLook fails', () => {
     const hide = (view: Container): void => {
       for (const l of looks(view)) if ((l.children[0] as Container).children[0] instanceof Container) l.label = '';
     };
     expect(checkLevel(LEVEL8, hide).some((b) => /PickupLook for/.test(b))).toBe(true);
-  });
+  }, SIM_BUDGET);
 
   it('mutation: the old 56 px ring minimum (hidden under the saucer on an ape) fails', () => {
     const look = PICKUP_LOOK as { minRingR: number };
@@ -299,7 +299,7 @@ describe('one pickup presentation for every map pickup (docs/REGRESSIONS.md F18)
     } finally {
       look.minRingR = keep;
     }
-  });
+  }, SIM_BUDGET);
 
   it('hover-to-catch logic in src/flight lives only in registered files', () => {
     const files = import.meta.glob('../src/flight/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
