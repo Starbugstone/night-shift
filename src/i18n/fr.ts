@@ -649,7 +649,7 @@ export const fr: Strings = {
     subtitleDeep: 'Formulaire 27-B/6 (groupé) · {location}',
     totalTime: 'Temps total',
     totalTimeValue: '{total}  (vol {fly} · rayon {beam})',
-    bonked: 'Gnons reçus',
+    bonked: 'Nombre de chocs',
     dignity: 'Dignité restante',
     snores: 'Ronflements notés',
     items: 'Objets volés sur Terre',
@@ -963,9 +963,9 @@ export const fr: Strings = {
         "Vous êtes une légende locale. C'est exactement le contraire de votre fiche de poste.",
       ],
       bonks: [
-        "{bonks} gnons. Le spécimen est désormais plus bleu qu'humain.",
+        '{bonks} chocs. Vous avez pris le spécimen pour une boule de flipper ?',
         "J'ai demandé un spécimen, pas une piñata.",
-        "Chaque gnon vaut un formulaire. Vous m'en devez {bonks}.",
+        'Un formulaire par choc. Vous m’en devez donc {bonks}.',
       ],
       stole: [
         "Vous avez aussi rapporté : {item}. La comptabilité est ravie. La comptabilité n'est jamais ravie.",
@@ -973,7 +973,7 @@ export const fr: Strings = {
       ],
       dignity: ['Dignité à {dignity} %. Honnêtement, dans la moyenne humaine.', 'Dignité à {dignity} %. Ne vous inquiétez pas, ils accuseront le matelas.'],
       slow: ['Livré, finalement. Les heures sup ne sont pas payées, au passage.', "Ça a pris du temps. J'ai vieilli. Je ne vieillis pas."],
-      clean: ['Zéro gnon. Vous faites exprès de rendre ma journée ennuyeuse ?', "Zéro gnon. J'avais déjà pré-rempli les fiches d'hématome. Merci bien."],
+      clean: ['Pas un seul choc. Vous tenez vraiment à ce que je m’ennuie ?', 'Aucun choc. Et moi qui avais déjà rempli la déclaration d’accident…'],
       default: [
         'Correct. Mon mot préféré. Il me dispense de parler à qui que ce soit.',
         'Spécimen reçu. Merci de désinfecter le rayon.',

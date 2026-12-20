@@ -227,7 +227,11 @@ describe('lookups', () => {
       },
       0,
     );
-    expect(comment).toContain('6 gnons');
+    expect(tr().report.bonked).toBe('Nombre de chocs');
+    expect(comment).toContain('6 chocs');
+    for (const line of [...tr().humor.vrell.bonks, ...tr().humor.vrell.clean]) {
+      expect(line).not.toMatch(/\bgnons?\b/i);
+    }
     expect(deepComment({ levelId: 'level3', stars: 1, spotted: 4, failed: 0, bonks: 3, remaining: 50, order: [0, 1, 2] }, 0)).toContain('4');
     expect(TABLES.fr.humor.sunriseMemos).toContain(sunriseMemo(1));
   });
