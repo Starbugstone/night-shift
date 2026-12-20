@@ -4,6 +4,7 @@ import { Container } from 'pixi.js';
 import { GLOW, PC, P_PUFF, type Particles } from '../../core/fx';
 import { Glow, glowTexture } from '../../core/gfx/glow';
 import { clamp, type Ragdoll } from '../ragdoll';
+import type { AbductSimulation } from '../simulation';
 import type { Area, Sprite } from '../rooms/layout';
 import { AMBER, MINT, bitmap, box } from './pieces';
 
@@ -53,7 +54,7 @@ export class Tether {
 
 const SOFT = new Set([
   'room/bed', 'room/double_bed', 'room/bunk_bed', 'room/booth55', 'room/hospital_bed', 'room/couch', 'room/folding_cot',
-  'room/office_chair', 'room/captains_chair', 'room/rocking_chair', 'room/camping_chair',
+  'room/office_chair', 'room/waiting_chairs', 'room/captains_chair', 'room/rocking_chair', 'room/camping_chair',
   'room/bakery_bench', 'room/lounger', 'room/invasion_daybed', 'room/robe_sofa_wide2199', 'room/transit_bench2199',
 ]);
 
@@ -72,7 +73,7 @@ interface Spring {
 export class RoomResponse {
   private readonly springs: Spring[] = [];
   private readonly surfaces: Area[] = [];
-  readonly light = new Container();
+  readonly light = new Container({ label: 'contact-light' });
   private readonly shade = new Glow(glowTexture(GLOW.dark));
   private readonly wash = new Glow(glowTexture(GLOW.mint));
 
@@ -93,7 +94,8 @@ export class RoomResponse {
     return root;
   }
 
-  sync(body: Ragdoll, dt: number, time: number, rm: boolean, fx: Particles): void {
+  sync(sim: AbductSimulation, dt: number, rm: boolean, fx: Particles): void {
+    const { body, elapsed: time, delivered } = sim;
     // The seat darkens immediately below the hips, with a broader mint reflection as they lift.
     const hip = body.plan.pelvis;
     const x = hip < 0 ? body.chestX : body.x[hip]!;
@@ -107,8 +109,9 @@ export class RoomResponse {
         gap = d;
       }
     }
-    this.light.visible = !!under;
-    if (under) {
+    // During extraction the joints stay frozen as the view draws the body into the exit.
+    this.light.visible = !delivered && !!under;
+    if (!delivered && under) {
       const near = 1 - Math.max(0, gap) / 128;
       const span = Math.min(under.w * 0.5, 76);
       const cx = clamp(x, under.x + span * 0.5, under.x + under.w - span * 0.5);
@@ -124,7 +127,9 @@ export class RoomResponse {
         continue;
       }
       let target = 0;
-      if (seat) {
+      if (delivered) {
+        spring.loaded = false;
+      } else if (seat) {
         // Start at the loaded contour. The upholstered top springs back only when the hips clear it.
         const loaded = seat === under && gap < (spring.loaded ? 30 : 8);
         if (spring.loaded && !loaded) {

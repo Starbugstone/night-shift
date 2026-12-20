@@ -37,9 +37,9 @@ it.each(Object.keys(ROOMS) as RoomId[])('%s: the tether starts at the chest, poi
   scene.dispose?.();
 });
 
-it.each(['farm_chimney', 'mabel_vent', 'laundry_skylight'] as const)('%s: a cushion rebounds only after lift, keeping its rim', id => {
+it.each(['farm_chimney', 'mabel_vent', 'laundry_skylight', 'hank_front'] as const)('%s: a cushion rebounds only after lift, keeping its rim', id => {
   const { scene, ctx, body, root } = room(id);
-  const support = ROOMS[id].furniture[0]!;
+  const support = ROOMS[id].furniture.find(f => f.colliders?.length)!;
   const sprite = root.getChildByLabel('reactive-' + support.sprite.key, true)!;
   expect(sprite.getChildByLabel(SOLID_RIM_LABEL, true)).toBeTruthy();
   const hip = body.plan.pelvis;
@@ -56,6 +56,13 @@ it.each(['farm_chimney', 'mabel_vent', 'laundry_skylight'] as const)('%s: a cush
   ctx.reducedMotion = true;
   scene.render();
   expect(sprite.scale.y).toBe(1);
+  // Keep the frozen pose near the furniture while the view moves the body out of the room.
+  const light = root.getChildByLabel('contact-light', true)!;
+  expect(light.visible).toBe(true);
+  scene.debug.delivered = true;
+  scene.debug.slurp = 0.5;
+  scene.render();
+  expect(light.visible).toBe(false);
   scene.dispose?.();
 });
 
@@ -66,11 +73,14 @@ it('a suspended solid sways within its rim, while cloth has more play and both s
   const area = { x: body.chestX - 10, y: body.chestY - 40, w: 200, h: 80 };
   const rack = response.add(new Container(), { ...area, key: 'room/pot_rack' }, [area]);
   const cloth = response.add(new Container(), { ...area, key: 'room/privacy_curtain' });
-  for (let i = 0; i < 30; i++) response.sync(body, 1 / 60, i / 60, false, fx);
+  for (let i = 0; i < 30; i++) {
+    scene.debug.elapsed = i / 60;
+    response.sync(scene.debug, 1 / 60, false, fx);
+  }
   expect(rack.skew.x).toBeLessThan(0);
   expect(Math.abs(rack.skew.x * area.h)).toBeLessThan(3);
   expect(cloth.skew.x).toBeLessThan(rack.skew.x);
-  response.sync(body, 1 / 60, 1, true, fx);
+  response.sync(scene.debug, 1 / 60, true, fx);
   expect([cloth.skew.x, rack.skew.x]).toEqual([0, 0]);
   scene.dispose?.();
 });

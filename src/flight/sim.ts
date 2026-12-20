@@ -9,7 +9,7 @@ export interface Saucer {
   vy: number;
   /** Seconds of lost control after bumping a power line. */
   stun: number;
-  /** Time deliberately countersteering inside the dead zone. */
+  /** Time deliberately countersteering, starting inside the dead zone. */
   trimTime?: number;
 }
 
@@ -35,12 +35,18 @@ export const SAUCER = {
  */
 export function steerSaucer(s: Saucer, down: boolean, dx: number, dy: number, dt: number, steerRot = 0): void {
   const d = Math.hypot(dx, dy);
-  // Ignore a wobble across the centre. Build the extra braking only during a sustained
-  // countersteer close to the opposite heading, then drop it immediately on release.
-  const counter = down && s.stun <= 0 && d <= SAUCER.deadzone && d >= SAUCER.deadzone * 0.4
-    && dx * s.vx + dy * s.vy < -0.9 * d * saucerSpeed(s) && saucerSpeed(s) < LOCK.maxSpeed;
-  s.trimTime = counter ? (s.trimTime ?? 0) + dt : 0;
-  if (down && s.stun <= 0 && d > SAUCER.deadzone) {
+  // Start only inside the dead zone, directly against travel. A held thumb can
+  // drift up to another 14 px behind the hull as it stops from parking speed.
+  const held = s.trimTime ?? 0;
+  let counter = false;
+  if (down && s.stun <= 0 && d >= SAUCER.deadzone * 0.4 && d <= SAUCER.deadzone + (held > 0 ? 14 : 0)) {
+    const speed = saucerSpeed(s);
+    const along = dx * s.vx + dy * s.vy;
+    const thrust = steerRot === 0 ? along : along * Math.cos(steerRot) + (dx * s.vy - dy * s.vx) * Math.sin(steerRot);
+    counter = speed < LOCK.maxSpeed && thrust < -0.9 * d * speed;
+  }
+  s.trimTime = counter ? held + dt : 0;
+  if (down && s.stun <= 0 && d > SAUCER.deadzone && !counter) {
     const k = Math.min(1, (d - SAUCER.deadzone) / SAUCER.fullAt);
     let ux = dx / d;
     let uy = dy / d;

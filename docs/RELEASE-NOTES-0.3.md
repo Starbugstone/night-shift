@@ -2,6 +2,9 @@
 
 ## Flight
 
+Zib now rides under a raised glass dome. Watch his eyes follow the turn while his
+antennae catch up. The repair patch is still holding. Probably.
+
 The saucer banks into turns and leaves a curved trail. Watch the leading edge light up
 as you brake. For a gentle stop near an entry ring, hold your thumb just behind the
 centre of the saucer. Lifting your thumb still lets you coast.
@@ -12,14 +15,14 @@ kick than a head-on collision.
 
 ## Abduction
 
-A quick, steady lift gets the sleeper moving sooner. Lift your thumb to park the beam
-and steady the torso. The arms and legs still swing, so give those feet room to clear
+Start with a quick, steady pull to lift a sleeper off the furniture faster. Lift your
+thumb or hold it on the beam to park it and steady the torso. The arms and legs still swing, so give those feet room to clear
 the furniture. Heavier passengers take a little longer to turn.
 
 Watch the two strands between the sleeper and the aiming circle. They pull taut when
 the beam gets ahead. Cushions spring back, pans sway, and Doyle has lost a button.
 
-## Fixed
+## Flying tips
 
 - Precision braking ignores a small wobble near the centre of the saucer.
 - A quick lift eases into the usual swing before you reach a timed obstacle.

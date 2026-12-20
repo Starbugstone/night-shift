@@ -5,6 +5,7 @@ import { Container, Graphics } from 'pixi.js';
 import { GLOW, glowTexture, Glow } from '../core/gfx/glow';
 import { batched } from '../core/gfx/shapes';
 import { C } from '../ui/theme';
+import { pilotEye, pilotHead } from './pilot-paint';
 import type { Pilot, PilotEyes, PilotMouth } from './pilot';
 
 /** Radius of the cockpit glass the pilot sits under. */
@@ -30,7 +31,6 @@ const ARM_LEN = 10;
 
 class Eye {
   readonly root = new Container();
-  private readonly white: Graphics;
   private readonly pupil = new Container();
   private readonly spiral = new Container();
   private readonly cross: Graphics;
@@ -42,8 +42,9 @@ class Eye {
 
   constructor(x: number, y: number, private readonly rx: number, private readonly ry: number, side: 1 | -1) {
     this.root.position.set(x, y);
-    this.white = new Graphics().ellipse(0, 0, rx, ry).fill('#fff4dc').stroke({ color: INK, width: 1.35 });
-    this.pupil.addChild(new Graphics().ellipse(0, 0, rx * 0.64, ry * 0.7).fill(INK).circle(-rx * 0.18, -ry * 0.32, rx * 0.23).fill(0xffffff));
+    this.pupil.addChild(new Graphics().ellipse(0, 0, rx * 0.64, ry * 0.7).fill(INK)
+      .ellipse(0.5, ry * 0.4, rx * 0.36, ry * 0.15).fill('#506994')
+      .circle(-rx * 0.18, -ry * 0.32, rx * 0.26).fill(0xffffff));
     const sp = new Graphics();
     // a three-turn spiral, drawn once and spun
     sp.moveTo(0, 0);
@@ -65,7 +66,7 @@ class Eye {
     this.lid = new Graphics().moveTo(-rx - 0.6, 0).arc(0, 0, rx + 0.6, Math.PI, 0).closePath().fill(SKIN_DARK)
       .moveTo(-rx - 0.6, 0).lineTo(rx + 0.6, 0).stroke({ color: INK, width: 1.8, cap: 'round' });
     this.lid.scale.y = ry / rx;
-    this.open.addChild(this.white, this.pupil, this.spiral, this.lid);
+    this.open.addChild(pilotEye(rx, ry), this.pupil, this.spiral, this.lid);
     this.root.addChild(this.open, this.cross, this.shut, this.squeeze, this.happy);
   }
 
@@ -94,6 +95,7 @@ export class PilotView {
   readonly root = new Container();
   private readonly body = new Container();
   private readonly head = new Container();
+  private readonly face = new Container({ label: 'zib-face' });
   private readonly antL = new Container();
   private readonly antR = new Container();
   // normal blend: an additive 7 px halo between the stalk and the bobble split the saucer's batch
@@ -132,13 +134,6 @@ export class PilotView {
         .stroke({ color: INK, width: 1.4 }).circle(side * 13 - 0.7, -9, 0.9).fill('#e8fff3'));
     }
 
-    const skull = new Graphics().moveTo(-15.6, 3).bezierCurveTo(-17.8, -10, -10, -17.5, 0, -17.5)
-      .bezierCurveTo(12, -18, 17.2, -9, 16, 2).bezierCurveTo(15, 11, 8, 16.5, 1, 16.5)
-      .bezierCurveTo(-7, 16.5, -14, 12, -15.6, 3).closePath().fill(SKIN).stroke({ color: INK, width: 1.8 })
-      .moveTo(-11, -10.5).quadraticCurveTo(-8, -14.2, -3, -14.6).stroke({ color: '#afebcd', width: 1.8, cap: 'round' })
-      .moveTo(-11, -10.2).quadraticCurveTo(-9, -12.5, -6, -12.1)
-      .moveTo(4.4, -11.8).quadraticCurveTo(7.4, -12.8, 10.2, -10.6).stroke({ color: '#346659', width: 1.2, cap: 'round' });
-
     // mouths
     const tongue = new Container();
     tongue.addChild(new Graphics().moveTo(-5, 0).quadraticCurveTo(0, 2.6, 5, 0).stroke({ color: INK, width: 1.8, cap: 'round' }));
@@ -174,7 +169,8 @@ export class PilotView {
     }
 
     this.head.position.set(0, HEAD_Y);
-    this.head.addChild(this.antL, this.antR, skull, this.eyeL.root, this.eyeR.root, mouth);
+    this.face.addChild(this.eyeL.root, this.eyeR.root, mouth);
+    this.head.addChild(this.antL, this.antR, pilotHead(), this.face);
     const scarf = new Graphics().moveTo(-13, 7).quadraticCurveTo(-1, 14, 12.5, 7.5)
       .quadraticCurveTo(16, 11, 12, 15).quadraticCurveTo(0, 21, -13, 14).quadraticCurveTo(-16, 10, -13, 7)
       .closePath().fill(SCARF).stroke({ color: INK, width: 1.6 })
@@ -220,6 +216,7 @@ export class PilotView {
     this.armL = arm();
     this.armR = arm();
     const hand = (): Graphics => new Graphics().circle(0, 0, 3.3).fill(SKIN).stroke({ color: INK, width: 1.6 })
+      .ellipse(-0.4, -0.9, 2, 1.4).fill('#c0ffca')
       .circle(-1.4, -2.4, 1.4).fill(SKIN).stroke({ color: INK, width: 1 });
     this.handL = hand();
     this.handR = hand();
@@ -247,6 +244,12 @@ export class PilotView {
     this.tipL.alpha = glow;
     this.tipR.alpha = glow;
 
+    // A turn brings one eye forward and foreshortens the other. The full gaze
+    // stays in the pupils, so the tongue, teeth and eyes always travel together.
+    const yaw = rm ? 0 : p.lookX;
+    this.face.position.set(yaw * 1.9, rm ? 0 : p.lookY * 1.25);
+    this.eyeL.root.scale.set(1 + yaw * 0.075);
+    this.eyeR.root.scale.set(1 - yaw * 0.075);
     this.eyeL.sync(p.eyes, p.lookX, p.lookY, p.spin);
     this.eyeR.sync(p.eyes, p.lookX, p.lookY, -p.spin * 1.3);
     this.scarfTail.rotation = p.scarfAngle;

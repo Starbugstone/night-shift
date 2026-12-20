@@ -97,7 +97,7 @@ export class Downwash {
   readonly air = new Container();
   readonly sea: SeaWake | null;
   private readonly cloud = new Container();
-  private readonly surfaces: { prop: PropDef; rx: number; ry: number; light: Glow }[] = [];
+  private readonly surfaces: { prop: PropDef; rx: number; ry: number; cos: number; sin: number; light: Glow }[] = [];
 
   constructor(private readonly map: DeepMap) {
     this.sea = map.theme === 'ship' || map.theme === 'pier' ? new SeaWake(map) : null;
@@ -111,7 +111,7 @@ export class Downwash {
       const { w, h } = propSize(p);
       if (Math.min(w, h) < 70) continue;
       const light = new Glow(spill, true).place(0, 0, Math.min(95, w * 0.51), Math.min(90, h * 0.51));
-      this.surfaces.push({ prop: p, rx: w * 0.36, ry: h * 0.36, light });
+      this.surfaces.push({ prop: p, rx: w * 0.36, ry: h * 0.36, cos: Math.cos(p.rot ?? 0), sin: Math.sin(p.rot ?? 0), light });
       this.air.addChild(light);
     }
   }
@@ -124,9 +124,13 @@ export class Downwash {
       const lap = t * 46 / span;
       this.cloud.position.set(lap % 1 * span - 300, this.map.h * ((0.75 + Math.floor(lap) * 0.39) % 1));
     }
-    for (const { prop, rx, ry, light } of this.surfaces) {
-      const px = prop.x + Math.max(-rx, Math.min(rx, x - prop.x));
-      const py = prop.y + Math.max(-ry, Math.min(ry, y - prop.y));
+    for (const { prop, rx, ry, cos, sin, light } of this.surfaces) {
+      // Clamp in the roof's own axes, including diagonal buildings and tree crowns.
+      const dx = x - prop.x, dy = y - prop.y;
+      const u = Math.max(-rx, Math.min(rx, dx * cos + dy * sin));
+      const v = Math.max(-ry, Math.min(ry, dy * cos - dx * sin));
+      const px = prop.x + u * cos - v * sin;
+      const py = prop.y + u * sin + v * cos;
       light.alpha = 0.36 * (1 - dawn * 0.5) * breeze(x - px, y - py);
       if (light.alpha > 0) light.position.set(px, py);
     }

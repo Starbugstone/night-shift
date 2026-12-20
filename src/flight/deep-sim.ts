@@ -59,7 +59,7 @@ export interface FlightState {
 export function newFlightState(porches: number, ambulances = 0, photographers = 0): FlightState {
   return {
     t: 0,
-    s: { x: 0, y: 0, vx: 0, vy: 0, stun: 0 },
+    s: { x: 0, y: 0, vx: 0, vy: 0, stun: 0, trimTime: 0 },
     sus: 0,
     cool: 0,
     porchArm: new Float64Array(porches),

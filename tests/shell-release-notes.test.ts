@@ -22,8 +22,8 @@ const fold = (s: string): string => s.replace(/\s+/g, ' ');
 const bullets = (s: string): number => s.split(' - ').length - 1;
 
 const NOTES = [
-  { lang: 'en', current: currentEn, notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset, films: 'Story films', dict: en },
-  { lang: 'fr', current: currentFr, notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset, films: 'Films de la saison', dict: fr },
+  { lang: 'en', current: currentEn, tips: 'Flying tips', notes: enNotes, saves: 'Saves', fixed: 'Fixed', reset: en.title.reset, films: 'Story films', dict: en },
+  { lang: 'fr', current: currentFr, tips: 'Conseils de pilotage', notes: frNotes, saves: 'Sauvegardes', fixed: 'Corrections', reset: fr.title.reset, films: 'Films de la saison', dict: fr },
 ] as const;
 
 const COUNT_WORDS: Readonly<Record<'en' | 'fr', readonly string[]>> = {
@@ -46,21 +46,21 @@ describe('the release notes match the game', () => {
     expect(text).toMatch(lang === 'en' ? /opened but not cleared now wait their turn; everything you cleared stays open/ : /ouverts mais pas encore réussis attendent maintenant leur tour ; tout ce que vous avez réussi reste ouvert/);
   });
 
-  it.each(NOTES)('$lang: the version line says the title follows the release label', ({ notes, current, fixed }) => {
+  it.each(NOTES)('$lang: the version line says the title follows the release label', ({ notes, current, fixed, tips }) => {
     const historical = section(notes, fixed);
     expect(historical).toContain('**v0.2**');
     expect(historical).not.toMatch(/version again|de nouveau la version/);
     expect(historical).toMatch(/automatically|automatiquement/);
     expect(current).toContain(`# Night Shift v${RELEASE_LABEL}`);
-    const text = section(current, fixed);
+    const text = section(current, tips);
     expect(text).toContain(`**v${RELEASE_LABEL}**`);
     expect(text).not.toMatch(/version again|de nouveau la version/);
     expect(text).toMatch(/automatically|automatiquement/);
   });
 
-  it('EN and FR list the same number of fixes', () => {
-    expect(bullets(section(currentEn, 'Fixed'))).toBeGreaterThan(0);
-    expect(bullets(section(currentFr, 'Corrections'))).toBe(bullets(section(currentEn, 'Fixed')));
+  it('EN and FR list the same number of flying tips and historical fixes', () => {
+    expect(bullets(section(currentEn, 'Flying tips'))).toBeGreaterThan(0);
+    expect(bullets(section(currentFr, 'Conseils de pilotage'))).toBe(bullets(section(currentEn, 'Flying tips')));
     expect(bullets(section(frNotes, 'Corrections'))).toBe(bullets(section(enNotes, 'Fixed')));
   });
 

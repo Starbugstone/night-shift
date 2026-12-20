@@ -63,6 +63,28 @@ it.each([30, 60, 120])('keeps the beam parked and settles a quick lift without a
   expect(sim.wake.bonks).toBe(0);
 });
 
+it.each([59, 90, 144])('holding on the beam brakes like release through fractional steps at %i Hz', hz => {
+  function stop(held: boolean) {
+    const sim = new AbductSimulation(ROOMS.farm_chimney, new Set(), { sfx() {} }, () => 0.5);
+    const b = sim.body;
+    const dt = 1 / hz;
+    for (let i = 0; i < hz * 2; i++) sim.update(dt);
+    const target = b.beamY - 235;
+    for (let i = 0; i < Math.round(hz * 0.6); i++) {
+      sim.pointAt(b.beamX, target, dt);
+      sim.update(dt);
+    }
+    const y = b.chestY;
+    for (let i = 0; i < hz / 2; i++) {
+      if (held) sim.pointAt(b.beamX, b.beamY, dt);
+      sim.update(dt);
+    }
+    expect(y - b.chestY).toBeLessThan(52);
+    return b.y;
+  }
+  expect(stop(true)).toEqual(stop(false));
+});
+
 it('a reversing torso receives no extra force even during a sustained fast lift', () => {
   const a = suspended('doyle');
   const b = suspended('doyle');

@@ -378,6 +378,7 @@ export class AbductSimulation {
         this.step();
       }
     }
+    this.body.endPullFrame();
   }
 
   result(aborted = false): AbductResult {

@@ -25,7 +25,7 @@ const LIFT_RANGE = 100;
 /** Slack (px) round a collider for a bonk to count as landing on it. */
 const BONK_SLACK = 4;
 
-const context = { assets: { get: () => undefined }, reducedMotion: false } as unknown as GameContext;
+const context = { time: 0, assets: { get: () => undefined }, reducedMotion: false } as unknown as GameContext;
 
 /** Room furniture and specimen parts, the art this guard measures. */
 const SVG = import.meta.glob(['../public/art/room/*.svg', '../public/art/human/*.svg'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

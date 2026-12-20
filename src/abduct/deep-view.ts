@@ -853,7 +853,7 @@ export class DeepAbductView implements SceneView {
         fx.burst(P_SPARK, x, y, 4, 170, 320, 0.24, 3, PC.white, 0, 3);
       }
     }
-    this.response.sync(body, dt, sim.elapsed, rm, fx);
+    this.response.sync(sim, dt, rm, fx);
     this.stage.burst(fx, rm);
     if (this.lastWake !== sim.wakeSeq) {
       this.lastWake = sim.wakeSeq;

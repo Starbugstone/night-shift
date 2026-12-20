@@ -21,6 +21,7 @@ import { TAU, paintedSprite } from './world';
 import { dashedArc, ProgressArc } from './tells';
 import { hullTexture, LAMP_RING, ornamentTexture } from './saucer-paint';
 import type { FlightState } from '../deep-sim';
+import { paintCockpit, paintDeckLight, paintGlass, paintGlint, paintSkirt } from './saucer-depth';
 import { SaucerTrail } from './saucer-trail';
 import { ORNAMENT_SIZE, STOCK_LOOK } from '../../levels/cosmetics';
 
@@ -28,16 +29,13 @@ const SIZE = FLIGHT_HUD.saucer;
 const SHIELD_R = SIZE / 2 + 15;
 const RIM_COUNT = 10;
 /** The cockpit sits a little above the hull's centre (where the art draws its dome). */
-const DOME_Y = -6;
+const DOME_Y = -12;
 const COLLAR_R = DOME_R + 6;
 /** Rim lamps: radius and y offset, matching the art's lamp ring. */
 const LAMP_R = SIZE * LAMP_RING.r;
 const LAMP_Y = SIZE * LAMP_RING.y;
-/**
- * v0.2 helpers & bay: where an ornament sits on the hull (upright, on the rim's top right). Council R10 (Fable): about
- * 5 px further out since the dome rose and the antennae curve outward, so the toaster no longer hides the right bobble.
- */
-const ORNAMENT_AT = { x: SIZE * 0.33, y: -SIZE * 0.33 } as const;
+/** Stand ornaments on the projected rim, clear of the right antenna even during a turn. */
+const ORNAMENT_X = SIZE * 0.39;
 
 export class SaucerView {
   readonly root = new Container();
@@ -63,7 +61,9 @@ export class SaucerView {
   private readonly hull = new Container();
   private readonly rim: Glow[] = [];
   private readonly lamps: Graphics[] = [];
-  private readonly sheen: Sprite;
+  private readonly deck = new Container({ label: 'saucer-deck' });
+  private readonly skirt = paintedSprite('saucer|skirt', SIZE, SIZE, paintSkirt);
+  private readonly glint = paintedSprite('saucer|glint', 30, 36, paintGlint);
   private readonly bonk = new Glow(glowTexture(GLOW.amber), true);
   private readonly shield = new Container();
   private readonly shieldHalo = new Glow(glowTexture(GLOW.mint), true);
@@ -79,32 +79,35 @@ export class SaucerView {
   constructor(private readonly assets: Assets, look: SaucerLook = STOCK_LOOK) {
     this.body.label = 'saucer-body';
     this.brake.label = 'saucer-brake';
+    this.bonk.label = 'saucer-stun';
     // the art paints its own lamp housings; a painted hull gets small bulbs (see `wear`)
     this.hullSprite.anchor.set(0.5);
-    this.hull.addChild(this.hullSprite);
+    this.deck.addChild(this.hullSprite);
     for (let i = 0; i < RIM_COUNT; i++) {
       const a = -Math.PI / 2 + i * TAU / RIM_COUNT;
       const x = Math.cos(a) * LAMP_R;
       const y = Math.sin(a) * LAMP_R + LAMP_Y;
       const lamp = new Graphics().circle(x, y, 3.1).fill(0xffffff).stroke({ color: C.ink, width: 1.5 });
       this.lamps.push(lamp);
-      this.hull.addChild(lamp);
+      this.deck.addChild(lamp);
       const light = new Glow(glowTexture(i % 2 === 0 ? GLOW.amber : GLOW.mint), true).place(x, y, 11);
       this.rim.push(light);
-      this.hull.addChild(light);
+      this.deck.addChild(light);
     }
-    // moonlight catching the top-left of the rim, then the cockpit: its dark well covers whatever
-    // the hull art painted in the dome, Zib sits in it, and the glass goes over him
-    this.sheen = paintedSprite('saucer|sheen', SIZE, SIZE, paintSheen);
-    this.sheen.blendMode = 'add';
+    this.deck.addChild(paintedSprite('saucer|deck-light', SIZE, SIZE, paintDeckLight));
+    this.deck.y = 6;
+    this.canopy.label = 'saucer-canopy';
+    this.skirt.label = 'saucer-skirt';
+    this.glint.label = 'saucer-glint';
     const cockpit = paintedSprite('saucer|cockpit', COLLAR_R * 2 + 4, COLLAR_R * 2 + 4, paintCockpit);
     const glass = paintedSprite('saucer|glass', DOME_R * 2 + 2, DOME_R * 2 + 2, paintGlass);
     cockpit.y = glass.y = this.pilotView.root.y = DOME_Y;
-    this.pilotView.root.scale.set(1.12);
+    this.pilotView.root.scale.set(1.18);
     this.ornament.anchor.set(0.5);
-    this.ornament.position.set(ORNAMENT_AT.x, ORNAMENT_AT.y);
-    this.canopy.addChild(cockpit, this.pilotView.root, glass);
-    this.hull.addChild(this.sheen, this.canopy, this.ornament, this.bonk);
+    this.ornament.label = 'saucer-ornament';
+    this.ornament.x = ORNAMENT_X;
+    this.canopy.addChild(cockpit, this.pilotView.root, glass, this.glint);
+    this.hull.addChild(this.skirt, this.deck, this.canopy, this.ornament, this.bonk);
     this.squash.addChild(this.hull);
     this.body.addChild(this.squash);
     this.shield.addChild(this.shieldHalo, new Graphics().circle(0, 0, SHIELD_R)
@@ -175,7 +178,13 @@ export class SaucerView {
       this.bankY += (clamp((s.vy - inp.vy) / dv, -1, 1) - this.bankY) * follow;
       this.braking += (clamp(loss / dv, 0, 1) - this.braking) * follow;
     }
-    this.canopy.position.set(this.bankX * 3, this.bankY * 3);
+    // The high dome leans into the turn. The lower engine and the sky reflection
+    // slide the other way. Only tilt the deck so the pilot stays round.
+    this.deck.scale.y = 0.57 + this.bankY * 0.065;
+    this.ornament.y = this.deck.y - 27 * this.deck.scale.y - ORNAMENT_SIZE * 0.36;
+    this.skirt.position.set(-this.bankX * 2, 1 + this.bankY * 4);
+    this.canopy.position.set(this.bankX * 4, this.bankY * 3);
+    this.glint.position.set(-24 - this.bankX * 2, DOME_Y - 13 - this.bankY * 3);
     this.brake.rotation = heading;
     this.brake.place(Math.cos(heading) * 55, Math.sin(heading) * 55, 24, 39, this.braking * speed);
     // engine halo: a soft mint ring that swells with speed and breathes while hovering
@@ -195,13 +204,13 @@ export class SaucerView {
     const recoil = rm ? 0 : this.bonkT * Math.sin((1 - this.bonkT) * TAU) * (2 + 6 * power);
     this.body.x = (impact?.bumpNx ?? 0) * recoil;
     this.body.y = (impact?.bumpNy ?? 0) * recoil - bob * 3 * hover;
-    this.body.rotation = rm ? 0 : wobble * 0.3 + this.bankX * 0.13 + recoil * 0.035;
+    this.body.rotation = rm ? 0 : wobble * 0.3 + this.bankX * 0.13 + recoil * (impact?.bumpNx ?? 0) * 0.035;
     this.body.alpha = ghost > 0 ? rm ? 0.75 : 0.72 + 0.14 * Math.sin(t * 9) : 1;
     this.squash.rotation = heading;
     this.squash.scale.set((1 - 0.14 * speed + this.braking * 0.1) * scale, (1 + 0.04 * speed) * scale);
     this.hull.rotation = -heading;
-    this.bonk.place(0, 0, SIZE * 0.55, SIZE * 0.55, this.bonkT * 0.6);
-    this.sheen.alpha = 0.7 + (rm ? 0 : 0.2 * Math.sin(t * 1.3));
+    // Keep the warning lit until control returns, even once the kick has settled.
+    this.bonk.place(0, 0, SIZE * 0.55, SIZE * 0.55, s.stun > 0 ? 0.25 + this.bonkT * 0.35 : 0);
     const head = rm ? -1 : Math.floor(t * (locking ? 26 : 9)) % RIM_COUNT;
     for (let i = 0; i < RIM_COUNT; i++) {
       const back = head < 0 ? (i % 2 === 0 ? 0 : 2) : (head - i + RIM_COUNT) % RIM_COUNT;
@@ -225,88 +234,6 @@ export class SaucerView {
     if (locking) inp.phase = 'locking';
     this.pilotView.sync(this.pilot.update(dt, inp, rm), t, rm);
   }
-}
-
-/** Additive moonlight along the top-left of the rim, plus a fainter bounce on the far side. */
-function paintSheen(g: CanvasRenderingContext2D, w: number): void {
-  const r = w / 2 - 4.5;
-  g.lineCap = 'round';
-  const arc = (a0: number, a1: number, width: number, color: string): void => {
-    g.beginPath();
-    g.arc(0, 0, r, a0, a1);
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.stroke();
-  };
-  arc(Math.PI * 1.02, Math.PI * 1.42, 4, 'rgba(216,255,235,0.5)');
-  arc(Math.PI * 1.1, Math.PI * 1.32, 2, 'rgba(255,255,255,0.75)');
-  arc(Math.PI * 0.12, Math.PI * 0.36, 2.5, 'rgba(124,255,203,0.3)');
-}
-
-/** The cockpit well: a raised collar and a dark interior with a little dashboard. */
-function paintCockpit(g: CanvasRenderingContext2D): void {
-  const R = COLLAR_R;
-  const collar = g.createLinearGradient(-R, -R, R, R);
-  collar.addColorStop(0, '#7cc9b0');
-  collar.addColorStop(1, '#2f6467');
-  g.beginPath();
-  g.arc(0, 0, R, 0, TAU);
-  g.fillStyle = collar;
-  g.fill();
-  g.strokeStyle = C.ink;
-  g.lineWidth = 3;
-  g.stroke();
-  const well = g.createRadialGradient(0, -DOME_R * 0.3, DOME_R * 0.2, 0, 0, DOME_R);
-  well.addColorStop(0, '#2c5f63');
-  well.addColorStop(1, '#10282f');
-  g.beginPath();
-  g.arc(0, 0, DOME_R, 0, TAU);
-  g.fillStyle = well;
-  g.fill();
-  g.strokeStyle = C.ink;
-  g.lineWidth = 2;
-  g.stroke();
-  // dashboard along the bottom of the well, with a few lit buttons
-  g.save();
-  g.beginPath();
-  g.arc(0, 0, DOME_R - 1, 0, TAU);
-  g.clip();
-  g.fillStyle = '#1b2f45';
-  g.fillRect(-DOME_R, DOME_R * 0.55, DOME_R * 2, DOME_R);
-  g.fillStyle = '#2d4664';
-  g.fillRect(-DOME_R, DOME_R * 0.55, DOME_R * 2, 2);
-  const dots: [number, string][] = [[-17, '#FFD27A'], [-12, '#7CFFCB'], [12, '#FF5D73'], [17, '#7CFFCB']];
-  for (const [x, c] of dots) {
-    g.beginPath();
-    g.arc(x, DOME_R * 0.72, 1.6, 0, TAU);
-    g.fillStyle = c;
-    g.fill();
-  }
-  g.restore();
-}
-
-/** Cockpit glass: a faint mint tint thickening to the edge, a bright curved highlight and a glint. */
-function paintGlass(g: CanvasRenderingContext2D): void {
-  const R = DOME_R;
-  const tint = g.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.2, 0, 0, R);
-  tint.addColorStop(0, 'rgba(124,255,203,0.03)');
-  tint.addColorStop(0.75, 'rgba(124,255,203,0.1)');
-  tint.addColorStop(1, 'rgba(160,255,220,0.32)');
-  g.beginPath();
-  g.arc(0, 0, R, 0, TAU);
-  g.fillStyle = tint;
-  g.fill();
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(0, 0, R * 0.92, Math.PI * 1.08, Math.PI * 1.31);
-  g.strokeStyle = 'rgba(255,255,255,0.6)';
-  g.lineWidth = 3.5;
-  g.stroke();
-  g.beginPath();
-  g.arc(0, 0, R, 0, TAU);
-  g.strokeStyle = 'rgba(216,255,235,0.55)';
-  g.lineWidth = 1.2;
-  g.stroke();
 }
 
 const ROUTE = { size: 19, weight: 800, color: C.mint, align: 'left' } as const;
