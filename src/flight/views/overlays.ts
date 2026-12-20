@@ -72,8 +72,9 @@ export class ZibBubble {
   private height = CARD_MIN_H;
 
   constructor(assets: Assets) {
-    this.portrait = paintedSprite('zib-portrait', 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 0, false));
-    this.blink = paintedSprite('zib-blink', 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 2.6, true));
+    const suffix = assets.get('ui/zib_portrait') ? '' : '|fallback';
+    this.portrait = paintedSprite('zib-portrait' + suffix, 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 0, false));
+    this.blink = paintedSprite('zib-blink' + suffix, 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 2.6, true));
     this.panic = artSprite(assets, 'ui/zib_panic', 84, 84);
     this.root.addChild(this.card, this.words, this.portrait, this.blink);
     if (this.panic) this.root.addChild(this.panic);

@@ -1,9 +1,14 @@
 // Boot must make no failing request: every file the asset loader asks for exists in public/art.
 // Keys with only a procedural painter (PROCEDURAL_ART) stay out of the preload list; once their SVG
 // lands they must go back in. Production showed nine 404s at boot before this guard (v0.2 council).
-import { Container } from 'pixi.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import './pixi-headless';
+import { Container, Sprite } from 'pixi.js';
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ART, PRELOAD_ART, PROCEDURAL_ART } from '../src/art-manifest';
+import { createAbductScene } from '../src/abduct';
+import { type GameContext, VIEW_H, VIEW_W } from '../src/contracts';
+import { P_RING, Particles } from '../src/core/fx';
+import { ZibBubble } from '../src/flight/views/overlays';
 import pack from 'virtual:night-shift-art';
 import { LEVELS } from '../src/levels/levels';
 import { LoadingScene } from '../src/ui/loading';
@@ -37,6 +42,13 @@ const hasFile = (key: string): boolean => FILES.has(`${key}.svg`);
 /** A Canvas 2D stand-in that accepts every call and property write. */
 const fakeContext = (): CanvasRenderingContext2D =>
   new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D;
+
+function roomContext(assets: GameContext['assets']): GameContext {
+  return {
+    pointer: { x: 270, y: 480, down: false, pressed: false, released: false },
+    assets, audio: { sfx() {} }, upgrades: new Set(), firstPlay: false, reducedMotion: true, time: 0,
+  };
+}
 
 describe('art preload', () => {
   const realImage = (globalThis as { Image?: unknown }).Image;
@@ -161,6 +173,63 @@ describe('art preload', () => {
     expect(builds).toEqual([0, 2]);
     wrapper.destroy();
     room.destroy();
+  });
+
+  it.each(ROOM_ENTRIES.filter(([, room]) => !room.interior))('%s replaces the cached backdrop when its art arrives', (roomId, room) => {
+    const assets = new AssetLoader('/base/');
+    const ctx = roomContext(assets);
+    const scenes = new SceneManager(ctx.pointer, () => true, new Container());
+    const scene = createAbductScene(ctx, { levelId: 'headless', roomId }, () => {});
+    scenes.watchLateArt(assets);
+    scenes.go('abduct', () => scene, true);
+    const backdrop = () => {
+      const sprite = scene.view.children.find(c => c instanceof Sprite && c.width === VIEW_W && c.height === VIEW_H);
+      assert.instanceOf(sprite, Sprite);
+      return sprite.texture;
+    };
+    const before = backdrop();
+    images[PRELOAD_ART.indexOf(room.backdrop)]!.onload!();
+    scenes.update(0.3);
+    expect(backdrop()).not.toBe(before);
+    scene.dispose?.();
+  });
+
+  it('updates both frames of Zib’s speech portrait after a stall', () => {
+    const assets = new AssetLoader('/base/');
+    const portraits = () => {
+      const { root } = new ZibBubble(assets);
+      const textures = root.children.filter(c => c instanceof Sprite).map(s => s.texture);
+      root.destroy({ children: true });
+      return textures;
+    };
+    const before = portraits();
+    expect(before).toHaveLength(2);
+    images[PRELOAD_ART.indexOf('ui/zib_portrait')]!.onload!();
+    const after = portraits();
+    expect(after).toHaveLength(2);
+    for (const texture of after) expect(before).not.toContain(texture);
+  });
+
+  it('never signals old collisions, pickups or wake events again when a room is rebuilt', () => {
+    const spawn = vi.spyOn(Particles.prototype, 'spawn');
+    try {
+      for (const [roomId] of ROOM_ENTRIES) {
+        const ctx = roomContext({ get: () => undefined });
+        const scene = createAbductScene(ctx, { levelId: 'headless', roomId }, () => {});
+        const sim = scene.debug;
+        sim.bonkSeq = sim.wakeSeq = sim.itemSeq = sim.catSeq = 1;
+        spawn.mockClear();
+        void scene.view;
+        scene.render();
+        expect(spawn.mock.calls.filter(([kind]) => kind === P_RING), roomId).toHaveLength(0);
+        sim.wakeSeq++;
+        scene.render();
+        expect(spawn.mock.calls.filter(([kind]) => kind === P_RING), roomId).toHaveLength(1);
+        scene.dispose?.();
+      }
+    } finally {
+      spawn.mockRestore();
+    }
   });
 
   it('never draws filenames as room labels when an illustration is unavailable', () => {

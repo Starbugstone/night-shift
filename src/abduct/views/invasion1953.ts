@@ -8,9 +8,8 @@ const LIFE = 1.45;
 export class BiscuitDrops {
   readonly root = new Container();
   private readonly drops: { sprite: Container; born: number; x: number; y: number; vx: number }[];
-  private lastBonk = 0;
 
-  constructor(assets: Assets) {
+  constructor(assets: Assets, private lastBonk: number) {
     this.drops = Array.from({ length: COUNT }, () => {
       const sprite = artSprite(assets, 'room/invasion_biscuit') ?? new Graphics()
         .roundRect(-10, -6, 20, 12, 4).fill('#daa76e').stroke({ color: '#69475b', width: 2 })

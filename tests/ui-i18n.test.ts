@@ -138,11 +138,12 @@ describe('game data is covered', () => {
     // Only a leading adjective describes the entrance itself. In « porte · détour plus sûr »,
     // « sûr » describes the detour. Keep both genders covered when new routes use these words.
     const feminine = /^(?:Aération|Arche|Baie|Bouche|Cage|Chambre|Cheminée|Descente|Entrée|Fenêtre|Galerie|Goulotte|Imposte|Lucarne|Mezzanine|Portes?|Tour|Trappe|Verrière)(?!\p{L})/u;
-    const masculine = /^(?:Accès|Auvent|Balcon|Conduit|Escalier|Grenier|Guichet|Hublot|Héliport|Pont|Quai|Rabat|Store|Toit|Trou|Tunnel|Vide-linge)(?!\p{L})/u;
+    const masculine = /^(?:Accès|Auvent|Balcon|Combles|Conduit|Escalier|Grenier|Guichet|Hublot|Héliport|Pont|Quai|Rabat|Store|Toit|Trou|Tunnel|Vide-linge)(?!\p{L})/u;
     for (const id of Object.keys(ROOMS) as (keyof typeof ROOMS)[]) {
       const { route, difficulty } = fr.routes[id];
-      if (feminine.test(route)) expect(difficulty, id).not.toMatch(/^(?:court|long|plein|inondé|(?:rapide et )?risqué)(?!\p{L})/u);
-      if (masculine.test(route)) expect(difficulty, id).not.toMatch(/^(?:courte|longue|pleine|inondée|(?:rapide et )?risquée)(?!\p{L})/u);
+      expect(feminine.test(route) || masculine.test(route), `Add the gender of « ${route} » for ${id}`).toBe(true);
+      if (feminine.test(route)) expect(difficulty, id).not.toMatch(/^(?:court|long|plein|inondé|(?:rapides? et )?risqué)s?(?!\p{L})/u);
+      if (masculine.test(route)) expect(difficulty, id).not.toMatch(/^(?:courte|longue|pleine|inondée|(?:rapides? et )?risquée)s?(?!\p{L})/u);
     }
     for (const [item, lines] of Object.entries(fr.souvenirs.items)) {
       for (const line of lines.missed) {

@@ -4,7 +4,7 @@
 // stage: the L1 and L2 rooms.
 import { Container, FillGradient, Graphics, type Sprite } from 'pixi.js';
 import { ART } from '../../art-manifest';
-import { VIEW_H, VIEW_W, type Assets, type GameContext } from '../../contracts';
+import { VIEW_H, VIEW_W, type GameContext } from '../../contracts';
 import { GLOW, PC, P_RING, P_STAR, type Particles, clamp01, easeOutBack } from '../../core/fx';
 import { Glow, ScreenTint, glowTexture, lightTexture } from '../../core/gfx/glow';
 import { onGraphicsRestore, repaintGradient } from '../../core/gfx/restore';
@@ -199,8 +199,7 @@ export class ExitFrame {
   }
 }
 
-function paintBackdrop(g: CanvasRenderingContext2D, room: Room, assets: Assets): void {
-  const image = assets.get(room.backdrop);
+function paintBackdrop(g: CanvasRenderingContext2D, room: Room, image: HTMLImageElement | undefined): void {
   if (image) g.drawImage(image, 0, 0, VIEW_W, VIEW_H);
   else {
     g.fillStyle = room.human === 'doyle' ? '#2c233f' : '#232c45';
@@ -275,9 +274,10 @@ export class RoomFixtures {
   /** Where the sign hangs now, for its rim's fade (`fitSwing`). */
   private readonly signArea: Area = { x: 0, y: 0, w: 0, h: 0 };
   private readonly chains: Segment[] = [];
-  private seenCat = 0;
+  private seenCat: number;
 
   constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, rims: SolidRims) {
+    this.seenCat = sim.catSeq;
     const { room } = sim;
     const root = this.root;
     const local = (key: string, x: number, y: number, w: number, h: number): RoomSprite => ({ key, x, y, w, h });
@@ -460,8 +460,9 @@ export class SingleScreenStage implements RoomStage {
 
   constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, private readonly p: RoomPieces) {
     const { room } = sim;
-    const { assets } = ctx;
-    this.backdrop = bitmap(room.backdrop, 0, 0, VIEW_W, VIEW_H, g => paintBackdrop(g, room, assets));
+    // Read before consulting the texture cache so even a cached fallback registers a miss.
+    const image = ctx.assets.get(room.backdrop);
+    this.backdrop = bitmap(image ? room.backdrop : room.backdrop + '|fallback', 0, 0, VIEW_W, VIEW_H, g => paintBackdrop(g, room, image));
     this.exit = new ExitFrame(sim);
     this.beam = new EmitterBeam(sim.emitterX);
     this.saucer = new RoomSaucer(sim.emitterX);

@@ -558,7 +558,7 @@ class BuildingStage implements RoomStage {
       }
     }
     world.addChild(this.swell.world);
-    this.biscuits = sim.room.human === 'collier' ? new BiscuitDrops(ctx.assets) : null;
+    this.biscuits = sim.room.human === 'collier' ? new BiscuitDrops(ctx.assets, sim.bonkSeq) : null;
     if (this.biscuits) world.addChild(this.biscuits.root);
     for (const view of this.sleepers) world.addChild(view.root);
     world.addChild(this.beam.root);
@@ -719,14 +719,14 @@ export class DeepAbductView implements SceneView {
   private readonly failure: FailureView;
   private readonly hud: DeepHud;
   private lastTime = -1;
-  private lastBonk = 0;
-  private lastItem = 0;
+  private lastBonk: number;
+  private lastItem: number;
   private popAge = 0;
   private popX = 0;
   private popY = 0;
   private popLabel = '';
-  private lastWake = 0;
-  private wasDelivered = false;
+  private lastWake: number;
+  private wasDelivered: boolean;
   private squash = 0;
   private meterFlash = 0;
   private wakeAge = 0;
@@ -734,6 +734,11 @@ export class DeepAbductView implements SceneView {
 
   constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, private readonly input: AbductViewInput) {
     const { assets } = ctx;
+    // A view rebuilt for late art must only signal events that happen from here on.
+    this.lastBonk = sim.bonkSeq;
+    this.lastItem = sim.itemSeq;
+    this.lastWake = sim.wakeSeq;
+    this.wasDelivered = sim.delivered;
     const look = this.look = sim.interior ? LOOKS.building : LOOKS.single;
     this.specimen = sim.body.plan.kind === 'dolphin' ? new DolphinArt(ctx, sim.wet) : new HumanArt(sim.room.human, ctx);
     this.item = sim.interior ? prop(assets, sim.room.item.sprite) : art(ctx, sim.room.item.sprite.key, 0, 0, sim.room.item.sprite.w, sim.room.item.sprite.h);
