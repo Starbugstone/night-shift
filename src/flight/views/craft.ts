@@ -8,7 +8,7 @@ import { panelPath } from '../../core/gfx/shapes';
 import { Label, measure } from '../../core/gfx/text';
 import { tr } from '../../i18n';
 import { Pilot, newPilotInput, type PilotPhase } from '../pilot';
-import { DOME_R, PilotView } from '../pilot-view';
+import { PilotView } from '../pilot-view';
 import type { EntryDef } from '../../levels/types';
 import { routeAdvice } from '../../levels/route-advice';
 import { HUD_ROW } from '../../ui/hud';
@@ -21,7 +21,7 @@ import { TAU, paintedSprite } from './world';
 import { dashedArc, ProgressArc } from './tells';
 import { hullTexture, LAMP_RING, ornamentTexture } from './saucer-paint';
 import type { FlightState } from '../deep-sim';
-import { paintCockpit, paintDeckLight, paintGlass, paintGlint, paintSkirt } from './saucer-depth';
+import { CANOPY_SIZE, paintCockpit, paintDeckLight, paintGlass, paintGlint, paintSkirt } from './saucer-depth';
 import { SaucerTrail } from './saucer-trail';
 import { ORNAMENT_SIZE, STOCK_LOOK } from '../../levels/cosmetics';
 
@@ -30,7 +30,6 @@ const SHIELD_R = SIZE / 2 + 15;
 const RIM_COUNT = 10;
 /** The cockpit sits a little above the hull's centre (where the art draws its dome). */
 const DOME_Y = -12;
-const COLLAR_R = DOME_R + 6;
 /** Rim lamps: radius and y offset, matching the art's lamp ring. */
 const LAMP_R = SIZE * LAMP_RING.r;
 const LAMP_Y = SIZE * LAMP_RING.y;
@@ -99,10 +98,10 @@ export class SaucerView {
     this.canopy.label = 'saucer-canopy';
     this.skirt.label = 'saucer-skirt';
     this.glint.label = 'saucer-glint';
-    const cockpit = paintedSprite('saucer|cockpit', COLLAR_R * 2 + 4, COLLAR_R * 2 + 4, paintCockpit);
-    const glass = paintedSprite('saucer|glass', DOME_R * 2 + 2, DOME_R * 2 + 2, paintGlass);
+    const cockpit = paintedSprite('saucer|cockpit', CANOPY_SIZE, CANOPY_SIZE, paintCockpit);
+    const glass = paintedSprite('saucer|glass', CANOPY_SIZE, CANOPY_SIZE, paintGlass);
     cockpit.y = glass.y = this.pilotView.root.y = DOME_Y;
-    this.pilotView.root.scale.set(1.18);
+    this.pilotView.root.scale.set(1.1);
     this.ornament.anchor.set(0.5);
     this.ornament.label = 'saucer-ornament';
     this.ornament.x = ORNAMENT_X;
@@ -184,7 +183,7 @@ export class SaucerView {
     this.ornament.y = this.deck.y - 27 * this.deck.scale.y - ORNAMENT_SIZE * 0.36;
     this.skirt.position.set(-this.bankX * 2, 1 + this.bankY * 4);
     this.canopy.position.set(this.bankX * 4, this.bankY * 3);
-    this.glint.position.set(-24 - this.bankX * 2, DOME_Y - 13 - this.bankY * 3);
+    this.glint.position.set(-29 - this.bankX * 2, DOME_Y - 5 - this.bankY * 2);
     this.brake.rotation = heading;
     this.brake.place(Math.cos(heading) * 55, Math.sin(heading) * 55, 24, 39, this.braking * speed);
     // engine halo: a soft mint ring that swells with speed and breathes while hovering

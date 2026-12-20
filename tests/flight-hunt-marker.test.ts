@@ -472,7 +472,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
       (mark as { art: HuntMark['art'] }).art = { key: 'room/coffee_mug', w: 30, h: 30 };
     };
     expect(checkHunt(FARM, scratch, { mark: other }).some((b) => /does not show room\/prize_marrow/.test(b))).toBe(true);
-  });
+  }, SIM_BUDGET);
 
   it('mutation: the badge drawn above the detectors fails', () => {
     const lift = (view: Container): void => {
@@ -480,7 +480,7 @@ describe('the hunt marker: a badge with the souvenir and sparkles in the tell la
       layer.parent!.addChild(layer);
     };
     for (const hunt of [FARM, DEEP]) expect(checkHunt(hunt, scratch, { view: lift }).some((b) => /above a detector layer/.test(b)), hunt.label).toBe(true);
-  });
+  }, SIM_BUDGET);
 
   it('mutation: a badge the route pills do not keep off fails', () => {
     // the badge moved onto its ring's pill: the pill must give way, as it does for a ring

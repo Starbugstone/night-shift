@@ -1,4 +1,6 @@
 import './pixi-headless';
+import { DOMAdapter } from 'pixi.js';
+import { paintCockpit, paintGlass } from '../src/flight/views/saucer-depth';
 import { expect, it } from 'vitest';
 import { copyFlightState, newFlightState, stepFlight } from '../src/flight/deep-sim';
 import { HazardField } from '../src/flight/hazards';
@@ -200,4 +202,19 @@ it('seats every ornament on the projected rim, clear of the pilot', () => {
     expect(Math.hypot(ornament.x, y)).toBeLessThan(58);
   }
   view.root.destroy({ children: true });
+});
+
+it('both glass and cockpit meet a shallow deck sill below a half-dome roof', () => {
+  for (const paint of [paintCockpit, paintGlass]) {
+    const g = DOMAdapter.get().createCanvas().getContext('2d')! as CanvasRenderingContext2D;
+    const curves: Parameters<typeof g.ellipse>[] = [];
+    g.ellipse = (...args) => { curves.push(args); };
+    paint(g);
+    const [x, y, radius, height, , start, end] = curves[0]!;
+    const [cx, cy, width, lip] = curves[1]!;
+    expect(end - start).toBeCloseTo(Math.PI);
+    expect([cx, cy, width]).toEqual([x, y, radius]);
+    expect(lip).toBeLessThan(height / 4);
+    expect(radius * 2).toBeGreaterThan(1.4 * (height + lip));
+  }
 });

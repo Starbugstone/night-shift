@@ -1,7 +1,13 @@
 // Orthographic layers for the saucer. Only the horizontal deck is foreshortened.
 // The raised cupola, the pilot and the engine under the lip each have their own depth.
 import { C } from '../../ui/theme';
-import { DOME_R } from '../pilot-view';
+// The arched roof ends at the deck. Only the shallow near edge of the sill
+// runs below that line. The foreground sill hides the bottom of the dashboard.
+const R = 41;
+const BASE = 20;
+const HEIGHT = 49;
+const LIP = 7;
+export const CANOPY_SIZE = (R + 4) * 2;
 
 const TAU = Math.PI * 2;
 type Pen = CanvasRenderingContext2D;
@@ -67,38 +73,54 @@ export function paintDeckLight(g: Pen, w: number): void {
   g.stroke();
 }
 
-/** The capsule sits proud of the deck on a bevelled chrome collar. */
-export function paintCockpit(g: Pen): void {
-  const r = DOME_R;
-  disc(g, 0, 16, r + 5, 20, metal(g, r + 5), 2.6);
-  const well = g.createRadialGradient(-8, -9, 3, 0, 0, r);
-  well.addColorStop(0, '#568e9d');
-  well.addColorStop(0.68, '#204260');
-  well.addColorStop(0.94, '#0f172f');
-  well.addColorStop(1, '#35516d');
-  disc(g, 0, 0, r, r, well, 3);
-  disc(g, 3, 2, 24, 25, 'rgba(8,13,38,0.45)');
+function dome(g: Pen): void {
+  g.beginPath();
+  g.ellipse(0, BASE, R, HEIGHT, 0, Math.PI, TAU);
+  g.ellipse(0, BASE, R, LIP, 0, 0, Math.PI);
+  g.closePath();
 }
 
-/** Fresnel edge and soft reflected sky. The clear centre leaves all of Zib's expressions readable. */
+export function paintCockpit(g: Pen): void {
+  const well = g.createLinearGradient(0, BASE - HEIGHT, 0, BASE);
+  well.addColorStop(0, '#4b98b0');
+  well.addColorStop(0.52, '#244c6a');
+  well.addColorStop(1, '#101632');
+  dome(g);
+  g.fillStyle = well;
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = C.ink;
+  g.stroke();
+  disc(g, 3, 5, 23, 21, 'rgba(8,13,38,0.42)');
+}
+
 export function paintGlass(g: Pen): void {
-  const r = DOME_R;
-  const tint = g.createRadialGradient(-4, -6, 12, 0, 0, r);
+  const tint = g.createRadialGradient(-4, 5, 14, 0, 10, R);
   tint.addColorStop(0, 'rgba(120,240,255,0)');
-  tint.addColorStop(0.5, 'rgba(110,225,250,0.04)');
-  tint.addColorStop(0.84, 'rgba(94,205,252,0.22)');
-  tint.addColorStop(1, 'rgba(168,255,239,0.62)');
-  disc(g, 0, 0, r, r, tint);
+  tint.addColorStop(0.62, 'rgba(110,225,250,0.08)');
+  tint.addColorStop(1, 'rgba(168,255,239,0.56)');
+  dome(g);
+  g.fillStyle = tint;
+  g.fill();
+  g.beginPath();
+  g.ellipse(0, BASE, R - 1, HEIGHT - 1, 0, Math.PI, TAU);
+  g.strokeStyle = '#c1f8ff';
+  g.lineWidth = 1.8;
+  g.stroke();
   g.lineCap = 'round';
   g.beginPath();
-  g.arc(0, 0, r - 0.5, Math.PI * 0.92, Math.PI * 1.91);
-  g.strokeStyle = '#c1f8ff';
-  g.lineWidth = 1.6;
+  g.ellipse(0, BASE, R - 5, HEIGHT - 5, 0, Math.PI * 1.72, Math.PI * 1.94);
+  g.strokeStyle = 'rgba(151,227,255,0.52)';
+  g.lineWidth = 3;
   g.stroke();
   g.beginPath();
-  g.arc(0, 0, r - 4, Math.PI * 1.74, Math.PI * 2.12);
-  g.strokeStyle = 'rgba(151,227,255,0.46)';
-  g.lineWidth = 3;
+  g.ellipse(0, BASE, R + 1, LIP, 0, 0, Math.PI);
+  g.ellipse(0, BASE + 5, R + 1, LIP + 4, 0, Math.PI, 0, true);
+  g.closePath();
+  g.fillStyle = metal(g, R);
+  g.fill();
+  g.strokeStyle = C.ink;
+  g.lineWidth = 2;
   g.stroke();
 }
 

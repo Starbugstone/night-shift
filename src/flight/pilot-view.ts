@@ -1,15 +1,12 @@
 // Zib in the cockpit, drawn from primitives (no art needed) and animated from `Pilot`
 // (src/flight/pilot.ts). Built once; `sync` only moves, rotates, scales and toggles. Local
-// coordinates have the dome's centre at the origin and fit inside the glass (radius DOME_R).
+// coordinates are relative to the centre of the windshield.
 import { Container, Graphics } from 'pixi.js';
 import { GLOW, glowTexture, Glow } from '../core/gfx/glow';
 import { batched } from '../core/gfx/shapes';
 import { C } from '../ui/theme';
 import { pilotEye, pilotHead } from './pilot-paint';
 import type { Pilot, PilotEyes, PilotMouth } from './pilot';
-
-/** Radius of the cockpit glass the pilot sits under. */
-export const DOME_R = 33;
 
 const SKIN = '#76d3b0';
 const SKIN_DARK = '#4d9d89';
