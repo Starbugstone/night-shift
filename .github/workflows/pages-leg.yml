@@ -15,6 +15,9 @@ name: Test and build one pinned commit
 on:
   workflow_call:
     inputs:
+      upload_pages_build:
+        type: boolean
+        default: true
       branch:
         type: string
         required: true
@@ -189,6 +192,7 @@ jobs:
       # named by commit, run and attempt and kept, so a later run for the other branch can republish this exact
       # build, and a rerun never mistakes an earlier attempt's upload for its own
       - uses: actions/upload-artifact@v4
+        if: inputs.upload_pages_build
         with:
           name: dist-${{ inputs.branch }}-${{ inputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist

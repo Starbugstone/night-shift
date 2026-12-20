@@ -1,0 +1,47 @@
+# Each o2switch poller requires this workflow's successful push for its own branch and SHA.
+# Keep it independent of the legacy Pages site and the other branch's results.
+name: Night Shift CI
+on:
+  push:
+    branches: [main, preprod]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: night-shift-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  game:
+    uses: ./.github/workflows/pages-leg.yml
+    with:
+      upload_pages_build: false
+      branch: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Test installation, CI routing and rollback
+        run: |
+          bash tests/o2switch/install-targets-test.sh
+          php tests/o2switch/branch-routing-test.php
+          php tests/o2switch/deploy-test.php
+          php tests/o2switch/health-test.php
+          node --test tests/o2switch/redirect-test.mjs
+      - name: Build with the controller and verify Apache
+        run: bash tests/o2switch/site-test.sh

@@ -1,0 +1,39 @@
+# One-time cutover after both installations are live. Normal pushes leave these pages in place.
+name: Switch GitHub Pages to redirects
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+  queue: max
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && vars.NIGHT_SHIFT_PAGES_REDIRECT == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check both releases against the branch tips before replacing Pages
+        run: |
+          git ls-remote origin refs/heads/main refs/heads/preprod > tips
+          node scripts/o2switch/redirect.mjs tips site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          name: redirects-${{ github.run_id }}-${{ github.run_attempt }}
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v5
+        with:
+          artifact_name: redirects-${{ github.run_id }}-${{ github.run_attempt }}

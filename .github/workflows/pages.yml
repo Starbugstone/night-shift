@@ -41,6 +41,7 @@ concurrency:
   queue: max
 jobs:
   pin:
+    if: vars.NIGHT_SHIFT_PAGES_REDIRECT != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:

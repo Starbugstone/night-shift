@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Shell } from '../src/core/shell';
 import { Game } from '../src/core/game';
 import { SaveSession } from '../src/core/save-session';
-import { PREPROD_SAVE_KEY, isPreprodPath, preprodStorage } from '../src/core/storage';
+import { PREPROD_SAVE_KEY, isPreprodSite, preprodStorage } from '../src/core/storage';
 import { LANGS, fmt, setLang, tr } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import { isLevelUnlocked, preprodOpenAllOn, setPreprodOpenAll } from '../src/levels/progress';
@@ -55,11 +55,20 @@ function memory(): KeyValueStore & { data: Map<string, string> } {
 }
 
 describe('preprod vs production', () => {
-  it('only the /preprod/ path counts as preprod', () => {
+  it('only the /preprod/ path counts as preprod on Pages', () => {
+    const isPreprodPath = (pathname: string) => isPreprodSite({ hostname: 'starbugstone.github.io', pathname });
     expect(isPreprodPath('/night-shift/preprod/')).toBe(true);
     expect(isPreprodPath('/night-shift/preprod/index.html')).toBe(true);
     expect(isPreprodPath('/night-shift/')).toBe(false);
     expect(isPreprodPath('/')).toBe(false);
+  });
+
+  it('keeps test controls and saves on the dedicated preprod host', () => {
+    for (const pathname of ['/', '/index.html', '/preprod/']) {
+      expect(isPreprodSite({ hostname: 'preprod.nightshift.starbugstone.com', pathname })).toBe(true);
+      expect(isPreprodSite({ hostname: 'nightshift.starbugstone.com', pathname })).toBe(false);
+    }
+    expect(isPreprodSite({ hostname: 'preprod.nightshift.starbugstone.com.example', pathname: '/' })).toBe(false);
   });
 
   it('preprod starts from the shared save but never writes it', () => {
@@ -109,7 +118,7 @@ describe('preprod "open all levels" switch', () => {
   it('is off by default: every load starts with it off, and Options shows it off', () => {
     expect(preprodOpenAllOn()).toBe(false);
     // the Game constructor clears it on every load, right after it knows whether this is preprod
-    expect(gameSource).toMatch(/this\.preprod = isPreprodPath\(window\.location\.pathname\);\s*\/\/[^\n]*\n\s*setPreprodOpenAll\(false\);/);
+    expect(gameSource).toMatch(/this\.preprod = isPreprodSite\(window\.location\);\s*\/\/[^\n]*\n\s*setPreprodOpenAll\(false\);/);
     const g = game(true, memory());
     expect(g.openAllLevels).toBe(false);
     const o = options(g);

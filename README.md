@@ -26,8 +26,9 @@ npm run build
 
 ## Deploy
 
-Pushing to `main` or `preprod` runs the tests of the pushed branch, then rebuilds and publishes both
-sites to GitHub Pages ([workflow](.github/workflows/pages.yml)). Try a change on `preprod` first,
-then merge it into `main`. Both sites share one save in the browser.
+GitHub Pages still serves both addresses above. [The o2switch guide](docs/deployment.md)
+covers the two installations, release checks, rollback and the later Pages redirect.
+Test changes on `preprod` before promoting them to `main`. Preprod writes its own save.
+Browser progress stays on the origin where it was earned.
 
 Design: [docs/GDD.md](docs/GDD.md) · Art brief: [docs/ART_BRIEF.md](docs/ART_BRIEF.md) · Agent guide: [AGENTS.md](AGENTS.md)

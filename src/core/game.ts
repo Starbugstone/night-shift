@@ -38,7 +38,7 @@ import { PointerInput } from './input';
 import { startLoop } from './loop';
 import { SceneManager, type Transition } from './scenes';
 import type { MutableContext, Shell } from './shell';
-import { browserStorage, isPreprodPath, preprodStorage, watchReducedMotion } from './storage';
+import { browserStorage, isPreprodSite, preprodStorage, watchReducedMotion } from './storage';
 import { viewUploader } from './gfx/prepare';
 
 export type SceneName =
@@ -149,7 +149,7 @@ export class Game implements Shell {
   ) {
     this.input = new PointerInput(gfx.canvas, viewport);
     // Preprod: its own save. Levels unlock in order there too (hard rule, user 2026-11-29; REGRESSIONS C27).
-    this.preprod = isPreprodPath(window.location.pathname);
+    this.preprod = isPreprodSite(window.location);
     // preprod's "open all levels" switch is off on every load (session only, never saved; Options turns it on)
     setPreprodOpenAll(false);
     this.storage = this.preprod ? preprodStorage(browserStorage()) : browserStorage();

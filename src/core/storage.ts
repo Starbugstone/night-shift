@@ -27,8 +27,10 @@ export function watchReducedMotion(onChange: (reduced: boolean) => void): boolea
 export const PREPROD_SAVE_KEY = 'night-shift-save-preprod-v3';
 const PREPROD_V2_KEY = 'night-shift-save-preprod';
 
-/** True on the preprod deploy (/night-shift/preprod/), never on production. */
-export function isPreprodPath(pathname: string): boolean {
+/** Dedicated hosts take precedence over the legacy Pages and local preview paths. */
+export function isPreprodSite({ hostname, pathname }: Pick<Location, 'hostname' | 'pathname'>): boolean {
+  if (hostname === 'preprod.nightshift.starbugstone.com') return true;
+  if (hostname === 'nightshift.starbugstone.com') return false;
   return /\/preprod\//.test(pathname);
 }
 
