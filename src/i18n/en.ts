@@ -225,7 +225,7 @@ const deepZib = {
   start7: ['A whole cruise ship, off-books. Vrell is definitely getting us both fired.', "The floor's moving! Do saucers get seasick, or is that just me?"],
   start8: ["Three million years ago and it's STILL Grimsby. Where's Krix?!", "If I'm three million years early, do I still have to clock in?"],
   twoOfThree: [
-    "Two aboard! Now I've got snoring in stereo.",
+    "Two in the hold! They’re snoring in stereo. Is that normal?!",
     "Two down, one to go. Nobody sneeze. Especially me.",
     "One more! I can almost hear Vrell saying 'adequate'.",
   ],
