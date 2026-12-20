@@ -646,7 +646,7 @@ export const en = {
       collect: 'Nigel, Kev & the Mayor',
       re: 'Work Order #{num} — Grimsby Centre (containment)',
       body: "Bring in Night Guard Nigel, DJ Kev and Mayor Whitlock for a civic audit. Gary’s CCTV complaint and Mrs. Pruitt's photo got Head Office’s attention. Avoid the police chopper, traffic and neon. Stay clear of the crane’s swinging boom. Office windows flicker before they light the street.", // v0.2 follow-up: teaches the crane and the office windows
-      joke: "The Mayor is an elected official, so file Form 9-V. Check Nigel’s ledger. Someone shipped an unlisted black rock out of the museum.",
+      joke: "The Mayor is an elected official, so file Form 9-V. Check Nigel’s ledger. Someone shipped the black rock out of the museum without a permit.",
       signoff: '— Vrell. My eye is twitching.', // v4 story
     },
     level5: {
@@ -656,7 +656,7 @@ export const en = {
       human: 'Bubbles, Pete & Sal',
       collect: 'Bubbles, Pete & Sal',
       re: 'Work Order #{num} — Barnacle Bay (species revision)',
-      body: "The Mayor’s office flagged an unaccounted crate at Barnacle Bay. Head Office now doubts humans are even the second-smartest species here. Collect Bubbles the dolphin, Harbourmaster Pete and Sal. Hide in the boats’ shadows to dodge the lighthouse beam. Keep Bubbles damp.",
+      body: "The Mayor’s office flagged an unaccounted crate at Barnacle Bay. Head Office now doubts humans are even the second-smartest species here. Collect Bubbles the dolphin, Harbourmaster Pete and Sal. Dodge the lighthouse beam in the shadows of boats and buildings. Keep Bubbles damp.",
       joke: 'We tried whales once; the paperwork ran four volumes. If Bubbles offers legal advice, ignore her—you are not authorised to lose an argument to a mammal who outranks you.',
       signoff: '— Vrell. Smells like fish in here.', // v4 story
     },
@@ -787,7 +787,7 @@ export const en = {
     owlGoal: '{star} — {time} to spare',
     carGoal: '{star} — bonus, before 10:04',
     deadline: "THE STORM IS PASSING",
-    ranOut: "pass expired at 10:10",
+    ranOut: "Pass expired at 10:10",
     stamp: "PASS EXPIRED",
     launch: "Launch in {n} s",
     strike: "Strike in {n} s",
@@ -3322,7 +3322,7 @@ export const en = {
         signature_line: 'I signed every last report. There goes my eye again.',
         except_one: 'Nigel’s ledger! The black rock’s crossed out. What’s that purple stamp?',
         out_the_back: 'An offshore firm took the rock. They knew Nigel sleeps on duty.',
-        no_permit: 'That stamp was on the recruiter’s car. Follow the crate.',
+        no_permit: 'That purple stamp was on the recruiter’s car. Follow the crate.',
         barnacle_bay: 'City Hall traced the crate to Barnacle Bay. Mind the lighthouse.',
       },
     },

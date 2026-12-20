@@ -238,6 +238,7 @@ describe('report scene', () => {
   it('shows whether the player met par, with flight and beam adding up in both languages', () => {
     for (const lang of LANGS) {
       setLang(lang);
+      expect(tr().memo.tutorialGoals[2]).toContain(lang === 'fr' ? '{time} maximum' : '{time} or less');
       for (const [index, lv] of LEVELS.entries()) {
         if (lv.reportForm !== 'single') continue;
         const par = lv.elapsedParSec!;

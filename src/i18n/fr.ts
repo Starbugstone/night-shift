@@ -87,7 +87,7 @@ export const fr: Strings = {
       // v4 L9 1955
       afterL8: [
         "Astuce : si une voiture en inox atteint 88 miles à l'heure sous l'orage, écartez-vous. Notre assurance plafonne à 85.",
-        'Astuce : Le Dispatch temporel exige le formulaire 88-MPH. Date limite : hier.',
+        'Astuce : le Dispatch temporel exige le formulaire 88-MPH. Date limite : hier.',
       ],
       afterL2: [
         "Astuce : chaque chaussette orpheline de Spin City depuis 1998 dort dans l'entrepôt 4.",
@@ -348,7 +348,7 @@ export const fr: Strings = {
       human: 'Bubulle, Pete et Sal',
       collect: 'Bubulle, Pete et Sal',
       re: "Ordre n°{num} — Barnacle Bay (reclassement)",
-      body: "La mairie signale une caisse non déclarée à Barnacle Bay. Le siège se demande si l’humain figure sur le podium des espèces intelligentes. Ramenez Bubulle le dauphin, Pete et Sal. Évitez le faisceau du phare en vous glissant dans l’ombre des bateaux. Gardez Bubulle bien humide.",
+      body: "La mairie signale une caisse non déclarée à Barnacle Bay. Le siège se demande si l’humain figure sur le podium des espèces intelligentes. Ramenez Bubulle le dauphin, Pete et Sal. Pour éviter le faisceau du phare, restez à l’ombre des bateaux ou des bâtiments. Gardez Bubulle bien humide.",
       joke: "On a essayé les baleines. Quatre tomes de paperasse. Si Bubulle vous cite le règlement, n’insistez pas. Elle l’a lu. Et elle est plus gradée que vous.",
       signoff: '— Vrell. Ça sent la marée ici.', // v4 story
     },
@@ -383,7 +383,7 @@ export const fr: Strings = {
       collect: 'le commandant Sterling, le chef Marco et Greg',
       re: 'Ordre n°{num} — SS Buffet Royal (hors budget)',
       body: "Un patient de la clinique a embarqué au port de Pete, sur le paquebot qui transporte la pierre noire du musée. Ramenez le commandant Sterling, le chef Marco et Greg, formule tout compris. Évitez le photographe et gare à la houle. Les stewards font des rondes à la lampe torche.", // v0.2 follow-up: teaches the deck stewards
-      joke: "Budget refusé. Je passe ça en « recherche maritime ». Doris, la sœur de Mme Pruitt, est sur le pont. Même classeur. Interdiction d’embarquer la tour de crevettes.",
+      joke: "Mission hors budget. Je passe ça en « recherche maritime ». Doris, la sœur de Mme Pruitt, est sur le pont. Même classeur. Interdiction d’embarquer la tour de crevettes.",
       signoff: '— Vrell. Détruisez cette note après lecture.', // v4 story
     },
   },
@@ -552,7 +552,7 @@ export const fr: Strings = {
     owlGoal: '{star} — {time} de marge',
     carGoal: '{star} — bonus avant 22 h 04',
     deadline: "FIN DE L'ORAGE IMMINENTE",
-    ranOut: 'expiré à 22 h 10',
+    ranOut: 'Pass expiré à 22 h 10',
     stamp: 'PASS EXPIRÉ',
     launch: 'Départ dans {n} s',
     strike: 'Foudre dans {n} s',
@@ -3260,7 +3260,7 @@ export const fr: Strings = {
         signature_line: 'J’ai signé chaque rapport. Ma paupière se remet à sauter.',
         except_one: 'La pierre noire est rayée du registre ! Et ce cachet violet ?',
         out_the_back: 'Une société offshore a emporté la pierre. Elle savait que Nigel dormait.',
-        no_permit: 'Même cachet sur la voiture du recruteur. Suivez la caisse.',
+        no_permit: 'Même cachet violet sur la voiture du recruteur. Suivez la caisse.',
         barnacle_bay: 'La mairie a repéré la caisse à Barnacle Bay. Gare au phare.',
       },
     },

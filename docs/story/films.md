@@ -188,15 +188,15 @@ THE FRAME: Medium interior shot of the office. On the left, behind the desk and 
 
 - Cue. Hard cut. From behind Vrell's coffee, a slow push-in on Zib in the doorway: suitcase, scarf, envelope, far too happy to be here.
 - Who. `narration`
-- **Line EN:** Enter Zib. Works for free. Their mum wrote the reference. (57 characters)
-- **Line FR:** Voici Zib. Travaille bénévolement. Sa mère a écrit la lettre de recommandation. (79 characters)
-- **Caption:** `capIn` 0.35, `capOut` 2.85, `holdAt` 2.5, `read` 6.3 s
+- **Line EN:** Enter Zib. Works for free. Glowing reference from Mum.
+- **Line FR:** Voici Zib. Stage non rémunéré. Lettre de recommandation signée Maman.
+- **Caption:** `capIn` 0.35, `capOut` 2.85, `holdAt` 2.5, reading time follows the longer caption
 - Action length. 3 s
 - **Camera keys:** `[[0, 0.5, 0.5, 1.04, 0], [3, 0.555, 0.5, 1.45, 0, 'outSine']]`
 - Transition in. cut
 - Effects. none
 - Sound cues. `pickup` at 0.12
-- **Keyframe (painted):** `/home/stone/.t3/userdata/providers/antigravity/ac0a3dfd6dddb20962cecff6ee5fe65e19d3923be20e52c5ab52ff877f7e4c32/antigravity-acp/brain/30523260-acaf-4ffc-befb-41ecbe06ee97/shot4_zib_arrives_1795820683866.jpg`
+- [Arrival keyframe](../../public/film/opening/arrives.webp) updated for v0.3. Zib looks down and left at Vrell. Both eyes have dark pupils with bright highlights.
 
 **Image prompt**
 
@@ -1275,4 +1275,4 @@ Use at most three running jokes per film. The shots must make sense without the 
 4. Show the appliance in the picture. Keep its name out of the captions.
 5. **The shipped finale stays in the code** (`src/ui/dispatch-finale.ts`, with its guards) while the v0.2 branch is open; the `outro` film takes over its route in `src/core/game.ts`. The stamp strings stay. Use the shapes of the stamps in the art.
 6. The stairwell behind Vrell's office leads to the Basement B-4 vault.
-7. Zib has pupils. `shot4_zib_arrives` stays as approved.
+7. Zib has visible dark pupils in the doorway and when receiving the keys. Check both shots together at phone size.
