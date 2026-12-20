@@ -97,7 +97,7 @@ export const fr: Strings = {
         "Astuce : le maire Whitlock n'a toujours pas remarqué que sa moumoute est en orbite.",
       ],
       afterL5: [
-        'Astuce : Bubulle le dauphin a son anneau de parking au Bureau. Le sien a une piscine.',
+        'Astuce : Bubulle a son anneau de parking au Bureau. Avec piscine, bien sûr.',
         'Astuce : le formulaire 7-B est strictement médical. Cessez de glousser en endoscopie.',
         // v0.2 season review (Neon): les astuces prévues par GDD-6 (S9, S10)
         'Astuce : Vrell a volé sur le terrain en 1953. Selon lui, l’uniforme tenait plus chaud.',
@@ -220,7 +220,7 @@ export const fr: Strings = {
     timeAgainstPar: "Temps {used} · objectif {par}",
     post1122: "Pluie. Vaches. Dommage que vous ne soyez pas là.",
     post1953: "Drive-in. Le film aurait bien eu besoin d’un mouchoir.",
-    post2199: "L’avenir. J’ai failli finir sous une route. Sauvé par la paperasse. Évidemment.",
+    post2199: "L’avenir. J’ai failli finir sous une route. Merci la paperasse. Évidemment.",
     collectBakery: "Embarquez Mabel",
     collectNeighbours: "Embarquez les deux spécimens",
     pruittTip: "Astuce : si Mme Pruitt vous fait coucou, ce n’est pas amical. Elle calibre ses jumelles.",
@@ -342,13 +342,13 @@ export const fr: Strings = {
       signoff: '— Vrell. Ma paupière tremble.', // v4 story
     },
     level5: {
-      title: "Un dauphin haut gradé",
+      title: "Bubulle a du galon",
       location: 'Barnacle Bay · bord de mer',
       blurb: "Un dauphin, un capitaine de port et une comptable.",
       human: 'Bubulle, Pete et Sal',
       collect: 'Bubulle, Pete et Sal',
       re: "Ordre n°{num} — Barnacle Bay (reclassement)",
-      body: "La mairie signale une caisse non déclarée à Barnacle Bay. Le siège se demande si l’humain figure sur le podium des espèces intelligentes. Ramenez Bubulle le dauphin, Pete et Sal. Pour éviter le faisceau du phare, restez à l’ombre des bateaux ou des bâtiments. Gardez Bubulle bien humide.",
+      body: "À Barnacle Bay, la mairie signale une caisse non déclarée. Le siège doute que les humains soient plus malins que les dauphins. Ramenez Bubulle, la star du bassin, ainsi que Pete et Sal. Pour éviter le faisceau du phare, restez à l’ombre des bateaux ou des bâtiments. Gardez Bubulle bien humide.",
       joke: "On a essayé les baleines. Quatre tomes de paperasse. Si Bubulle vous cite le règlement, n’insistez pas. Elle l’a lu. Et elle est plus gradée que vous.",
       signoff: '— Vrell. Ça sent la marée ici.', // v4 story
     },
@@ -356,10 +356,10 @@ export const fr: Strings = {
       title: 'Contrôle technique',
       location: "Hôpital Sainte-Mildred · endoscopie",
       blurb: "Deux relevés par patient. En silence.",
-      human: 'Hank, le Dr Osei et M. Pemberton',
-      collect: 'Hank, le Dr Osei et M. Pemberton',
+      human: 'Hank, la docteure Osei et M. Pemberton',
+      collect: 'Hank, la docteure Osei et M. Pemberton',
       re: 'Ordre n°{num} — Audit du formulaire 7-B',
-      body: "Le siège a épluché le registre du phare de Pete. Aucun relevé de sonde ce trimestre ! Ici, les humains font la queue pour se faire sonder et laissent quatre étoiles. Ramenez Hank, le Dr Osei et M. Pemberton. Pour ouvrir la sortie, validez les deux relevés du formulaire 7-B.",
+      body: "Le siège a épluché le registre du phare de Pete. Aucun relevé de sonde ce trimestre ! Ici, les humains font la queue pour se faire sonder et laissent quatre étoiles. Ramenez Hank, la docteure Osei et M. Pemberton. Pour ouvrir la sortie, validez les deux relevés du formulaire 7-B.",
       joke: "Depuis 1953, on se contente d’un thermomètre en laiton et d’un porte-bloc. Leurs autres théories me vexent. Au dépose-minute, un défibrillateur porte la mention « IL EST VIVANT ! ».",
       signoff: '— Vrell. Signé en triple exemplaire (au secours).', // v4 story
     },
@@ -411,12 +411,12 @@ export const fr: Strings = {
     tom_stair: {"route": "Escalier de pierre", "difficulty": "lutrin et étincelles"},
     tom_smoke: {"route": "Trou de fumée", "difficulty": "conduit et étincelles"},
     // v4 2199
-    artie_garden: { route: "Porte du jardin", difficulty: "long et dégagé" },
-    artie_bath: { route: "Trappe du bain", difficulty: "court et cadencé" },
-    penny_service: { route: "Porte de service", difficulty: "long et dégagé" },
-    penny_loft: { route: "Mezzanine des billets", difficulty: "court et cadencé" },
-    moe_returns: { route: "Accès aux retours", difficulty: "long et dégagé" },
-    moe_vent: { route: "Conduit vocal", difficulty: "court et cadencé" },
+    artie_garden: { route: "Porte du jardin", difficulty: "détour dégagé" },
+    artie_bath: { route: "Trappe du bain", difficulty: "raccourci en rythme" },
+    penny_service: { route: "Porte de service", difficulty: "détour dégagé" },
+    penny_loft: { route: "Mezzanine des billets", difficulty: "raccourci en rythme" },
+    moe_returns: { route: "Accès aux retours", difficulty: "détour dégagé" },
+    moe_vent: { route: "Conduit vocal", difficulty: "raccourci en rythme" },
     inventor_balcony: { route: "Balcon de l'horloge", difficulty: "engrenages et câble" },
     inventor_service: { route: "Porte de service", difficulty: "cloche et grille" },
     // v4 1953
@@ -431,13 +431,13 @@ export const fr: Strings = {
     band_hatch: { route: "Trappe de l'estrade", difficulty: "pied de micro et ballons" },
     band_canopy: { route: "Auvent de livraison", difficulty: "chariot d'amplis et plancher" },
     farm_window: { route: 'Fenêtre', difficulty: 'facile' },
-    farm_chimney: { route: 'Cheminée', difficulty: 'rapide et risqué' },
-    laundry_skylight: { route: 'Lucarne', difficulty: 'court et risqué' },
-    laundry_loading: { route: 'Porte de livraison', difficulty: 'long et sûr' },
+    farm_chimney: { route: 'Cheminée', difficulty: 'rapide et risquée' },
+    laundry_skylight: { route: 'Lucarne', difficulty: 'raccourci risqué' },
+    laundry_loading: { route: 'Porte de livraison', difficulty: 'détour plus sûr' },
     dave_roof: { route: 'Trappe du toit', difficulty: 'grenier, ça balance' },
     dave_patio: { route: 'Baie vitrée', difficulty: 'escalier qui grince' },
-    barb_chimney: { route: 'Cheminée', difficulty: 'court, plein de suie' },
-    barb_backdoor: { route: 'Porte de derrière', difficulty: 'long, Biscuit' },
+    barb_chimney: { route: 'Cheminée', difficulty: 'courte, pleine de suie' },
+    barb_backdoor: { route: 'Porte de derrière', difficulty: 'détour par Biscuit' },
     gary_skylight: { route: 'Lucarne', difficulty: 'lasers' },
     gary_garagedoor: { route: 'Porte du garage', difficulty: 'porte minutée' },
     nigel_skylight: { route: 'Verrière', difficulty: 'dinos et lasers' },
@@ -462,7 +462,7 @@ export const fr: Strings = {
     pemberton_chute: { route: 'Vide-linge', difficulty: "courant d'air" },
     // L7 cruise code
     captain_mast: { route: 'Trappe du mât', difficulty: 'cartes, trappe minutée' },
-    captain_funnel: { route: 'Cheminée', difficulty: 'machines, plein de suie' },
+    captain_funnel: { route: 'Cheminée', difficulty: 'machines et suie' },
     marco_skylight: { route: 'Verrière cuisine', difficulty: 'ventilos de hotte' },
     marco_promenade: { route: 'Pont promenade', difficulty: 'chariot à desserts' },
     greg_awning: { route: 'Store du pont soleil', difficulty: 'pile de transats' },
@@ -594,7 +594,7 @@ export const fr: Strings = {
 
   // engine merge (G2): named by star, not by engine (src/ui/star-labels.ts picks them from the level's data)
   starLabels: {
-    delivered: 'Livré',
+    delivered: 'Livraison',
     deliveredAll: 'Les 3 livrés',
     asleep: 'Doux rêves',
     ghost: 'Fantôme',
@@ -663,9 +663,9 @@ export const fr: Strings = {
     failedAbductions: 'Enlèvements ratés',
     avgDignity: 'Dignité moyenne',
     percent: '{n} %',
-    stampDelivered: 'LIVRÉ',
+    stampDelivered: 'SUCCÈS',
     stampSunrise: 'AUBE',
-    stampRejected: 'REFUSÉ',
+    stampRejected: 'ÉCHEC',
     newStar: 'NOUVEAU',
     plusGlorbs: '+{n} Glorbs',
     promoted: 'PROMOTION : {rank} !',
@@ -679,11 +679,11 @@ export const fr: Strings = {
     readings: 'Relevés du formulaire 7-B',
     cover: {
       // v4 L9 1955
-      storm: ['Classé : {cause}. Le Dispatch temporel a clos le dossier à 22 h 10.', "Classé : {cause}. L'orage est passé ; le laissez-passer a expiré à l'heure."],
-      item: ['Classé : {cause}. Pièce à conviction : « {item} ».', 'Classé : {cause}. Manque aussi : « {item} ». Aucun rapport.', 'Classé : {cause}. Seul indice : « {item} ».'],
-      spotted: ['Classé : {cause}. {n} témoins, reclassés « en train de rêver ».', 'Classé : {cause}. {n} signalements, surtout en robe de chambre.'],
-      clean: ["Classé : {cause}. Personne n'a rien vu. Comme d'habitude.", "Classé : {cause}. Dossier clos avant même d'être ouvert."],
-      sunrise: ["Classé : {cause}, à l'aube. Le siège n'y croit pas.", 'Classé : {cause}. Avec le soleil levé, dur à défendre.'],
+      storm: ['Version officielle : {cause}. Le Dispatch temporel a clos le dossier à 22 h 10.', "Version officielle : {cause}. L'orage est passé ; le laissez-passer a expiré à l'heure."],
+      item: ['Version officielle : {cause}. Pièce à conviction : « {item} ».', 'Version officielle : {cause}. Manque aussi : « {item} ». Aucun rapport.', 'Version officielle : {cause}. Seul indice : « {item} ».'],
+      spotted: ['Version officielle : {cause}. {n} témoins, reclassés « en train de rêver ».', 'Version officielle : {cause}. {n} signalements, surtout en robe de chambre.'],
+      clean: ["Version officielle : {cause}. Personne n'a rien vu. Comme d'habitude.", "Version officielle : {cause}. Dossier clos avant même d'être ouvert."],
+      sunrise: ["Version officielle : {cause}, à l'aube. Le siège n'y croit pas.", 'Version officielle : {cause}. Avec le soleil levé, dur à défendre.'],
     },
     causes: {
       // v4 Birch Lane
@@ -762,7 +762,7 @@ export const fr: Strings = {
     spotted: 'REPÉRÉ !',
     timesSpotted: 'Repéré cette nuit : {n} fois',
     tapRetry: 'Touchez pour réessayer',
-    collected: 'RÉCUPÉRÉ',
+    collected: 'EN SOUTE',
     checkpoint: 'ÉTAPE',
     collectAll: "Récupérez les trois avant l'aube",
     seenRule: 'Visible {s} s de suite = repéré',
@@ -789,7 +789,7 @@ export const fr: Strings = {
       Sal: ['Sal ? Il manque une personne au bilan.', 'Kipper, elle est passée où ?'],
       // L6 clinic code
       Hank: ['Numéro… 347 ? Personne ?', 'Hank a oublié son bidon de purge.'],
-      Osei: ['On bippe le Dr Osei. Toujours rien.', 'Son bipeur sonne tout seul.'],
+      Osei: ['On appelle la docteure Osei. Toujours rien.', 'Son bipeur sonne tout seul.'],
       Pemberton: ['Box 3 vide. Il a laissé quatre étoiles.', 'M. Pemberton ? Il a pris son envol ?'],
       // L7 cruise code
       // v4 L8
@@ -861,10 +861,10 @@ export const fr: Strings = {
     // v0.2 presentation: the creaky floorboard's caption
     creak: 'criiic',
     wake: 'RÉVEIL',
-    awake: 'RÉVEILLÉ !',
+    awake: 'EN ÉVEIL !',
     holdingOn: "ÇA S'ACCROCHE !",
     cameraFuse: 'DÉLAI CAMÉRA',
-    onCamera: 'FILMÉ !',
+    onCamera: 'ÇA FILME !',
     shakeGrip: 'Secouez le rayon pour lui faire lâcher prise !',
     pointBeam: 'Guidez le rayon du doigt — en douceur !',
     souvenirHint: 'Souvenir ! Frôlez l’objet qui brille.',
@@ -969,7 +969,7 @@ export const fr: Strings = {
       ],
       stole: [
         "Vous avez aussi rapporté : {item}. La comptabilité est ravie. La comptabilité n'est jamais ravie.",
-        'Inventaire : {item}. Classé « artefact terrien ». Cessez de faire les poches aux planètes.',
+        'Inventaire : {item}. Rubrique « objets terriens ». Cessez de faire les poches aux planètes.',
       ],
       dignity: ['Dignité à {dignity} %. Honnêtement, dans la moyenne humaine.', 'Dignité à {dignity} %. Ne vous inquiétez pas, ils accuseront le matelas.'],
       slow: ['Livré, finalement. Les heures sup ne sont pas payées, au passage.', "Ça a pris du temps. J'ai vieilli. Je ne vieillis pas."],
@@ -1071,7 +1071,7 @@ export const fr: Strings = {
       sprinkler: ["C'est un arroseur. Juste un arroseur. Je le savais.", "L'arroseur me calcule même pas. Je respecte l'arroseur."],
       cropcircle: ["Hé, c'est pas moi ! C'est l'écriture de l'équipe du mardi.", 'Un crop circle ! Vrell dit que ça vaut une signature pour la sonde.'],
       tripwire: ["Un piège laser de Gary. Ça sonne près de son lit. Il dort à poings fermés à chaque fois.", "Encore un piège de Gary. Il n'attrape que Gary. La menace, c'est Gary."],
-      checkpoint: ["Un dans la soute ! Personne n'a rien vu. J'espère.", 'Spécimen embarqué. On remonte, Zib. L’air de rien.'],
+      checkpoint: ["Un spécimen en soute ! Personne n'a rien vu. J'espère.", 'Spécimen embarqué. On remonte, Zib. L’air de rien.'],
       dawn: ["Le ciel devient orange ! C'est la mauvaise couleur !", "L'aube dans trente secondes ! Les humains vont être RÉVEILLÉS. Exprès."],
       nearRing: ["Surplace… surplace… n'éternue pas…", "C'est celui-là. On ne bouge plus…"],
       locked: ['Verrouillé ! Allez, le rayon. Doucement.', "J'y vais. On enlève ses chaussures. J'ai des chaussures ?"],
@@ -1267,7 +1267,7 @@ export const fr: Strings = {
       bySpecimens: {
         1: {
           perfect: ["Un spécimen, zéro témoin, pas une miette de travers. Le siège appelle ça un projet pilote."],
-          spotted: ['Un spécimen livré. On vous a vu {times}. Pour un seul humain, Zib. Un seul.'],
+          spotted: ['Un spécimen livré. On vous a vu {times}. Pour une seule personne, Zib. Une seule.'],
           failed: ["Un spécimen, {failed} essais ratés. Le spécimen dormait, Zib. Ce n'était pas une cible mouvante."],
           default: ['Un spécimen. Mission format voyage, paperasse grand format.'], // v0.2 season review (Neon): « correct » reste le mot de Vrell
         },
@@ -1442,12 +1442,12 @@ export const fr: Strings = {
   souvenirs: {
     items: {
     // v4 Birch Lane
-    "sourdough starter": { got: ["Le plus ancien employé de Mabel. Nourri deux fois par jour, jamais payé. Zib connaît ça."], missed: ["Resté sur place : levain."] },
-    "kitchen timer": { got: ["Sonne à quatre heures et réveille toute la rue. Sauf Mabel. Les voisins nous ont demandé de le garder."], missed: ["Resté sur place : minuteur de cuisine."] },
-    "house-sitting checklist": { got: ["Rentrer les poubelles. Si Gary passe, faire semblant d’être au téléphone."], missed: ["Resté sur place : liste de gardiennage."] },
-    "magnetic parts dish": { got: ["Contient une vis. Tout le monde attend de voir ce qui va prendre du jeu."], missed: ["Resté sur place : coupelle aimantée."] },
-    "bicycle bell": { got: ["La seule chose dans l’atelier de Len qui lui appartient. Enfin, il croit."], missed: ["Resté sur place : sonnette de vélo."] },
-    "biscuit tin": { got: ["Contient des boulons. La boîte marquée BOULONS contient des biscuits. Len dit que ça marche très bien comme ça."], missed: ["Resté sur place : boîte à biscuits."] },
+    "sourdough starter": { got: ["Le plus ancien employé de Mabel. Nourri deux fois par jour, jamais payé. Zib connaît ça."], missed: ["Le levain est resté chez Mabel. Il travaille de nuit, lui aussi."] },
+    "kitchen timer": { got: ["Sonne à quatre heures et réveille toute la rue. Sauf Mabel. Les voisins nous ont demandé de le garder."], missed: ["Le minuteur est resté à la boulangerie. Qui va l’arrêter ?"] },
+    "house-sitting checklist": { got: ["Rentrer les poubelles. Si Gary passe, faire semblant d’être au téléphone."], missed: ["La liste de gardiennage est restée sur place. On y avait pourtant coché « tout emporter »."] },
+    "magnetic parts dish": { got: ["Contient une vis. Tout le monde attend de voir ce qui va prendre du jeu."], missed: ["La coupelle aimantée est restée chez les Henderson. Les vis aussi."] },
+    "bicycle bell": { got: ["La seule chose dans l’atelier de Len qui lui appartient. Enfin, il croit."], missed: ["La sonnette est restée chez Len. On aurait pu la monter sur la soucoupe."] },
+    "biscuit tin": { got: ["Contient des boulons. La boîte marquée BOULONS contient des biscuits. Len dit que ça marche très bien comme ça."], missed: ["La boîte à biscuits est restée chez Len. Elle ne contenait que des boulons."] },
       // v4 L9 1955
       "spare flex capacitor": {
         got: ["Un convecteur temporaire qui clignote dans une boîte à biscuits. Nos scientifiques disent que c'est impossible. Il réchauffe mon déjeuner d'hier.", "Convecteur temporaire enregistré. Trois ampoules et zéro norme de sécurité : du grand génie terrien.", "Doc tord le temps avec des pièces de casse. Pendant ce temps, notre serveur comptable met quatre heures à ouvrir un PDF."],
@@ -1510,7 +1510,7 @@ export const fr: Strings = {
       slipper: {
         got: [
           "Un chausson. Le fermier Doyle possède désormais un seul chausson et une profonde méfiance envers le ciel.",
-          "Un chausson, pied gauche. Le siège réclame le droit d'ici vendredi.",
+          "Vous avez pris le chausson gauche. Le siège réclame l’autre d’ici vendredi.",
           "Cendrillon à l'envers : on garde le chausson ET le bonhomme.",
         ],
         missed: [
@@ -1522,7 +1522,7 @@ export const fr: Strings = {
         got: [
           "La courgette de concours du fermier Doyle. Cinq kilos. Il sera inconsolable. Zib, arrêtez de glousser.",
           "Une courgette primée. Nos scientifiques la trouvent « impressionnante ». Nos scientifiques devraient sortir plus.",
-          "Il mesurait cette courgette tous les soirs. Fièrement. À voix haute. Classé sous « agriculture ».",
+          "Il mesurait cette courgette tous les soirs. Fièrement. À voix haute. Dossier « agriculture ».",
         ],
         missed: [
           "La courgette est restée près de l'âtre. Doyle sera soulagé : il dort avec. On a vu.",
@@ -1772,12 +1772,12 @@ export const fr: Strings = {
       },
       'on-call coffee': {
         got: [
-          "Le café de garde du Dr Osei. Réchauffé onze fois. Techniquement, un acte médical.",
+          "Le café de garde de la docteure Osei. Réchauffé onze fois. Techniquement, un acte médical.",
           "Son café. Elle le cherchera avant de nous chercher. Question de priorités.",
         ],
         missed: [
           "Le café de garde est resté. Tant mieux : voler le café d'une médecin de garde, c'est comme ça que commencent les guerres.",
-          "Pas de café. Le Dr Osei garde la seule chose dont elle a vraiment besoin. On a pris le reste.",
+          "Pas de café. La docteure Osei garde la seule chose dont elle a vraiment besoin. On a pris le reste.",
         ],
       },
       'inflated rubber glove': {
@@ -2353,7 +2353,7 @@ export const fr: Strings = {
     "Receipts or it didn't swim.": 'Pas de reçu, pas de poisson.',
     // ---- L6 clinic code
     'Hank': 'Hank',
-    'Dr. Osei': 'Dr Osei',
+    'Dr. Osei': 'Dre Osei',
     'Mr. Pemberton': 'M. Pemberton',
     'Osei': 'Osei',
     'Pemberton': 'Pemberton',
@@ -2394,7 +2394,7 @@ export const fr: Strings = {
     'RECOVERY WINDOW': 'FENÊTRE DU RÉVEIL',
     'LAUNDRY CHUTE': 'VIDE-LINGE',
     'Hank has lost his place in the queue.': 'Hank a perdu sa place dans la file.',
-    'Dr. Osei has seen things. Now she has seen us.': 'Le Dr Osei en a vu, des choses. Maintenant, elle nous a vus.',
+    'Dr. Osei has seen things. Now she has seen us.': 'La docteure Osei en a vu, des choses. Maintenant, elle nous a vus.',
     'Mr. Pemberton slept through his own procedure. He will not sleep through this.': 'M. Pemberton a dormi pendant son examen. Pas pendant celui-ci.',
     'Is it my turn yet?': "C'est mon tour ?",
     'Ticket three-four-seven, present.': 'Ticket trois-quatre-sept, présent.',
@@ -2636,13 +2636,13 @@ export const fr: Strings = {
     unfiledBadge: 'PIÈCE MANQUANTE',
     unknownTitle: 'Objet non identifié',
     takenFrom: 'Provenance',
-    filedOn: 'Enregistré',
+    filedOn: 'Dossier',
     reportNo: 'Rapport n°{n}',
-    timesHauled: 'Embarqué',
+    timesHauled: 'Prises',
     timesCount: { one: '{n} fois', other: '{n} fois' },
     statusLabel: 'Statut',
     stillOnEarth: 'Encore sur Terre — à choper en mission',
-    unfiledHint: "Repéré sur l'ordre n°{num} ({location}). Faites passer le spécimen sur l'objet qui brille avant de sortir.",
+    unfiledHint: "À trouver lors de l’ordre n°{num} ({location}). Faites passer le spécimen sur l'objet qui brille avant de sortir.",
     // v4 unlocks (2026-11-29): an exhibit from a level the player has not opened yet (REGRESSIONS C27)
     lockedOrder: 'Ordre verrouillé',
     lockedStatus: 'Classé secret',
@@ -2671,10 +2671,10 @@ export const fr: Strings = {
       ageLabel: 'ÂGE',
       heightLabel: 'TAILLE',
       weightLabel: 'POIDS',
-      cardProbed: 'SONDÉ',
-      cardUnprobed: 'NON SONDÉ',
-      probedStamp: 'SONDÉ',
-      unprobedTag: 'NON SONDÉ · en attente',
+      cardProbed: 'AVEC SONDE',
+      cardUnprobed: 'SANS SONDE',
+      probedStamp: 'AVEC SONDE',
+      unprobedTag: 'SONDE EN ATTENTE',
       probedNote: "Formulaire 7-B tamponné. Le sujet ne garde qu'un vague souvenir de courant d'air.",
       // v4 specimen probe notes
       probeNotes: {
@@ -2715,7 +2715,7 @@ export const fr: Strings = {
         marvin: "A entendu couiner la sonde. Elle peut le refaire en si bémol ?",
       },
       unprobedNote: 'En attente du thermomètre en laiton de 1953. Simple routine, rien ne presse.',
-      capturedVia: 'Capturé via',
+      capturedVia: 'Accès',
       outdoorCapture: 'Enlèvement en plein air',
       firstLogged: 'Première fiche',
       reportCount: 'Rapport n°{n} · ×{count}',
@@ -2810,7 +2810,7 @@ export const fr: Strings = {
           desc: "Jeûne complet et quatre litres de purge avalés pour se faire sonder. Il met quatre étoiles au rayon : « moins d'attente ».",
         },
         osei: {
-          name: 'Dr Osei',
+          name: 'Dre Osei',
           age: '39 ans',
           height: '170 cm',
           weight: '65 kg',
@@ -2936,8 +2936,8 @@ export const fr: Strings = {
         },
       },
       // v4 specimen repeats
-      abductedCount: 'Enlevé ×{count}',
-      probedStampCount: 'SONDÉ ×{count}',
+      abductedCount: 'Enlèvement ×{count}',
+      probedStampCount: 'SONDE ×{count}',
       addendum3: 'ADDENDUM · 3e VISITE',
       addendum10: 'ADDENDUM · 10e VISITE',
       repeats: {
@@ -3277,7 +3277,7 @@ export const fr: Strings = {
       },
     },
     adequate: {
-      title: 'Embauché',
+      title: 'L’embauche',
       sub: 'Saison 1 · Dispatch temporel',
       lines: {
         witnesses: 'Nos témoins ont trois millions d’années. On les paie en biscuits.',
@@ -3343,8 +3343,8 @@ export const fr: Strings = {
     need: 'Il faut {price}',
     wear: 'L\'installer',
     takeOff: 'L\'enlever',
-    worn: 'INSTALLÉ',
-    owned: 'ACQUIS',
+    worn: 'EN PLACE',
+    owned: 'EN STOCK',
     stock: 'D\'ORIGINE',
     noOrnament: 'Coque nue',
     trailHint: 'Les traînées se voient à pleine vitesse.',

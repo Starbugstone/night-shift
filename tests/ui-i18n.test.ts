@@ -39,7 +39,7 @@ const SAME_IN_FRENCH = new Set([
   '‹', '—', ' — ', ', ', 'Zzz', 'Zz', 'Glorbs', 'SPIN CITY', 'CAM 03', 'BURGERS', 'Zib', 'Vrell',
   'Krix', 'Larry', 'Gary', 'Dave', 'Barb', 'Nigel', 'Brenda', 'Biscuit', 'Coach Barb', 'Aquarium', 'lasers',
   'Ptérodactyle', 'Pterodactyl', '{n}/3', '{n}/3  ({names})', '{name} · {route}', '★ {n}/{max}', '+{n} Glorbs', 's',
-  '{total}  (fly {fly} · beam {beam})', 'long, Biscuit',
+  '{total}  (fly {fly} · beam {beam})',
   // engine merge (F5): a name
   'Doyle',
   // L5 pier code
@@ -128,6 +128,27 @@ describe('string tables', () => {
 });
 
 describe('game data is covered', () => {
+  it('keeps French titles, route descriptions and missed souvenirs in agreement (C34)', () => {
+    const fr = TABLES.fr;
+    for (const lv of LEVELS) {
+      for (const { path, value } of leaves(fr.levels[lv.id])) {
+        expect(value, `${lv.id}.${path}`).not.toMatch(/\b(?:le|du) Dr Osei\b/i);
+      }
+    }
+    for (const id of Object.keys(ROOMS) as (keyof typeof ROOMS)[]) {
+      const { route, difficulty } = fr.routes[id];
+      if (/^(Cheminée|Lucarne|Porte|Trappe|Mezzanine)\b/u.test(route)) {
+        expect(difficulty, id).not.toMatch(/^(?:court|long|plein|rapide et risqué)(?!\p{L})/u);
+      }
+    }
+    for (const [item, lines] of Object.entries(fr.souvenirs.items)) {
+      for (const line of lines.missed) {
+        expect(line, item).not.toMatch(/^Resté sur place\s*:\s*(liste|coupelle|sonnette|boîte)\b/u);
+        expect(line, item).not.toMatch(/^La .+ est resté(?!\p{L})/u);
+      }
+    }
+  });
+
   it('every name, room, hazard, exit, caption and mumble the rooms show has a translation', () => {
     const data = en.data as Record<string, string>;
     const missing = new Set<string>();

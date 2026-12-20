@@ -205,8 +205,8 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
     setLang('fr');
     const at10Fr = specimenDetailState(makeState(10, 6));
     expect(at10Fr.addenda.map((a) => a.threshold)).toEqual([3, 10]);
-    expect(at10Fr.abductedLabel).toBe('Enlevé ×10');
-    expect(at10Fr.probeTagLabel).toBe('SONDÉ ×6');
+    expect(at10Fr.abductedLabel).toBe('Enlèvement ×10');
+    expect(at10Fr.probeTagLabel).toBe('SONDE ×6');
   });
 
   it('fits cleanly in the wing with zero overlapping slots, every slot inside 540 px, and accurate hit-testing', () => {
