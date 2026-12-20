@@ -185,7 +185,7 @@ export class AbductSimulation {
 
   constructor(
     readonly room: Room,
-    upgrades: ReadonlySet<AidId>,
+    upgrades: Pick<ReadonlySet<AidId>, 'has'>,
     private readonly audio: Audio,
     private readonly random: () => number = Math.random,
     readonly rules: AbductRules = QUIET_RULES,

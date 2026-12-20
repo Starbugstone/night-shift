@@ -12,8 +12,8 @@
 //     rooms whose direct drag delivers asleep are exactly HELPERS_ON_OPEN. A change either way fails, so a new level,
 //     a retune or a helper change shows what it does to the helpers-on game, and the list is updated on purpose.
 import { describe, expect, it } from 'vitest';
-import type { AidId } from '../src/contracts';
-import { ECONOMIES, allAids, type Economy } from '../src/levels/economy';
+import type { AidId, RoomId } from '../src/contracts';
+import { ECONOMIES, HELPERS, allAids, type Economy } from '../src/levels/economy';
 import { LEVELS, isTraining, levelRooms, roomRulesOf } from '../src/levels/levels';
 import { BEELINE_DELAYS, beelineFlight, directApproaches, naiveRoomWins } from './difficulty/beeline';
 import { SIM_BUDGET } from './budget';
@@ -57,13 +57,32 @@ export const HELPERS_ON_OPEN: Readonly<Record<Economy, Readonly<Record<string, r
   },
 };
 
+// Both economies enable the same three room helpers. Keep all four start delays, but share the
+// deterministic result for identical inputs. The simulation can only query membership, and a
+// read of any aid missing from the cache key fails here, including a future flight-only aid.
+const roomAids = new Set<AidId>(HELPERS.filter(h => h.where === 'room').map(h => h.id));
+const roomWins = new Map<string, number>();
+function roomWinsOf(id: RoomId, hard: boolean, aids: readonly AidId[]): number {
+  const key = `${id}|${hard}|${aids.filter(a => roomAids.has(a)).sort().join(',')}`;
+  const prior = roomWins.get(key);
+  if (prior !== undefined) return prior;
+  const wins = naiveRoomWins(id, hard, {
+    has(aid) {
+      if (!roomAids.has(aid)) throw new Error(`${id} reads undeclared room aid ${aid}`);
+      return aids.includes(aid);
+    },
+  });
+  roomWins.set(key, wins);
+  return wins;
+}
+
 function openings(economy: Economy, levelId: string): string[] {
   const level = LEVELS.find((l) => l.id === levelId)!;
   const aids: readonly AidId[] = [...allAids(economy)];
   const out: string[] = [];
   const direct = !isTraining(level) ? directApproaches(level, aids) : [];
   if (direct.some((run) => !run.caught) || beelineFlight(level, direct, aids) !== BEELINE_DELAYS.length) out.push('flight');
-  for (const id of levelRooms(level)) if (naiveRoomWins(id, roomRulesOf(level).hard, aids) > 0) out.push(`room ${id}`);
+  for (const id of levelRooms(level)) if (roomWinsOf(id, roomRulesOf(level).hard, aids) > 0) out.push(`room ${id}`);
   return out;
 }
 
@@ -76,12 +95,10 @@ describe('helpers and the obvious path', () => {
   it('helpers never touch a detector: no hazard, autopilot, route or level code reads an aid', () => {
     const raw = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const strip = (t: string): string => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-    const AID = /'(beam_dampener|hush_drive|snooze_ray|low_detection|hush_flight)'|\bctx\.upgrades\b|\bupgrades\.has\(|LOW_DETECTION/;
+    const AID = /\b(?:beam_dampener|hush_drive|snooze_ray|low_detection|hush_flight)\b|\bctx\.upgrades\b|\bupgrades\.has\(|LOW_DETECTION/;
     // the modules allowed to read an aid, and what each does with it
     const READERS: Readonly<Record<string, string>> = {
       'src/flight/sim.ts': 'suspicionMultiplier: the fuse fill rate only',
-      'src/flight/scene.ts': 'passes ctx.upgrades to suspicionMultiplier',
-      'src/flight/views/tutorial.ts': 'the fuse caption (seconds) shows the same rate',
       'src/flight/deep-scene.ts': 'hands ctx.upgrades to DeepFlightSim (which calls suspicionMultiplier)',
       'src/abduct/simulation.ts': 'room aids: dampener (ragdoll), hush (wake meters), snooze (the double tap)',
       'src/abduct/index.ts': 'hands ctx.upgrades to AbductSimulation',
@@ -89,11 +106,9 @@ describe('helpers and the obvious path', () => {
       'src/levels/economy.ts': 'the economy itself',
       'src/levels/save.ts': 'reads stored ids',
       'src/core/game.ts': 'builds ctx.upgrades from the save',
-      'src/core/shell.ts': 'its type',
       'src/contracts.ts': 'its type',
       'src/ui/upgrades.ts': 'the Beam Shop (shop economy)',
       'src/ui/options.ts': 'the helper toggles',
-      'src/ui/economy-note.ts': 'the refund note',
       'src/i18n/en.ts': 'names',
       'src/i18n/fr.ts': 'names',
     };
@@ -101,7 +116,8 @@ describe('helpers and the obvious path', () => {
       .map(([p, text]) => [p.replace(/^\.\.\//, ''), strip(text)] as const)
       .filter(([, text]) => AID.test(text))
       .map(([p]) => p);
-    expect(readers.filter((p) => !Object.hasOwn(READERS, p))).toEqual([]);
+    // A deleted reader should also lose its exemption.
+    expect(readers.sort()).toEqual(Object.keys(READERS).sort());
   });
 
   it('the pinned table names only real levels', () => {

@@ -11,8 +11,8 @@ export const HEAVY = [
   'tests/levels-difficulty.p3.test.ts',
   'tests/levels-difficulty.p4.test.ts',
   'tests/levels-difficulty.p5.test.ts',
-  'tests/levels-helpers-beeline.test.ts', // 162
-  'tests/audio-repeats.test.ts', // 137
+  'tests/levels-helpers-beeline.test.ts', // 162 before sharing identical room runs between economies
+  'tests/audio-repeats.test.ts', // 137 before reusing recordings for the audibility check
   'tests/flight-pill-view.test.ts', // 121
   'tests/abduct-deep.test.ts', // 106
   'tests/ui-reset-title-damaged.test.ts', // 75

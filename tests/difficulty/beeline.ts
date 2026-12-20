@@ -83,11 +83,11 @@ export function beelineFlight(level: LevelDef, direct = !isTraining(level) ? dir
   return stopped;
 }
 
-export function naiveRoomWins(id: RoomId, hard: boolean, aids: readonly AidId[] = NO_AIDS): number {
+export function naiveRoomWins(id: RoomId, hard: boolean, aids: Pick<ReadonlySet<AidId>, 'has'> = new Set<AidId>()): number {
   const room = ROOMS[id];
   let wins = 0;
   for (const delay of BEELINE_DELAYS) {
-    const sim = new AbductSimulation(room, new Set(aids), { sfx() {} }, () => 0.5, { hard, wakeFails: hard });
+    const sim = new AbductSimulation(room, aids, { sfx() {} }, () => 0.5, { hard, wakeFails: hard });
     for (let f = 0; f < delay * 60; f++) sim.update(DT);
     for (let f = 0; f < 60 * 45 && !sim.delivered && !sim.failure && !sim.wake.woke; f++) {
       const { beamX, beamY } = sim.body;

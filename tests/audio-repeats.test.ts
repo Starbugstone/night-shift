@@ -45,7 +45,21 @@ class Recorder implements Audio {
   }
 }
 
+// The audibility and repeat checks can read the same deterministic recordings in either order.
+const played = new Map<string, Recorder>();
+function once(key: string, play: () => Recorder): Recorder {
+  const prior = played.get(key);
+  if (prior) return prior;
+  const audio = play();
+  played.set(key, audio);
+  return audio;
+}
+
 function roomRun(id: RoomId, drive: boolean, limit: number): Recorder {
+  return once(`room ${id} ${drive} ${limit}`, () => playRoom(id, drive, limit));
+}
+
+function playRoom(id: RoomId, drive: boolean, limit: number): Recorder {
   const room = ROOMS[id]!;
   const deep = Boolean(room.interior);
   const audio = new Recorder();
@@ -149,7 +163,7 @@ function deepFlight(level: DeepLevelDef, park: number, limit: number): Recorder 
 function flight(id: string, park: number, limit: number): Recorder {
   const level = LEVELS.find(l => l.id === id)!;
   // every level on the autopilot: L1 and L2 fly the one deep engine since the merge (788c379), so they have one too
-  return deepFlight(level, park, limit);
+  return once(`flight ${id} ${park} ${limit}`, () => deepFlight(level, park, limit));
 }
 
 const fmt = (m: Map<SfxName, number>): string => [...m].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n}×${c}`).join(' ') || 'silent';
@@ -169,28 +183,28 @@ const runs = levelRuns({ flight: LEVELS });
 
 describe('no cue repeats like an ambient loop', () => {
   it.each(Object.keys(ROOMS) as RoomId[])('room %s: autopilot run and 120 s idle', (id) => {
-    const auto = roomRun(id, true, 120);
-    const idle = roomRun(id, false, 120);
-    process.stdout.write(`[room ${id}] auto ${fmt(auto.peaks())} | idle ${fmt(idle.peaks())}\n`);
-    expect({ auto: over(auto.peaks()), idle: over(idle.peaks()) }).toEqual({ auto: [], idle: [] });
+    const auto = roomRun(id, true, 120).peaks();
+    const idle = roomRun(id, false, 120).peaks();
+    process.stdout.write(`[room ${id}] auto ${fmt(auto)} | idle ${fmt(idle)}\n`);
+    expect({ auto: over(auto), idle: over(idle) }).toEqual({ auto: [], idle: [] });
   }, SIM_BUDGET);
 
+  const seen = new Set(Object.keys(SEEN_TELLS) as SfxName[]);
   it.each(Object.keys(ROOMS) as RoomId[])('room %s: casual human-model run', (id) => {
     const casual = casualRun(id, 1);
-    process.stdout.write(`[casual ${id}] ${casual.delivered ? 'delivered' : 'failed'} wake ${casual.peakWake} ${fmt(casual.audio.peaks())}\n`);
-    const seen = new Set(Object.keys(SEEN_TELLS) as SfxName[]);
-    expect({ over: over(casual.audio.peaks(), seen), dishonest: casual.dishonest.slice(0, 3) }).toEqual({ over: [], dishonest: [] });
+    const peaks = casual.audio.peaks();
+    process.stdout.write(`[casual ${id}] ${casual.delivered ? 'delivered' : 'failed'} wake ${casual.peakWake} ${fmt(peaks)}\n`);
+    expect({ over: over(peaks, seen), dishonest: casual.dishonest.slice(0, 3) }).toEqual({ over: [], dishonest: [] });
   }, SIM_BUDGET);
 
   for (const { id } of LEVELS) {
-  it(`flight ${id}: parked at the launch for 60 s, then flown`, () => runs.check('flight', id, (done) => {
-    const parked = flight(id, 60, 60);
-    const route = flight(id, 0, 300);
-    process.stdout.write(`[flight ${id}] parked ${fmt(parked.peaks())} | route ${fmt(route.peaks())}\n`);
-    expect({ parked: over(parked.peaks()), route: over(route.peaks()) })
-      .toEqual({ parked: [], route: [] });
-    done();
-  }), SIM_BUDGET);
+    it(`flight ${id}: parked at the launch for 60 s, then flown`, () => runs.check('flight', id, (done) => {
+      const parked = flight(id, 60, 60).peaks();
+      const route = flight(id, 0, 300).peaks();
+      process.stdout.write(`[flight ${id}] parked ${fmt(parked)} | route ${fmt(route)}\n`);
+      expect({ parked: over(parked), route: over(route) }).toEqual({ parked: [], route: [] });
+      done();
+    }), SIM_BUDGET);
   }
 
   it('keeps the hazard-timing cues audible where they matter', () => {
