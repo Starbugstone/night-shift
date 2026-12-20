@@ -281,7 +281,9 @@ export class DeepFlightScene implements Scene {
     // flavour lines wait their turn: they don't cut a line the player is still reading
     if (force && !panic && FLAVOUR.has(evt) && this.zibT > 0 && this.zibFor - this.zibT < FRESH_LINE_SECONDS) return;
     this.zibEvent = evt;
-    this.zibText = flightZibLine(this.level, evt, this.zibN++ + this.run.spotted);
+    // A fresh scene starts every leg. Vary the delivery joke even on a spotless run.
+    const seed = this.zibN++ + this.run.spotted + (evt === 'twoOfThree' ? this.run.levelIndex : 0);
+    this.zibText = flightZibLine(this.level, evt, seed);
     this.zibFor = this.zibT = readSeconds(this.zibText);
     this.zibCd = this.zibT + 0.4;
     this.zibPanic = panic;

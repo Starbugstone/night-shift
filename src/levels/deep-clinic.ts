@@ -3,6 +3,7 @@
 // bays round the campus roads whose ambulances launch when the saucer comes near. No red cross
 // anywhere on this campus: the hospital's sign is a crescent moon.
 import { ART } from '../art-manifest';
+import { en } from '../i18n/en';
 import type { HazardDef } from '../flight/hazards';
 import type { DeepLevelDef, DeepTarget, EntryDef, PropDef } from './types';
 
@@ -203,13 +204,7 @@ export const LEVEL6: DeepLevelDef = {
   budgetSec: 450,
   parMarginSec: 190, // v4 difficulty curve (Neon P5): par 260 s (was 310)
   hours: [1, 6],
-  memo: {
-    re: 'Work Order #{num} — Mandatory Form 7-B Audit',
-    body:
-      "Pete's lighthouse log reached Head Office, and Compliance noticed zero probes logged all quarter. Worse: humans queue voluntarily to be probed here and leave four-star reviews. Collect Hank, Dr. Osei and Mr. Pemberton with Form 7-B ticked en route.",
-    joke:
-      "Our probe has been a brass thermometer and a clipboard since 1953. Frankly, we're insulted by their other theories. (A stray defibrillator marked IT'S ALIVE! is parked off the drop-off lane—grab it only if you've time.)",
-  },
+  memo: { re: en.levels.level6.re, body: en.levels.level6.body, joke: en.levels.level6.joke },
   map: {
     theme: 'clinic',
     fuseSec: 0.9, // v4 difficulty curve (Neon P1)

@@ -2,6 +2,7 @@
 // The sea fills the east and the north, the promenade boardwalk runs down the shore, the pier runs
 // out to Pete's lighthouse, whose beam sweeps the whole bay. Hide in the shadows of tall things.
 import { ART } from '../art-manifest';
+import { en } from '../i18n/en';
 import type { HazardDef } from '../flight/hazards';
 import type { LighthouseHazard, ShadowCaster } from '../flight/lighthouse';
 import type { GroundPatch } from '../flight/pier-ground';
@@ -191,13 +192,7 @@ export const LEVEL5: DeepLevelDef = {
   budgetSec: 450,
   parMarginSec: 140,
   hours: [1, 6],
-  memo: {
-    re: 'Work Order #{num} — Barnacle Bay (species revision)',
-    body:
-      "The Mayor's desk flagged an unaccounted crate down at Barnacle Bay—and Head Office now doubts humans are even the second-smartest species here. Grab Bubbles the dolphin, Harbourmaster Pete, and Sal. Hide behind tall things from the lighthouse. Keep the mammal damp.",
-    joke:
-      'We tried whales once; the paperwork ran four volumes. If Bubbles offers legal advice, ignore her—you are not authorised to lose an argument to a mammal who outranks you.',
-  },
+  memo: { re: en.levels.level5.re, body: en.levels.level5.body, joke: en.levels.level5.joke },
   map: {
     theme: 'pier',
     fuseSec: 0.9, // v4 difficulty curve (Neon P1)

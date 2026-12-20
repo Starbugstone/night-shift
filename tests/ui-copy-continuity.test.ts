@@ -222,6 +222,26 @@ function outcome(): RunOutcome {
   return { save: defaultSave(), stars: [false, false, false, false], newStarFlags: [false, false, false, false], glorbs: 0, rankBefore: RANKS[0]!, rankAfter: RANKS[0]!, unlockedNext: false };
 }
 
+it('varies the second delivery joke across clean shifts without undoing the hiring', () => {
+  for (const lang of LANGS) {
+    setLang(lang);
+    const jokes = new Set<string>();
+    for (const [index, level] of LEVELS.entries()) {
+      const run = new DeepRun(level, index);
+      if (run.delivered.length !== 3 || run.troops.some(Boolean)) continue;
+      for (const target of [0, 1]) {
+        run.startAbduct(target, 0);
+        run.finishAbduct({ delivered: true, woke: false, timeSec: 8, bonks: 0, snores: 0, dignity: 100, itemsStolen: [], aborted: false });
+      }
+      const scene = new DeepFlightScene({ run, level, onLocked: vi.fn(), onSunrise: vi.fn(), onQuit: vi.fn(), ctx: stubCtx() } as never);
+      expect(tr().humor.deepZib.twoOfThree).toContain(scene.zibText);
+      jokes.add(scene.zibText);
+    }
+    expect(jokes).toEqual(new Set(tr().humor.deepZib.twoOfThree));
+    for (const joke of jokes) expect(joke).not.toMatch(/real employee|vrai employé/i);
+  }
+});
+
 /** The deadline labels each screen shows for a deep level, in the current language. */
 function deadlineLabels(lv: DeepLevelDef): Record<string, string> {
   const index = workOrderNumber(lv.id) - 1;

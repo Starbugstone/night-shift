@@ -428,7 +428,7 @@ class LevelCard {
         .set(fmt(strings.par, { time: fmtTime(deepPar(lv)) }), CARD_W - 24, CARD_H - 44));
     }
     this.root.addChild(new Label({ size: 15, color: C.amberHi, align: 'right', weight: 600 })
-      .set(prog.bestTimeSec === null ? strings.notAttempted : fmt(strings.best, { time: fmtTime(prog.bestTimeSec) }), CARD_W - 24, CARD_H - 22));
+      .set(prog.bestTimeSec === null ? strings.notAttempted : fmt(strings.best, { time: fmtTime(Math.ceil(prog.bestTimeSec)) }), CARD_W - 24, CARD_H - 22));
   }
 
   private openBadge(training: boolean): Graphics {

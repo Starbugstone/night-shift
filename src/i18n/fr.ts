@@ -31,7 +31,7 @@ export const fr: Strings = {
     bureau: 'BUREAU GALACTIQUE DU RECENSEMENT',
     taglines: [
       'Un pouce. Zéro témoin.',
-      'On recrute : stagiaires, pouce ferme exigé.',
+      'Stage à pourvoir. Pouce sûr exigé.',
       'Enlèvements responsables depuis 1947.',
       'Votre spécimen est notre priorité.',
       'Ici, on ne dort pas. Enfin, eux si.',
@@ -87,7 +87,7 @@ export const fr: Strings = {
       // v4 L9 1955
       afterL8: [
         "Astuce : si une voiture en inox atteint 88 miles à l'heure sous l'orage, écartez-vous. Notre assurance plafonne à 85.",
-        'Astuce : le Dispatch temporel tourne au formulaire 88-MPH. Déclarez vos frais avant hier.',
+        'Astuce : Le Dispatch temporel exige le formulaire 88-MPH. Date limite : hier.',
       ],
       afterL2: [
         "Astuce : chaque chaussette orpheline de Spin City depuis 1998 dort dans l'entrepôt 4.",
@@ -123,30 +123,30 @@ export const fr: Strings = {
   lessons: {
     farmVerge: 'Traversez la route derrière le pick-up',
     wireGap: 'Passez entre les deux lampadaires',
-    porch: 'Attendez hors du capteur et observez la lampe',
+    porch: 'Restez hors de portée. Surveillez la lampe.',
     coolOff: "Mettez-vous à l'ombre pour faire retomber l'alerte",
     traffic: 'Traversez une voie à la fois',
     lighthouse: "Attendez dans l'ombre et passez après le faisceau",
     ambulance: "Quittez la voie quand les flèches passent à l'orange",
-    shutter: 'Quand le cadre apparaît, glissez dehors',
+    shutter: 'Dès que le cadre apparaît, sortez-en',
     hum: "Attendez hors de l'anneau ou glissez-vous au centre",
-    settle: "Relâchez pour stabiliser avant l'ouverture",
+    settle: "Lâchez pour stabiliser le spécimen avant de passer",
     laser: 'Attendez ici. Un laser actif se déclenche au contact.',
-    refill: "Replongez-la pour l'hydrater",
+    refill: "Remettez Bubulle dans l'eau",
     roll: 'Observez le roulis, puis accompagnez-le',
-    probe: 'Maintenez {joint} dans le cercle {seconds} s',
+    probe: 'Gardez {joint} dans le cercle pendant {seconds} s',
     // v4 council: {joint} in the probe prompt, with its article
     probeJoint: { thermo: 'la tête', hammer: 'le genou', feather: 'le pied' },
     // v0.2 teaching: first-encounter room prompts (src/abduct/room-lessons.ts)
     patrol: 'Il fait sa ronde. Laissez-le passer, puis allez-y.',
-    fragile: 'Fragile ! Un fracas réveille toute la maison.',
+    fragile: 'Fragile ! Si ça casse, le fracas réveille tout le monde.',
     // zone tells: a draught's prompt is picked by the way its force pushes (src/abduct/zone-tells.ts `draftWay`)
     draftUp: 'Le courant d’air monte. Laissez-vous porter.',
     draftDown: 'Le courant d’air descend. Tirez plus fort.',
     draftRight: 'Le vent pousse vers la droite. Résistez.',
     // zone tells: the sound zones (a floor that creaks under a hurried drag, a speaker's ring)
     creak: 'Ça grince si vous foncez. Allez-y doucement.',
-    speaker: 'Évitez l’anneau : chaque boum réveille.',
+    speaker: 'Évitez l’anneau. Les basses réveillent les dormeurs.',
     camera: 'La caméra de Gary a sa propre jauge. Évitez le cône.',
     pop: 'Le coucou sort à heure fixe. Passez quand il rentre.',
     // v0.2 follow-up: first-encounter flight lesson for L10 (the rabbit)
@@ -193,10 +193,10 @@ export const fr: Strings = {
     from: 'DE : Superviseur Vrell',
     re: 'OBJET : {re}',
     goals: 'OBJECTIFS DE PERFORMANCE',
-    deepGoals: ["{star} — avant l'aube ({time})", '{star} — jamais repéré, aucun échec', '{star} — {time} de marge'],
-    tutorialGoals: ['{star} — spécimen passé par la trappe', '{star} — sans le réveiller', '{star} — mission en moins de {time}'],
+    deepGoals: ["{star} — avant l'aube ({time})", '{star} — ni repérage ni échec', '{star} — {time} de marge'],
+    tutorialGoals: ['{star} — faire passer le spécimen par la trappe', '{star} — sans le réveiller', '{star} — terminer en {time} maximum'],
     // v4 town pickup star
-    pickupGoal: '{star} — bonus en chemin',
+    pickupGoal: '{star} — ramasser le bonus en chemin',
     signoff: '— Vrell. Envoyé depuis mon porte-bloc.',
     startShift: 'Au boulot !',
   },
@@ -217,7 +217,7 @@ export const fr: Strings = {
     deliverGoal: "{star} — embarquer Mabel",
     neighboursGoal: "{star} — embarquer Nora et Len avant l’aube ({time})",
     owlGoal: "{star} — en {time} maximum",
-    timeAgainstPar: "{used} écoulées · objectif {par}",
+    timeAgainstPar: "Temps {used} · objectif {par}",
     post1122: "Pluie. Vaches. Dommage que vous ne soyez pas là.",
     post1953: "Drive-in. Le film aurait bien eu besoin d’un mouchoir.",
     post2199: "L’avenir. J’ai failli finir sous une route. Sauvé par la paperasse. Évidemment.",
@@ -230,22 +230,22 @@ export const fr: Strings = {
     birch_bakery: {
       title: "La première fournée de Mabel",
       location: "Boulangerie du chemin des Bouleaux",
-      blurb: "Debout avant le quartier. Moins levée que la pâte.",
+      blurb: "La pâte a levé. Mabel, pas encore.",
       human: "Mabel la boulangère",
       collect: "Mabel",
-      body: "Zib, votre première vraie mission vous attend à la boulangerie du chemin des Bouleaux. Ramenez Mabel. Sur le rebord de la fenêtre arrière, une tarte aux cerises refroidit. Si elle monte à bord, je la pèserai avant la compta.",
-      joke: "Son chat Miettes dort sur les clés de la boulangerie. Soulevez Mabel doucement. Au moindre choc, il sera debout avant le pain.",
-      signoff: "— Vrell. Laissez la caisse.",
+      body: "Zib, première vraie mission. Ramenez Mabel, la boulangère du chemin des Bouleaux. Derrière la boutique, une tarte aux cerises refroidit sur le rebord de la fenêtre. Si vous la rapportez, je me charge du contrôle qualité.",
+      joke: "Miettes, son chat, dort sur les clés de la boutique. Soulevez Mabel en douceur. Au moindre choc, c’est lui qui ouvre la boulangerie.",
+      signoff: "— Vrell. Pas touche à la caisse.",
       re: "Ordre n°{num} · La première fournée de Mabel",
     },
     birch_neighbours: {
       title: "En l’absence des Henderson",
-      location: "Chemin des Bouleaux, angle de l’allée des Érables",
-      blurb: "Deux dorment. La voisine, elle, veille.",
+      location: "Chemin des Bouleaux, près des Érables",
+      blurb: "Deux voisins dorment. La troisième veille.",
       human: "Nora Finch et Len Briggs",
       collect: "Nora et Len",
-      body: "Ramenez Nora du garage des Henderson et Len de l’atelier voisin avant l’aube. Mme Pruitt surveille la rue depuis la maison d’en face. Le nain de jardin est à l’est, près de l’allée de Len.",
-      joke: "Le code est derrière le laser. Gary l’a installé gratuitement. Il s’est fait prendre quatre fois.",
+      body: "Avant l’aube, ramenez Nora et Len. Elle dort dans le garage des Henderson, lui dans l’atelier voisin. En face, Mme Pruitt guette le moindre mouvement. À l’est, le nain de jardin monte la garde près de l’allée de Len.",
+      joke: "Gary a installé l’alarme gratuitement. Il a collé le code derrière le laser. Il en est à sa quatrième fausse alerte.",
       signoff: "— Vrell. N’arrosez pas la fougère. Elle est en plastique.",
       re: "Ordre n°{num} · En l’absence des Henderson",
     },
@@ -258,7 +258,7 @@ export const fr: Strings = {
       human: "Rodney, le Chevalier et Tom",
       collect: "Trois témoins",
       re: "Ordre n°{num} · Sacré Graal !",
-      body: "Agent Zib, ramenez trois témoins avant l’aube pour que le juridique annule leurs signatures. Ils ont signé en dormant. Krix est de retour chez OBELISK™. Grâce au Graal, ils veulent vendre la vie éternelle par abonnement. La sortie ne laisse passer que les passagers immobiles. Lâchez les commandes et attendez que la jauge se remplisse. À demi réveillé, Rodney s’enfuit. Les chevaliers de la haie ouest réclament un jardinet.",
+      body: "Agent Zib, trois témoins ont signé en dormant. Ramenez-les avant l’aube pour que nos juristes annulent le contrat. Krix est de retour chez OBELISK™. Avec le Graal, ils veulent vendre la vie éternelle par abonnement. La sortie ne s’ouvre qu’aux passagers immobiles. Lâchez tout et laissez la jauge se remplir. À moitié réveillé, Rodney s’enfuit. À l’ouest, les chevaliers réclament un jardinet.",
       joke: "Les Français lancent des vaches. Si la route meugle, dégagez.",
       signoff: "— Vrell. Pas de joute pendant le service.",
     },
@@ -270,120 +270,120 @@ export const fr: Strings = {
       human: "Clive, Sylvie et Matt",
       collect: "Clive, Sylvie et Matt",
       re: "Ordre n°{num} · La Guerre des rhumes",
-      body: "Agent Zib, j’étais pilote débutant en 1953. On devait recenser le public du drive-in. Seuls trois spectateurs ont vu que nos engins étaient réels. Ramenez-les avant l’aube. À l’ouest, une patte de tripode soutient le poulailler. Trois tripodes sont enrhumés. Chacun vire à l’orange avant d’éternuer. Passez après un éternuement.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
-      joke: "Je vous raconterai comment on a géré les congés maladie à votre retour.",
+      body: "Agent Zib, en 1953, je débutais comme pilote. On m’a envoyé recenser les clients du drive-in. Seuls trois spectateurs ont compris que nos engins ne faisaient pas partie du film. Ramenez-les avant l’aube. À l’ouest, une patte de tripode étaye le poulailler. Trois tripodes sont enrhumés. Chacun vire à l’orange, puis éternue. Passez juste après.", // v0.2 follow-up: teaches the sneezing tripod; v4 council R8 (Neon): three sick tripods on the map
+      joke: "À votre retour, je vous expliquerai comment on remplit un arrêt maladie pour un tripode.",
       signoff: "— Vrell. Gardez les vitres fermées.",
     },
     // v4 2199
     level12: {
-      title: "Votre ville gêne le passage",
+      title: "Grimsby gêne le passage",
       location: "Grimsby · 2199",
-      blurb: "La maison d’Artie gênait. Puis ils ont dézoomé.",
+      blurb: "Une maison de trop. Puis toute la ville.",
       human: "Artie, Penny et Moe",
       collect: "Artie, Penny et Moe",
       re: "Ordre n°{num} · Grimsby, 2199",
-      body: "Agent Zib, le cadran s’est éteint. Puis Bubulle a trouvé un avis. OBELISK™ veut raser Grimsby pour construire une déviation en 2199. Krix a vendu la ville comme inhabitée. Ramenez Artie, Penny et Moe avant les pelleteuses. Votre serviette est sur le portant à l’ouest du port.",
-      joke: "Aucun permis local, aucune enquête publique, et l’avis était affiché dans une cave sur Alpha du Centaure. J’en fais une affaire personnelle.",
+      body: "Agent Zib, le cadran s’est éteint. Bubulle vient de trouver un avis de démolition. Krix a vendu Grimsby en prétendant que la ville était déserte. En 2199, OBELISK™ veut la raser pour y faire passer une déviation. Ramenez Artie, Penny et Moe avant l’arrivée des pelleteuses. Votre serviette est sur le portant à l’ouest du port.",
+      joke: "Aucun permis, aucune enquête publique. Ils ont affiché l’avis dans une cave sur Alpha du Centaure. Là, j’en fais une affaire personnelle.",
       signoff: "— Vrell. Sur le formulaire 12-C, cochez VILLE ENTIÈRE.",
     },
     level9: {
-      title: "Fin de quart à 22 h 04",
+      title: "Le bolide de 22 h 04",
       location: "Crest Valley · 12 nov. 1955",
-      blurb: "Un savant, une brute, un guitariste. Orage à 22 h 04.",
+      blurb: "Trois passagers avant 22 h 10. La voiture en prime.",
       human: "Doc, Buff et Marvin",
       collect: "Doc, Buff et Marvin",
-      re: 'Ordre n°{num} — 12 nov. 1955 (22 h 04)',
-      body: "Le Dispatch temporel a capté 2,21 gigowatts en 1955 : quelqu'un bricole le temps sans formulaire 88-MPH. En 1955, la Gazette de Grimsby couvrait aussi Crest Valley, la vallée voisine. Embarquez Doc sur l'horloge, Buff au Café Lyle et Marvin Cherry derrière le bal. Filez avant 22 h 10, fin de l'orage.",
-      joke: "Une voiture temporelle est attendue devant l'horloge à 22 h 04 pile. Guettez-la à la sortie ouest, puis calez-vous sur sa vitesse pour la saisir avant la foudre.",
+      re: "Ordre n°{num} — Crest Valley, 12 nov. 1955",
+      body: "Le Dispatch temporel a capté 2,21 gigowatts à Crest Valley. En 1955, la Gazette de Grimsby couvrait aussi cette vallée voisine. Qui voyage dans le temps sans formulaire 88-MPH ? Ramenez les trois passagers avant la fin de l’orage à 22 h 10. Doc est à la tour de l’horloge, Buff au Café Lyle et Marvin Cherry dans les coulisses du bal.",
+      joke: "En prime, saisissez la voiture temporelle avant que la foudre tombe à 22 h 04. Guettez-la à l’ouest, puis volez juste au-dessus, à la même vitesse.",
       signoff: "— Vrell. On aurait dû débrancher ce cadran.", // v0.2 season review (Neon): personne n'y a touché
     },
     level1: {
-      title: 'Le fermier Doyle dort comme un loir',
+      title: "Doyle dort comme un loir",
       location: 'Ferme Doyle · Route 9', // v0.2 season review (Neon): same road as the opening film and 1953; D9 is France-only
-      blurb: 'Gros gaillard. Ronflement XXL. Chien au sommeil léger.',
+      blurb: "Il ronfle. Son chien dort d’un œil.",
       human: 'le fermier Doyle',
       collect: 'le fermier Doyle',
-      re: 'Ordre n°{num} — Le fermier Doyle (Essai)',
-      body: "Bienvenue dans l'équipe de nuit, Zib. Premier spécimen : le fermier Doyle, 58 ans — dort comme une souche, ronfle comme une tronçonneuse. Évitez les phares du pick-up et le chien. Passez la période d'essai et on vous donnera peut-être un tour de cou.",
-      joke: "Rappel : les spécimens doivent arriver intacts, sans bleus et idéalement sans s'être rendu compte de rien. Le stagiaire du trimestre dernier a ramené un homme cramponné à son grille-pain. On ne prononce plus son nom.",
+      re: "Ordre n°{num} — À l’essai chez Doyle",
+      body: "Bienvenue dans l’équipe de nuit, Zib. Ramenez le fermier Doyle, 58 ans. Il dort comme une souche et ronfle comme une tronçonneuse. Évitez les phares du pick-up et le chien. Si vous passez la période d’essai, vous aurez peut-être droit à un badge.",
+      joke: "Pas de bosses, pas de bleus. Si possible, laissez-le dormir. Le dernier stagiaire a ramené un homme encore cramponné à son grille-pain. On ne prononce plus son nom.",
       signoff: '— Vrell. Envoyé depuis mon porte-bloc.', // v4 story
     },
     level2: {
-      title: 'Larry, veilleur de nuit à la laverie',
+      title: "Larry, le veilleur endormi",
       location: 'Laverie Spin City · Grande Rue',
-      blurb: 'Endormi sur une chaise à roulettes. Caleçon au sèche-linge.',
+      blurb: "Larry au repos. Caleçon en rotation.",
       human: 'Larry',
       collect: 'Larry de la laverie',
       re: 'Ordre n°{num} — Larry de la laverie',
-      body: "Embarquez Larry, le veilleur de nuit de la laverie Spin City. Évitez la camionnette et le néon du snack. Les lignes électriques sont solides. L’avis de chausson perdu de Doyle est affiché à la laverie.",
-      joke: "Six ans à dormir en service. Un modèle pour le Bureau. Si quelque chose sort du sèche-linge avec lui, prenez des pincettes.",
+      body: "Embarquez Larry, le veilleur de nuit de la laverie Spin City. Évitez la camionnette et le néon du snack. Les lignes électriques sont solides. Visez l’ouverture. Doyle a placardé son avis de chausson perdu à la laverie.",
+      joke: "Six ans qu’il dort au travail. Une carrière exemplaire. Si vous récupérez aussi ce qui tourne dans le sèche-linge, utilisez une pince.",
       signoff: '— Vrell. Je garde un œil sur vous.', // v4 story
     },
     level3: {
-      title: "Coup de filet dans l'impasse",
+      title: "Coup de filet dans l’impasse",
       location: 'Allée des Érables · banlieue',
-      blurb: 'Trois spécimens. Une voiture de police. Une Mme Pruitt.',
+      blurb: "Trois dormeurs. Une patrouille. Et Mme Pruitt.",
       human: 'Dave, Barb et Gary',
       collect: 'Dave, Barb et Gary',
       re: 'Ordre n°{num} — Allée des Érables (commande groupée)',
-      body: "Ramenez Dave le dentiste, Barb la coach et Gary de la surveillance du quartier avant l’aube. Évitez la voiture de police et les jumelles de Mme Pruitt. Passez derrière les faisceaux des caméras sur les toits. Contournez les nuées compactes de chauves-souris. Elles peuvent dévier la soucoupe.", // v0.2 follow-up: teaches the cameras and bat flocks
-      joke: "Les lasers de Gary l’ont piégé onze fois. Un astronome bénévole veille chemin des Bouleaux avec sa parabole SETI, si le détour vous tente.",
+      body: "Avant l’aube, embarquez Dave le dentiste, Barb la coach et Gary, qui surveille le quartier. Évitez la patrouille et les jumelles de Mme Pruitt. Laissez passer les faisceaux des caméras sur les toits. Contournez les nuées compactes de chauves-souris. Elles vous feront dévier.", // v0.2 follow-up: teaches the cameras and bat flocks
+      joke: "Gary a déclenché ses propres lasers onze fois. Sur le chemin des Bouleaux, un astronome amateur vous cherche avec sa parabole SETI. Faites-lui la surprise.",
       signoff: '— Vrell. Contresigné avec réserves.', // v4 story
     },
     level4: {
       title: 'Nuit blanche en centre-ville',
-      location: 'Grimsby centre-ville',
-      blurb: 'Un musée, une boîte de nuit, la mairie. Un hélicoptère.',
+      location: "Centre-ville de Grimsby",
+      blurb: "Un musée, une boîte, la mairie. Et un hélico.",
       human: 'Nigel, Kévin et le maire',
       collect: 'Nigel, Kévin et le maire',
-      re: 'Ordre n°{num} — Grimsby Centre (confinement)',
-      body: "Pour l’audit, ramenez Nigel, DJ Kévin et le maire Whitlock. La plainte de Gary et la photo de Mme Pruitt ont alerté le siège. Évitez l’hélico de la police, la circulation et les néons. Restez hors de portée du bras de la grue. Les bureaux clignotent avant d’éclairer la rue.", // v0.2 follow-up: teaches the crane and the office windows
-      joke: "Le maire est un élu. Remplissez le formulaire 9-V. Vérifiez le registre de Nigel. Quelqu’un a expédié une pierre noire hors inventaire.",
+      re: "Ordre n°{num} — Enquête à la mairie",
+      body: "La plainte de Gary et la photo de Mme Pruitt inquiètent le siège. Ramenez le gardien Nigel, DJ Kévin et le maire Whitlock pour un audit. Évitez l’hélico, les voitures, les néons et le bras de la grue. Les fenêtres des bureaux clignotent avant d’éclairer la rue.", // v0.2 follow-up: teaches the crane and the office windows
+      joke: "Pour un élu, il faut le formulaire 9-V. Jetez un œil au registre de Nigel. Une pierre noire a disparu du musée sans autorisation.",
       signoff: '— Vrell. Ma paupière tremble.', // v4 story
     },
     level5: {
-      title: 'Dauphin de quart',
+      title: "Un dauphin haut gradé",
       location: 'Barnacle Bay · bord de mer',
-      blurb: 'Un dauphin, un phare et une comptable de la criée.',
+      blurb: "Un dauphin, un capitaine de port et une comptable.",
       human: 'Bubulle, Pete et Sal',
       collect: 'Bubulle, Pete et Sal',
-      re: "Ordre n°{num} — Barnacle Bay (révision d'espèce)",
-      body: "Le bureau du maire signale une caisse non déclarée à Barnacle Bay — et le siège doute même que les humains soient la deuxième espèce la plus maligne ici. Embarquez Bubulle le dauphin, Pete au phare et Sal. Cachez-vous du phare derrière tout ce qui dépasse. Gardez le mammifère humide.",
-      joke: "On a essayé les baleines une fois : quatre tomes de paperasse. Si Bubulle vous donne des conseils juridiques, ignorez-la : vous n'êtes pas autorisé à perdre un débat contre un mammifère mieux gradé que vous.",
+      re: "Ordre n°{num} — Barnacle Bay (reclassement)",
+      body: "La mairie signale une caisse non déclarée à Barnacle Bay. Le siège se demande si l’humain figure sur le podium des espèces intelligentes. Ramenez Bubulle le dauphin, Pete et Sal. Évitez le faisceau du phare en vous glissant dans l’ombre des bateaux. Gardez Bubulle bien humide.",
+      joke: "On a essayé les baleines. Quatre tomes de paperasse. Si Bubulle vous cite le règlement, n’insistez pas. Elle l’a lu. Et elle est plus gradée que vous.",
       signoff: '— Vrell. Ça sent la marée ici.', // v4 story
     },
     level6: {
       title: 'Contrôle technique',
-      location: "Hôpital Sainte-Mildred · service d'endoscopie",
-      blurb: 'Formulaire 7-B. Deux relevés chacun. Zéro réveil.',
+      location: "Hôpital Sainte-Mildred · endoscopie",
+      blurb: "Deux relevés par patient. En silence.",
       human: 'Hank, le Dr Osei et M. Pemberton',
       collect: 'Hank, le Dr Osei et M. Pemberton',
       re: 'Ordre n°{num} — Audit du formulaire 7-B',
-      body: "Le registre du phare de Pete est arrivé au siège, et la Conformité a relevé zéro sondage ce trimestre. Pire : ici, les humains font la queue volontairement et laissent quatre étoiles. Embarquez Hank, le Dr Osei et M. Pemberton avec le formulaire 7-B coché en chemin.",
-      joke: "Notre sonde est un thermomètre en laiton et un porte-bloc depuis 1953. Leurs autres théories sont vexantes. (Un défibrillateur marqué IL EST VIVANT ! traîne près du dépose-minute — à prendre seulement si vous avez le temps.)",
+      body: "Le siège a épluché le registre du phare de Pete. Aucun relevé de sonde ce trimestre ! Ici, les humains font la queue pour se faire sonder et laissent quatre étoiles. Ramenez Hank, le Dr Osei et M. Pemberton. Pour ouvrir la sortie, validez les deux relevés du formulaire 7-B.",
+      joke: "Depuis 1953, on se contente d’un thermomètre en laiton et d’un porte-bloc. Leurs autres théories me vexent. Au dépose-minute, un défibrillateur porte la mention « IL EST VIVANT ! ».",
       signoff: '— Vrell. Signé en triple exemplaire (au secours).', // v4 story
     },
     // v4 L8
     level8: {
-      title: 'Premier contact, deuxième passage',
-      location: "Vallée des brevets · avant l'aube",
-      blurb: "Quatre témoins et une greffière à ramener avant l'aube.",
+      title: "Premier contact, deuxième prise",
+      location: "Vallée des brevets · avant l’aube",
+      blurb: "Quatre témoins et une greffière avant l’aube.",
       human: 'Silex, Roseau et Écho',
       collect: 'Quatre témoins et Écho',
-      re: 'Ordre n°{num} — Antériorité (Urgent)',
-      body: "Le Dispatch temporel a retrouvé Krix, l'ex-stagiaire au grille-pain, trois millions d'années en arrière. Sa nouvelle boîte, OBELISK™, a envoyé une dalle apprendre aux singes à breveter notre rayon. Survolez deux singes de Silex et deux de Roseau, puis sortez Écho des archives avant l'aube. Le centre des dalles est calme.",
-      joke: "J'ai forcé la porte du Dispatch temporel pour ça, Zib. Si un os vole dans la grotte d'Écho, baissez la tête : pour le juridique, l'attraper vaut signature.",
+      re: "Ordre n°{num} — Antériorité (urgent)",
+      body: "Le Dispatch temporel a retrouvé Krix, le stagiaire au grille-pain, trois millions d’années plus tôt. OBELISK™ a envoyé une dalle pour apprendre aux singes à breveter notre rayon. Survolez deux singes du clan de Silex et deux du clan de Roseau. Sortez Écho des archives avant l’aube. Au centre des dalles, tout est calme.",
+      joke: "J’ai forcé la porte du Dispatch temporel pour ça, Zib. Dans la grotte d’Écho, esquivez les os. D’après nos juristes, en attraper un vaut signature.",
       signoff: '— Vrell. Pas un mot au siège. Bonne chance, gamin.', // v4 story
     },
     level7: {
       title: 'Vogue la soucoupe !',
       location: 'Le SS Buffet Royal · en mer',
-      blurb: 'Le commandant, le chef et Greg. Le navire roule.',
+      blurb: "Le commandant, le chef et Greg. Ça va tanguer.",
       human: 'le commandant Sterling, le chef Marco et Greg',
       collect: 'le commandant Sterling, le chef Marco et Greg',
       re: 'Ordre n°{num} — SS Buffet Royal (hors budget)',
-      body: "Un dossier d’hôpital signale un passager embarqué chez Pete, sur le paquebot de la pierre noire du musée. Prenez le commandant Sterling, le chef Marco et Greg (tout compris). Esquivez le photographe et tenez bon dans la houle. Les stewards font des rondes à la lampe, chassant les serviettes des transats.", // v0.2 follow-up: teaches the deck stewards
-      joke: "Budget validé par personne : on facture en recherche maritime. Doris, la sœur de Mme Pruitt, est sur le pont avec le même classeur. Ne téléportez pas la tour de crevettes.",
+      body: "Un patient de la clinique a embarqué au port de Pete, sur le paquebot qui transporte la pierre noire du musée. Ramenez le commandant Sterling, le chef Marco et Greg, formule tout compris. Évitez le photographe et gare à la houle. Les stewards font des rondes à la lampe torche.", // v0.2 follow-up: teaches the deck stewards
+      joke: "Budget refusé. Je passe ça en « recherche maritime ». Doris, la sœur de Mme Pruitt, est sur le pont. Même classeur. Interdiction d’embarquer la tour de crevettes.",
       signoff: '— Vrell. Détruisez cette note après lecture.', // v4 story
     },
   },
@@ -474,7 +474,7 @@ export const fr: Strings = {
   ranks: [
     { title: 'Stagiaire', flavour: 'Non payé. Zéro anneau de parking.' },
     { title: "Ravisseur à l'essai", flavour: 'Doué, peu délicat. Zéro grille-pain.' }, // v0.2 follow-up: fits the rank card unsqueezed
-    { title: 'Ravisseur', flavour: 'Droit au tour de cou débloqué.' },
+    { title: 'Ravisseur', flavour: 'A droit à un badge. Avec cordon.' },
     { title: 'Ravisseur confirmé', flavour: 'Anneau de parking : 2e, Bubulle 1re.' }, // v0.2 follow-up: fits the rank card unsqueezed
     { title: 'Chef ravisseur', flavour: 'Signe chaque formulaire. Sans lire.' }, // v0.2 follow-up: fits the rank card unsqueezed
     { title: 'Chef des Affaires internes', flavour: 'Habilité au thermomètre en laiton.' }, // v0.2 follow-up: fits the rank card unsqueezed
@@ -561,7 +561,7 @@ export const fr: Strings = {
     dance: 'Féerie sous les flots',
     marquee: 'DOUBLE PROGRAMME',
     flyerHeadline: ["SAUVEZ", "L'HORLOGE !"],
-    trophyUnfiled: "{hint} Attendez-la à la sortie ouest et calez-vous sur sa vitesse jusqu'à l'embarquer.",
+    trophyUnfiled: "{hint} À la sortie ouest, suivez-la à la même vitesse pour l'embarquer.",
     archive: 'ARCHIVES DE 1955',
     sleepers: {
       doc: { caption: "Doc s'est réveillé en criant « gigowatts ! » et a dessiné un schéma sur votre coque.", mumbles: ['Deux virgule vingt et un… gigasiestes…', "Là où on dort, pas besoin d'oreiller…", "Nom de… vérifiez l'horloge…"] },
@@ -579,7 +579,7 @@ export const fr: Strings = {
     ghost: "{star} — jamais repéré",
     count: "{n}/5 singes",
     stars: ["Quota atteint", "Fantôme", "Oiseau de nuit"],
-    ranOut: "épuisée : temps écoulé",
+    ranOut: "Temps écoulé",
     badge: "CHRONO ×5",
     // L8 garde l'aube d'Écho ; ses écrans décomptent comme son HUD (src/ui/deadline.ts)
     duration: "Chrono : {time}",
@@ -596,7 +596,7 @@ export const fr: Strings = {
   starLabels: {
     delivered: 'Livré',
     deliveredAll: 'Les 3 livrés',
-    asleep: 'Pas réveillé',
+    asleep: 'Toujours endormi',
     ghost: 'Fantôme',
     nightOwl: 'Oiseau de nuit',
   },
@@ -616,7 +616,7 @@ export const fr: Strings = {
     upgrades: {
       beam_dampener: {
         name: 'Amortisseur de rayon',
-        effect: 'Moins de ballant',
+        effect: 'Moins de balancement',
         desc: 'Spécimens 30 % moins nouilles. Garantie annulée sur les vraies nouilles.',
       },
       hush_drive: {
@@ -626,8 +626,8 @@ export const fr: Strings = {
       },
       snooze_ray: {
         name: 'Rayon Dodo',
-        effect: 'Double tap : calme tous les dormeurs',
-        desc: 'Une fois par bâtiment, un double tap lance une berceuse qui retire 40 à chaque jauge de réveil. Effet secondaire : bâillements.',
+        effect: 'Deux pressions pour calmer les dormeurs',
+        desc: 'Touchez deux fois pour lancer une berceuse. Une fois par bâtiment, elle retire 40 points à chaque jauge de réveil. Effet secondaire : bâillements.',
       },
     },
   },
@@ -644,8 +644,8 @@ export const fr: Strings = {
   },
 
   report: {
-    title: 'RAPPORT DE SPÉCIMEN',
-    subtitle: 'Formulaire 27-B/6 · Sujet : {name} · Via : {route}',
+    title: 'RAPPORT DE MISSION',
+    subtitle: 'Formulaire 27-B/6 · Sujet : {name} · Accès : {route}',
     subtitleDeep: 'Formulaire 27-B/6 (groupé) · {location}',
     totalTime: 'Temps total',
     totalTimeValue: '{total}  (vol {fly} · rayon {beam})',
@@ -653,10 +653,10 @@ export const fr: Strings = {
     dignity: 'Dignité restante',
     snores: 'Ronflements notés',
     items: 'Objets volés sur Terre',
-    spotted: 'Fois repéré',
+    spotted: 'Signalements',
     shiftTime: 'Durée du service',
-    ranOut: 'épuisée : soleil levé à {h} h',
-    usedSpare: '{used} écoulées · {left} de marge',
+    ranOut: 'Lever du soleil à {h} h',
+    usedSpare: 'Durée {used} · marge {left}',
     delivered: 'Spécimens livrés',
     deliveredValue: '{n}/{total}',
     deliveredNames: '{n}/{total}  ({names})',
@@ -756,16 +756,16 @@ export const fr: Strings = {
     specimen: 'spécimen',
     orderNo: 'ORDRE N°{num}',
     collect: 'À récupérer : {name}',
-    tutDrag: "Glissez n'importe où pour voler",
-    tutRelease: 'Lâchez pour faire du surplace',
-    tutHold: '1 s dans un anneau pour verrouiller',
+    tutDrag: "Glissez le doigt pour voler",
+    tutRelease: 'Levez le doigt pour faire du surplace',
+    tutHold: 'Restez 1 s dans un anneau pour verrouiller',
     spotted: 'REPÉRÉ !',
     timesSpotted: 'Repéré cette nuit : {n} fois',
     tapRetry: 'Touchez pour réessayer',
     collected: 'RÉCUPÉRÉ',
     checkpoint: 'ÉTAPE',
     collectAll: "Récupérez les trois avant l'aube",
-    seenRule: 'Vu pendant {s} s = repéré',
+    seenRule: 'Visible {s} s de suite = repéré',
     banner: 'ORDRE N°{num} · AUBE À {h} H',
     secured: 'SPÉCIMEN EMBARQUÉ',
     backToCheckpoint: 'Touchez pour revenir à la dernière étape',
@@ -785,7 +785,7 @@ export const fr: Strings = {
       Mayor: ['Monsieur le Maire ? Monsieur ?', 'Son thé est encore chaud.'],
       // L5 pier code
       Bubbles: ['Bubulle ? Qui a laissé un mot mouillé ?', "C'est l'otarie qui assure le spectacle."],
-      Pete: ['Pete ? Qui surveille la lanterne ?', 'La bouilloire siffle, il est où Pete ?'],
+      Pete: ['Pete ? Qui surveille la lanterne ?', 'La bouilloire siffle. Il est où, Pete ?'],
       Sal: ['Sal ? Il manque une personne au bilan.', 'Kipper, elle est passée où ?'],
       // L6 clinic code
       Hank: ['Numéro… 347 ? Personne ?', 'Hank a oublié son bidon de purge.'],
@@ -870,8 +870,8 @@ export const fr: Strings = {
     souvenirHint: 'Souvenir ! Frôlez l’objet qui brille.',
     turn: 'TOURNER',
     turnHintMouse: 'Molette ou A / E pour faire pivoter',
-    turnHintTouch: 'Tournez deux doigts pour faire pivoter',
-    snoozeHint: 'Double tap · Rayon Dodo',
+    turnHintTouch: 'Faites pivoter le spécimen à deux doigts',
+    snoozeHint: 'Touchez deux fois · Rayon Dodo',
     alarmTripped: 'ALARME DÉCLENCHÉE',
     sleeperWoke: 'UN DORMEUR SE RÉVEILLE',
     specimenWoke: 'SPÉCIMEN RÉVEILLÉ',
@@ -879,7 +879,7 @@ export const fr: Strings = {
     sleeperCaptions: {
       Brenda: 'On avait promis une nuit tranquille à Brenda.',
       Biscuit: 'Le chien souhaiterait parler au responsable.',
-      Tiny: 'Vos noms sont officiellement rayés de la liste.',
+      Tiny: 'Vous voilà officiellement rayé de la liste.',
       // L5 pier code
       Barnacle: 'Bernique exige du poisson, des excuses et des applaudissements.',
       Kipper: 'Kipper fait partie de la direction. Vous avez réveillé la direction.',
@@ -922,8 +922,8 @@ export const fr: Strings = {
     spottedCaptions: [
       'Un témoin décrit « un gros frisbee malpoli ».',
       "Un habitant appelle sa mère. Elle non plus ne le croit pas.",
-      'Le type en pyjama a déjà lancé un podcast là-dessus.',
-      'Photo floue postée. 3 likes. Dont sa mère.',
+      'Le type en pyjama en a déjà fait un podcast.',
+      'Photo floue. Trois « j’aime ». Deux de sa mère.',
       'Observation signalée aux Voisins vigilants (un seul type).',
       "Le témoin hurle « GINETTE ». Il n'y a pas de Ginette.",
       'Une du journal local : « Des lumières. Encore. Sûrement Gary. »',
@@ -940,7 +940,7 @@ export const fr: Strings = {
       highSus: ['Ils me regardent ! ILS ME REGARDENT !', 'Pense à des trucs innocents !'],
       nearRing: ["Surplace… surplace… n'éternue pas…", "C'est celui-là. On ne bouge plus…"],
       locked: ['Verrouillé ! Maman serait si fière.', 'Allez, le rayon. Doucement, Zib. Doucement.'],
-      respawn: ["Personne n'a rien vu. Personne n'a RIEN vu.", 'Prise deux. Tout va bien. Tout va très bien.'],
+      respawn: ["Personne n'a rien vu. Personne n'a RIEN vu.", 'Deuxième prise. Tout va bien. Tout va très bien.'],
     },
     vrell: {
       rejected: [
@@ -1049,9 +1049,9 @@ export const fr: Strings = {
       start7: ['Un paquebot entier, hors budget. Vrell va finir par nous faire virer tous les deux.', "Le pont bouge ! Les soucoupes ont le mal de mer, ou c'est juste moi ?"],
       start8: ["Trois millions d'années plus tôt et c'est ENCORE Grimsby. Il est où, Krix ?!", "Trois millions d'années d'avance… je dois quand même pointer ?"],
       twoOfThree: [
-        "Deux en soute ! Plus qu'un et je suis presque un vrai employé.",
-        "Deux de faits, plus qu'un. N'éternue pas sur le rayon, Zib.",
-        "Presque fini ! Vrell va peut-être même dire que c'est « correct » !",
+        "Deux en soute ! Maintenant, ça ronfle en stéréo !",
+        "Plus qu'un ! Que personne n'éternue. Surtout moi.",
+        "Plus qu'un ! J'entends déjà Vrell dire « correct ».",
       ],
       police: ['Voiture de police ! Fais le ballon-sonde !', "C'est un FLIC. J'ai mon permis ? Les soucoupes ont un PERMIS ?"],
       patrol: ['Patrouille ! Fais le lampadaire. Un grand lampadaire qui tangue.', "Encore une voiture de police. Cette ville a plus de flics que de délits. Jusqu'à ce soir."],
@@ -1062,7 +1062,7 @@ export const fr: Strings = {
       heli: ["C'est un hélico de la POLICE. Maman a dit que si je me fais arrêter, je rentre à pied.", 'Projecteur ! Reste hors du cercle ! Tout ce qui craint est dans le cercle !'],
       camera: ["Caméra sur le toit ! Souris ! Non ! Ne souris pas ! On n'est pas fichés !", 'Caméra de toit ! Ne bouge plus ! Une soucoupe, ça a un bon profil ?'],
       window: ["Quelqu'un fait des heures sup ! Qui fait des heures sup ? Ah. Oui. Moi.", "Lumière de bureau ! Attends qu'elle clignote et s'éteigne !"],
-      neon: ['Panneau pub ! Ma direction est pleine de BURGERS.', "Le néon est encore dans ma tête. La gauche, c'est la droite. La droite, c'est le goûter."],
+      neon: ['Panneau pub ! Je tourne à gauche et je vois des BURGERS.', "Le néon est encore dans ma tête. La gauche, c'est la droite. La droite, c'est le goûter."],
       wire: ['AÏE. Ligne électrique. La Terre a des fils partout.', 'Boing ! Qui tend des câbles au-dessus de toute une rue ?!'],
       tram: ["Caténaire ! Aïe ! Pourquoi une ville a besoin d'un plafond ?", 'Boing. Les gens du tram devraient vraiment mettre des étiquettes.'],
       bat: ['DES CHAUVES-SOURIS ! Partout ! Pardon ! Pardon, les chauves-souris !', "Une chauve-souris m'a percuté. Ou l'inverse. Dans tous les cas, c'est ma faute, apparemment."],
@@ -1075,7 +1075,7 @@ export const fr: Strings = {
       dawn: ["Le ciel devient orange ! C'est la mauvaise couleur !", "L'aube dans trente secondes ! Les humains vont être RÉVEILLÉS. Exprès."],
       nearRing: ["Surplace… surplace… n'éternue pas…", "C'est celui-là. On ne bouge plus…"],
       locked: ['Verrouillé ! Allez, le rayon. Doucement.', "J'y vais. On enlève ses chaussures. J'ai des chaussures ?"],
-      respawn: ["Personne n'a rien vu. Personne n'a RIEN vu.", 'Prise deux. Tout va bien. Tout va très bien.', 'OK. On recommence. Depuis le dernier spécimen. Comme un pro.'],
+      respawn: ["Personne n'a rien vu. Personne n'a RIEN vu.", 'Deuxième prise. Tout va bien. Tout va très bien.', 'OK. On recommence. Depuis le dernier spécimen. Comme un pro.'],
       // L5 pier code
       lighthouse: ["Le phare ! Je ne suis pas un bateau ! Je suis un tout petit nuage très coupable !", "Le faisceau du phare ! Cache-toi derrière un truc haut ! Maman m'a toujours dit que j'étais trop petit !"],
       gull: ["Des MOUETTES ! Elles veulent mes frites ! J'ai même pas de frites !", 'Une mouette a percuté la soucoupe. La mouette va bien. La mouette va toujours bien.'],
@@ -1206,7 +1206,7 @@ export const fr: Strings = {
       dozer: ["Artie en a arrêté un en robe de chambre. C’était la tenue réglementaire ?"],
       eraLight: ["Pris dans un projecteur de 1955. Fais le nuage d'orage, Zib — un nuage discret.", "Grillé sous le faisceau ! On reprend avant que quelqu'un écrive un roman de SF sur moi."],
       eraWatcher: ["Le client du café m'a vu ! Reste loin de la vitrine de Lyle au prochain passage.", "Vu par la fenêtre du café ! La prochaine fois, je passe par l'allée."],
-      eraPolice: ["Une patrouille de 1955 m'a eu ! Même leurs phares d'époque éclairent trop !", "Repéré par la voiture de police. Retour au dernier témoin — personne n'a rien vu."],
+      eraPolice: ["Une patrouille de 1955 m'a eu ! Même leurs phares d'époque éclairent trop !", "Repéré par la voiture de police. Retour au dernier point de contrôle. Personne n'a rien vu."],
     },
     abductFail: {
       woke: [
@@ -1245,8 +1245,8 @@ export const fr: Strings = {
       // v4 L9 1955
       clocktower: ["Doc, Buff et Marvin enregistrés avec {remaining} s de marge. L'horloge s'est figée à 22 h 04 pile.", "Buff réclame ses cinq cents au jukebox. Doc a tenté de breveter notre rayon tracteur en dormant."],
       clocktowerSpotted: {
-        one: "Livrés, mais repéré une fois en 1955. Tout le bal croit que les extraterrestres ont inventé le rock'n'roll.",
-        other: "Livrés, mais repéré {n} fois en 1955. Tout le bal croit que les extraterrestres ont inventé le rock'n'roll.",
+        one: "Livraison réussie. On vous a vu une fois en 1955. Tout le bal croit que les extraterrestres ont inventé le rock'n'roll.",
+        other: "Livraison réussie. On vous a vu {n} fois en 1955. Tout le bal croit que les extraterrestres ont inventé le rock'n'roll.",
       },
       clocktowerExpired: ["22 h 10. L'orage est passé, l'horloge est bloquée et le laissez-passer temporel vient d'expirer.", "L'orage est fini. Votre laissez-passer a expiré à 22 h 10. Zib, ramenez la soucoupe à son siècle d'origine."],
       perfect: [
@@ -1267,19 +1267,19 @@ export const fr: Strings = {
       bySpecimens: {
         1: {
           perfect: ["Un spécimen, zéro témoin, pas une miette de travers. Le siège appelle ça un projet pilote."],
-          spotted: ['Un spécimen livré, et repéré {times}. Pour un seul humain, Zib. Un seul.'],
+          spotted: ['Un spécimen livré. On vous a vu {times}. Pour un seul humain, Zib. Un seul.'],
           failed: ["Un spécimen, {failed} essais ratés. Le spécimen dormait, Zib. Ce n'était pas une cible mouvante."],
           default: ['Un spécimen. Mission format voyage, paperasse grand format.'], // v0.2 season review (Neon): « correct » reste le mot de Vrell
         },
         2: {
-          perfect: ["Les deux à bord, zéro témoin, rentré avant l'aube. Deux sur deux. Que ça ne vous monte pas aux antennes."],
-          spotted: ['Les deux livrés, et repéré {times}. Plus de témoins que de spécimens. Faites le calcul.'],
+          perfect: ["Les deux à bord avant l'aube. Zéro témoin. Deux sur deux. Que ça ne vous monte pas aux antennes."],
+          spotted: ['Les deux à bord. On vous a vu {times}. Plus de témoins que de spécimens. Faites le calcul.'],
           failed: ["Les deux, finalement. {failed} essais pour deux dormeurs. Les dormeurs, c'était la partie facile."],
           default: ["Deux spécimens. Deux fois plus de paperasse, et je n'ai toujours qu'un stylo."],
         },
         3: {
           perfect: ["Trois spécimens, zéro témoin, pas une seconde perdue. Je n'ai rien à redire et je vous en veux."],
-          spotted: ['Les trois livrés, et repéré {times}. Le journal local a sorti une édition spéciale. Vous faites la une.'],
+          spotted: ['Trois livraisons. On vous a vu {times}. Le journal local a sorti une édition spéciale. Vous faites la une.'],
           failed: ["Les trois, finalement. Après {failed} essais. La persévérance est une vertu. L'efficacité en est une plus grande."],
           default: ['Trois spécimens. Correct. Mon mot préféré, vous le savez.'],
         },
@@ -1295,7 +1295,7 @@ export const fr: Strings = {
       // L5 pier code
       pier: [
         "Le dauphin a laissé un mot trempé, d'une écriture impeccable. Quelqu'un lui donne des cours. La compta ouvre un dossier.",
-        "Vous avez soutenu que c'était un poisson. C'est un mammifère, stagiaire, et elle est au-dessus de vous dans l'organigramme.",
+        "Bubulle, un poisson ? C’est un mammifère, stagiaire. Et votre supérieure hiérarchique.",
       ],
       // L6 clinic code
       clinic: [
@@ -1319,23 +1319,23 @@ export const fr: Strings = {
     storyFirstClear: {
       // v4 Birch Lane
       birch_bakery: "Mabel est recensée. Miettes peut ouvrir. Plus haut sur le chemin, le garage des Henderson et l’atelier voisin.",
-      birch_neighbours: "Les deux sont à bord. Mme Pruitt nous a déclarés comme travaux sans permis. Cap sur l'allée des Érables : trois maisons.",
+      birch_neighbours: "Les deux sont à bord. Mme Pruitt a pris la soucoupe pour une extension sans permis. Cap sur l'allée des Érables : trois maisons.",
       // v4 L9 1955
       // v4 1122
       level10: "Demande rejetée. Krix a appelé son grille-pain à la barre. Deux minutes pour sortir une tartine. Retour au cadran.",
       // v4 1953
-      level11: "Le grand-père de Doyle m’a prêté son thermomètre en laiton. Le public a cru à un sondage. Retour au cadran.",
+      level11: "Le grand-père de Doyle m’a prêté son thermomètre en laiton. Le public a cru que je sortais la sonde. Retour au cadran.",
       // v4 2199
-      level12: "Trois habitants. Grimsby reste. Votre mère a appelé, Zib. Je lui ai dit : correct.", // v0.2 season review (Neon): Vrell's word in French is « correct »
+      level12: "Trois habitants recensés. Grimsby est sauvée. Votre mère a appelé, Zib. Je lui ai dit « correct ».", // v0.2 season review (Neon): Vrell's word in French is « correct »
       level9: "1955 bouclé. OBELISK™ ne brevettera pas le voyage dans le temps. Deux dates clignotent. Toutes deux dans le passé.",
-      level1: 'Ni mort, ni viré, et Doyle est en soute. Prenez la route 9 vers la ville : le veilleur de Spin City vous attend.',
+      level1: 'Vous êtes en vie, vous gardez votre poste et Doyle est en soute. Prenez la route 9 vers la ville : le veilleur de Spin City vous attend.',
       level2: "Larry est recensé. La compta a retrouvé quarante chaussettes dans votre soucoupe. Votre badge provisoire est dans le bac. Passez me voir.",
       level3: 'Banlieue bouclée, mais Gary a porté plainte et Mme Pruitt a envoyé votre photo à la mairie. Direction le centre-ville.',
-      level4: "Maire livré, presque intact. La Gazette a quand même publié la photo. Apportez-moi le registre de Nigel, Zib. J'aimerais lire autre chose que nous.",
+      level4: "Maire livré, presque intact. La Gazette a quand même publié la photo. Apportez-moi le registre de Nigel, Zib. Pour une fois, je voudrais lire autre chose que nos exploits.",
       level5: "Bubulle a laissé un mot poli — qui apprend à écrire à un dauphin ? — et le registre de Pete a déclenché un audit. Sortez le thermomètre en laiton.",
-      level6: 'Formulaire 7-B validé, dignité quasi intacte. Attendez : un dossier nomme le paquebot qui transporte la pierre noire. On embarque.',
-      level7: 'Commandant, chef et Greg recensés… et ceci est tombé de la veste de Sterling : le manifeste de la caisse. Mon bureau, Zib.',
-      level8: "Cinq singes livrés. On a devancé le dépôt. Krix est attendu à l’audience. Mon bureau, Zib, avec votre badge.",
+      level6: 'Formulaire 7-B validé, dignité quasi intacte. Attendez : ce dossier indique sur quel paquebot voyage la pierre noire. On embarque.',
+      level7: 'Commandant, chef et Greg recensés… et ceci est tombé de la veste de Sterling : le manifeste de la caisse. Dans mon bureau, Zib.',
+      level8: "Cinq singes livrés. On a devancé le dépôt. Krix est attendu à l’audience. Dans mon bureau, Zib. Apportez votre badge.",
     },
   },
 
@@ -2519,20 +2519,20 @@ export const fr: Strings = {
     location: 'Chemin des Bouleaux · lisière',
     blurb: 'Zéro étoile, zéro Glorb, zéro chrono. Testez les lampes du perron et les cadres de porte.',
     re: 'Test terrain n°{num}-B — Entraînement',
-    body: "Place bientôt aux vraies missions. Faites-vous la main sur une maison d’essai : déclenchez un détecteur, passez un cadre de porte et laissez dormir le leurre.",
+    body: "Place bientôt aux vraies missions. Dans la maison d’essai, déclenchez le détecteur, puis faites passer le leurre par la porte sans le réveiller.",
     joke: "Rien ne sera noté dans votre dossier — sauf si vous cassez la soucoupe. Ma retraite est dans onze semaines, Zib. Ne gâchez pas tout.",
-    signoff: '— Vrell. Exercice gratuit, exigences payantes.',
+    signoff: '— Vrell. Débosselage à vos frais.',
     start: 'S’entraîner',
     skip: "Passer l’entraînement",
     replayHint: 'Rejouable depuis la note de service de la boulangerie.',
     replay: 'Rejouer le test terrain',
     prompts: {
-      porch: "Passez devant le détecteur — sortez pour calmer l'alerte.",
+      porch: "Passez devant le détecteur, puis sortez du faisceau.",
       ring: "Faites du surplace dans l'anneau vert pour verrouiller.",
-      doorLip: 'Passez le cadre. Ça balance ? Lâchez.',
+      doorLip: 'Franchissez la porte. Ça balance ? Lâchez.',
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'Porte-bloc tombé ! Regardez les jauges.',
-      retry: 'Réessayer relance la pièce, pas toute la nuit.',
+      retry: '« Réessayer » vous ramène au début de la pièce.',
       complete: "Fin de l’exercice. En mission, le chrono tourne dans chaque pièce et certaines maisons ont plusieurs spécimens.",
     },
     completeTitle: 'ENTRAÎNEMENT TERMINÉ',
@@ -2547,7 +2547,7 @@ export const fr: Strings = {
     flyerHeader: 'PERDU',
     items: {
       // v4 Birch Lane
-      cherry_pie: { name: "Tarte aux cerises", memoHint: "une tarte aux cerises", comment: "Il y a un mot sous la tarte. “Rendez le moule.”", missedComment: "Vous avez laissé la tarte. Miettes s’est assis dedans." },
+      cherry_pie: { name: "Tarte aux cerises", memoHint: "une tarte aux cerises", comment: "Sous la tarte, un petit mot. « Rendez le moule. »", missedComment: "Vous avez laissé la tarte. Miettes s’est assis dedans." },
       garden_gnome: { name: "Nain de jardin", memoHint: "nain de jardin", comment: "Il a demandé une place côté hublot. Et une petite ombrelle dans son verre.", missedComment: "Le nain est resté. Demain, il tente le bus." },
       // v4 L9 1955
       // v4 1122
@@ -2561,8 +2561,8 @@ export const fr: Strings = {
       tripod_leg: {
         name: "Patte de tripode",
         memoHint: "une patte de tripode",
-        comment: "La patte va en vitrine. L'équipe de 1953 réclame un manche à balai pour le tripode.",
-        missedComment: "Laissez la patte, alors. Sans elle, tous les œufs rouleraient au cratère.",
+        comment: "La patte va en vitrine. En 1953, l’équipe réclame un manche à balai pour caler le tripode.",
+        missedComment: "Vous avez bien fait de laisser la patte. Sans elle, tous les œufs rouleraient dans le cratère.",
       },
       // v4 2199
       bypass_towel: { name: "Serviette de la déviation", memoHint: "votre serviette", comment: "Parfait. Pour une fois, le matériel de secours passe en machine.", missedComment: "Vous avez laissé votre serviette sur le portant. N’allez pas réclamer un deuxième exemplaire à la compta." },
@@ -2574,8 +2574,8 @@ export const fr: Strings = {
       },
       slipper_flyer: {
         name: 'Avis de chausson',
-        comment: "Vous avez pris l'avis de chausson de Doyle. On a déjà le chausson : là, c'est juste de la provocation.",
-        missedComment: "Vous avez laissé l'avis de Doyle affiché à Spin City. Toute la ville cherche un chausson qui trône sur mon bureau.",
+        comment: "Doyle perd un chausson. Vous lui piquez aussi son avis de recherche. Là, c’est de la provocation.",
+        missedComment: "L’avis de Doyle est toujours à Spin City. Le dossier « Chausson perdu » trône sur mon bureau. Trois tomes.",
         memoHint: 'avis de chausson perdu',
       },
       astronomer: {
@@ -2690,7 +2690,7 @@ export const fr: Strings = {
         kev: "Le bip de la sonde sert de drop au nouveau single de Kévin.",
         mayor: "Le maire salue les emplois créés par la sonde dans la commune.",
         bubbles: "Un clic de Bubulle et la sonde faisait des tours pour une sardine.",
-        pete: "Pete a pris le voyant de la sonde pour un navire et lancé le thé.",
+        pete: "Pete a pris le voyant de la sonde pour un feu de navire. Il a sorti la théière.",
         sal: "Sal nous a facturé une heure entière pour le coup de sonde.",
         hank: "Est venu à jeun, avec sa purge et son ticket de parking à valider.",
         osei: "A prescrit à la sonde en laiton une retraite bien méritée.",
@@ -2737,7 +2737,7 @@ export const fr: Strings = {
           age: '34 ans',
           height: '178 cm',
           weight: '76 kg',
-          desc: "Six ans de nuit sans jamais voir la fin d'un essorage. Il ne s'est réveillé ni pour le rayon, ni pour l'infirmerie.",
+          desc: "En six ans de travail de nuit, il n’a jamais vu la fin d’un essorage. À l’infirmerie, il a demandé quel lit était le sien.",
         },
         dave: {
           name: 'Dave le dentiste',
@@ -2751,7 +2751,7 @@ export const fr: Strings = {
           age: '52 ans',
           height: '170 cm',
           weight: '79 kg',
-          desc: 'Soulève nos stagiaires au développé couché en dormant. Un coup de sifflet au débriefing : trois équipages aux pompes.',
+          desc: 'En dormant, elle soulève nos stagiaires à bout de bras. Un coup de sifflet au débriefing et trois équipages font des burpees.',
         },
         gary: {
           name: 'Gary',
@@ -2779,28 +2779,28 @@ export const fr: Strings = {
           age: '61 ans',
           height: '175 cm',
           weight: '98 kg',
-          desc: "Élu local équipé d'une moumoute testée en soufflerie. Il a dormi tout du long : presque plus vivant qu'en conseil municipal.",
+          desc: "Élu local équipé d'une moumoute testée en soufflerie. Même endormi, il a mis plus d’ambiance qu’en conseil municipal.",
         },
         bubbles: {
           name: 'Bubulle',
           age: '14 ans',
           height: '248 cm',
           weight: '190 kg',
-          desc: 'Grand dauphin qui dort un hémisphère à la fois. Elle a roulé le labo 4 au débriefing et négocié son anneau de parking.',
+          desc: 'Même endormie, Bubulle garde la moitié du cerveau en éveil. Ça lui a suffi pour négocier son anneau de parking avec le labo 4.',
         },
         pete: {
           name: 'Pete, capitaine de port',
           age: '67 ans',
           height: '180 cm',
           weight: '93 kg',
-          desc: "Tient le phare de Barnacle Bay au thé surdosé et à l'entêtement pur. Il a noté notre soucoupe en « météo malpolie ».",
+          desc: "Fait tourner le phare de Barnacle Bay à coups de thé fort et d’entêtement. A classé notre soucoupe sous « météo malpolie ».",
         },
         sal: {
           name: 'Sal',
           age: '49 ans',
           height: '165 cm',
           weight: '63 kg',
-          desc: 'Comptable de la criée, elle pointe ses bilans en dormant. Elle a facturé au Bureau un préjudice moral et deux trombones.',
+          desc: 'Comptable à la criée, elle vérifie les comptes en dormant. A facturé au Bureau le préjudice moral et deux trombones disparus.',
         },
         hank: {
           name: 'Hank',
@@ -2842,7 +2842,7 @@ export const fr: Strings = {
           age: '46 ans',
           height: '178 cm',
           weight: '101 kg',
-          desc: 'Touriste tout compris qui a osé le mankini fluo à la table du commandant. Il a demandé si le sondage donnait accès au buffet.',
+          desc: 'En mankini fluo à la table du commandant. Il a demandé si le forfait « sonde » donnait aussi accès au buffet.',
         },
         flint: {
           name: 'Silex',
@@ -2918,7 +2918,7 @@ export const fr: Strings = {
           age: "33 ans",
           height: "170 cm",
           weight: "65 kg",
-          desc: "Est venue à son permis en stop. L’examinateur l’a fait descendre et revenir à pied.",
+          desc: "Est venue passer son permis en stop. L’examinateur l’a fait descendre et rentrer à pied.",
         },
         moe: {
           name: "Moe Dread",
@@ -2951,14 +2951,14 @@ export const fr: Strings = {
         },
         larry: {
           at3: "Deux hommes en noir l'ont flashé avec leur stylo à souvenirs ; Larry a juste bâillé et demandé de la monnaie.",
-          at10: "Reste endormi pendant chaque sondage, puis demande au réveil qui l'a passé à l'adoucissant.",
+          at10: "Il dort pendant tout l’examen. Au réveil, il demande qui l’a passé à l’adoucissant.",
         },
         dave: {
           at3: "Double dose de fil dentaire avant de dormir, et des brosses à dents gratuites posées sur le torse pour l'équipage.",
           at10: "Sur une radio dentaire, il a repéré un implant alien dans sa nuque. Impressionné par le travail, il l'a gardé.",
         },
         barb: {
-          at3: "A défoncé une caisse en dormant en hurlant « Bienvenue sur Terre ! » Depuis, le labo 4 met un casque.",
+          at3: "En plein sommeil, elle a défoncé une caisse en criant « Bienvenue sur Terre ! » Depuis, le labo 4 porte un casque.",
           at10: "Elle a serré si fort en plein sondage qu'elle a tordu le thermomètre en laiton. Le labo 4 est passé au titane.",
         },
         gary: {
@@ -2978,11 +2978,11 @@ export const fr: Strings = {
           at10: "Ouvre chaque conseil municipal en demandant si quelqu'un vient d'une autre planète. Une main se lève : celle de Gary.", // v0.2 season review (Neon): X-Files cap (S15)
         },
         bubbles: {
-          at3: "Elle a dressé l'otarie à applaudir deux fois dès qu'on arrive, puis saute en salto arrière droit dans le rayon.",
+          at3: "Bubulle a dressé l’otarie à applaudir deux fois à notre arrivée. C’est le signal du salto arrière en plein dans le rayon.",
           at10: "Parle au labo 4 en cercles d'encre flottants. Nos linguistes ont mis une semaine à lire : « Sardines plus fraîches. »",
         },
         pete: {
-          at3: "Lance la bouilloire à 2 h pile et sort deux mugs ébréchés : un pour lui, un pour la « météo malpolie ».",
+          at3: "À 2 h pile, il met l’eau à chauffer et sort deux tasses ébréchées. Une pour lui, une pour la « météo malpolie ».",
           at10: "Son phare envoie « MÉTÉO MALPOLIE » en morse à chaque passage. Les ferries répondent « BONNE NUIT, PETE ».", // v0.2 season review (Neon): X-Files cap (S15)
         },
         sal: {
@@ -2991,7 +2991,7 @@ export const fr: Strings = {
         },
         hank: {
           at3: "Installe sa chaise pliante sur le toit de la clinique, ticket 347 en main et purge au citron bien fraîche.",
-          at10: "Nos sondages lui ont réglé le transit comme une horloge suisse : il a annulé la clinique et mis cinq étoiles.",
+          at10: "Nos sondes lui ont réglé le transit comme une horloge. Il a annulé son rendez-vous à la clinique et nous a mis cinq étoiles.",
         },
         osei: {
           at3: "Note la technique de sondage de nos stagiaires en dormant et laisse des remarques sur le thermomètre en laiton.",
@@ -3078,17 +3078,17 @@ export const fr: Strings = {
       memoHintFallback: 'La note de service évoque « {hint} ».',
       descriptions: {
         // v4 Birch Lane
-        cherry_pie: "Un petit doigt de vapeur a fait signe à Zib. Son nez a fait le reste.",
+        cherry_pie: "Une volute de vapeur s’est recourbée comme un doigt pour faire signe à Zib. Son nez a fait le reste.",
         garden_gnome: "Pêche au-dessus d’une mare comblée depuis des années. Il y croit encore.",
         // v4 L9 1955
         // v4 1122
         shrubbery: "Les chevaliers en voulaient un joli. Pas trop cher. Le rayon l’a emporté sans payer.",
         // v4 1953
-        tripod_leg: "Grand-père Doyle l’a calée sous son poulailler. Longtemps, la seule pièce intacte de notre tripode de 1953.",
+        tripod_leg: "Pendant des années, ce fut la seule pièce utile de notre tripode de 1953. Elle calait le poulailler du grand-père de Doyle.",
         // v4 2199
         bypass_towel: "L’objet le plus utile en voyage. Zib s’en est servi comme cape, oreiller et drapeau blanc. Tout ça ce soir.",
         time_car: "Coupé en inox brossé à portes papillon, pneus cramés et zéro permis. La direction a caché les clés : Zib ne doit jamais atteindre 88.",
-        slipper_flyer: "Photocopié en gros Comic Sans, un numéro déjà arraché en bas. Celui qui l'a pris risque d'être sacrément déçu.",
+        slipper_flyer: "Imprimé en Comic Sans, signe de détresse. Il manque déjà une languette en bas. Quelqu’un va être très déçu.",
         astronomer: 'Douze ans à guetter le ciel avec sa parabole, enlevé en pleine gorgée de chocolat chaud. Il a réclamé un crochet par Mars.',
         saucer_photo: "Floue, de travers, mais plus nette que toutes les photos d'OVNI depuis 1947. Le juridique a payé cash pour enterrer les négatifs.",
         obelisk_crate: "À réexpédier au SS Buffet Royal. Même la paille a droit à sa musique d'entrée.",
@@ -3153,8 +3153,8 @@ export const fr: Strings = {
       "black knight’s shield": "NUL NE PASSERA devant. HORAIRES D’OUVERTURE derrière.",
       "holy hand grenade": "Comptez jusqu’à trois. Cinq, c’est exclu. Zib a compté jusqu’à cinq. La soute a maintenant une lucarne.",
       "enchanter’s horns": "Des cornes de bélier sur une calotte. Un peu roussies. Chez Tom, tout est un peu roussi.",
-      "spare flex capacitor": "Trois tubes qui clignotent dans un boîtier en métal. Ouvre le voyage dans le temps — et annule toute garantie galactique.",
-      "yellow hazmat suit": "Vinyle jaune canari avec étui à sèche-cheveux. Entré dans le folklore terrien comme « tenue de soirée martienne ».",
+      "spare flex capacitor": "Trois tubes qui clignotent dans un boîtier en métal. Permet de voyager dans le temps et annule toute garantie galactique.",
+      "yellow hazmat suit": "Combinaison jaune canari avec étui pour sèche-cheveux. Sur Terre, on appelle ça une « tenue de soirée martienne ».",
       // v4 1953
       "meteor fragment": "Rien d’aussi gros n’était jamais tombé sur Grimsby. Le drive-in l’a mis à l’affiche sous « Prochainement ».",
       "three-colour martian lens": "Au rouge, arrêtez-vous. Au vert, avancez. Au bleu, le Martien est déjà derrière vous.",
@@ -3162,7 +3162,7 @@ export const fr: Strings = {
       "invasion reel": "La dernière. Les microbes ont raison des Martiens. Vrell interdit de la projeter au Bureau.",
       "white truce flag": "Le pasteur Matt l’a agité devant « les Martiens ». On ne vient pas de Mars. On a répondu quand même. Au rayon thermique.",
       "church bell clapper": "A sonné toute la nuit. La moitié de l’équipage a cru que le bar fermait.",
-      "red puffy vest": "Doudoune rouge venue de trente ans dans le futur. En 1955, toute la ville pense que son proprio est tombé d'un bateau.",
+      "red puffy vest": "Doudoune rouge de 1985. En 1955, toute la ville croit que son propriétaire est tombé d’un bateau.",
       // v4 2199
       "bowl of petunias": "Pot tombé de très haut. Son seul commentaire : « Oh non, pas encore. »",
       "spare dressing gown": "La tenue de cérémonie d’Artie. La même que l’autre, mais il a repassé la ceinture.",
@@ -3228,74 +3228,74 @@ export const fr: Strings = {
     quote: { open: '« ', close: ' »' },
     speakers: { narration: 'Dossier du Bureau', vrell: 'Vrell', zib: 'Zib', krix: 'Krix', bubbles: 'Mot de Bubulle' },
     opening: {
-      title: 'L’ouverture',
+      title: 'Poste à pourvoir',
       sub: 'Saison 1 · Route 9, cette nuit',
       lines: {
-        incident: 'Le stagiaire du trimestre dernier. Mission de routine. Il regardait sa montre.',
-        zap: 'La soucoupe a heurté un câble. Le rayon a lâché. Un voisin a pris une photo.',
-        fired: 'Vrell l’a viré. Quelqu’un d’autre l’a récupéré avant que l’encre sèche.',
-        arrives: 'Voici Zib. Travaille bénévolement. Sa mère a écrit la lettre de recommandation.',
-        keys: 'Les clés. C\'est ce pansement qui tient la soucoupe. Ne l\'enlevez pas.',
-        launch: 'Route 9. Un fermier qui dort. Évitez les lignes électriques, Zib.',
+        incident: 'Le stagiaire du trimestre dernier. En pleine mission, il regarde sa montre.',
+        zap: 'La soucoupe heurte un câble. Le rayon se coupe. Clic ! Un voisin a sa photo.',
+        fired: 'Vrell le vire. À peine la porte franchie, le voilà déjà recruté.',
+        arrives: 'Voici Zib. Stage non rémunéré. Lettre de recommandation signée Maman.',
+        keys: 'Les clés. Ne touchez pas au pansement, c’est lui qui tient tout.',
+        launch: 'Route 9. Un fermier dort à poings fermés. Gare au chien, Zib !',
       },
     },
     probation: {
-      title: 'Fin de période d’essai',
+      title: 'Fin de la période d’essai',
       sub: 'Saison 1 · Chemin des Bouleaux',
       lines: {
-        hold: 'Deuxième nuit. Un veilleur endormi. Et quarante chaussettes orphelines.',
-        nothing_to_stamp: 'Ni bleus, ni procès. Dire que je vous avais préparé une vitrine.',
-        tube: 'Le siège a lu le rapport. Il veut trois dormeurs pour ce soir.',
-        lanyard: 'Un vrai badge ! Pourquoi il y a écrit PROVISOIRE des deux côtés ?',
-        two_calls_first: 'La boulangère d’abord, puis deux voisins. Deux vraies missions.',
-        birch_lane: 'Chemin des Bouleaux. Les lampes mordent. Faites l\'exercice. Ou pas.',
+        hold: 'Deuxième mission. Un veilleur. Quarante chaussettes. Pas une paire.',
+        nothing_to_stamp: 'Vous avez réussi. Dire que je vous avais réservé une vitrine.',
+        tube: 'Le siège a lu le rapport. Il veut trois dormeurs ce soir.',
+        lanyard: 'Un vrai badge ! Il fallait écrire PROVISOIRE des deux côtés ?',
+        two_calls_first: 'La boulangère, puis deux voisins. Là, c’est pour de bon.',
+        birch_lane: 'Chemin des Bouleaux. Gare aux lampes. Entraînez-vous. Ou pas.',
       },
     },
     missing_exhibit: {
       title: 'La pièce manquante',
       sub: 'Saison 1 · Barnacle Bay',
       lines: {
-        front_page: 'Mme Pruitt, qui veille depuis 1994, a sa photo en une. Elle a acheté tout le tirage.',
+        front_page: 'Mme Pruitt veille depuis 1994. Sa photo fait la une. Elle achète tout le tirage.',
         // v4 council R10 (Sol P3): no count, the film follows L4 on any save (a v1 save reached it after four orders)
-        signature_line: 'Dormeur après dormeur, j’ai signé chaque rapport. Ma paupière tremble.',
-        except_one: 'J\'ai vérifié le registre de Nigel ! Tout est coché, sauf cette pièce.',
-        out_the_back: 'Un « cabinet offshore » a pris la pierre noire. Ils savaient que Nigel dort en poste.',
-        no_permit: 'Ce cachet était sur la voiture qui a emmené le stagiaire. Suivez la caisse.',
-        barnacle_bay: 'La mairie a repéré la caisse à Barnacle Bay. Restez dans l\'ombre.',
+        signature_line: 'J’ai signé chaque rapport. Ma paupière se remet à sauter.',
+        except_one: 'La pierre noire est rayée du registre ! Et ce cachet violet ?',
+        out_the_back: 'Une société offshore a emporté la pierre. Elle savait que Nigel dormait.',
+        no_permit: 'Même cachet sur la voiture du recruteur. Suivez la caisse.',
+        barnacle_bay: 'La mairie a repéré la caisse à Barnacle Bay. Gare au phare.',
       },
     },
     prior_art: {
       title: 'Antériorité',
       sub: 'Saison 1 · Vallée des brevets, très tôt',
       lines: {
-        jacket: 'Le commandant a dormi pendant tout le débriefing. Sa veste en avait plus à dire.',
-        signature: 'La pierre noire du musée. Le même cabinet offshore. Signature : Krix.',
+        jacket: 'Le commandant a dormi pendant le débriefing. Sa veste, elle, a parlé.',
+        signature: 'La pierre noire du musée. Même société offshore. Et c’est signé Krix.',
         racket: 'Krix a envoyé la dalle dans le passé. Les singes veulent breveter notre rayon.',
-        royalties: 'S’ils y arrivent, on paiera des droits sur tous nos tirs de rayon.',
-        basement: 'Le vieux coffre temporel. Scellé depuis 1985. Le siège ne doit rien savoir.',
-        three_million_years: 'Montez, Zib. Trois millions d\'années aller-retour. Mon café doit rester chaud.',
+        royalties: 'S’ils y arrivent, on paiera pour tous nos tirs depuis le premier.',
+        basement: 'Le coffre temporel. Scellé depuis 1985. Pas un mot au siège.',
+        three_million_years: 'Trois millions d’années en arrière. Rentrez avant que mon café refroidisse.',
       },
     },
     adequate: {
       title: 'Embauché',
       sub: 'Saison 1 · Dispatch temporel',
       lines: {
-        witnesses: 'Témoins clés, vieux de trois millions d’années. Un biscuit chacun.',
+        witnesses: 'Nos témoins ont trois millions d’années. On les paie en biscuits.',
         void: 'Écho a rejeté sa propre demande. Le deuxième biscuit a aidé.',
-        bone_bill: 'Krix est venu réclamer sa part. OBELISK™ lui a facturé l’os à la place.',
-        hand_it_over: 'Rendez le badge, Zib. Il y a bien écrit PROVISOIRE dessus.',
-        hired: 'Vous voilà salarié. Le siège a dit : génial. Moi, j’ai dit : correct.',
-        dial: 'Euh, Vrell ? Le cadran s’est mis à ronronner. Il affiche 1955.',
+        bone_bill: 'Krix réclame sa part. OBELISK™ lui présente la facture de l’os.',
+        hand_it_over: 'Votre badge, Zib. Vous aviez bien lu PROVISOIRE ?',
+        hired: 'Le poste est à vous. Le siège dit “génial”. Moi, je dis “correct”.',
+        dial: 'Euh, Vrell ? Le cadran ronronne. Il affiche 1955.',
       },
     },
     outro: {
-      title: 'L’anneau',
+      title: 'L’anneau de parking',
       sub: 'Saison 1 · Fin',
       lines: {
-        order_void: 'La déviation hyperspatiale est annulée. Zib a signé, puis Vrell a contresigné.',
-        bill: 'Tout ça pour avoir vendu une petite ville ? Vous acceptez les tartines ?',
-        vested: 'Vrell a droit à sa retraite. Il avait fait dater le formulaire par Zib en 1953.',
-        later: 'Je le range dans « Plus tard ». Quelqu\'un doit bien signer vos formulaires.', // v4 council R8 (Neon)
+        order_void: 'Déviation hyperspatiale annulée. Zib signe. Vrell contresigne.',
+        bill: 'Tout ça pour une petite ville ? Je peux payer en tartines ?',
+        vested: 'Vrell peut prendre sa retraite. Zib a daté sa demande de 1953.',
+        later: 'Ça ira dans “Plus tard”. Qui va signer vos formulaires, sinon ?', // v4 council R8 (Neon)
       },
     },
   },
@@ -3310,7 +3310,7 @@ export const fr: Strings = {
     soundOff: 'Coupé',
     language: 'Langue',
     helpers: 'AIDES',
-    disclaimer: 'Chaque service est équilibré pour être réussi sans aide. Si une nuit vous malmène, activez-en. Les étoiles et le Fantôme comptent toujours.',
+    disclaimer: 'Toutes les missions sont faisables sans aide. Besoin d’un coup de pouce ? Même avec les aides, vous pouvez gagner toutes les étoiles, y compris Fantôme.',
     on: 'OUI',
     off: 'NON',
     whereRoom: 'PIÈCES',
@@ -3319,10 +3319,10 @@ export const fr: Strings = {
     // v4 unlocks (2026-11-29): preprod's opt-in testing switch (off on every load, never saved; C27)
     preprodOpenAll: 'Préprod : ouvrir tous les niveaux · {state}',
     list: {
-      beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens ballottent environ 30 % de moins.' },
+      beam_dampener: { name: 'Amortisseur de rayon', effect: 'Les spécimens se balancent environ 30 % de moins.' },
       hush_drive: { name: 'Moteur Feutré', effect: 'Les jauges de réveil montent 25 % moins vite.' },
-      snooze_ray: { name: 'Rayon Dodo', effect: 'Un double tap par enlèvement calme les dormeurs.' }, // v4 council R8 (Neon): single-screen rooms too
-      low_detection: { name: 'Ville moins vigilante', effect: 'Délai de repérage 1,5× plus long. Les cônes ne bougent pas.' },
+      snooze_ray: { name: 'Rayon Dodo', effect: 'Touchez deux fois pour calmer les dormeurs. Une fois par enlèvement.' }, // v4 council R8 (Neon): single-screen rooms too
+      low_detection: { name: 'Ville moins vigilante', effect: 'Vous avez 50 % de temps en plus pour sortir des cônes.' },
     },
   },
   economyNote: {
@@ -3336,8 +3336,8 @@ export const fr: Strings = {
   bay: {
     button: 'Hangar',
     fromShop: 'Hangar ›',
-    title: 'HANGAR À SOUCOUPE',
-    subtitle: 'Purement esthétique. Elle vole exactement pareil.',
+    title: 'HANGAR À SOUCOUPES',
+    subtitle: 'Nouveau look, même soucoupe. Elle vole comme avant.',
     tabs: { paint: 'Peinture', ornament: 'Déco', trail: 'Traînée' },
     buy: 'Acheter · {price}',
     need: 'Il faut {price}',
@@ -3353,7 +3353,7 @@ export const fr: Strings = {
       moon_chrome: { name: 'Chrome de lune', desc: 'Lustré jusqu\'à rendre la lune jalouse.' },
       grape_soda: { name: 'Soda au raisin', desc: 'Violet pétillant. Zéro sucre, zéro témoin.' },
       arctic_frost: { name: 'Givre arctique', desc: 'Pâle comme un dormeur qui vient de nous voir.' },
-      racing_stripes: { name: 'Bandes de course', desc: 'Deux bandes, pas plus vite. Vrell a vérifié.' },
+      racing_stripes: { name: 'Bandes de course', desc: 'Deux bandes. Zéro gain de vitesse. Vrell a vérifié.' },
       cow_print: { name: 'Motif vache', desc: 'Pour que les vaches vous fassent confiance.' },
       deep_space: { name: 'Espace profond', desc: 'Un petit bout de chez nous, bien astiqué.' },
       rubber_duck: { name: 'Canard de bain', desc: 'Couine à chaque choc. Zib l\'a baptisé Amiral.' },

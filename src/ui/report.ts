@@ -86,10 +86,13 @@ function singleReport(run: ShiftRecord, room: RoomAttempt, outcome: RunOutcome):
   const pickup = lv.map.collectible && mapCollectibleReport(lv.map.collectible.id, run.collectible?.collectedId, outcome.save.reports);
   const turn = pickupTurn(pickup ? pickup.comment : undefined, outcome.save.reports); // v0.2 follow-up
   const flight: FlightResult = { roomId: room.roomId, timeSec: run.flightSec, spotted: run.spotted };
+  // Par is inclusive. Round both stopwatch readings up, then show their difference.
+  const total = Math.ceil(run.elapsed);
+  const fly = Math.ceil(run.flightSec);
   return {
     subtitle: fmt(r.subtitle, { name: tr().levels[lv.id].human, route: tr().routes[room.roomId].route }),
     rows: [
-      [r.totalTime, fmt(r.totalTimeValue, { total: fmtTime(run.elapsed), fly: fmtTime(run.flightSec), beam: fmtTime(run.totals.beamSec) })],
+      [r.totalTime, fmt(r.totalTimeValue, { total: fmtTime(total), fly: fmtTime(fly), beam: fmtTime(total - fly) })],
       [r.bonked, String(run.totals.bonks)],
       [r.dignity, fmt(r.percent, { n: Math.round(Math.max(0, Math.min(100, a.dignity))) })],
       [r.snores, String(run.totals.snores)],

@@ -235,6 +235,31 @@ function outcome(): RunOutcome {
 }
 
 describe('report scene', () => {
+  it('shows whether the player met par, with flight and beam adding up in both languages', () => {
+    for (const lang of LANGS) {
+      setLang(lang);
+      for (const [index, lv] of LEVELS.entries()) {
+        if (lv.reportForm !== 'single') continue;
+        const par = lv.elapsedParSec!;
+        for (const offset of [-0.25, 0, 0.25]) {
+          const run = new DeepRun(lv, index);
+          run.tick(7.75);
+          run.startAbduct(0, 0);
+          const timeSec = par + offset - run.flightSec;
+          run.tick(timeSec);
+          run.finishAbduct({ delivered: true, woke: false, timeSec, bonks: 0, dignity: 100, snores: 0, itemsStolen: [], aborted: false });
+          const row = deepReport(run, outcome()).rows[0]![1];
+          const times = Array.from(row.matchAll(/(\d+):(\d\d)/g), m => Number(m[1]) * 60 + Number(m[2]));
+          expect(times, row).toHaveLength(3);
+          const [total, flight, beam] = times;
+          expect(total, row).toBe(flight! + beam!);
+          expect(total! <= par, row).toBe(computeStars(lv, run.summary())[2]);
+          expect(total, row).toBe(Math.ceil(run.elapsed));
+        }
+      }
+    }
+  });
+
   it('accounts for all 100 seconds on a fractional L8 finish', () => {
     const run = new DeepRun(LEVEL8, LEVELS.indexOf(LEVEL8));
     run.elapsed = 58.8;
