@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="30" height="72" viewBox="0 0 30 72">
-<title>Hank lower leg</title>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M13 2q12 0 12 13l-4 34 1 10 -17 4q-4 -8 -2 -18l1 -31Q3 3 13 2Z" fill="#8b97ac" stroke="#1b1433" stroke-width="3"/>
-<path d="M8 12l-2 28" fill="none" stroke="#9a7580" stroke-width="2.1"/>
-<path d="M16 6l-3 35m8 -34 -3 34" fill="none" stroke="#495374" stroke-width="1.7"/>
-<path d="M4 46q7 2 17 -1l1 10q6 3 6 9q0 7 -11 6L4 68q-4 -2 -2 -10Z" fill="#895e55" stroke="#1b1433" stroke-width="3"/>
-<path d="M4 65q11 4 22 0" fill="none" stroke="#bb9161" stroke-width="2.5"/>
-<path d="M17 56l4 -2m-2 5 4 -2" fill="none" stroke="#e5cc9f" stroke-width="1.5"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="72" viewBox="0 0 30 72"><g stroke-linecap="round" stroke-linejoin="round"><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z" fill="#8196b9"/><defs><clipPath id="cut"><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z"/></clipPath></defs><g clip-path="url(#cut)"><path d="M8 3L11 66M17 1L20 65M25 3L28 63" fill="none" stroke="#fff2ca" stroke-width="2.4"/><g transform="translate(0 35) rotate(0)"><path d="M3 0Q10 4 21 0L21 7Q10 11 3 7Z" fill="#8196b9" stroke="#1b1433" stroke-width="2"/></g><g opacity="0.32"><path d="M4 6Q2 15 4 41L7 56L13 57L9 44L13 34L9 35Q4 23 10 9Z" fill="#25143d"/></g><g opacity="0.33"><path d="M12 6Q21 5 20 20Q16 8 12 6Z" fill="#fff5db"/></g></g><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z" fill="none" stroke="#1b1433" stroke-width="3"/><path d="M4 49Q10 55 18 46L22 53Q28 55 28 64Q28 70 18 70L5 69Q1 67 3 58Z" fill="#8d573f" stroke="#1b1433" stroke-width="3"/><path d="M3 62Q20 66 28 62L27 68Q22 71 3 68Z" fill="#fff2ca" stroke="#1b1433" stroke-width="2.2"/><path d="M4 47Q2 43 6 42Q9 39 13 43Q19 39 20 46Q25 51 18 53L14 51Q7 55 6 51Q1 51 4 47Z" fill="#fff2ca" stroke="#1b1433" stroke-width="2.2"/><path d="M21 57L24 59" fill="none" stroke="#fff2ca" stroke-width="1.8"/></g></svg>

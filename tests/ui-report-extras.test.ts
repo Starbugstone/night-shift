@@ -119,7 +119,7 @@ describe('cover story and tabloid', () => {
       }
     }
     setLang('en');
-    expect(coverStory({ levelId: 'level1', items: ['slipper'], spotted: 0, sunrise: false, seed: 0 })).toBe('Filed as: swamp gas off one disputed slipper.');
+    expect(coverStory({ levelId: 'level1', items: ['slipper'], spotted: 0, sunrise: false, seed: 0 })).toBe('Filed as: swamp gas. Evidence: one slipper.');
     setLang('fr');
     expect(coverStory({ levelId: 'level1', items: ['slipper'], spotted: 0, sunrise: false, seed: 0 })).toContain('chausson');
   });

@@ -8,23 +8,32 @@ export class AssetLoader implements Assets {
   private loadedCount = 0;
   readonly total: number;
 
-  constructor(base: string = import.meta.env.BASE_URL) {
+  constructor(base: string = import.meta.env.BASE_URL, pack: Readonly<Record<string, string>> = {}) {
     const keys = PRELOAD_ART;
     this.total = keys.length;
     for (const key of keys) {
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => {
-        if (img.naturalWidth > 0 || img.width > 0) {
-          this.images.set(key, img);
-          this.loadedCount++;
+      const url = `${base}art/${key}.svg`;
+      const svg = pack[key];
+      let packed = !!svg;
+      const retryOrFinish = () => {
+        if (packed) {
+          // A browser that rejects the embedded SVG gets one try at the standalone file.
+          packed = false;
+          img.src = url;
+        } else {
+          this.settled++;
         }
+      };
+      img.onerror = retryOrFinish;
+      img.onload = () => {
+        if (!(img.naturalWidth > 0 || img.width > 0)) return retryOrFinish();
+        this.images.set(key, img);
+        this.loadedCount++;
         this.settled++;
       };
-      img.onerror = () => {
-        this.settled++;
-      };
-      img.src = `${base}art/${key}.svg`;
+      img.src = svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) : url;
     }
   }
 

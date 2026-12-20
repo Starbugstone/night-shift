@@ -8,7 +8,7 @@
 // 3. Clean save round-trip, unknown ids & malformed shapes dropped, and `probed` fixed after first delivery.
 // 4. Zero gameplay effect: stars, glorbs and unlocks are identical whether `probed` rolls true or false.
 import { afterEach, describe, expect, it } from 'vitest';
-import { ART } from '../src/art-manifest';
+import { ART, PRELOAD_ART } from '../src/art-manifest';
 import { ROOMS } from '../src/abduct/rooms';
 import { VIEW_H, VIEW_W, type AbductResult, type FlightResult, type RoomId } from '../src/contracts';
 import { setLang, tr, type Lang } from '../src/i18n';
@@ -36,6 +36,7 @@ import {
   type SpecimenSlotState,
 } from '../src/ui/trophy-data';
 import { wrapWith, type Measure } from '../src/ui/report-layout';
+import { specimenPhoto } from '../src/ui/specimen-photo';
 import { applyAttempt } from './levels-attempt-harness';
 
 afterEach(() => setLang('en'));
@@ -100,6 +101,28 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
       expect(ART[slot!.headKey], `missing ART entry for ${slot!.headKey}`).toBeDefined();
     }
     expect(slots.length).toBe(expectedIds.size);
+  });
+
+  it('each archive photo uses the actual specimen, their capture setting and a distinct story prop', () => {
+    const props = new Set<string>();
+    for (const slot of slots) {
+      for (const room of slot.rooms.length ? slot.rooms : [undefined]) {
+        const entry = { count: 1, first: 1, probed: false, probes: 0, ...(room ? { room } : {}) };
+        const photo = specimenPhoto({ slot, entry, found: true, locked: false });
+        expect(photo.head).toBe(slot.headKey);
+        expect(photo.awake).toBe(`${slot.headKey}_awake`);
+        expect(photo.torso).toBe(`human/${slot.id}_torso`);
+        expect(photo.backdrop).toBe(room ? ROOMS[room].backdrop : null);
+        for (const key of [photo.head, photo.awake, photo.torso, photo.prop, photo.backdrop]) {
+          if (key) expect(PRELOAD_ART, slot.id).toContain(key);
+        }
+        for (const key of [photo.head, photo.awake]) {
+          expect(photo.width / photo.height, key).toBeCloseTo(ART[key]!.w / ART[key]!.h);
+        }
+        props.add(photo.prop);
+      }
+    }
+    expect(props.size).toBe(slots.length);
   });
 
   it('every specimen has EN & FR name, age, height, weight, description, and at3/at10 repeat notes fitting the detail modal', () => {

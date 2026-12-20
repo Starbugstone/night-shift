@@ -15,6 +15,7 @@ import type { SwingingRect } from '../ragdoll';
 import { INK, MINT, RED, TAU, bitmap, box, circleInView, disc, intersects, Segment } from './pieces';
 import { paintSouvenir } from '../souvenir-art';
 import type { RoomResponse } from './room-response';
+import { paintCommonProp } from './room-art';
 import { SolidRims } from './solid-rim';
 import { paintRoom55 } from '../crest-valley-art';
 
@@ -42,7 +43,6 @@ const PALETTES: Record<string, readonly [string, string]> = {
   'room/bg_cafe55': ['#554456', '#4d7a77'],
   'room/bg_dance_lot55': ['#30394c', '#736078'],
 };
-const FALLBACK_NAMES = new Map(Object.keys(ART).filter(key => key.startsWith('room/')).map(key => [key, key.slice(5).replaceAll('_', ' ')]));
 const DEFAULT_PALETTE = ['#273347', '#4e5972'] as const;
 /** Swinging props that are lamps: their pool of light swings with them. */
 const SWING_LAMPS = new Set(['room/hanging_bulb', 'room/storm_lantern', 'room/work_lamp', 'room/chandelier']);
@@ -225,11 +225,35 @@ function watchDog(g: CanvasRenderingContext2D, x: number, y: number, w: number, 
   g.restore();
 }
 
-/**
- * A pulsing laser. Off: a faint dotted sight line. Tell (0.35 s): the emitters charge and the
- * line flickers amber, thickening. On: a red bar with a white core and a glow. The bar drawn is
- * the bar that trips the alarm.
- */
+// The same fallback runs for missing and rejected images. Its text must be player-facing.
+export function paintRoomFallback(g: CanvasRenderingContext2D, key: string, w: number, h: number, solid: boolean, french: boolean): void {
+  if (paintCommonProp(g, key, w, h) || paintDispatchProp(g, key, w, h) || paintCaveProp(g, key, w, h) || paintRoom55(g, key, w, h)) return;
+  const fallback = DECOR_FALLBACKS[key];
+  if (fallback) {
+    g.lineWidth = 2.5;
+    g.lineJoin = 'round';
+    g.strokeStyle = INK;
+    fallback(g, french);
+  } else if (paintSouvenir(g, key, w, h)) {
+    // v4 items & recap humour: drawn by src/abduct/souvenir-art.ts
+  } else if (key === 'room/watch_dog') {
+    watchDog(g, 0, 0, w, h);
+  } else if (key === 'room/chimney_stack') {
+    chimney(g, 0, 0, w, h);
+  } else {
+    g.fillStyle = solid ? '#594a68' : '#554361';
+    g.lineWidth = 2.5;
+    g.strokeStyle = INK;
+    g.beginPath();
+    g.roundRect(1, 1, Math.max(1, w - 2), Math.max(1, h - 2), Math.min(8, w / 3, h / 3));
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#a592ac';
+    g.globalAlpha = 0.5;
+    g.fillRect(w * 0.13, h * 0.15, w * 0.74, Math.min(5, h * 0.16));
+    g.globalAlpha = 1;
+  }
+}
 
 export function roomArt(assets: Assets, key: string, x: number, y: number, w: number, h: number, solid = false): Container {
   const lang = getLang();
@@ -242,33 +266,7 @@ export function roomArt(assets: Assets, key: string, x: number, y: number, w: nu
     root.addChild(image);
   } else {
     root.addChild(bitmap(`room|${drawKey}|${lang}|${w}|${h}|${solid}`, 0, 0, w, h, g => {
-      if (paintDispatchProp(g, key, w, h) || paintCaveProp(g, key, w, h) || paintRoom55(g, key, w, h)) return;
-      const fallback = DECOR_FALLBACKS[key];
-      if (fallback) {
-        g.lineWidth = 2.5;
-        g.lineJoin = 'round';
-        g.strokeStyle = INK;
-        fallback(g, lang === 'fr');
-      } else if (paintSouvenir(g, key, w, h)) {
-        // v4 items & recap humour: drawn by src/abduct/souvenir-art.ts
-      } else if (key === 'room/watch_dog') {
-        watchDog(g, 0, 0, w, h);
-      } else if (key === 'room/chimney_stack') {
-        chimney(g, 0, 0, w, h);
-      } else {
-        g.fillStyle = solid ? '#594a68' : '#554361';
-        g.lineWidth = 2.5;
-        g.strokeStyle = INK;
-        g.beginPath();
-        g.roundRect(1, 1, Math.max(1, w - 2), Math.max(1, h - 2), Math.min(8, w / 3, h / 3));
-        g.fill();
-        g.stroke();
-        g.fillStyle = '#a592ac';
-        g.globalAlpha = 0.5;
-        g.fillRect(w * 0.13, h * 0.15, w * 0.74, Math.min(5, h * 0.16));
-        g.globalAlpha = 1;
-        if (w >= 87 && h >= 30) label(g, FALLBACK_NAMES.get(key) ?? '', w / 2, h * 0.52, '750 12px system-ui', '#e2cce3', w - 14);
-      }
+      paintRoomFallback(g, key, w, h, solid, lang === 'fr');
     }));
   }
   if (key === 'room/answer_display2199' || key === 'room/electronic_guide2199') {

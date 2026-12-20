@@ -12,7 +12,7 @@ import { C } from './theme';
 import { NightSky } from './views/backdrop';
 
 const MIN_TIME = 0.7;
-const MAX_TIME = 8;
+const STALL_TIMEOUT = 8;
 const BAR_W = 380;
 const BAR_X = (VIEW_W - BAR_W) / 2;
 const TIP_W = VIEW_W - 148;
@@ -22,6 +22,8 @@ export class LoadingScene implements Scene {
   /** Progress shown on the bar (eases towards the real value). */
   shown = 0;
   private finished = false;
+  private progress = 0;
+  private stalled = 0;
   readonly tipSeed = Math.random();
   private readonly look = new ViewSlot(() => new LoadingView(this));
 
@@ -39,7 +41,10 @@ export class LoadingScene implements Scene {
   update(dt: number): void {
     this.t += dt;
     this.shown += (this.assets.progress - this.shown) * Math.min(1, dt * 10);
-    if (!this.finished && ((this.assets.done && this.t >= MIN_TIME) || this.t >= MAX_TIME)) {
+    // Views choose their sprites at construction. Only time out if decoding has stopped.
+    this.stalled = this.assets.progress === this.progress ? this.stalled + dt : 0;
+    this.progress = this.assets.progress;
+    if (!this.finished && this.t >= MIN_TIME && (this.assets.done || this.stalled >= STALL_TIMEOUT)) {
       this.finished = true;
       this.onReady();
     }

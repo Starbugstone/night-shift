@@ -153,6 +153,7 @@ const VIEWS_OF: Readonly<Record<string, readonly string[]>> = {
 const READ_IN_PLACE: Readonly<Record<string, string>> = {
   'src/flight/views/collectible.ts:showFor': 'PickupShout times its own shout (SELF_TIMED)',
   'src/flight/views/deep.ts:quipFor': 'DeepTargetView times its own quip (SELF_TIMED)',
+  'src/ui/report.ts:speechEnd': 'ReportComment stops Vrell’s speaking animation at the end of his spoken line',
   'src/ui/dispatch-finale.ts:popAt': 'the finale view pops the toast after the bill has been read',
   'src/ui/dispatch-finale.ts:timings': 'the finale turns each page after its lines are read; the last page waits for a tap',
   'src/core/film-time.ts:read': 'a film caption holds its shot for readSeconds() of its longer language (tests/ui-films.test.ts, REGRESSIONS C22)',

@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="26" height="60" viewBox="0 0 26 60">
-<title>Osei upper arm</title>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M13 2q10 0 11 13l-3 35q0 8 -10 8q-9 -1 -9 -10l2 -33Q3 3 13 2Z" fill="#468c89" stroke="#1b1433" stroke-width="3"/>
-<path d="M8 12l-2 23" fill="none" stroke="#82a9b4" stroke-width="2.4"/>
-<path d="M5 51q6 3 15 0" fill="none" stroke="#28575c" stroke-width="2.2"/>
-<path d="M3 38q9 4 19 1l-1 11q1 8 -10 8q-9 -1 -9 -9Z" fill="#986451" stroke="#1b1433" stroke-width="2"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="60" viewBox="0 0 26 60"><g stroke-linecap="round" stroke-linejoin="round"><path d="M3 12C3 0 21 -3 23 12L21 28L22 34L20 42Q24 58 13 58Q2 58 4 47L3 41L6 37Q1 33 3 12Z" fill="#278b88"/><defs><clipPath id="cut"><path d="M3 12C3 0 21 -3 23 12L21 28L22 34L20 42Q24 58 13 58Q2 58 4 47L3 41L6 37Q1 33 3 12Z"/></clipPath></defs><g clip-path="url(#cut)"><path d="M2 26H24V58H2Z" fill="#986451"/><g transform="translate(0 24) rotate(0)"><path d="M3 0Q10 4 21 0L21 7Q10 11 3 7Z" fill="#8be3db" stroke="#1b1433" stroke-width="2"/></g><g opacity="0.32"><path d="M2 7L2 57L20 58L17 50Q8 53 9 44L14 42L8 38L8 31Q3 22 7 10Z" fill="#25143d"/></g><g opacity="0.33"><path d="M10 6Q22 1 21 21Q18 8 10 6Z" fill="#fff5db"/></g><path d="M5 44Q12 48 17 45" fill="none" stroke="#462443" stroke-width="1.8"/></g><path d="M3 12C3 0 21 -3 23 12L21 28L22 34L20 42Q24 58 13 58Q2 58 4 47L3 41L6 37Q1 33 3 12Z" fill="none" stroke="#1b1433" stroke-width="3"/></g></svg>

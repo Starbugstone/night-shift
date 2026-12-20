@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="30" height="72" viewBox="0 0 30 72">
-<title>Pemberton lower leg</title>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M13 2q12 0 12 13l-4 34 1 10 -17 4q-4 -8 -2 -18l1 -31Q3 3 13 2Z" fill="#b5adca" stroke="#1b1433" stroke-width="3"/>
-<path d="M8 12l-2 28" fill="none" stroke="#e1d5e4" stroke-width="2.1"/>
-<path d="M4 46q7 2 17 -1l1 10q6 3 6 9q0 7 -11 6L4 68q-4 -2 -2 -10Z" fill="#d3b9d1" stroke="#1b1433" stroke-width="3"/>
-<path d="M3 43q2 -4 6 -2q4 -3 7 -1q6 -3 8 2l-1 10q-5 4 -10 2q-6 3 -11 -1Z" fill="#d4dce4" stroke="#1b1433" stroke-width="2"/>
-<path d="M7 47l1 3m6 -4 1 3m5 -4v3" fill="none" stroke="#aaa6b9" stroke-width="1.6"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="72" viewBox="0 0 30 72"><g stroke-linecap="round" stroke-linejoin="round"><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z" fill="#ebaa89"/><defs><clipPath id="cut"><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z"/></clipPath></defs><g clip-path="url(#cut)"><path d="M1 37H23V62H2Z" fill="#ebaa89"/><path d="M3 28H23V62H4Z" fill="#fff2ca" stroke="#1b1433" stroke-width="2.3"/><path d="M4 34H22M5 39H21" fill="none" stroke="#f5d4ec" stroke-width="2.3"/><g opacity="0.32"><path d="M4 6Q2 15 4 41L7 56L13 57L9 44L13 34L9 35Q4 23 10 9Z" fill="#25143d"/></g><g opacity="0.33"><path d="M12 6Q21 5 20 20Q16 8 12 6Z" fill="#fff5db"/></g></g><path d="M4 10Q4 2 13 2Q24 1 24 11L21 26L19 47L22 52L17 60L6 58L6 42Q0 21 4 10Z" fill="none" stroke="#1b1433" stroke-width="3"/><path d="M5 46Q12 50 20 46L19 52L26 57Q32 68 19 69L5 68Q2 61 5 46Z" fill="#fff2ca" stroke="#1b1433" stroke-width="2.8"/><path d="M21 55Q31 60 25 67L18 68Q12 59 21 55Z" fill="#f5d4ec" stroke="#1b1433" stroke-width="2.1"/></g></svg>

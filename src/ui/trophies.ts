@@ -26,7 +26,6 @@ import { padlockTexture } from './views/icons';
 import {
   SpecimenFigure,
   specimenBadgeTexture,
-  specimenFitScale,
   specimenFitSize,
   specimenSilhouetteTexture,
 } from './views/specimen-figure';
@@ -73,7 +72,6 @@ import {
   townUnfiledStatus,
   townUnfiledText,
   specimenCaptureText,
-  specimenCatalog,
   specimenDetailState,
   specimenInfo,
   townCatalog,
@@ -924,7 +922,7 @@ class TrophiesView implements SceneView {
       this.wingLabel = null;
     }
 
-    this.modal = new DetailModalView(assets, s.closeBtn, s.huntBtn, s.prevExhibit, s.nextExhibit, (y, h) => s.setModalBox(y, h));
+    this.modal = new DetailModalView(assets, s.specimenShelf, s.closeBtn, s.huntBtn, s.prevExhibit, s.nextExhibit, (y, h) => s.setModalBox(y, h));
     this.root.addChild(this.modal.root);
   }
 
@@ -1416,9 +1414,8 @@ class SpecimenSectionView {
 
     this.root.addChild(frame, hdr, titleLabel, countLabel);
 
-    const softGlow = glowTexture(GLOW.mint);
     this.cards = layout.slots.map((sr) => {
-      const card = new SpecimenCardView(assets, softGlow, sr, sr.x - layout.x, sr.y - layout.y);
+      const card = new SpecimenCardView(assets, sr, sr.x - layout.x, sr.y - layout.y);
       this.root.addChild(card.root);
       return card;
     });
@@ -1433,7 +1430,7 @@ class SpecimenCardView {
   readonly root = new Container();
   private readonly figure: SpecimenFigure | null = null;
 
-  constructor(assets: Assets, softGlow: Texture, sr: SpecimenSlotRect, lx: number, ly: number) {
+  constructor(assets: Assets, sr: SpecimenSlotRect, lx: number, ly: number) {
     this.root.position.set(lx, ly);
     const { slot, entry, found, locked } = sr.slot;
     const specStr = tr().trophies.specimens;
@@ -1458,10 +1455,8 @@ class SpecimenCardView {
     const artX = SPECIMEN_SLOT_W / 2;
     const artY = 45;
     if (found) {
-      this.root.addChild(new Glow(softGlow, false).place(artX, artY, 48, 34, 0.18));
-      const scale = specimenFitScale(slot.id, 114, 66, 0.72);
-      this.figure = new SpecimenFigure(assets, slot.id, scale);
-      this.figure.root.position.set(artX, artY + (slot.id === 'bubbles' ? 2 : 0));
+      this.figure = new SpecimenFigure(assets, sr.slot, 74);
+      this.figure.root.position.set(artX, artY);
       this.root.addChild(this.figure.root);
     } else {
       const fit = locked ? { w: 54, h: 54 } : specimenFitSize(slot.id, 110, 64, 0.72);
@@ -1630,6 +1625,7 @@ class DetailModalView {
 
   constructor(
     private readonly assets: Assets,
+    specimens: SpecimenShelfState,
     closeBtn: Button,
     huntBtn: Button,
     prevBtn: Button,
@@ -1659,17 +1655,15 @@ class DetailModalView {
       this.townStage.addChild(fig.root);
     }
 
-    // Pre-build one animated SpecimenFigure per catalogued specimen so sync() allocates zero display objects
+    // Only filed specimens have photos. Unknown and locked slots stay silhouettes and padlocks.
     this.specimenStage.position.set(MODAL_W / 2, 118);
     this.specimenStage.visible = false;
-    for (const sec of specimenCatalog()) {
-      for (const slot of sec.slots) {
-        const scale = specimenFitScale(slot.id, 174, 108, 1.05);
-        const fig = new SpecimenFigure(assets, slot.id, scale);
-        fig.root.visible = false;
-        this.specimenFigures.set(slot.id, fig);
-        this.specimenStage.addChild(fig.root);
-      }
+    for (const item of specimens.slots) {
+      if (!item.found) continue;
+      const fig = new SpecimenFigure(assets, item, 128);
+      fig.root.visible = false;
+      this.specimenFigures.set(item.slot.id, fig);
+      this.specimenStage.addChild(fig.root);
     }
 
     // Tilted Bureau rubber stamp beside the vitrine for probed specimens

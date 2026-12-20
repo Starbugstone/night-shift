@@ -17,6 +17,7 @@ const GLYPHS = {
   D: 'M1 14V1H5Q10 1 10 7Q10 14 5 14Z',
   E: 'M9 1H1V14H9M1 7H7',
   F: 'M1 14V1H9M1 7H7',
+  H: 'M1 1V14M9 1V14M1 7H9',
   I: 'M2 1H8M5 1V14M2 14H8',
   L: 'M1 1V14H9',
   N: 'M1 14V1L10 14V1',
@@ -30,7 +31,7 @@ const GLYPHS = {
   V: 'M1 1L5.5 14L10 1',
 };
 /** Accented capitals: base letter plus a mark above the cap height. */
-const ACCENTS = { É: ['E', 'M4 -1.5L7 -4.5'] };
+const ACCENTS = { È: ['E', 'M3 -4.5L6 -1.5'], É: ['E', 'M4 -1.5L7 -4.5'] };
 
 function glyph(ch) {
   if (GLYPHS[ch]) return GLYPHS[ch];
@@ -119,8 +120,8 @@ function logo(word, ribbon) {
 }
 
 const files = {
-  stamp_delivered_fr: stamp('stamp_delivered', 'LIVRÉ', 'LIVRÉ'),
-  stamp_failed_fr: stamp('stamp_failed', 'REFUSÉ', 'REFUSÉ'),
+  stamp_delivered_fr: stamp('stamp_delivered', 'SUCCÈS', 'SUCCÈS'),
+  stamp_failed_fr: stamp('stamp_failed', 'ÉCHEC', 'ÉCHEC'),
   stamp_sunrise_fr: stamp('stamp_sunrise', 'AUBE', 'AUBE'),
   stamp_spotted_fr: stamp('stamp_spotted', 'REPÉRÉ', 'REPÉRÉ'),
   logo_fr: logo('ÉQUIPE DE NUIT', 'Service Enlèvements'),

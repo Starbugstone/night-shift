@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="70" height="80" viewBox="0 0 70 80">
-<title>Hank head</title>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M22 76l1 -10Q9 60 10 37Q7 12 31 7Q52 2 55 24l2 10q12 2 11 10q-1 6 -12 5l1 9q-1 12 -12 13l-2 6Z" fill="#ffc9a1" stroke="#1b1433" stroke-width="3"/>
-<path d="M12 47q1 18 15 19l17 1 -3 8H24l1 -10q-10 -2 -13 -18Z" fill="#ebaa89"/>
-<path d="M8 37Q0 31 8 23Q4 15 14 13Q12 5 23 5Q28 0 39 4Q48 1 56 8q6 7 0 12q-2 -7 -9 -6q-13 8 -27 6l-2 18Z" fill="#a7b7ce" stroke="#1b1433" stroke-width="3"/>
-<path d="M13 18q3 -6 9 -6m3 -2q6 -3 11 -1" fill="none" stroke="#d4dce4" stroke-width="2.5"/>
-<ellipse cx="16" cy="43" rx="6" ry="8" fill="#ebaa89" stroke="#1b1433" stroke-width="2.4"/>
-<path d="M18 37l18 -5" fill="none" stroke="#594050" stroke-width="2.6"/>
-<rect x="33" y="27" width="21" height="15" rx="5" fill="none" stroke="#594050" stroke-width="2.5"/>
-<path d="M54 31l4 -1" fill="none" stroke="#594050" stroke-width="2"/>
-<path d="M38 34q5 5 11 -1" fill="none" stroke="#1b1433" stroke-width="2.5"/>
-<path d="M36 49q7 -7 15 -4q7 -2 12 4l-6 4 -6 -2 -8 4Z" fill="#a7b7ce" stroke="#1b1433" stroke-width="2"/>
-<ellipse cx="51" cy="59" rx="4" ry="4" fill="#594050" stroke="#1b1433" stroke-width="2"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="80" viewBox="0 0 70 80"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 51L45 56L45 77H24Z" fill="#d29b88" stroke="#1b1433" stroke-width="3.2"/><path d="M11 32Q9 9 31 8Q56 6 57 26L57 45L61 62Q64 73 50 72L37 70L17 58Q10 55 11 32Z" fill="#ffc9a1" stroke="#1b1433" stroke-width="3.2"/><path d="M13 29Q15 18 29 14L52 21L54 28Q33 22 27 38Q21 60 47 67Q27 67 15 53Z" fill="#d29b88"/><path d="M49 18Q54 21 55 29" fill="none" stroke="#ffd7af" stroke-width="3.5"/><ellipse cx="34" cy="49" rx="6" ry="3.7" fill="#ec9684"/><path d="M7 42Q0 34 8 23Q6 14 17 13Q32 0 54 8Q61 10 62 20Q56 24 45 19L21 30L20 41Z" fill="#a7b7ce" stroke="#1b1433" stroke-width="3.2"/><path d="M10 27Q8 19 20 16Q38 4 55 13L22 22Z" fill="#cfcec8"/><path d="M22 16Q34 7 49 12" fill="none" stroke="#f6e5c3" stroke-width="2.5"/><g transform="translate(17 45) scale(1)"><path d="M7 3Q4 -11 -4 -8C-13 -6 -7 11 2 9Q6 9 7 6" fill="#ffc9a1" stroke="#1b1433" stroke-width="2.6"/><path d="M-4 -1Q-2 -5 2 0L0 3" fill="none" stroke="#b57470" stroke-width="2"/><path d="M-5 -4Q-4 -7 0 -6" fill="none" stroke="#ffdbb3" stroke-width="1.8"/></g><g transform="translate(0 0)"><path d="M31 32Q36 27 43 30M51 29L56 30" fill="none" stroke="#634350" stroke-width="3.2"/><path d="M31 38Q38 47 45 37M50 36Q53 41 57 36" fill="none" stroke="#1b1433" stroke-width="3.3"/></g><path d="M52 37Q64 36 66 44Q68 54 60 50L50 47" fill="#f3a98f" stroke="#1b1433" stroke-width="2.6"/><ellipse cx="59" cy="42" rx="2.6" ry="1.4" fill="#ffdeb6"/><ellipse cx="47" cy="61" rx="5" ry="6" fill="#1b1433"/><ellipse cx="47" cy="63.5" rx="2.9499999999999997" ry="1.45" fill="#ed8185"/><path d="M30 59Q31 46 55 49L61 57L53 54L40 55Z" fill="#a7b7ce" stroke="#1b1433" stroke-width="2"/><path d="M27 29Q33 25 47 28Q50 28 48 39Q47 48 38 48Q30 47 27 29ZM49 31Q55 27 62 28Q66 44 55 44Q51 44 49 31Z" fill="none" stroke="#5a3751" stroke-width="2.7"/><path d="M27 32L13 35" fill="none" stroke="#5a3751" stroke-width="3"/><path d="M31 34L34 31M35 33L38 30M54 33L57 30" fill="none" stroke="#ffedc9" stroke-width="2"/></g></svg>

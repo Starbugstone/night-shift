@@ -79,6 +79,8 @@ export const ART: Record<string, ArtSpec> = {
   // ---- UI
   'ui/logo': { w: 480, h: 200 },
   'ui/vrell_portrait': { w: 200, h: 200 },
+  'ui/vrell_blink': { w: 200, h: 200 },
+  'ui/vrell_speaking': { w: 200, h: 200 },
   'ui/zib_portrait': { w: 200, h: 200 },
   'ui/stamp_delivered': { w: 240, h: 120 },
   'ui/stamp_failed': { w: 240, h: 120 },

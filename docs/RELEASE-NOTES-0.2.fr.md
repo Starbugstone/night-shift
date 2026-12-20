@@ -33,7 +33,7 @@ Une fois le final livré, chaque date reste ouverte.
 
 Au fil des missions, six courts métrages racontent la saison. Voici leurs titres dans la version actuelle.
 
-*Poste à pourvoir*, *Fin de la période d’essai*, *La pièce manquante*, *Antériorité*, *Embauché*
+*Poste à pourvoir*, *Fin de la période d’essai*, *La pièce manquante*, *Antériorité*, *L’embauche*
 et *L’anneau de parking* se lancent automatiquement au premier passage. Pour revoir un film,
 touchez **Voir le film** sur la note de service correspondante.
 

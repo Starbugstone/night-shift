@@ -654,10 +654,12 @@ class Payout {
 class ReportComment {
   readonly root = new Container();
   private readonly portrait: VrellPortrait;
+  private readonly speechEnd: number;
   private readonly dots: Graphics[];
   private readonly comment: Paragraph;
 
   constructor(assets: Assets, text: string) {
+    this.speechEnd = COMMENT_AT + readSeconds(text);
     this.portrait = new VrellPortrait(assets, CX + 58, CY + 734, 76);
     const bubble = panelPath(new Graphics(), CX + 108, CY + 690, CW - 128, 92, { fill: '#ffffff', r: 14, stroke: '#cfc6e6', lineW: 2, shadow: 0 })
       .poly([CX + 110, CY + 722, CX + 98, CY + 734, CX + 110, CY + 744]).fill('#ffffff');
@@ -676,7 +678,7 @@ class ReportComment {
     this.root.visible = a > 0;
     if (!this.root.visible) return;
     this.root.alpha = a;
-    this.portrait.sync(t, rm);
+    this.portrait.sync(t, rm, t >= COMMENT_AT && t < this.speechEnd);
     const writing = t < COMMENT_AT;
     this.portrait.root.y = CY + 734 + (writing && !rm ? Math.sin(t * 9) * 1.2 : 0);
     for (let i = 0; i < this.dots.length; i++) {

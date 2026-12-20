@@ -61,7 +61,7 @@ const routes = {
   mayor_clocktower: { route: 'Clock tower', difficulty: 'gears' },
   mayor_elevator: { route: 'Elevator shaft', difficulty: 'moving car' },
   // L5 pier code
-  bubbles_roof: { route: 'Roof panel', difficulty: 'sea lion, keep damp' },
+  bubbles_roof: { route: 'Roof panel', difficulty: 'sea lion, keep Bubbles wet' },
   bubbles_tunnel: { route: 'Service tunnel', difficulty: 'flooded, jellyfish' },
   pete_gallery: { route: 'Lamp gallery', difficulty: 'turning lens' },
   pete_slipway: { route: 'Down the tower', difficulty: 'stairs & slipway' },
@@ -129,8 +129,8 @@ const vrell = {
     "'Gentle beam' does not mean 'beam while screaming'.",
   ],
   perfect: [
-    'Flawless. I will be taking credit for this at the quarterly review.',
-    "Three stars. Don't let it go to your antenna.",
+    'Excellent work. I will be taking credit for this at the quarterly review.',
+    "Look at all those stars. Don’t let it go to your antennae.",
     "Textbook. We're putting you in the textbook. As a footnote.",
   ],
   spotted: [
@@ -187,7 +187,7 @@ const deepZib = {
   ],
   timeCarWarn: [
     'Hear that engine? Take the west turnout and meet it up the road!',
-    'Headlights revving! Cut through the west turnout to intercept it!',
+    'Engine revving! Cut through the west turnout to intercept it!',
   ],
   timeCarLaunch: [
     "It's flooring it! Match its speed before 10:04!",
@@ -430,17 +430,17 @@ export const en = {
   lessons: {
     farmVerge: 'Cross the road behind the pickup',
     wireGap: 'Fly between the two streetlights',
-    porch: 'Pause outside the sensor. Watch the light arm.',
+    porch: 'Stay outside the sensor. Watch the porch light.',
     coolOff: 'Move into shadow and let the fuse clear',
     traffic: 'Cross one lane at a time',
     lighthouse: 'Wait in shadow, then cross after the beam',
     ambulance: 'Leave the lane when the arrows turn amber',
     shutter: 'When the frame appears, slide out of it',
     hum: 'Wait outside the ring or slip into its quiet centre',
-    settle: 'Let go to settle before the opening',
+    settle: 'Let go to steady the sleeper before the gap',
     laser: 'Wait here. An active laser trips on contact.',
-    refill: 'Dip to refill',
-    roll: 'Watch one roll, then move with it',
+    refill: 'Dip Bubbles back in the water',
+    roll: 'Watch the ship roll, then move with it',
     probe: 'Hold {joint} in the ring for {seconds} s',
     // v4 council: {joint} in the probe prompt, with its article
     probeJoint: { thermo: 'the head', hammer: 'the knee', feather: 'the foot' },
@@ -553,7 +553,7 @@ export const en = {
       human: "Nora Finch & Len Briggs",
       collect: "Nora & Len",
       body: "Bring in Nora from the Hendersons’ garage and Len from next door before dawn. Mrs. Pruitt watches from across the lane. The garden gnome is by Len’s east drive.",
-      joke: "Gary fitted the alarm for free. He stuck the code behind the laser. He’s set it off four times.",
+      joke: "Gary from Neighbourhood Watch fitted the Hendersons’ alarm. He taped the code behind the laser. So far he’s caught himself four times.",
       signoff: "— Vrell. Don’t water the fern. It’s plastic.",
       re: "Work Order #{num} · While the Hendersons Are Away",
     },
@@ -608,7 +608,7 @@ export const en = {
     level1: {
       title: 'Farmer Doyle Sleeps Like a Log',
       location: 'Doyle Farm · Route 9',
-      blurb: 'Big man. Bigger snore. Light-sleeper dog.',
+      blurb: 'Big man. Bigger snore. Watch the dog.',
       human: 'Farmer Doyle',
       collect: 'Farmer Doyle',
       re: 'Work Order #{num} — Farmer Doyle (Probation)',
@@ -707,7 +707,7 @@ export const en = {
 
   /** In RANKS order. */
   ranks: [
-    { title: 'Intern', flavour: 'Unpaid. Zero parking ring.' },
+    { title: 'Intern', flavour: 'Unpaid. No parking ring.' },
     { title: 'Probationary Abductor', flavour: 'Promising, if bonky. No toasters.' },
     { title: 'Abductor', flavour: 'Lanyard privileges unlocked.' },
     { title: 'Senior Abductor', flavour: 'Parking ring: queued behind Bubbles.' }, // v0.2 follow-up: fits the rank card unsqueezed
@@ -902,7 +902,7 @@ export const en = {
     cover: {
       // v4 L9 1955
       storm: ['Filed as: {cause}. Temporal Dispatch closed the file at 10:10.', 'Filed as: {cause}. Storm passed; pass expired on schedule.'],
-      item: ['Filed as: {cause} off one disputed {item}.', 'Filed as: {cause}. Also missing: one {item}. Unrelated.', 'Filed as: {cause}. Only clue: one {item}.'],
+      item: ['Filed as: {cause}. Evidence: one {item}.', 'Filed as: {cause}. Also missing: one {item}. Unrelated.', 'Filed as: {cause}. Only clue: one {item}.'],
       spotted: ['Filed as: {cause}. {n} witnesses, all reclassified as dreaming.', 'Filed as: {cause}. {n} sightings, mostly by people in dressing gowns.'],
       clean: ['Filed as: {cause}. Nobody saw a thing. Nobody ever does.', 'Filed as: {cause}. Case closed before it opened.'],
       sunrise: ['Filed as: {cause}, at dawn. Head Office is not buying it.', 'Filed as: {cause}. The sunrise made it hard to argue.'],
@@ -1003,7 +1003,7 @@ export const en = {
       Buff: ["Buff? Did somebody knock him out AGAIN?", "His booth's empty! Check the manure truck!"],
       Marvin: ["Marvin? Who's taking the guitar solo?!", "The trunk's empty. Did the band leave without him?"],
       Dave: ['Dave? DAVE?', 'He sleepwalks. It is fine.', 'Did the Hendersons take Dave?'],
-      Barb: ['Coach? ...Coach?', 'Biscuit, where did she go?'],
+      Barb: ['Coach? ...Coach?', 'Biscuit, where’s Barb?'],
       Gary: ['HQ, come in. HQ?', 'Watch log: Gary has left the chair.'],
       Nigel: ['Nigel? The desk is empty.', 'The dinosaurs are unsupervised.'],
       Kev: ['No DJ. No refunds.', 'Who is playing this silence?'],
@@ -1011,9 +1011,9 @@ export const en = {
       // L5 pier code
       Bubbles: ['Bubbles? Who left a damp note?', 'The sea lion is running the show now.'],
       Pete: ['Pete? Who is minding the lamp?', 'The kettle is on, where is Pete?'],
-      Sal: ['Sal? The ledger says one missing.', 'Kipper, where did she go?'],
+      Sal: ['Sal? The ledger says one missing.', 'Kipper, where’s Sal?'],
       // L6 clinic code
-      Hank: ['Now serving… 347? Anyone?', 'Hank left his prep jug behind.'],
+      Hank: ['Now serving… 347? Anyone?', 'Hank’s ticket says 347. Where’s Hank?'],
       Osei: ['Paging Dr. Osei. Still paging.', 'Her pager is buzzing by itself.'],
       Pemberton: ['Bay 3 is empty. He left four stars.', 'Mr. Pemberton? Did he float out?'],
       // L7 cruise code
@@ -1205,7 +1205,7 @@ export const en = {
       eraPolice: ['PULL OVER, HUBCAP!', 'CALL THE SHERIFF!'],
     } satisfies Record<string, Lines>,
     spotZib: {
-      police: ['The cop saw me. Respawning at the last specimen. Act like it was a different saucer.', 'Unit 4 again! At this point we should exchange Christmas cards.'],
+      police: ['The cop saw me. Back to the checkpoint. Pretend that was a different saucer.', 'Unit 4 again! At this point we should exchange Christmas cards.'],
       patrol: ['Patrol car got me. Back to the checkpoint. Different saucer, different saucer.'],
       traffic: ['A TAXI saw me. Of all the things to be seen by.'],
       porch: ["Motion sensor. I was moving. That's on me.", 'Motion light again. Maybe if I hover VERY slowly? No. Tried that.'],
@@ -1243,7 +1243,7 @@ export const en = {
       dozer: ["Artie stopped one of those in his dressing gown. Is that what I was supposed to wear?"],
       eraLight: ['Caught in a 1955 floodlight. Act like a thundercloud, Zib—a quiet one.', 'Spotted under the beam! Resetting before anyone writes a sci-fi paperback about me.'],
       eraWatcher: ["The diner regular saw me! Keep wide of Lyle's front window next pass.", "Caught through the café glass! Next time I'm taking the alley."],
-      eraPolice: ['A 1955 cruiser caught me! Even their vintage headlights are too bright!', 'Spotted by the patrol car. Back to the last witness—nobody saw a thing.'],
+      eraPolice: ['A 1955 cruiser caught me! Even their vintage headlights are too bright!', 'Spotted by the patrol car. Try again, Zib. This time, blend in.'],
     } satisfies Record<string, Lines>,
     /** `{by}` = what failed you (already translated). */
     abductFail: {
@@ -1289,8 +1289,8 @@ export const en = {
       },
       clocktowerExpired: ["10:10. The storm passed, the town clock is stuck, and the Temporal Dispatch pass just expired.", "Storm's over. Your pass expired at 10:10. Zib, please return the saucer to the century you found it in."],
       perfect: [
-        'Flawless shift. I have forwarded your report to Head Office with my name on it. Standard procedure.',
-        "Flawless. Your mother called Head Office to ask if you're eating enough. Please tell her to stop.",
+        'Strong shift. I have forwarded your report to Head Office with my name on it. Standard procedure.',
+        "Well done. Your mother called Head Office to ask if you're eating enough. Please tell her to stop.",
       ],
       ghost: ['Nobody saw you. Nobody woke up. You are the rumour other interns tell each other.', "One witness did phone the radio. They assumed it was a radio play and hung up."],
       spotted: [
@@ -1305,20 +1305,20 @@ export const en = {
       // v0.2 copy: lines that name the specimen count, by the level's count (src/levels/humor.ts adds them to the pool)
       bySpecimens: {
         1: {
-          perfect: ['One specimen, no sightings, not a crumb out of place. Head Office calls that a pilot scheme.'],
-          spotted: ['One specimen delivered, and spotted {times}. For one human, Zib. One.'],
+          perfect: ['One specimen and a handful of stars. Head Office calls that a pilot scheme.'],
+          spotted: ['One specimen delivered. They saw you {times}. For one human, Zib. One.'],
           failed: ['One specimen, {failed} retries. The specimen was asleep, Zib. It was not a moving target.'],
           default: ['One specimen. Travel-sized shift, full-sized paperwork.'], // v0.2 season review (Neon): "adequate" stays Vrell's story word (cap 5)
         },
         2: {
-          perfect: ["Both aboard, no sightings, home before dawn. Two for two. Don't let it go to your antennae."],
-          spotted: ["Both delivered, and spotted {times}. That's more witnesses than specimens. Please do the maths."],
+          perfect: ["Both aboard before dawn. Two for two. Try to look surprised."],
+          spotted: ["Both aboard. You were spotted {times}. That's more witnesses than specimens. Please do the maths."],
           failed: ['Both of them, eventually. {failed} retries for two sleepers. The sleepers were the easy part.'],
           default: ['Two specimens. Twice the paperwork, and I still only have one pen.'],
         },
         3: {
-          perfect: ['Three specimens, no sightings, not a second wasted. I have nothing to complain about and I resent it.'],
-          spotted: ['All three delivered, and spotted {times}. The local paper ran a special edition. You are on page one.'],
+          perfect: ['Three specimens, all aboard. I have nothing to complain about and I resent it.'],
+          spotted: ['All three delivered. They saw you {times}. The local paper ran a special edition. You are on page one.'],
           failed: ['All three, eventually. After {failed} retries. Persistence is a virtue. Efficiency is a bigger one.'],
           default: ['Three specimens. Adequate. My favourite word, as you know.'],
         },
@@ -1408,12 +1408,12 @@ export const en = {
     "biscuit tin": { one: "{n} biscuit tin", other: "{n} biscuit tins" },
     // v4 L9 1955
     // v4 1122
-    "coconut halves": {"one": "{n} Coconut halves", "other": "{n} pairs of coconut halves"},
+    "coconut halves": {"one": "{n} pair of coconut halves", "other": "{n} pairs of coconut halves"},
     "stuffed swallow": {"one": "{n} Stuffed swallow", "other": "{n} stuffed swallows"},
     "black knight’s arm": {"one": "{n} Black Knight’s arm", "other": "{n} Black Knight’s arms"},
     "black knight’s shield": {"one": "{n} Black Knight’s shield", "other": "{n} Black Knight’s shields"},
     "holy hand grenade": {"one": "{n} Holy Hand Grenade", "other": "{n} Holy Hand Grenades"},
-    "enchanter’s horns": {"one": "{n} Enchanter’s horns", "other": "{n} sets of enchanter’s horns"},
+    "enchanter’s horns": {"one": "{n} set of enchanter’s horns", "other": "{n} sets of enchanter’s horns"},
     "spare flex capacitor": { one: "{n} spare flex capacitor", other: "{n} spare flex capacitors" },
     "yellow hazmat suit": { one: "{n} yellow hazmat suit", other: "{n} yellow hazmat suits" },
     // v4 1953
@@ -1555,7 +1555,7 @@ export const en = {
       slipper: {
         got: [
           'One slipper. Farmer Doyle now owns a single slipper and a deep suspicion of the sky.',
-          'A slipper. Left foot. Head Office has requested the right one by Friday.',
+          'You took the left slipper. Head Office wants the other one by Friday.',
           'Cinderella, but backwards: we kept the slipper AND the man.',
         ],
         missed: [
@@ -1606,7 +1606,7 @@ export const en = {
         ],
         missed: [
           'You left the orthodontic slipper. Dave arrives with one bare foot and perfect teeth. Small mercies.',
-          'No slipper. Brenda will find it and assume he finally ran away. She seemed fine with that.',
+          'Brenda will find the slipper and assume Dave finally ran away. She seems fine with that.',
         ],
       },
       'demo dentures': {
@@ -1647,7 +1647,7 @@ export const en = {
           "The watch mug. Gary's only reliable witness is now in our cupboard.",
         ],
         missed: [
-          'You left the watch mug. Tomorrow it sits on his desk, judging him. It was always judging him.',
+          'The mug is still on Gary’s desk. Tomorrow it goes back to judging him.',
           'No mug. Gary keeps proof that he has a hobby. Unfortunate.',
         ],
       },
@@ -1712,7 +1712,7 @@ export const en = {
         ],
         missed: [
           'You left the municipal mug. It will outlast his term. Most things will.',
-          'No mug. The council will vote on whether to miss him. The motion is not expected to pass.',
+          'No mug. The council will vote on whether to miss the mayor. The motion is not expected to pass.',
         ],
       },
       'mayoral toupee': {
@@ -1838,12 +1838,12 @@ export const en = {
       },
       'hospital sock': {
         got: [
-          'A hospital sock, grippy dots on both sides. In case he walks on the ceiling. We will test that.',
+          'A hospital sock with grips on both sides. In case Pemberton walks on the ceiling. We will test that.',
           "Pemberton's hospital sock. One size fits nobody.",
           'Hospital sock, logged. It still smells of sedative and regret.',
         ],
         missed: [
-          "You left the hospital sock. He'll keep his grip on the floor. And, briefly, on reality.",
+          "You left the hospital sock. Pemberton will keep his grip on the floor. And, briefly, on reality.",
           'No sock. Pemberton arrives with one cold foot and four stars to give.',
         ],
       },
@@ -1876,7 +1876,7 @@ export const en = {
           'An éclair. Zib licked it to claim it. Apparently that is how Earth works.',
         ],
         missed: [
-          'You left the éclair. Marco will count them. Marco always counts them.',
+          'You left the éclair. Marco will count the pastries. He always does.',
           "No éclair. I'm not angry. I'm hungry. It's worse.",
         ],
       },
@@ -2579,9 +2579,9 @@ export const en = {
     tag: 'OPTIONAL PRACTICE',
     title: 'Field Check',
     location: 'Birch Lane · Maple Court edge',
-    blurb: 'No stars, no Glorbs, no clock. Practise porch lights and door lips before your next shifts.',
+    blurb: 'No stars, no Glorbs, no clock. Practise dodging porch lights and clearing doorframes.',
     re: 'Field Check #{num}-B — Practice Run',
-    body: "Your next calls are live. Try one practice house first: trip a porch sensor, clear a door lip and let the decoy sleep.",
+    body: "Your next calls are live. Try one practice house first: trip a porch sensor and get the decoy through the door without waking it.",
     joke: "Nothing goes on your permanent record—unless you break the saucer. My pension is eleven weeks away, Zib. Please don't ruin it.",
     signoff: '— Vrell. Unpaid drill, paid expectations.',
     start: 'Start practice',
@@ -2591,7 +2591,7 @@ export const en = {
     prompts: {
       porch: 'Pass the porch sensor — slide out to cool the fuse.',
       ring: 'Hover in the mint ring to lock on.',
-      doorLip: 'Clear the door lip. Swinging? Let go.',
+      doorLip: 'Mind the doorframe. Swinging? Let go.',
       // v4 council: the clatter demo, a clipboard dropped down the beam
       clatter: 'A clipboard fell! Watch both meters.',
       retry: 'Retries reset this room, not your whole shift.',
@@ -3040,7 +3040,7 @@ export const en = {
           at10: "Opens every council meeting by asking if anyone is from another planet. One hand goes up. It's Gary.", // v0.2 season review (Neon): X-Files cap (S15)
         },
         bubbles: {
-          at3: "Taught the sea lion to clap twice when we hover, then backflips straight into the beam.",
+          at3: "Bubbles taught the sea lion to clap twice. On the second clap, Bubbles backflips into the beam.",
           at10: "Speaks to Lab 4 in giant floating ink circles. Linguists took a week to read: \"Fresher sardines.\"",
         },
         pete: {
@@ -3168,7 +3168,7 @@ export const en = {
         // v4 1953
         tripod_leg: "The Bureau now fields one bipod. It leans on things.",
         // v4 2199
-        bypass_towel: "Issue standard. Laundering optional.",
+        bypass_towel: "Standard issue. Laundering optional.",
         time_car: "Impounded · Capped at 87 mph",
         slipper_flyer: "Pinned to Vrell's corkboard",
         astronomer: 'Debriefed; refuses to leave',
@@ -3384,7 +3384,7 @@ export const en = {
       beam_dampener: { name: 'Beam Dampener', effect: 'Specimens swing about 30% less.' },
       hush_drive: { name: 'Hush Drive', effect: 'Wake meters fill 25% slower.' },
       snooze_ray: { name: 'Snooze Ray', effect: 'Once per abduction, a double-tap calms every sleeper.' }, // v4 council R8 (Neon): single-screen rooms too
-      low_detection: { name: 'Lower Town Detection', effect: 'Spotting fuse lasts 1.5× longer. Cones stay put.' },
+      low_detection: { name: 'Lower Town Detection', effect: 'You have 50% more time to get out of sight.' },
     },
   },
   economyNote: {

@@ -63,6 +63,10 @@ interface StoryToken {
 }
 
 const TOKENS: Readonly<Record<string, StoryToken>> = {
+  'Gary of Neighbourhood Watch': {
+    en: /\bGary\b/i, fr: /\bGary\b/i, kind: 'notBefore', level: 'birch_neighbours', when: 'during',
+    why: 'The Hendersons’ alarm introduces Gary before he becomes a target in the next order',
+  },
   'intern address': {
     en: /\bintern zib\b/i, fr: /stagiaire zib/i, kind: 'notAfter', level: 'level8', when: 'after',
     why: 'Zib is hired at the L8 first clear; from L9 the memos say Agent Zib',
@@ -538,4 +542,12 @@ describe('4. work order numbers print four digits', () => {
       }
     }
   });
+});
+
+it('introduces Gary in his first memo before players meet him as a target', () => {
+  for (const lang of LANGS) {
+    const memos = LEVELS.map(({ id }) => TABLES[lang].levels[id]).map(m => m.body + ' ' + m.joke);
+    const first = memos.find(text => /\bGary\b/.test(text));
+    expect(first).toMatch(lang === 'fr' ? /Gary[^.]*surveille le quartier/ : /Gary[^.]*Neighbourhood Watch/);
+  }
 });

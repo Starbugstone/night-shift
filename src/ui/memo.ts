@@ -265,7 +265,7 @@ class MemoView implements SceneView {
     this.start.sync();
     this.replay?.sync();
     this.practice?.sync();
-    this.portrait.sync(t, reduced);
+    this.portrait.sync(t, reduced, typing);
     this.dot.alpha = reduced ? 1 : 0.55 + 0.45 * Math.sin(t * 5);
     const land = reduced ? 1 : easeOutBack(t / 0.42, 1.1);
     this.paper.position.set(VIEW_W / 2, PAPER_Y + PAPER_H / 2 + (1 - land) * 620);

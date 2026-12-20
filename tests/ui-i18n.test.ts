@@ -53,7 +53,7 @@ const SAME_IN_FRENCH = new Set([
   // v4 openings: the 1953 sky-watch volunteer
   'Edna Pruitt',
   // v4 Birch Lane: names, archive ages and the localized quota fractions
-  'Mabel', 'Nora', 'Len', 'Nora Finch', 'Len Briggs', '55', '46', '62', '{n}/{total}', '{n}/{total}  ({names})',
+  'Mabel', 'Nora', 'Len', 'Nora Finch', 'Len Briggs', '{n}/{total}', '{n}/{total}  ({names})',
   'Artie Duvet', 'Penny Thumb', 'Moe Dread', 'Artie', 'Penny', 'Moe', 'Grimsby · 2199',
   // v4 L9 1955: names and a loanword
   'Doc', 'Buff', 'Buff Tanner', 'Marvin', 'Marvin Cherry', 'Lyle', 'Jukebox',
@@ -285,6 +285,12 @@ describe('language choice', () => {
   });
 
   it('has French art for every lettered sprite, and the manifest lists it', () => {
+    const report = TABLES.fr.report;
+    const stamps = import.meta.glob('../public/art/ui/stamp_*_fr.svg', { query: '?raw', import: 'default', eager: true });
+    for (const [stamp, caption] of [['delivered', report.stampDelivered], ['failed', report.stampRejected], ['sunrise', report.stampSunrise]]) {
+      const svg = stamps[`../public/art/ui/stamp_${stamp}_fr.svg`];
+      expect(svg).toContain(`<title>${caption}</title>`);
+    }
     for (const key of ['ui/logo', 'ui/stamp_delivered', 'ui/stamp_failed', 'ui/stamp_sunrise', 'ui/stamp_spotted']) {
       expect(ART[`${key}_fr`], key).toEqual(ART[key]);
       setLang('fr');

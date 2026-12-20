@@ -1,17 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="80" height="120" viewBox="0 0 80 120">
-<title>Pemberton torso</title>
-<g stroke-linecap="round" stroke-linejoin="round">
-<path d="M29 5q13 -6 25 1q18 4 19 23l-6 39 8 42q-21 12 -66 4l-5 -5q7 -34 6 -54l-6 -23Q3 13 29 5Z" fill="#b5adca" stroke="#1b1433" stroke-width="3"/>
-<path d="M11 43l8 17q-1 25 -6 46q23 7 55 2l-1 5q-28 8 -55 -1l-5 -4q6 -33 4 -65Z" fill="#827c9e"/>
-<path d="M24 7q15 11 31 -1l5 4q-14 15 -34 5Z" fill="#d3b9d1" stroke="#1b1433" stroke-width="2"/>
-<path d="M27 18q-4 38 -6 77" fill="none" stroke="#827c9e" stroke-width="2.7"/>
-<path d="M42 41q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M59 53q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M35 63q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M48 83q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M63 95q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M31 101q3 -4 6 0l-2 3Z" fill="#827c9e"/>
-<path d="M23 34q-13 -10 -13 -3q2 7 14 5q12 5 13 0q-1 -6 -14 -2Z" fill="#e1d5e4" stroke="#1b1433" stroke-width="1.8"/>
-<path d="M23 36l-7 10m7 -10 7 7" fill="none" stroke="#827c9e" stroke-width="2.5"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="120" viewBox="0 0 80 120"><g stroke-linecap="round" stroke-linejoin="round"><path d="M23 7Q40 0 55 6Q73 11 73 29C73 40 68 49 72 65L76 106Q45 125 4 108L8 68Q7 39 7 27Q7 14 23 7Z" fill="#b1a1d3"/><defs><clipPath id="cut"><path d="M23 7Q40 0 55 6Q73 11 73 29C73 40 68 49 72 65L76 106Q45 125 4 108L8 68Q7 39 7 27Q7 14 23 7Z"/></clipPath></defs><g clip-path="url(#cut)"><g transform="translate(19 31) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(38 31) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(57 31) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(25 54) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(44 54) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(63 54) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(19 77) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(38 77) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(57 77) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(25 100) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(44 100) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><g transform="translate(63 100) rotate(0)"><path d="M0 -4L4 0L0 4L-4 0Z" fill="#7f6aa9"/></g><path d="M13 6Q30 34 66 8L60 3H20Z" fill="#f5d4ec" stroke="#1b1433" stroke-width="2.5"/><path d="M21 23Q12 71 20 112" fill="none" stroke="#665583" stroke-width="3"/><path d="M18 34L22 59M18 35L9 49" fill="none" stroke="#1b1433" stroke-width="7.8"/><path d="M18 34L22 59M18 35L9 49" fill="none" stroke="#fff2ca" stroke-width="3.8"/><path d="M18 34C-2 38 5 16 18 31C39 12 41 39 18 34Z" fill="#fff2ca" stroke="#1b1433" stroke-width="2"/><path d="M7 101Q39 113 72 102" fill="none" stroke="#f5d4ec" stroke-width="4"/><g opacity="0.32"><path d="M23 7Q7 13 7 26L8 67L4 104Q32 125 74 106Q40 114 23 98L36 94Q18 93 17 81Q22 75 29 74Q22 72 20 58Q18 42 21 32Q12 23 23 7Z" fill="#25143d"/></g><g opacity="0.33"><path d="M37 5Q71 2 72 33Q68 17 37 5Z M70 54Q76 68 70 84Q71 69 63 65Z" fill="#fff5db"/></g></g><path d="M23 7Q40 0 55 6Q73 11 73 29C73 40 68 49 72 65L76 106Q45 125 4 108L8 68Q7 39 7 27Q7 14 23 7Z" fill="none" stroke="#1b1433" stroke-width="3.7"/></g></svg>

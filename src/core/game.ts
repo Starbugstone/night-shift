@@ -32,6 +32,7 @@ import { ECONOMIES, ECONOMY, activeAids, setHelper, settleEconomy, type Economy 
 import { lookOf } from '../levels/cosmetics';
 import { WorkOrdersScene } from '../ui/workorders';
 import { AssetLoader } from './assets';
+import art from 'virtual:night-shift-art';
 import { captureFrame, type GraphicsRestore, type RenderHost } from './gfx/host';
 import type { Viewport } from './viewport';
 import { PointerInput } from './input';
@@ -126,7 +127,7 @@ export class Game implements Shell {
   readonly ctx: MutableContext;
   readonly audio = new SynthAudio();
   readonly input: PointerInput;
-  readonly assets = new AssetLoader();
+  readonly assets = new AssetLoader(import.meta.env.BASE_URL, art);
   readonly scenes: SceneManager;
   private storage: KeyValueStore | null;
   readonly preprod: boolean;

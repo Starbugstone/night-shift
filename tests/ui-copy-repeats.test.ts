@@ -40,7 +40,6 @@ const REPEAT_BASELINE: Readonly<Record<string, string>> = {
   'and language settings stay': 'the reset cards\' shared settings promise (plain, damaged and unreadable file), not a joke',
   'still on the shelf': 'pending',
   'it was the only': 'pending',
-  'nobody saw a thing': 'pending',
 };
 
 function repeatedPhrases(): Map<string, string[]> {

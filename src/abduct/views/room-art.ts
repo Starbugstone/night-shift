@@ -30,10 +30,42 @@ export function ellipse(g: CanvasRenderingContext2D, x: number, y: number, rx: n
   }
 }
 
+// Both room layouts can use these props. Never put untranslated asset names on a placeholder.
+export function paintCommonProp(g: CanvasRenderingContext2D, key: string, w: number, h: number): boolean {
+  switch (key) {
+    case 'room/shelf':
+    case 'room/shelf_stub': // v0.2 unstretched art: the same prop at another shape
+    case 'room/shelf_short':
+    case 'room/shelf_long':
+      roundBox(g, 2, 3, w - 4, h - 6, 5, '#936c63', INK);
+      return true;
+    case 'room/cat_sleeping':
+    case 'room/cat_awake':
+      ellipse(g, w * 0.49, h * 0.70, w * 0.42, h * 0.23, '#d59268', INK);
+      ellipse(g, w * 0.72, h * 0.45, 17, 15, '#e5a674', INK);
+      g.fillStyle = INK;
+      g.font = 'bold 13px system-ui';
+      g.fillText(key === 'room/cat_awake' ? '●●' : '⌣⌣', 53, h * 0.52);
+      return true;
+    case 'room/flour_trolley':
+      for (const x of [w * 0.15, w * 0.85]) ellipse(g, x, h - 10, 8, 8, '#674763', INK);
+      roundBox(g, 3, h - 29, w - 6, 14, 5, '#ab7465', INK);
+      for (const x of [w * 0.07, w * 0.53]) {
+        roundBox(g, x, 12, w * 0.4, h - 41, 12, '#edd1a4', INK);
+        roundBox(g, x, 5, w * 0.4, 12, 4, '#be915f', INK);
+        ellipse(g, x + w * 0.2, h * 0.45, 13, 19, '#b65e57');
+      }
+      return true;
+    default:
+      return false;
+  }
+}
+
 function fallback(g: CanvasRenderingContext2D, key: string, x: number, y: number, w: number, h: number, labels: ReturnType<typeof tr>['abduct']): void {
   g.save();
   g.translate(x, y);
   g.lineWidth = 3;
+  if (paintCommonProp(g, key, w, h)) { g.restore(); return; }
   switch (key) {
     case 'room/exit_window':
     case 'room/exit_chimney_top':
@@ -110,20 +142,6 @@ function fallback(g: CanvasRenderingContext2D, key: string, x: number, y: number
         g.fillRect(33 + i * 50, 15, 4, 24);
         ellipse(g, 35 + i * 50, 52 + (i % 2) * 7, 19, 17, '#ad7267', INK);
       }
-      break;
-    case 'room/shelf':
-    case 'room/shelf_stub': // v0.2 unstretched art: the same prop at another shape
-    case 'room/shelf_short':
-    case 'room/shelf_long':
-      roundBox(g, 2, 3, w - 4, h - 6, 5, '#936c63', INK);
-      break;
-    case 'room/cat_sleeping':
-    case 'room/cat_awake':
-      ellipse(g, w * 0.49, h * 0.70, w * 0.42, h * 0.23, '#d59268', INK);
-      ellipse(g, w * 0.72, h * 0.45, 17, 15, '#e5a674', INK);
-      g.fillStyle = INK;
-      g.font = 'bold 13px system-ui';
-      g.fillText(key === 'room/cat_awake' ? '●●' : '⌣⌣', 53, h * 0.52);
       break;
     case 'room/washer':
       roundBox(g, 3, 3, w - 6, h - 6, 10, '#a7a1b1', INK);

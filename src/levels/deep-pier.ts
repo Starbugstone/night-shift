@@ -40,7 +40,7 @@ const TARGETS: [DeepTarget, DeepTarget, DeepTarget] = [
     short: 'Bubbles',
     building: PARK,
     entries: [
-      entry(PARK, 'bubbles_roof', 'Roof panel', 'sea lion, keep damp', [250, 70], 'above'),
+      entry(PARK, 'bubbles_roof', 'Roof panel', 'sea lion, keep Bubbles wet', [250, 70], 'above'),
       entry(PARK, 'bubbles_tunnel', 'Service tunnel', 'flooded, jellyfish', [60, 250], 'below'),
     ],
   },
