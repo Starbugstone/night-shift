@@ -5,23 +5,40 @@ import { defineConfig } from 'vitest/config';
 import { testWorkers } from './scripts/workers.mjs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+const artModule = 'virtual:night-shift-art';
+const artId = '\0' + artModule;
+
+function svgSource(key: string): string {
+  try {
+    return readFileSync(new URL(`./public/art/${key}.svg`, import.meta.url), 'utf8');
+  } catch (cause) {
+    throw new Error(`Cannot read artwork "${key}". Check public/art/${key}.svg and PRELOAD_ART.`, { cause });
+  }
+}
 
 // Relative base so the build works on GitHub Pages under /night-shift/.
 export default defineConfig({
   base: './',
-  // Keep the illustrated cast and rooms in the same versioned download as the game. Hundreds
-  // of individual, revalidated image requests could outlast the loading screen on a phone.
+  // Preload one versioned pack alongside the game. Code changes can reuse the cached illustrations.
+  build: {
+    rollupOptions: {
+      output: { manualChunks: id => id === artId ? 'night-shift-art' : undefined },
+    },
+  },
   plugins: [{
     name: 'night-shift-art',
+    transformIndexHtml(html) {
+      // One small inline saucer appears before the scripts download, in either language.
+      return html.replace('<!-- launch-saucer -->', () => svgSource('flight/saucer_top'));
+    },
     resolveId(id) {
-      if (id === 'virtual:night-shift-art') return '\0' + id;
+      if (id === artModule) return artId;
     },
     load(id) {
-      if (id !== '\0virtual:night-shift-art') return;
+      if (id !== artId) return;
       const art = Object.fromEntries(PRELOAD_ART.map(key => {
-        const path = fileURLToPath(new URL(`./public/art/${key}.svg`, import.meta.url));
-        this.addWatchFile(path);
-        return [key, readFileSync(path, 'utf8')];
+        this.addWatchFile(fileURLToPath(new URL(`./public/art/${key}.svg`, import.meta.url)));
+        return [key, svgSource(key)];
       }));
       return `export default ${JSON.stringify(art)}`;
     },

@@ -288,6 +288,7 @@ export class Game implements Shell {
     this.scenes.go(
       'loading',
       () => new LoadingScene(this.assets, () => {
+        if (!this.assets.done) this.scenes.watchLateArt(this.assets);
         if (TEST_FIXTURES) this.routeFromParams(params);
         else this.toTitle();
       }, () => this.ctx.reducedMotion, this._save), // v4 story

@@ -1,6 +1,7 @@
 // Boot must make no failing request: every file the asset loader asks for exists in public/art.
 // Keys with only a procedural painter (PROCEDURAL_ART) stay out of the preload list; once their SVG
 // lands they must go back in. Production showed nine 404s at boot before this guard (v0.2 council).
+import { Container } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ART, PRELOAD_ART, PROCEDURAL_ART } from '../src/art-manifest';
 import pack from 'virtual:night-shift-art';
@@ -8,7 +9,11 @@ import { LEVELS } from '../src/levels/levels';
 import { LoadingScene } from '../src/ui/loading';
 import { ROOM_ENTRIES, placements } from './abduct-guard-helpers';
 import { AssetLoader } from '../src/core/assets';
+import { ViewSlot } from '../src/core/gfx/scene';
+import { SceneManager } from '../src/core/scenes';
+import { TABLES } from '../src/i18n';
 import { paintRoomFallback } from '../src/abduct/views/building';
+import { paintSingleRoomFallback } from '../src/abduct/views/room-art';
 import { paintRoom55 } from '../src/abduct/crest-valley-art';
 
 const requested: string[] = [];
@@ -112,6 +117,52 @@ describe('art preload', () => {
     expect(opens).toBe(1);
   });
 
+  it('repairs both room views after a stall without restarting the shift or releasing the beam', () => {
+    const assets = new AssetLoader('/base/', pack);
+    for (const img of images.slice(4)) img.onload!();
+    const pointer = { x: 200, y: 120, down: true, pressed: false, released: false };
+    const layer = new Container();
+    const scenes = new SceneManager(pointer, () => false, layer);
+    scenes.watchLateArt(assets);
+    const builds: number[] = [];
+    const room = new ViewSlot(() => {
+      builds.push(PRELOAD_ART.slice(0, 2).filter(key => assets.get(key)).length);
+      return { root: new Container(), sync() {} };
+    });
+    const wrapper = new ViewSlot(() => {
+      const root = new Container();
+      const inner = root.addChild(room.get().root);
+      return { root, sync() {}, dispose() { root.removeChild(inner); } };
+    });
+    const scene = {
+      get view() { return wrapper.get().root; },
+      update() {}, render() {}, dispose: vi.fn(),
+    };
+    scenes.go('abduct', () => scene, true);
+    const oldRoom = room.get().root;
+    const oldView = scene.view;
+    images[2]!.onload!(); // unused by this view
+    scenes.update(0.4);
+    expect(builds).toEqual([0]);
+    images[0]!.onload!();
+    scenes.update(0.1);
+    images[1]!.onload!();
+    scenes.update(0.1);
+    expect(builds).toEqual([0]);
+    scenes.update(0.2);
+    expect(assets.done).toBe(false); // one other image is still stuck
+    expect(oldView.destroyed && oldRoom.destroyed).toBe(true);
+    expect(scenes.active).toBe(scene);
+    expect(scene.dispose).not.toHaveBeenCalled();
+    expect(pointer.down).toBe(true);
+    expect(layer.children).toEqual([scene.view]);
+    images[3]!.onload!();
+    scenes.update(0.4);
+    expect(builds).toEqual([0, 2]);
+    wrapper.destroy();
+    room.destroy();
+  });
+
   it('never draws filenames as room labels when an illustration is unavailable', () => {
     vi.stubGlobal('Path2D', class {});
     try {
@@ -121,7 +172,10 @@ describe('art preload', () => {
       });
       for (const { sprite: { key, w, h } } of placements()) {
         printed.length = 0;
-        for (const french of [true, false]) paintRoomFallback(g, key, w, h, true, french);
+        for (const lang of ['fr', 'en'] as const) {
+          paintRoomFallback(g, key, w, h, true, lang === 'fr');
+          paintSingleRoomFallback(g, key, w, h, TABLES[lang].abduct);
+        }
         const name = key.slice(key.indexOf('/') + 1);
         expect(printed, key).not.toContain(name.replaceAll('_', ' '));
         expect(printed, key).not.toContain(key);

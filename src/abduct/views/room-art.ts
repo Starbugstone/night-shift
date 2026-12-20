@@ -61,9 +61,8 @@ export function paintCommonProp(g: CanvasRenderingContext2D, key: string, w: num
   }
 }
 
-function fallback(g: CanvasRenderingContext2D, key: string, x: number, y: number, w: number, h: number, labels: ReturnType<typeof tr>['abduct']): void {
+export function paintSingleRoomFallback(g: CanvasRenderingContext2D, key: string, w: number, h: number, labels: ReturnType<typeof tr>['abduct']): void {
   g.save();
-  g.translate(x, y);
   g.lineWidth = 3;
   if (paintCommonProp(g, key, w, h)) { g.restore(); return; }
   switch (key) {
@@ -235,7 +234,7 @@ export function art(ctx: GameContext, key: string, x: number, y: number, w: numb
     return sprite;
   }
   const labels = tr().abduct;
-  return bitmap(key + '|' + lang + '|' + w + '|' + h, x, y, w, h, g => fallback(g, key, 0, 0, w, h, labels));
+  return bitmap(key + '|' + lang + '|' + w + '|' + h, x, y, w, h, g => paintSingleRoomFallback(g, key, w, h, labels));
 }
 
 export function prop(ctx: GameContext, s: RoomSprite): Container {

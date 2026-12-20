@@ -11,3 +11,5 @@ const gfx = await createRenderHost(canvas, viewport);
 onResize = () => gfx.resize(viewport);
 const game = new Game(gfx, viewport);
 game.boot();
+// The loop's first frame paints the Pixi loading screen.
+requestAnimationFrame(() => document.getElementById('launch')?.remove());

@@ -44,3 +44,15 @@ export function filmFrame(film: FilmId, shot: string): HTMLImageElement | undefi
   const img = images.get(framePath(film, shot));
   return img && img.complete && img.naturalWidth > 0 ? img : undefined;
 }
+
+/** Playback can start before a slow download finishes. Stop listening when the film is skipped. */
+export function watchPendingFrame(film: FilmId, shot: string, show: (img: HTMLImageElement) => void): (() => void) | undefined {
+  const path = framePath(film, shot);
+  const img = images.get(path);
+  if (!img || settled.has(path)) return;
+  const ready = (): void => {
+    if (img.naturalWidth > 0) show(img);
+  };
+  img.addEventListener('load', ready, { once: true });
+  return () => img.removeEventListener('load', ready);
+}

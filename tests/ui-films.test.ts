@@ -8,7 +8,9 @@
 // 3. Every film plays somewhere (before a level's memo or after a first delivery) and has its title card
 //    and lines in both languages.
 // 4. In play: a tap never skips a line before it could be read, the end card waits for a tap, Skip leaves.
-import { describe, expect, it } from 'vitest';
+import './pixi-headless';
+import { type Container, Sprite } from 'pixi.js';
+import { describe, expect, it, vi } from 'vitest';
 import { authoredLocal, CAP_IN, CAP_OUT, captionAlpha, captionShown, shotAt } from '../src/core/film-time';
 import { FRESH_LINE_SECONDS, readSeconds } from '../src/core/read-time';
 import type { Shell } from '../src/core/shell';
@@ -195,6 +197,48 @@ describe('playing a film', () => {
     r.tap(scene, scene.skip.x + 10, scene.skip.y + 10);
     r.tap(scene, scene.skip.x + 10, scene.skip.y + 10);
     expect(r.done()).toBe(1);
+  });
+
+  it('reveals pictures that arrive after timeout and stops listening on exit', () => {
+    class Frame extends EventTarget {
+      naturalWidth = 896;
+      naturalHeight = 1200;
+      complete = false;
+      onload?: () => void;
+      set src(_url: string) { frames.push(this); }
+      finish(): void {
+        this.complete = true;
+        this.onload?.();
+        this.dispatchEvent(new Event('load'));
+      }
+    }
+    const frames: Frame[] = [];
+    const visible = (node: Container, frame: Frame): boolean => node.visible && node.alpha > 0 && (
+      (node instanceof Sprite && node.texture.source.resource === frame) || node.children.some(child => visible(child, frame))
+    );
+    vi.stubGlobal('Image', Frame);
+    try {
+      for (const { id, shots } of FILMS) {
+        frames.length = 0;
+        const r = rig();
+        const scene = new FilmScene(r.shell, id, r.then);
+        const view = scene.view;
+        scene.update(6.1);
+        scene.render();
+        expect(frames, id).toHaveLength(shots.length);
+        const first = frames[0]!;
+        expect(visible(view, first), id).toBe(false);
+        first.finish();
+        scene.update(0.8);
+        scene.render();
+        expect(visible(view, first), id).toBe(true);
+        const cancel = vi.spyOn(frames[1]!, 'removeEventListener');
+        scene.dispose();
+        expect(cancel).toHaveBeenCalledWith('load', expect.any(Function));
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

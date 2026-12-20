@@ -2,6 +2,8 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { VIEW_H, VIEW_W } from '../contracts';
 import type { PointerState, Scene } from '../contracts';
 import type { ViewUploader } from './gfx/prepare';
+import type { AssetLoader } from './assets';
+import { dropView } from './gfx/scene';
 
 const FADE = 0.16;
 const IRIS_OUT = 0.34;
@@ -65,6 +67,7 @@ export class SceneManager {
   private holdT = 0;
   /** Ignores a late upload result from a scene that was already replaced. */
   private prepareToken = 0;
+  private lateArt: AssetLoader | null = null;
 
   /**
    * @param layer Pixi container the live scene's view is mounted in (absent in headless tests,
@@ -87,6 +90,11 @@ export class SceneManager {
 
   get transitioning(): boolean {
     return this.phase !== 'idle';
+  }
+
+  /** Only a stalled preload can leave a view showing temporary art. */
+  watchLateArt(assets: AssetLoader): void {
+    this.lateArt = assets;
   }
 
   private get outDur(): number {
@@ -123,6 +131,7 @@ export class SceneManager {
       this.prepare?.cancel(old.view);
     }
     old?.dispose?.();
+    this.lateArt?.beginView();
     this.current = null;
     this.name = p.name;
     const next = p.make();
@@ -171,6 +180,18 @@ export class SceneManager {
       // swallow taps during the transition so a button press doesn't leak into the new scene
       this.pointer.pressed = false;
       this.pointer.released = false;
+    }
+    if (this.lateArt && this.phase === 'idle') {
+      if (this.current && this.layer && this.lateArt.needsRefresh(dt)) {
+        // Keep the live scene, including its held pointer, simulation, clock and audio.
+        const view = this.current.view;
+        this.prepare?.cancel(view);
+        this.layer.removeChild(view);
+        dropView(view);
+        this.lateArt.beginView();
+        this.layer.addChild(this.current.view);
+      }
+      if (this.lateArt.done) this.lateArt = null;
     }
     this.current?.update(dt);
   }

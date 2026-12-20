@@ -861,7 +861,7 @@ export const fr: Strings = {
     // v0.2 presentation: the creaky floorboard's caption
     creak: 'criiic',
     wake: 'RÉVEIL',
-    awake: 'EN ÉVEIL !',
+    awake: 'DEBOUT !',
     holdingOn: "ÇA S'ACCROCHE !",
     cameraFuse: 'DÉLAI CAMÉRA',
     onCamera: 'ÇA FILME !',
@@ -1206,7 +1206,7 @@ export const fr: Strings = {
       dozer: ["En robe de chambre, Artie a arrêté un bulldozer. C’était la tenue réglementaire ?"],
       eraLight: ["Pris dans un projecteur de 1955. Fais le nuage d'orage, Zib — un nuage discret.", "Grillé sous le faisceau ! On reprend avant que quelqu'un écrive un roman de SF sur moi."],
       eraWatcher: ["Le client du café m'a vu ! Reste loin de la vitrine de Lyle au prochain passage.", "Vu par la fenêtre du café ! La prochaine fois, je passe par l'allée."],
-      eraPolice: ["Une patrouille de 1955 m'a eu ! Même leurs phares d'époque éclairent trop !", "Repéré par la voiture de police. Retour au dernier point de contrôle. Personne n'a rien vu."],
+      eraPolice: ["Une patrouille de 1955 m'a eu ! Même leurs phares d'époque éclairent trop !", "La patrouille m'a repéré. Allez, Zib, on réessaie. Cette fois, fonds-toi dans le décor !"],
     },
     abductFail: {
       woke: [

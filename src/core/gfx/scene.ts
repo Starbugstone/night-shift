@@ -13,6 +13,21 @@ export interface SceneView {
   dispose?(): void;
 }
 
+const owners = new WeakMap<Container, ViewSlot<SceneView>>();
+
+/** Free only the graphics. The shift and Field Check wrappers detach their inner room on
+ * dispose, so collect both slots before destroying the outer one. */
+export function dropView(root: Container): void {
+  const slots: ViewSlot<SceneView>[] = [];
+  function collect(node: Container): void {
+    const owner = owners.get(node);
+    if (owner) slots.push(owner);
+    for (const child of node.children) collect(child);
+  }
+  collect(root);
+  for (const slot of slots) slot.destroy();
+}
+
 /**
  * Lazily built view for a scene:
  *
@@ -28,7 +43,11 @@ export class ViewSlot<V extends SceneView> {
 
   /** The view, built on first call. */
   get(): V {
-    return (this.v ??= this.make());
+    if (!this.v) {
+      this.v = this.make();
+      owners.set(this.v.root, this);
+    }
+    return this.v;
   }
 
   /** The view if it has been built (render before mount is a no-op). */
@@ -41,6 +60,7 @@ export class ViewSlot<V extends SceneView> {
     const v = this.v;
     if (!v) return;
     this.v = null;
+    owners.delete(v.root);
     v.dispose?.();
     v.root.destroy({ children: true });
   }

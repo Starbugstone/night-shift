@@ -13,7 +13,7 @@ import { ViewSlot } from '../core/gfx/scene';
 import { Label, measure, Paragraph } from '../core/gfx/text';
 import { paintedTexture } from '../core/gfx/textures';
 import { tr } from '../i18n';
-import { filmFrame, filmReady, FRAME_H, FRAME_W, preloadFilm } from './film-art';
+import { filmFrame, filmReady, FRAME_H, FRAME_W, preloadFilm, watchPendingFrame } from './film-art';
 import { filmById, filmClock, spokenLine, type FilmDef, type FilmFx, type FilmId, type FilmShot } from './films';
 import { ButtonView } from './views/button';
 import { Button } from './widgets';
@@ -126,6 +126,7 @@ class FilmView {
   private readonly frames: Container[] = [];
   private readonly sprites: (Sprite | null)[] = [];
   private readonly textures: Texture[] = [];
+  private readonly stopWaiting: (() => void)[] = [];
   private readonly flash = new Graphics().rect(0, 0, W, H).fill('#ffffff');
   private readonly bloom = new Sprite(glowTexture('255,248,224'));
   private readonly iris = new Graphics();
@@ -172,26 +173,35 @@ class FilmView {
     );
   }
 
-  /** The frames are made once the film starts playing (they have loaded, or failed: then a plain night). */
+  private picture(holder: Container, index: number, img: HTMLImageElement): void {
+    const texture = new Texture({ source: new ImageSource({ resource: img }) });
+    this.textures.push(texture);
+    const sprite = new Sprite(texture);
+    sprite.anchor.set(0.5);
+    holder.addChild(sprite);
+    this.sprites[index] = sprite;
+  }
+
+  /** After the loading timeout, replace a plain night as soon as its picture arrives. */
   private build(): void {
     this.built = true;
     const { film } = this.scene;
     for (const shot of film.shots) {
       const holder = new Container();
       const img = filmFrame(film.id, shot.id);
-      let sprite: Sprite | null = null;
+      const index = this.sprites.push(null) - 1;
       if (img) {
-        const texture = new Texture({ source: new ImageSource({ resource: img }) });
-        this.textures.push(texture);
-        sprite = new Sprite(texture);
-        sprite.anchor.set(0.5);
-        holder.addChild(sprite);
+        this.picture(holder, index, img);
       } else {
-        holder.addChild(new Graphics().rect(0, 0, W, H).fill('#1d1838').rect(0, H * 0.62, W, H * 0.38).fill('#141029'));
+        const night = holder.addChild(new Graphics().rect(0, 0, W, H).fill('#1d1838').rect(0, H * 0.62, W, H * 0.38).fill('#141029'));
+        const stop = watchPendingFrame(film.id, shot.id, image => {
+          night.destroy();
+          this.picture(holder, index, image);
+        });
+        if (stop) this.stopWaiting.push(stop);
       }
       holder.visible = false;
       this.frames.push(holder);
-      this.sprites.push(sprite);
       this.camera.addChild(holder);
     }
   }
@@ -342,6 +352,7 @@ class FilmView {
   }
 
   dispose(): void {
+    for (const stop of this.stopWaiting) stop();
     for (const t of this.textures) t.destroy(true);
     this.textures.length = 0;
   }
