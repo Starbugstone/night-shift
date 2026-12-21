@@ -3230,9 +3230,9 @@ export const en = {
       workOrderLabel: 'Work order',
       entries: {
         // v4 Birch Lane
-        mabel: { name: "Baker Mabel", age: "55", height: "163 cm", weight: "71 kg", desc: "Bakes a breakfast roll for Larry from the laundromat every morning. He has never been awake to collect it." },
-        nora: { name: "Nora Finch", age: "46", height: "168 cm", weight: "73 kg", desc: "Sorts her key list by the door each key ought to open. There’s a column for surprises." },
-        len: { name: "Len Briggs", age: "62", height: "177 cm", weight: "81 kg", desc: "Has borrowed the Hendersons’ tools for so long he calls it ‘storage’. They’re too polite to ask." },
+        mabel: { name: "Baker Mabel", age: "55", height: "5′4″ · 163 cm", weight: "157 lb · 71 kg", desc: "Bakes a breakfast roll for Larry from the laundromat every morning. He has never been awake to collect it." },
+        nora: { name: "Nora Finch", age: "46", height: "5′6″ · 168 cm", weight: "161 lb · 73 kg", desc: "Sorts her key list by the door each key ought to open. There’s a column for surprises." },
+        len: { name: "Len Briggs", age: "62", height: "5′10″ · 177 cm", weight: "179 lb · 81 kg", desc: "Has borrowed the Hendersons’ tools for so long he calls it ‘storage’. They’re too polite to ask." },
         doyle: {
           name: 'Farmer Doyle',
           age: '58',
@@ -3377,28 +3377,28 @@ export const en = {
         rodney: {
           name: "Sir Rodney the Not-Quite-So-Brave",
           age: "32",
-          height: "173 cm",
-          weight: "71 kg",
+          height: "5′8″ · 173 cm",
+          weight: "157 lb · 71 kg",
           desc: "Rides into battle on his squire. The squire does the hoofbeats too.",
         },
         black_knight: {
           name: "The Black Knight",
           age: "41",
-          height: "188 cm",
-          weight: "91 kg",
+          height: "6′2″ · 188 cm",
+          weight: "201 lb · 91 kg",
           desc: "His armour is held on by pride. We found the spare fasteners unopened.",
         },
         tom_enchanter: {
           name: "Tom the Enchanter",
           age: "56",
-          height: "169 cm",
-          weight: "74 kg",
+          height: "5′7″ · 169 cm",
+          weight: "163 lb · 74 kg",
           desc: "Insisted on lighting his own birthday candles. We held it outdoors.",
         },
         // v4 1953
-        forester: { name: "Clive Forester", age: "38", height: "181 cm", weight: "79 kg", desc: "Published the first scientific paper to ask a meteor what the hell it wanted." },
-        van_bell: { name: "Sylvie Van Bell", age: "29", height: "164 cm", weight: "58 kg", desc: "Got the whole drive-in to leave. Had to promise the invasion would wait until after the credits." },
-        collier: { name: "Pastor Matt Collier", age: "57", height: "176 cm", weight: "83 kg", desc: "Offered sanctuary to the whole town. The congregation arrived with popcorn." },
+        forester: { name: "Clive Forester", age: "38", height: "5′11″ · 181 cm", weight: "174 lb · 79 kg", desc: "Published the first scientific paper to ask a meteor what the hell it wanted." },
+        van_bell: { name: "Sylvie Van Bell", age: "29", height: "5′5″ · 164 cm", weight: "128 lb · 58 kg", desc: "Got the whole drive-in to leave. Had to promise the invasion would wait until after the credits." },
+        collier: { name: "Pastor Matt Collier", age: "57", height: "5′9″ · 176 cm", weight: "183 lb · 83 kg", desc: "Offered sanctuary to the whole town. The congregation arrived with popcorn." },
         doc: {
           name: 'Doc',
           age: '65',

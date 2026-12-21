@@ -13,8 +13,36 @@ import { ART } from '../src/art-manifest';
 import { ROOMS } from '../src/abduct/rooms';
 import type { Room } from '../src/abduct/rooms/layout';
 import { FIELD_CHECK_ROOM } from '../src/levels/field-check';
-import { buildTrophyCatalog } from '../src/ui/trophy-data';
+import { buildSpecimenCatalog, buildTrophyCatalog } from '../src/ui/trophy-data';
+import { SpecimenFigure } from '../src/ui/views/specimen-figure';
 import { paintTrophyFallback } from '../src/ui/views/trophy-art';
+import art from 'virtual:night-shift-art';
+
+it('blinks every archive portrait with only the eyes changing, including on the shelf', () => {
+  const eyes = /<g id="eyes">.*?<\/g>/;
+  for (const slot of buildSpecimenCatalog().flatMap(section => section.slots)) {
+    const awake = slot.headKey + '_awake';
+    const blink = slot.headKey + '_blink';
+    const open = art[awake]!;
+    const shut = art[blink]!;
+    expect(open, awake).toMatch(eyes);
+    expect(shut, blink).toMatch(eyes);
+    expect(shut, slot.id).not.toBe(open);
+    expect(shut.replace(eyes, ''), slot.id).toBe(open.replace(eyes, ''));
+
+    // Both card sizes use this view. A sleeping head can carry drool, a Z or lowered glasses.
+    const requested = new Set<string>();
+    const assets = { get(key: string) {
+      requested.add(key);
+      const size = ART[key];
+      return size && { complete: true, naturalWidth: size.w, naturalHeight: size.h } as HTMLImageElement;
+    } };
+    const figure = new SpecimenFigure(assets, { slot, entry: null, found: true, locked: false }, 128);
+    expect(requested.has(awake) && requested.has(blink), slot.id).toBe(true);
+    expect(requested.has(slot.headKey), slot.id).toBe(false);
+    figure.root.destroy({ children: true });
+  }
+});
 
 /** Art keys that two or more souvenirs may share, each with the reason. Empty: every souvenir has its own picture. */
 const SHARED_ART: Readonly<Record<string, string>> = {};

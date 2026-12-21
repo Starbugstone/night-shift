@@ -144,17 +144,19 @@ function typedLines(parent: Container, lines: readonly string[], look: LabelStyl
   });
 }
 
-function syncTyped(lines: TypedLine[], budget: number): number {
+function syncTyped(lines: TypedLine[], budget: number, cursor: Graphics): number {
   for (const line of lines) {
     const count = Math.max(0, Math.min(budget, line.full.length));
     if (line.count !== count) {
       line.count = count;
       line.label.text = count === line.full.length ? line.full : line.full.slice(0, count);
+      if (count > 0) cursor.position.set(line.label.x + line.label.width + 3, line.label.y + 6);
     }
     line.label.visible = count > 0;
     budget -= line.full.length + 1;
   }
-  return budget;
+  // Each wrap replaces a space. There's no extra space after the last line.
+  return budget + 1;
 }
 
 class MemoView implements SceneView {
@@ -166,7 +168,7 @@ class MemoView implements SceneView {
   private readonly body: TypedLine[];
   private readonly joke: TypedLine[];
   private readonly jokeBox = new Container();
-  private readonly cursor = new Graphics().rect(PX + PW - 44, PAPER_Y + PAPER_H - 40, 12, 3).fill(C.paperInk);
+  private readonly cursor = new Graphics({ label: 'memo-cursor' }).rect(0, 0, 10, 3).fill(C.paperInk);
   private readonly back: ButtonView;
   private readonly start: ButtonView;
   private readonly replay?: ButtonView;
@@ -270,14 +272,14 @@ class MemoView implements SceneView {
     const land = reduced ? 1 : easeOutBack(t / 0.42, 1.1);
     this.paper.position.set(VIEW_W / 2, PAPER_Y + PAPER_H / 2 + (1 - land) * 620);
     this.paper.rotation = (1 - land) * 0.09;
-    const count = Math.min(totalChars + this.body.length + this.joke.length, Math.floor(chars));
+    const count = Math.min(totalChars, Math.floor(chars));
     if (count !== this.typedCount) {
       this.typedCount = count;
-      const rest = syncTyped(this.body, count);
+      const rest = syncTyped(this.body, count, this.cursor);
       this.jokeBox.visible = rest > 0;
-      syncTyped(this.joke, rest);
+      syncTyped(this.joke, rest, this.cursor);
     }
-    this.cursor.visible = typing && (reduced || Math.floor(t * 3) % 2 === 0);
+    this.cursor.alpha = typing && count > 0 && (reduced || Math.floor(t * 3) % 2 === 0) ? 1 : 0;
     this.skip.visible = typing;
   }
 }

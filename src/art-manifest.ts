@@ -63,6 +63,7 @@ export const ART: Record<string, ArtSpec> = {
   // at top-centre, hips at bottom-centre. Head: neck at bottom-centre.
   'human/doyle_head': { w: 70, h: 80 },
   'human/doyle_head_awake': { w: 70, h: 80 },
+  'human/doyle_head_blink': { w: 70, h: 80 },
   'human/doyle_torso': { w: 80, h: 120 },
   'human/doyle_upper_arm': { w: 26, h: 60 },
   'human/doyle_lower_arm': { w: 24, h: 60 },
@@ -70,6 +71,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/doyle_lower_leg': { w: 30, h: 72 },
   'human/larry_head': { w: 70, h: 80 },
   'human/larry_head_awake': { w: 70, h: 80 },
+  'human/larry_head_blink': { w: 70, h: 80 },
   'human/larry_torso': { w: 80, h: 120 },
   'human/larry_upper_arm': { w: 26, h: 60 },
   'human/larry_lower_arm': { w: 24, h: 60 },
@@ -144,6 +146,7 @@ export const ART: Record<string, ArtSpec> = {
   // mayor: mayor Whitlock, three-piece suit, ceremonial gold chain, impressive eyebrows.
   'human/dave_head': { w: 70, h: 80 },
   'human/dave_head_awake': { w: 70, h: 80 },
+  'human/dave_head_blink': { w: 70, h: 80 },
   'human/dave_torso': { w: 80, h: 120 },
   'human/dave_upper_arm': { w: 26, h: 60 },
   'human/dave_lower_arm': { w: 24, h: 60 },
@@ -151,6 +154,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/dave_lower_leg': { w: 30, h: 72 },
   'human/barb_head': { w: 70, h: 80 },
   'human/barb_head_awake': { w: 70, h: 80 },
+  'human/barb_head_blink': { w: 70, h: 80 },
   'human/barb_torso': { w: 80, h: 120 },
   'human/barb_upper_arm': { w: 26, h: 60 },
   'human/barb_lower_arm': { w: 24, h: 60 },
@@ -158,6 +162,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/barb_lower_leg': { w: 30, h: 72 },
   'human/gary_head': { w: 70, h: 80 },
   'human/gary_head_awake': { w: 70, h: 80 },
+  'human/gary_head_blink': { w: 70, h: 80 },
   'human/gary_torso': { w: 80, h: 120 },
   'human/gary_upper_arm': { w: 26, h: 60 },
   'human/gary_lower_arm': { w: 24, h: 60 },
@@ -165,6 +170,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/gary_lower_leg': { w: 30, h: 72 },
   'human/nigel_head': { w: 70, h: 80 },
   'human/nigel_head_awake': { w: 70, h: 80 },
+  'human/nigel_head_blink': { w: 70, h: 80 },
   'human/nigel_torso': { w: 80, h: 120 },
   'human/nigel_upper_arm': { w: 26, h: 60 },
   'human/nigel_lower_arm': { w: 24, h: 60 },
@@ -172,6 +178,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/nigel_lower_leg': { w: 30, h: 72 },
   'human/kev_head': { w: 70, h: 80 },
   'human/kev_head_awake': { w: 70, h: 80 },
+  'human/kev_head_blink': { w: 70, h: 80 },
   'human/kev_torso': { w: 80, h: 120 },
   'human/kev_upper_arm': { w: 26, h: 60 },
   'human/kev_lower_arm': { w: 24, h: 60 },
@@ -179,6 +186,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/kev_lower_leg': { w: 30, h: 72 },
   'human/mayor_head': { w: 70, h: 80 },
   'human/mayor_head_awake': { w: 70, h: 80 },
+  'human/mayor_head_blink': { w: 70, h: 80 },
   'human/mayor_torso': { w: 80, h: 120 },
   'human/mayor_upper_arm': { w: 26, h: 60 },
   'human/mayor_lower_arm': { w: 24, h: 60 },
@@ -337,6 +345,7 @@ export const ART: Record<string, ArtSpec> = {
   // ---- v3 L5 — the dolphin rig (custom body plan; side view, nose pointing right, belly down)
   'human/bubbles_head': { w: 90, h: 60 }, // snout + melon; asleep: one eye shut, one half-lidded, fixed smile, tiny "z" from the blowhole
   'human/bubbles_head_awake': { w: 90, h: 60 }, // both eyes wide, mouth open (squeaking)
+  'human/bubbles_head_blink': { w: 90, h: 60 },
   'human/bubbles_torso': { w: 100, h: 84 }, // chest + belly, dorsal fin baked in; Slate/Denim back, Mist belly, one Ice highlight
   'human/bubbles_tail': { w: 40, h: 76 }, // tail stock, joint at top-centre
   'human/bubbles_fluke': { w: 76, h: 40 }, // tail fluke, joint at top-centre
@@ -347,6 +356,7 @@ export const ART: Record<string, ArtSpec> = {
   // sal: fish-market accountant, cardigan, visor, pencil behind ear, half-moon glasses on a chain.
   'human/pete_head': { w: 70, h: 80 },
   'human/pete_head_awake': { w: 70, h: 80 },
+  'human/pete_head_blink': { w: 70, h: 80 },
   'human/pete_torso': { w: 80, h: 120 },
   'human/pete_upper_arm': { w: 26, h: 60 },
   'human/pete_lower_arm': { w: 24, h: 60 },
@@ -354,6 +364,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/pete_lower_leg': { w: 30, h: 72 },
   'human/sal_head': { w: 70, h: 80 },
   'human/sal_head_awake': { w: 70, h: 80 },
+  'human/sal_head_blink': { w: 70, h: 80 },
   'human/sal_torso': { w: 80, h: 120 },
   'human/sal_upper_arm': { w: 26, h: 60 },
   'human/sal_lower_arm': { w: 24, h: 60 },
@@ -405,6 +416,7 @@ export const ART: Record<string, ArtSpec> = {
   // pemberton: post-procedure patient, hospital gown (closed, tied), fluffy socks, sleep mask on forehead.
   'human/hank_head': { w: 70, h: 80 },
   'human/hank_head_awake': { w: 70, h: 80 },
+  'human/hank_head_blink': { w: 70, h: 80 },
   'human/hank_torso': { w: 80, h: 120 },
   'human/hank_upper_arm': { w: 26, h: 60 },
   'human/hank_lower_arm': { w: 24, h: 60 },
@@ -412,6 +424,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/hank_lower_leg': { w: 30, h: 72 },
   'human/osei_head': { w: 70, h: 80 },
   'human/osei_head_awake': { w: 70, h: 80 },
+  'human/osei_head_blink': { w: 70, h: 80 },
   'human/osei_torso': { w: 80, h: 120 },
   'human/osei_upper_arm': { w: 26, h: 60 },
   'human/osei_lower_arm': { w: 24, h: 60 },
@@ -419,6 +432,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/osei_lower_leg': { w: 30, h: 72 },
   'human/pemberton_head': { w: 70, h: 80 },
   'human/pemberton_head_awake': { w: 70, h: 80 },
+  'human/pemberton_head_blink': { w: 70, h: 80 },
   'human/pemberton_torso': { w: 80, h: 120 },
   'human/pemberton_upper_arm': { w: 26, h: 60 },
   'human/pemberton_lower_arm': { w: 24, h: 60 },
@@ -474,6 +488,7 @@ export const ART: Record<string, ArtSpec> = {
   // greg: tourist, Hawaiian-print shirt, sunglasses on at night, three white towels draped over him.
   'human/sterling_head': { w: 70, h: 80 },
   'human/sterling_head_awake': { w: 70, h: 80 },
+  'human/sterling_head_blink': { w: 70, h: 80 },
   'human/sterling_torso': { w: 80, h: 120 },
   'human/sterling_upper_arm': { w: 26, h: 60 },
   'human/sterling_lower_arm': { w: 24, h: 60 },
@@ -481,6 +496,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/sterling_lower_leg': { w: 30, h: 72 },
   'human/marco_head': { w: 70, h: 80 },
   'human/marco_head_awake': { w: 70, h: 80 },
+  'human/marco_head_blink': { w: 70, h: 80 },
   'human/marco_torso': { w: 80, h: 120 },
   'human/marco_upper_arm': { w: 26, h: 60 },
   'human/marco_lower_arm': { w: 24, h: 60 },
@@ -488,6 +504,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/marco_lower_leg': { w: 30, h: 72 },
   'human/greg_head': { w: 70, h: 80 },
   'human/greg_head_awake': { w: 70, h: 80 },
+  'human/greg_head_blink': { w: 70, h: 80 },
   'human/greg_torso': { w: 80, h: 120 },
   'human/greg_upper_arm': { w: 26, h: 60 },
   'human/greg_lower_arm': { w: 24, h: 60 },
@@ -544,12 +561,15 @@ export const ART: Record<string, ArtSpec> = {
   'room/stone_chime': { w: 60, h: 100 }, // Two flints on a full-width bound frame, pivot at top centre.
   'human/flint_head': { w: 70, h: 80 }, // Sleeping ape with chestnut fur and knapped-stone visor.
   'human/flint_head_awake': { w: 70, h: 80 }, // Same pivot, wide panicked eyes and pursed lips.
+  'human/flint_head_blink': { w: 70, h: 80 },
   'human/flint_torso': { w: 80, h: 120 }, // Barrel chest with a lighter fur bib and stooped shoulders.
   'human/reed_head': { w: 70, h: 80 }, // Sleeping ape with tawny fur and a reed behind the ear.
   'human/reed_head_awake': { w: 70, h: 80 }, // Same pivot, wide panicked eyes and pursed lips.
+  'human/reed_head_blink': { w: 70, h: 80 },
   'human/reed_torso': { w: 80, h: 120 }, // Barrel chest with a lighter fur bib and stooped shoulders.
   'human/echo_head': { w: 70, h: 80 }, // Sleeping ape with slate fur and stone spectacles.
   'human/echo_head_awake': { w: 70, h: 80 }, // Same pivot, wide panicked eyes and pursed lips.
+  'human/echo_head_blink': { w: 70, h: 80 },
   'human/echo_torso': { w: 80, h: 120 }, // Barrel chest with a lighter fur bib and stooped shoulders.
   'human/echo_upper_arm': { w: 26, h: 60 }, // Tufted upper arm, joint top centre.
   'human/echo_lower_arm': { w: 24, h: 60 }, // Long wrist ending in a broad knuckled hand.
@@ -644,6 +664,7 @@ export const ART: Record<string, ArtSpec> = {
   'room/grail_hay': { w: 160, h: 96 },
   'human/rodney_head': { w: 70, h: 80 },
   'human/rodney_head_awake': { w: 70, h: 80 },
+  'human/rodney_head_blink': { w: 70, h: 80 },
   'human/rodney_torso': { w: 80, h: 120 },
   'human/rodney_upper_arm': { w: 26, h: 60 },
   'human/rodney_lower_arm': { w: 24, h: 60 },
@@ -651,6 +672,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/rodney_lower_leg': { w: 30, h: 72 },
   'human/black_knight_head': { w: 70, h: 80 },
   'human/black_knight_head_awake': { w: 70, h: 80 },
+  'human/black_knight_head_blink': { w: 70, h: 80 },
   'human/black_knight_torso': { w: 80, h: 120 },
   'human/black_knight_upper_arm': { w: 26, h: 60 },
   'human/black_knight_lower_arm': { w: 24, h: 60 },
@@ -658,6 +680,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/black_knight_lower_leg': { w: 30, h: 72 },
   'human/tom_enchanter_head': { w: 70, h: 80 },
   'human/tom_enchanter_head_awake': { w: 70, h: 80 },
+  'human/tom_enchanter_head_blink': { w: 70, h: 80 },
   'human/tom_enchanter_torso': { w: 80, h: 120 },
   'human/tom_enchanter_upper_arm': { w: 26, h: 60 },
   'human/tom_enchanter_lower_arm': { w: 24, h: 60 },
@@ -729,6 +752,7 @@ export const ART: Record<string, ArtSpec> = {
   'room/clock_flyer': { w: 40, h: 44 },
   'human/doc_head': { w: 70, h: 80 },
   'human/doc_head_awake': { w: 70, h: 80 },
+  'human/doc_head_blink': { w: 70, h: 80 },
   'human/doc_torso': { w: 80, h: 120 },
   'human/doc_upper_arm': { w: 26, h: 60 },
   'human/doc_lower_arm': { w: 24, h: 60 },
@@ -736,6 +760,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/doc_lower_leg': { w: 30, h: 72 },
   'human/buff_head': { w: 70, h: 80 },
   'human/buff_head_awake': { w: 70, h: 80 },
+  'human/buff_head_blink': { w: 70, h: 80 },
   'human/buff_torso': { w: 80, h: 120 },
   'human/buff_upper_arm': { w: 26, h: 60 },
   'human/buff_lower_arm': { w: 24, h: 60 },
@@ -743,6 +768,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/buff_lower_leg': { w: 30, h: 72 },
   'human/marvin_head': { w: 70, h: 80 },
   'human/marvin_head_awake': { w: 70, h: 80 },
+  'human/marvin_head_blink': { w: 70, h: 80 },
   'human/marvin_torso': { w: 80, h: 120 },
   'human/marvin_upper_arm': { w: 26, h: 60 },
   'human/marvin_lower_arm': { w: 24, h: 60 },
@@ -759,6 +785,7 @@ export const ART: Record<string, ArtSpec> = {
   'flight/pickup_garden_gnome': { w: 96, h: 120 },
   'human/len_head': { w: 70, h: 80 },
   'human/len_head_awake': { w: 70, h: 80 },
+  'human/len_head_blink': { w: 70, h: 80 },
   'human/len_lower_arm': { w: 24, h: 60 },
   'human/len_lower_leg': { w: 30, h: 72 },
   'human/len_torso': { w: 80, h: 120 },
@@ -766,6 +793,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/len_upper_leg': { w: 32, h: 70 },
   'human/mabel_head': { w: 70, h: 80 },
   'human/mabel_head_awake': { w: 70, h: 80 },
+  'human/mabel_head_blink': { w: 70, h: 80 },
   'human/mabel_lower_arm': { w: 24, h: 60 },
   'human/mabel_lower_leg': { w: 30, h: 72 },
   'human/mabel_torso': { w: 80, h: 120 },
@@ -773,6 +801,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/mabel_upper_leg': { w: 32, h: 70 },
   'human/nora_head': { w: 70, h: 80 },
   'human/nora_head_awake': { w: 70, h: 80 },
+  'human/nora_head_blink': { w: 70, h: 80 },
   'human/nora_lower_arm': { w: 24, h: 60 },
   'human/nora_lower_leg': { w: 30, h: 72 },
   'human/nora_torso': { w: 80, h: 120 },
@@ -816,6 +845,7 @@ export const ART: Record<string, ArtSpec> = {
   'flight/pickup_tripod_leg': { w: 104, h: 124 },
   'human/collier_head': { w: 70, h: 80 },
   'human/collier_head_awake': { w: 70, h: 80 },
+  'human/collier_head_blink': { w: 70, h: 80 },
   'human/collier_lower_arm': { w: 24, h: 60 },
   'human/collier_lower_leg': { w: 30, h: 72 },
   'human/collier_torso': { w: 80, h: 120 },
@@ -823,6 +853,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/collier_upper_leg': { w: 32, h: 70 },
   'human/forester_head': { w: 70, h: 80 },
   'human/forester_head_awake': { w: 70, h: 80 },
+  'human/forester_head_blink': { w: 70, h: 80 },
   'human/forester_lower_arm': { w: 24, h: 60 },
   'human/forester_lower_leg': { w: 30, h: 72 },
   'human/forester_torso': { w: 80, h: 120 },
@@ -830,6 +861,7 @@ export const ART: Record<string, ArtSpec> = {
   'human/forester_upper_leg': { w: 32, h: 70 },
   'human/van_bell_head': { w: 70, h: 80 },
   'human/van_bell_head_awake': { w: 70, h: 80 },
+  'human/van_bell_head_blink': { w: 70, h: 80 },
   'human/van_bell_lower_arm': { w: 24, h: 60 },
   'human/van_bell_lower_leg': { w: 30, h: 72 },
   'human/van_bell_torso': { w: 80, h: 120 },
@@ -873,12 +905,15 @@ export const ART: Record<string, ArtSpec> = {
   'room/demolition_blade2199': { w: 246, h: 115 },
   'human/artie_head': { w: 64, h: 66 },
   'human/artie_head_awake': { w: 64, h: 66 },
+  'human/artie_head_blink': { w: 64, h: 66 },
   'human/artie_torso': { w: 80, h: 120 },
   'human/penny_head': { w: 64, h: 66 },
   'human/penny_head_awake': { w: 64, h: 66 },
+  'human/penny_head_blink': { w: 64, h: 66 },
   'human/penny_torso': { w: 80, h: 120 },
   'human/moe_head': { w: 64, h: 66 },
   'human/moe_head_awake': { w: 64, h: 66 },
+  'human/moe_head_blink': { w: 64, h: 66 },
   'human/moe_torso': { w: 80, h: 120 },
   'room/petunias2199': { w: 56, h: 62 },
   'room/spare_robe2199': { w: 64, h: 76 },

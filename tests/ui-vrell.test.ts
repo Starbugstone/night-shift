@@ -2,7 +2,8 @@ import './pixi-headless';
 import { type Container, Sprite, type Texture } from 'pixi.js';
 import { afterEach, assert, expect, it } from 'vitest';
 import type { Shell } from '../src/core/shell';
-import { LANGS, setLang } from '../src/i18n';
+import { Label } from '../src/core/gfx/text';
+import { LANGS, setLang, tr } from '../src/i18n';
 import { LEVELS } from '../src/levels/levels';
 import { defaultSave } from '../src/levels/save';
 import { MemoScene } from '../src/ui/memo';
@@ -13,6 +14,9 @@ it('ships five distinct expressions at the portrait size', () => {
   const frames = ['portrait', 'blink', 'speaking', 'pleased', 'furious'].map(name => art['ui/vrell_' + name]);
   expect(frames.every(frame => frame?.includes('viewBox="0 0 200 200"'))).toBe(true);
   expect(new Set(frames).size).toBe(frames.length);
+  // Speech toggles several times per second. Vrell's gaze and brows must stay put.
+  const mouth = /<g id="mouth">.*?<\/g>/;
+  expect(art['ui/vrell_speaking']!.replace(mouth, '')).toBe(art['ui/vrell_portrait']!.replace(mouth, ''));
 });
 
 function findFace(node: Container, rest: Texture): Sprite | undefined {
@@ -39,6 +43,10 @@ it.each(LANGS)('stops Vrell talking after each %s memo and keeps him still with 
     const memo = new MemoScene(shell, i);
     const face = findFace(memo.view, rest);
     assert.isDefined(face, level.id);
+    const cursor = memo.view.getChildByLabel('memo-cursor', true);
+    assert.isNotNull(cursor, level.id);
+    const goals = cursor.parent!.children.find(child => child instanceof Label && child.text === tr().memo.goals);
+    assert.isDefined(goals, level.id);
     const poses = new Set<Texture>();
     let movedWhenReduced = false;
     for (let frame = 0; frame < 240; frame++) {
@@ -48,6 +56,9 @@ it.each(LANGS)('stops Vrell talking after each %s memo and keeps him still with 
       ctx.reducedMotion = true;
       memo.render();
       movedWhenReduced ||= face.texture !== rest || face.y !== 0 || face.rotation !== 0;
+      if (memo.chars < memo.totalChars && (cursor.alpha === 0 || cursor.y + cursor.height >= goals.y - goals.height / 2)) {
+        throw new Error(`${level.id} lost its typing cursor or drew it over the goals`);
+      }
       ctx.reducedMotion = false;
     }
     expect(poses.size === 3 && poses.has(rest) && poses.has(blink) && poses.has(speaking), level.id).toBe(true);
@@ -60,6 +71,7 @@ it.each(LANGS)('stops Vrell talking after each %s memo and keeps him still with 
       memo.render();
       if (face.texture === speaking) throw new Error(`${level.id} kept speaking after the memo finished`);
     }
+    expect(cursor.alpha, level.id).toBe(0);
     memo.dispose();
   }
 });

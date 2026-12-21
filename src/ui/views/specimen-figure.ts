@@ -202,7 +202,13 @@ function photoTexture(assets: Assets, photo: SpecimenPhoto): Texture {
     }
     // A small pinned print of a prop from the character's story.
     if (hasLoaded(detail)) {
-      g.translate(photo.id === 'bubbles' ? 34 : 43, 62);
+      // The dolphin's long back needs more space than human shoulders.
+      if (photo.id === 'bubbles') {
+        g.translate(33, 62);
+        g.scale(0.92, 0.92);
+      } else {
+        g.translate(43, 62);
+      }
       g.rotate(-0.15);
       const k = Math.min(42 / detail.naturalWidth, 42 / detail.naturalHeight);
       const dw = detail.naturalWidth * k;
@@ -254,16 +260,13 @@ function torsoBustTexture(assets: Assets, key: string, w: number, h: number): Te
   });
 }
 
-function makeHeadNode(assets: Assets, photo: SpecimenPhoto, awake: boolean): Container {
+function fallbackHead(photo: SpecimenPhoto): Container {
   const { id, width: w, height: h } = photo;
-  const key = awake ? photo.awake : photo.head;
-  const art = artSprite(assets, key, w, h)
-    ?? apeFallback(key, w, h)
-    ?? (!awake ? crestValleyPortrait(key, w, h) : null);
+  const art = apeFallback(photo.awake, w, h) ?? crestValleyPortrait(photo.head, w, h);
   if (art) return art;
-  const fallbackTex = paintedTexture(`specimen|head-fb|${id}|${awake ? 1 : 0}|${Math.round(w)}x${Math.round(h)}`, Math.max(16, Math.round(w)), Math.max(16, Math.round(h)), (g, ww, hh) => {
-    if (id === 'bubbles') paintFallbackDolphinHead(g, ww, hh, awake);
-    else paintFallbackHead(g, ww, hh, awake);
+  const fallbackTex = paintedTexture(`specimen|head-fb|${id}|${Math.round(w)}x${Math.round(h)}`, Math.max(16, Math.round(w)), Math.max(16, Math.round(h)), (g, ww, hh) => {
+    if (id === 'bubbles') paintFallbackDolphinHead(g, ww, hh, true);
+    else paintFallbackHead(g, ww, hh, true);
   });
   const spr = new Sprite(fallbackTex);
   spr.anchor.set(0.5);
@@ -283,7 +286,7 @@ export class SpecimenFigure {
   private readonly flipper: Container | null = null;
   private readonly head = new Container();
   private readonly headOpen: Container;
-  private readonly headShut: Container;
+  private readonly headShut: Sprite | null;
   private readonly pose = newFigurePose();
   private readonly seed: number;
   private readonly isDolphin: boolean;
@@ -299,10 +302,16 @@ export class SpecimenFigure {
     const print = new Sprite(photoTexture(assets, photo));
     print.anchor.set(0.5);
     this.root.addChild(print);
-    this.headOpen = makeHeadNode(assets, photo, true);
-    this.headShut = makeHeadNode(assets, photo, false);
-    this.headShut.alpha = 0;
-    this.head.addChild(this.headOpen, this.headShut);
+    // Hold a single face until both frames are ready. Never blink into a sleeping
+    // pose or a generic fallback while an image is still decoding.
+    const awake = artSprite(assets, photo.awake, photo.width, photo.height);
+    this.headOpen = awake ?? fallbackHead(photo);
+    this.head.addChild(this.headOpen);
+    this.headShut = awake && artSprite(assets, photo.blink, photo.width, photo.height);
+    if (this.headShut) {
+      this.headShut.alpha = 0;
+      this.head.addChild(this.headShut);
+    }
     this.seed = figureSeed(`specimen:${id}`);
     this.isDolphin = id === 'bubbles';
 
@@ -322,7 +331,7 @@ export class SpecimenFigure {
         fb.height = th;
         this.torso.addChild(fb);
       }
-      this.baseTorsoX = -8;
+      this.baseTorsoX = 3;
       this.baseTorsoY = 4;
       this.torso.position.set(this.baseTorsoX, this.baseTorsoY);
 
@@ -331,14 +340,13 @@ export class SpecimenFigure {
         this.flipper = new Container();
         flipArt.position.set(0, 14);
         this.flipper.addChild(flipArt);
-        this.flipper.position.set(8, 18);
+        this.flipper.position.set(17, 18);
         this.flipper.rotation = -0.35;
       }
 
       // Pivot near the dolphin's neck.
       this.headOpen.position.set(photo.width * 0.36, 0);
-      this.headShut.position.set(photo.width * 0.36, 0);
-      this.baseHeadX = 20;
+      this.baseHeadX = 24;
       this.baseHeadY = -2;
       this.head.position.set(this.baseHeadX, this.baseHeadY);
 
@@ -356,17 +364,22 @@ export class SpecimenFigure {
 
       // Anchor above the shoulders. The 2199 cast have wider faces than the other humans.
       this.headOpen.position.set(0, -photo.height * 0.44);
-      this.headShut.position.set(0, -photo.height * 0.44);
       this.baseHeadX = this.baseTorsoX;
       this.baseHeadY = 22;
       this.head.position.set(this.baseHeadX, this.baseHeadY);
 
       this.root.addChild(this.torso, this.head);
     }
+    this.headShut?.position.copyFrom(this.headOpen.position);
   }
 
   sync(t: number, reduced: boolean): void {
     const pose = figurePose(t, this.seed, reduced, this.pose, SPECIMEN_PATTERN);
+    if (this.headShut) {
+      const blink = reduced ? pose.lid > 0.55 : pose.lid > 0.45 && pose.yawn < 0.2;
+      this.headOpen.alpha = blink ? 0 : 1;
+      this.headShut.alpha = blink ? 1 : 0;
+    }
 
     if (reduced) {
       this.torso.position.set(this.baseTorsoX, this.baseTorsoY);
@@ -376,10 +389,6 @@ export class SpecimenFigure {
       this.head.rotation = 0;
       this.head.scale.set(1);
       if (this.flipper) this.flipper.rotation = -0.35;
-      // Calm slow blink only under reduced motion (via alpha, never visible)
-      const blink = pose.lid > 0.55;
-      this.headOpen.alpha = blink ? 0 : 1;
-      this.headShut.alpha = blink ? 1 : 0;
       return;
     }
 
@@ -395,10 +404,6 @@ export class SpecimenFigure {
       this.head.position.set(this.baseHeadX + lookX * 2.2, this.baseHeadY + bob - yawn * 2.5);
       this.head.rotation = lookX * 0.1 - yawn * 0.18 + actA * 0.08 + wobble * 0.06;
       this.head.scale.set(1 + yawn * 0.04, 1 + yawn * 0.06);
-      // Dolphin: smiling closed-mouth head (`headShut`) blinks/rests; wide squeaking beak (`headOpen`) opens on yawn/actA or normally alert
-      const shut = pose.lid > 0.45 && yawn < 0.2;
-      this.headOpen.alpha = shut ? 0 : 1;
-      this.headShut.alpha = shut ? 1 : 0;
     } else {
       this.torso.position.set(this.baseTorsoX, this.baseTorsoY - breath * 0.8);
       this.torso.rotation = lookX * 0.038 + actA * 0.028;
@@ -412,11 +417,6 @@ export class SpecimenFigure {
       const sx = 1 - Math.abs(lookX) * 0.045 - yawn * 0.04 + actB * 0.02;
       const sy = 1 + yawn * 0.035 - actB * 0.02;
       this.head.scale.set(sx, sy);
-
-      // Blink uses alpha on pre-built head sprites (never toggles visible); yawn keeps open mouth visible
-      const shut = pose.lid > 0.45 && yawn < 0.2;
-      this.headOpen.alpha = shut ? 0 : 1;
-      this.headShut.alpha = shut ? 1 : 0;
     }
   }
 }

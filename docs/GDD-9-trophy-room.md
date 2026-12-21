@@ -105,7 +105,8 @@ Displays every level's optional map collectible (`LEVELS` iterated dynamically, 
 Displays every abductable specimen across all levels — derived dynamically by walking `LEVELS` and `ROOMS` (including tutorial humans, deep targets, Bubbles the dolphin, L8's outdoor roaming apes Flint & Reed + Echo, and L9's 1955 trio; future levels' sleepers appear automatically). Reuses `ROOM_CAPACITY = 48` wing paging automatically if the roster outgrows one wing.
 
 - **3-column dossier cards grouped by level (`148 × 152 px` cards inside level display cases — every deep level L3–L9 forms one clean row of 3):**
-  - **Collected card:** illuminated portrait vitrine with an animated `SpecimenFigure` bust (head + torso using existing `human/<id>_*` art with primitive fallbacks; blinks via alpha, looks sideways, yawns and breathes gently via `figurePose`, honouring `ctx.reducedMotion`), localized display name, repeat count pill (`×N`) if abducted more than once, and a high-contrast probe badge (red `PROBED` / `SONDÉ` stamp vs mint `UNPROBED` / `NON SONDÉ` tag).
+  - **Collected card** — an illuminated case shows an animated `SpecimenFigure` bust, localized name, repeat count (`×N`) after the first visit and a red `PROBED` / `SONDÉ` stamp or mint `UNPROBED` / `NON SONDÉ` tag.
+  - The bust uses the specimen’s own head and torso with primitive fallbacks. Blinks swap `_head_awake` for `_head_blink` so only the eyes change. The sleeping expression belongs in the abduction room. With reduced motion, only a slow blink remains.
   - An open, uncollected card shows a silhouette, `Not yet collected` / `À capturer` and the order number with a short location. An unplayed locked order stays classified.
 - **Detail modal (on tap):**
   - The header shows the specimen number or `NOT COLLECTED`, with the order number and location. Before delivery, show a clue in the specimen’s own style. Omit the order title, which may give away the name.

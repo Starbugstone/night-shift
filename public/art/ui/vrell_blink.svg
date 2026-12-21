@@ -48,7 +48,7 @@
           <path d="M7 17L22 2H33L18 17M21 17L36 2H39L24 17" fill="#eadbf2" opacity=".43"/>
         </g>
       </g>
-      <path d="M89 145Q107 141 126 144" stroke="#1b1231" stroke-width="3.5" fill="none"/>
+      <g id="mouth"><path d="M89 145Q107 141 126 144" stroke="#1b1231" stroke-width="3.5" fill="none"/></g>
       <path d="M102 154Q109 156 116 153" stroke="#88527b" fill="none" stroke-width="2.3"/>
     </g>
     <g transform="rotate(14 153 175)" stroke="#1b1231" stroke-width="3">

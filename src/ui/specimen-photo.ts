@@ -1,4 +1,4 @@
-// Archive photos use the same head, expression and clothes as the abduction. One detail
+// Archive photos keep the awake face and clothes from the abduction, even while blinking. One detail
 // from each file is pinned beside the sitter, independent of which souvenirs were taken.
 import { humanPartKey } from '../abduct/human-parts';
 import { ROOMS } from '../abduct/rooms';
@@ -30,12 +30,13 @@ export function specimenHeadWidth(key: string, height: number): number {
 export function specimenPhoto({ slot, entry }: SpecimenSlotState) {
   const { id } = slot;
   const room = entry?.room && slot.rooms.includes(entry.room) ? entry.room : slot.rooms[0];
-  const head = humanPartKey(id, 'head');
+  const head = slot.headKey;
   const height = id === 'bubbles' ? 52 : 84;
   return {
     id,
     head,
     awake: humanPartKey(id, 'head_awake'),
+    blink: head + '_blink',
     torso: humanPartKey(id, 'torso'),
     width: specimenHeadWidth(head, height),
     height,

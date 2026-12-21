@@ -18,11 +18,11 @@ function eye(x, y, tilt, blink, angry, look) {
 
 function portrait(mood) {
   const pleased = mood === 'pleased', angry = mood === 'furious', blink = mood === 'blink', speaking = mood === 'speaking';
+  // The speaking frame toggles several times per second. Only the mouth moves.
   const brow = angry ? 'M55 44Q70 58 93 62M115 62Q132 59 153 43' :
-    pleased ? 'M53 51Q68 35 88 46M117 44Q136 40 154 54' :
-    speaking ? 'M53 47Q72 31 90 44M116 46Q138 48 153 55' : 'M53 50Q69 36 90 48M116 49Q133 44 153 55';
+    pleased ? 'M53 51Q68 35 88 46M117 44Q136 40 154 54' : 'M53 50Q69 36 90 48M116 49Q133 44 153 55';
   const mouth = angry ? 'M86 147Q104 135 126 146' : pleased ? 'M89 142Q108 153 131 136M127 134L132 139' : 'M89 145Q107 141 126 144';
-  const look = pleased ? -8 : speaking ? 8 : 5;
+  const look = pleased ? -8 : 5;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
   <defs>
     <radialGradient id="skin" cx=".59" cy=".35" r=".65">
@@ -59,8 +59,8 @@ function portrait(mood) {
           <path d="M7 17L22 2H33L18 17M21 17L36 2H39L24 17" fill="#eadbf2" opacity=".43"/>
         </g>`).join('')}
       </g>
-      ${speaking ? `<path d="M95 141Q110 137 124 142Q111 163 95 141" fill="#412038" stroke="${ink}" stroke-width="3"/><path d="M104 147Q109 143 116 146Q111 152 104 147" fill="#eb8f9b"/>` :
-        `<path d="${mouth}" stroke="${ink}" stroke-width="3.5" fill="none"/>`}
+      <g id="mouth">${speaking ? `<path d="M95 141Q110 137 124 142Q111 163 95 141" fill="#412038" stroke="${ink}" stroke-width="3"/><path d="M104 147Q109 143 116 146Q111 152 104 147" fill="#eb8f9b"/>` :
+        `<path d="${mouth}" stroke="${ink}" stroke-width="3.5" fill="none"/>`}</g>
       <path d="M102 154Q109 156 116 153" stroke="#88527b" fill="none" stroke-width="2.3"/>
     </g>
     <g transform="rotate(14 153 175)" stroke="${ink}" stroke-width="3">

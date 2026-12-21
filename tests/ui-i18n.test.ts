@@ -135,6 +135,7 @@ describe('string tables', () => {
 describe('game data is covered', () => {
   it('keeps French titles, route descriptions and missed souvenirs in agreement (C34)', () => {
     const fr = TABLES.fr;
+    expect(fr.trophies.specimens.entries.osei.name).toBe('Docteure Osei');
     for (const lv of LEVELS) {
       for (const { path, value } of leaves(fr.levels[lv.id])) {
         expect(value, `${lv.id}.${path}`).not.toMatch(/\b(?:le|du) Dr Osei\b/i);

@@ -112,12 +112,13 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
         const photo = specimenPhoto({ slot, entry, found: true, locked: false });
         expect(photo.head).toBe(slot.headKey);
         expect(photo.awake).toBe(`${slot.headKey}_awake`);
+        expect(photo.blink).toBe(`${slot.headKey}_blink`);
         expect(photo.torso).toBe(`human/${slot.id}_torso`);
         expect(photo.backdrop).toBe(room ? ROOMS[room].backdrop : null);
-        for (const key of [photo.head, photo.awake, photo.torso, photo.prop, photo.backdrop]) {
+        for (const key of [photo.head, photo.awake, photo.blink, photo.torso, photo.prop, photo.backdrop]) {
           if (key) expect(PRELOAD_ART, slot.id).toContain(key);
         }
-        for (const key of [photo.head, photo.awake]) {
+        for (const key of [photo.head, photo.awake, photo.blink]) {
           expect(photo.width / photo.height, key).toBeCloseTo(ART[key]!.w / ART[key]!.h);
         }
         props.add(photo.prop);
@@ -139,8 +140,13 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
         expect(rep, `${lang}.trophies.specimens.repeats missing "${slot.id}"`).toBeDefined();
         expect(entry!.name.trim().length, `${lang} name empty for "${slot.id}"`).toBeGreaterThan(1);
         expect(entry!.age.trim().length, `${lang} age empty for "${slot.id}"`).toBeGreaterThan(0);
-        expect(entry!.height.trim().length, `${lang} height empty for "${slot.id}"`).toBeGreaterThan(2);
-        expect(entry!.weight.trim().length, `${lang} weight empty for "${slot.id}"`).toBeGreaterThan(2);
+        if (lang === 'en') {
+          const metric = fr.trophies.specimens.entries[slot.id as keyof typeof fr.trophies.specimens.entries];
+          expect(entry!.height, slot.id).toMatch(/^\d+′(?:\d|1[01])″ · \d+ cm$/);
+          expect(entry!.weight, slot.id).toMatch(/^\d+ lb · \d+ kg$/);
+          expect(entry!.height.split(' · ')[1], slot.id).toBe(metric.height);
+          expect(entry!.weight.split(' · ')[1], slot.id).toBe(metric.weight);
+        }
         expect(entry!.desc.trim().length, `${lang} description too short for "${slot.id}"`).toBeGreaterThan(20);
         expect(rep!.at3.trim().length, `${lang} at3 note too short for "${slot.id}"`).toBeGreaterThan(20);
         expect(rep!.at10.trim().length, `${lang} at10 note too short for "${slot.id}"`).toBeGreaterThan(20);

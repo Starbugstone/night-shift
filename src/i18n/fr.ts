@@ -3255,7 +3255,7 @@ export const fr: Strings = {
           desc: "Jeûne complet et quatre litres de purge avalés pour se faire sonder. Il met quatre étoiles au rayon : « moins d'attente ».",
         },
         osei: {
-          name: 'Dre Osei',
+          name: 'Docteure Osei',
           age: '39 ans',
           height: '170 cm',
           weight: '65 kg',

@@ -6,7 +6,7 @@ import { GLOW, glowTexture, Glow, ScreenTint } from '../../core/gfx/glow';
 import { Shape, batched, keyOf, panelPath } from '../../core/gfx/shapes';
 import { Label, Paragraph, measure } from '../../core/gfx/text';
 import { tr } from '../../i18n';
-import { clamp, drawPortrait, isBlinking } from '../../ui/draw';
+import { clamp, drawZibPortrait, isBlinking } from '../../ui/draw';
 import { C } from '../../ui/theme';
 import { artSprite } from '../../ui/views/art';
 import { HudPanel } from '../../ui/views/hud';
@@ -73,8 +73,8 @@ export class ZibBubble {
 
   constructor(assets: Assets) {
     const suffix = assets.get('ui/zib_portrait') ? '' : '|fallback';
-    this.portrait = paintedSprite('zib-portrait' + suffix, 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 0, false));
-    this.blink = paintedSprite('zib-blink' + suffix, 90, 90, (g) => drawPortrait(g, assets, 'zib', 0, 0, 84, 2.6, true));
+    this.portrait = paintedSprite('zib-portrait' + suffix, 90, 90, (g) => drawZibPortrait(g, assets, 0, 0, 84, false));
+    this.blink = paintedSprite('zib-blink' + suffix, 90, 90, (g) => drawZibPortrait(g, assets, 0, 0, 84, true));
     this.panic = artSprite(assets, 'ui/zib_panic', 84, 84);
     this.root.addChild(this.card, this.words, this.portrait, this.blink);
     if (this.panic) this.root.addChild(this.panic);

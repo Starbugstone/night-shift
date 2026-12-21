@@ -18,6 +18,7 @@ import { HUMAN_PARTS, humanPartKey } from '../src/abduct/human-parts';
 import { RETIRED_MONOLITH_ROOMS } from '../src/abduct/rooms/deep-monolith';
 import { LEVELS } from '../src/levels/levels';
 import { ROOMS } from '../src/abduct/rooms/index';
+import { buildSpecimenCatalog } from '../src/ui/trophy-data';
 import { placements, ROOM_ENTRIES } from './abduct-guard-helpers';
 
 const CODE = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -86,6 +87,8 @@ function orphans(keys: readonly string[], sources: Readonly<Record<string, strin
   }
   // a specimen's body is drawn by part: human/<id>_head, _torso, _upper_arm… (src/abduct/human-parts.ts)
   for (const [, r] of ROOM_ENTRIES) for (const part of HUMAN_PARTS) used.add(humanPartKey(r.human, part));
+  // Outdoor captures also have archive portraits. Their blink key is derived from the slot's head.
+  for (const section of buildSpecimenCatalog()) for (const slot of section.slots) used.add(slot.headKey);
   const named = (k: string): boolean => used.has(k) || [...suffixes].some((x) => k.endsWith(x) && used.has(k.slice(0, -x.length)));
   const drawn = (k: string): boolean => named(k) || patterns.some((p) => p.test(k));
   // localArt(key) draws `${key}_fr` in French
@@ -139,5 +142,6 @@ describe('every art key is drawn by something', () => {
     expect(orphans([fake], bare)).toEqual([]);
     // a limb of someone no room abducts: only a room's specimen makes a body part drawn
     expect(orphans(['human/nobody_upper_arm', 'human/artie_upper_arm'], CODE)).toEqual(['human/nobody_upper_arm']);
+    expect(orphans(['human/nobody_head_blink', 'human/reed_head_blink'], CODE)).toEqual(['human/nobody_head_blink']);
   });
 });

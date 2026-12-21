@@ -1,7 +1,7 @@
 // Rebuild the human portraits for the ragdolls, map chips, archive and reports.
 // node scripts/art-abductee-heads.mjs
 // All poses look right. Keep the neck at bottom centre even when a hat moves.
-// The two states share their silhouette and wardrobe, with a separate facial performance.
+// The archive blink is the awake drawing with just the eyes closed. Sleep gets its own performance.
 import { writeFileSync } from 'node:fs';
 
 const ink = '#1b1433';
@@ -15,6 +15,7 @@ const path = (d, color, w = 0, c = ink) => `<path d="${d}" fill="${color}"${stro
 const shape = (d, color, w = 3.2) => path(d, color, w);
 const dot = (x, y, rx, ry, color, w = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}"${stroke(w, ink)}/>`;
 const group = (transform, content) => `<g transform="${transform}">${content}</g>`;
+const eyeLayer = (blink, open, closed) => `<g id="eyes">${blink ? closed : open}</g>`;
 
 function tint(hex, amount, to = '#ffeac2') {
   return '#' + [1, 3, 5].map(i => {
@@ -63,11 +64,11 @@ function nose(skin, form) {
     + dot(end - 2, form === 'pointed' ? 43 : 42, 2.6, 1.4, tint(skin, .64));
 }
 
-function eyes(awake, { gaze = 2, brow = '#634350', lashes, bags, heavy, eye = 0, mood }) {
+function eyes(awake, blink, { gaze = 2, brow = '#634350', lashes, bags, heavy, eye = 0, mood }) {
   const look = (x, y, radius) => dot(x, y, radius - 1, radius, cream, 2.5)
     + dot(x + gaze, y - 1, 3.3, 4.2, ink)
     + dot(x + gaze + .7, y - 2.5, 1.3, 1.3, '#fff');
-  const eyelids = (bags ? path('M30 38Q36 58 49 40L49 37Z', '#683b4e') : '')
+  const eyelids = (!awake && bags ? path('M30 38Q36 58 49 40L49 37Z', '#683b4e') : '')
     + line('M31 38Q38 47 45 37M50 36Q53 41 57 36', ink, 3.3)
     + (lashes ? line('M33 40L28 40M35 42L30 44M56 37L59 34', ink, 2) : '');
   const above = awake ? 'M29 26Q33 19 41 23M51 23Q55 19 59 25'
@@ -77,7 +78,7 @@ function eyes(awake, { gaze = 2, brow = '#634350', lashes, bags, heavy, eye = 0,
     + (lashes ? line('M30 33L26 30M29 36L25 35M58 31L61 28', ink, 2.4) : '');
   const creases = brow && mood === 'clench' ? line('M28 24L44 30M51 29L59 24', brow, 4.2)
     : bags ? line('M32 46Q37 50 42 48', '#793d4c', 2) : '';
-  return group(`translate(0 ${eye})`, brows + (awake ? reaction + creases : eyelids));
+  return group(`translate(0 ${eye})`, brows + (awake ? eyeLayer(blink, reaction, eyelids) + creases : eyelids));
 }
 
 function mouth(awake, style, mood) {
@@ -304,15 +305,15 @@ const portraits = {
     detail: () => freckles + line('M28 58L34 55', '#af655a', 2.2),
   },
   black_knight: {
-    custom: awake => shape('M22 51L45 56L45 77H24Z', '#585575')
+    custom: (awake, blink) => shape('M22 51L45 56L45 77H24Z', '#585575')
       + shape('M8 62L6 23Q12 2 38 6Q61 5 62 25L26 28L24 63Z', '#41405d')
       + path('M25 14Q48 0 59 20H39Z', '#797b9b')
       + line('M37 10L46 9L55 15M14 20L20 14', silver, 2.4)
       + shape('M7 33L5 26Q25 19 63 21L64 27L51 28L55 42L66 45L64 64L45 74L8 63Z', '#41405d', 3)
       + shape('M24 32L47 29L50 44L25 46Z', '#efbd94', 2)
       + shape('M52 29L60 28L62 41L55 42Z', '#efbd94', 2)
-      + (awake ? dot(37, 37, 8, 8.3, cream, 2.4) + dot(37, 36, 3.8, 4, ink) + dot(36, 35, 1.2, 1.2, cream)
-        + dot(57, 35, 5, 6.8, cream, 2.1) + dot(57, 35, 2.5, 3.6, ink)
+      + (awake ? eyeLayer(blink, dot(37, 37, 8, 8.3, cream, 2.4) + dot(37, 36, 3.8, 4, ink) + dot(36, 35, 1.2, 1.2, cream)
+        + dot(57, 35, 5, 6.8, cream, 2.1) + dot(57, 35, 2.5, 3.6, ink), line('M29 38L44 36M55 35L59 34', ink, 3.1))
         : line('M29 36Q35 42 44 36M55 35L59 34', ink, 3.1))
       + path('M8 30L6 52L11 62L39 70L25 49L20 29Z', '#34314c')
       + path('M52 46L65 46L62 62L50 69Z', '#686886')
@@ -370,7 +371,7 @@ const portraits = {
   moe: { custom: robot },
   bubbles: { custom: dolphin },
   flint: {
-    custom: awake => ape(awake, {
+    custom: (awake, blink) => ape(awake, blink, {
       fur: '#895e55', skin: '#bb9161', brow: '#594050', muzzle: '#e5cc9f', eyesOffset: 2,
       tuft: 'L14 9L25 12L27 3L35 9L44 5L48 13', crest: '',
       prop: line('M10 27L48 13', ink, 6) + line('M10 27L48 13', cream, 2.8)
@@ -382,7 +383,7 @@ const portraits = {
     }),
   },
   reed: {
-    custom: awake => ape(awake, {
+    custom: (awake, blink) => ape(awake, blink, {
       fur: '#bb9161', skin: '#ebaa89', brow: cream, eyesOffset: -1,
       tuft: 'Q28 8 47 13',
       crest: shape('M18 22L14 7L25 12L31 2L38 10L50 4L47 12L56 10L53 20Q35 16 18 22Z', '#a35645', 2.6)
@@ -394,7 +395,7 @@ const portraits = {
     }),
   },
   echo: {
-    custom: awake => ape(awake, {
+    custom: (awake, blink) => ape(awake, blink, {
       fur: '#647899', skin: '#d3b9d1', brow: '#495374', eyesOffset: -2,
       tuft: 'Q28 8 47 13', prop: '',
       crest: locks('M12 30Q8 14 20 9Q41 -3 56 13L60 17L48 17L52 22Q35 16 26 26Z',
@@ -416,20 +417,20 @@ function guardCap(captain) {
     + (captain ? dot(42, 14, 7, 7, gold, 2.4) + line('M42 10V18M39 15L42 18L45 14', ink, 1.8) : shield(42, 14));
 }
 
-function robot(awake) {
+function robot(awake, blink) {
   return shape('M23 55L47 53L46 77H23Z', '#627383') + line('M26 73H44', silver, 2)
     + shape('M7 43Q2 7 34 7Q63 4 64 33L63 57Q60 71 37 69Q6 67 7 43Z', '#9dafb5')
     + path('M9 35Q13 59 53 65Q9 72 9 35Z', '#627383') + line('M32 12Q51 9 57 24', '#dceddf', 4)
     + shape('M19 35Q26 21 61 26Q69 30 64 47Q47 57 24 50Z', '#2b2944', 3)
-    + (awake ? dot(36, 38, 7.8, 9.3, '#acf9ef') + dot(56, 36, 6.1, 7.3, '#acf9ef')
-      + dot(35, 37, 2.7, 4, ink) + dot(55, 35, 2.4, 3.8, ink)
+    + (awake ? eyeLayer(blink, dot(36, 38, 7.8, 9.3, '#acf9ef') + dot(56, 36, 6.1, 7.3, '#acf9ef')
+      + dot(35, 37, 2.7, 4, ink) + dot(55, 35, 2.4, 3.8, ink), line('M29 39H43M51 36H61', '#acf9ef', 3))
       : line('M29 39Q36 44 43 39M52 37Q57 41 60 36', '#acf9ef', 3))
     + dot(14, 39, 11, 12, '#dfaa55', 3.3) + dot(14, 39, 6, 6, '#856658', 2)
     + line('M10 34L14 31', '#ffeea7', 2.2) + line('M37 61Q47 54 56 59', ink, 3)
     + line('M7 22L14 13L25 13', ink, 2.2) + dot(25, 13, 3.3, 3.3, pink, 2);
 }
 
-function ape(awake, { fur, skin, brow, muzzle = cream, tuft, crest, prop, expression, glasses, eyesOffset = 0 }) {
+function ape(awake, blink, { fur, skin, brow, muzzle = cream, tuft, crest, prop, expression, glasses, eyesOffset = 0 }) {
   const shade = tint(fur, .4, ink);
   const eyelids = line('M32 36Q38 44 43 36M48 35Q53 41 57 35', ink, 3.2);
   const eyes = dot(53, 34, 6.6, 8, cream, 2.4) + dot(53+eyesOffset, 34, 2.6, 3.8, ink)
@@ -441,7 +442,7 @@ function ape(awake, { fur, skin, brow, muzzle = cream, tuft, crest, prop, expres
     + crest + prop + dot(13, 40, 10, 11, skin, 3) + dot(13, 40, 6, 6.4, shade)
     + line('M10 41L14 38L16 43', skin, 2.2)
     + shape('M28 52Q20 21 41 24Q59 17 60 41L58 52Q42 68 28 52Z', skin, 2.4)
-    + (awake ? eyes : eyelids)
+    + (awake ? eyeLayer(blink, eyes, eyelids) : eyelids)
     + group(awake ? 'translate(0 -5)' : 'translate(0 1)', shape('M25 30Q29 19 46 23Q55 18 61 26L57 29L46 28L28 33Z', brow, 2.4))
     + shape('M33 53Q34 43 51 42Q66 39 67 52Q69 69 50 69Q31 70 33 53Z', muzzle, 2.6)
     + path('M36 58Q41 67 62 62Q48 73 36 61Z', tint(muzzle, .3, fur))
@@ -450,23 +451,28 @@ function ape(awake, { fur, skin, brow, muzzle = cream, tuft, crest, prop, expres
     + expression(awake) + (glasses ?? '');
 }
 
-function dolphin(awake) {
+function dolphin(awake, blink) {
   // A bottlenose dolphin sleeps with just one half of her brain. Keep one eye open.
   const profile = awake
     ? 'Q88 27 88 33Q88 38 81 38L62 40L80 50Q85 59 74 58L54 51Q45 57 28 57'
     : 'Q88 27 88 35Q88 43 80 45L62 49Q50 57 28 57';
   const pupils = awake
-    ? dot(59, 22, 6, 7.5, cream, 2.3) + dot(60, 22, 2.7, 3.4, ink)
-      + dot(45, 24, 9.2, 10.2, cream, 2.5) + dot(48, 24, 3.9, 5, ink) + dot(49, 22, 1.5, 1.5, '#fff')
+    ? eyeLayer(blink, dot(59, 22, 6, 7.5, cream, 2.3) + dot(60, 22, 2.7, 3.4, ink)
+      + dot(45, 24, 9.2, 10.2, cream, 2.5) + dot(48, 24, 3.9, 5, ink) + dot(49, 22, 1.5, 1.5, '#fff'),
+      line('M36 24Q44 32 52 24M56 22Q60 27 64 22', ink, 3.3))
       + line('M31 13Q36 8 44 10', ink, 2.4)
     : dot(45, 25, 8.4, 7.7, cream, 2.5) + dot(47, 28, 3.7, 4.1, ink) + dot(48, 27, 1.2, 1.2, '#fff')
       + shape('M36 25Q36 14 46 17Q54 18 54 25Z', '#50567b', 2.4)
       + line('M55 25Q59 30 63 24M34 16Q40 12 46 14', ink, 2.5)
       + line('M15 5L24 4L17 14L26 13', ink, 5.3) + line('M15 5L24 4L17 14L26 13', cream, 2.6);
-  return shape('M11 11Q24 5 40 5Q58 6 63 19Q72 19 80 23' + profile + 'L11 57Q3 55 3 45L3 22Q3 13 11 11Z', '#647899', 3.5)
-    + path('M5 33Q28 44 52 38L48 50H5Z', '#495374')
-    + path('M5 45Q22 42 39 44' + (awake ? 'Q52 43 56 40L79 53Q82 59 54 49L45 53' : 'Q56 42 86 37Q83 43 62 47L45 53')
-      + 'Q23 57 9 54Q5 52 5 45Z', silver)
+  // The head pivots over the chest. Let the slate, shadow and belly taper into it
+  // and ink only the outer profile, leaving the back of the neck open.
+  const outline = 'M6 13Q24 5 40 5Q58 6 63 19Q72 19 80 23' + profile + 'Q17 57 8 55';
+  return path(outline + 'C-1 48 0 24 6 13Z', '#647899')
+    + path('M2 32Q28 44 52 38L48 50L4 49Z', '#495374')
+    + path('M3 46Q22 42 39 44' + (awake ? 'Q52 43 56 40L79 53Q82 59 54 49L45 53' : 'Q56 42 86 37Q83 43 62 47L45 53')
+      + 'Q23 58 8 55Q4 52 3 46Z', silver)
+    + line(outline, ink, 3.5)
     + path('M18 18Q44 -4 60 18Q40 12 29 24Z', '#899fbc')
     + line('M22 14Q28 10 42 11M69 24L79 27', '#c4f6e8', 3)
     + dot(30, 8, 4, 1.9, ink) + dot(33, 36, 6.2, 3, '#c894ab')
@@ -477,18 +483,18 @@ function dolphin(awake) {
     + pupils;
 }
 
-function draw(id, p, awake) {
+function draw(id, p, awake, blink = false) {
   const small = ['artie', 'penny', 'moe'].includes(id);
   const [w, h] = small ? [64, 66] : id === 'bubbles' ? [90, 60] : [70, 80];
-  const body = p.custom ? p.custom(awake) : (p.back ?? '') + face(p.skin, p.jaw) + (p.hair ?? '')
-    + ear(p.skin, p.ear ?? 1) + (p.beard ?? '') + eyes(awake, p) + nose(p.skin, p.nose ?? 'button')
+  const body = p.custom ? p.custom(awake, blink) : (p.back ?? '') + face(p.skin, p.jaw) + (p.hair ?? '')
+    + ear(p.skin, p.ear ?? 1) + (p.beard ?? '') + eyes(awake, blink, p) + nose(p.skin, p.nose ?? 'button')
     + mouth(awake, p.mouth, p.mood) + (p.detail?.(awake) ?? '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g stroke-linecap="round" stroke-linejoin="round">${small ? group('translate(3 0) scale(.825)', body) : body}</g></svg>\n`;
 }
 
 for (const [id, p] of Object.entries(portraits)) {
-  for (const awake of [false, true]) {
-    const file = `../public/art/human/${id}_head${awake ? '_awake' : ''}.svg`;
-    writeFileSync(new URL(file, import.meta.url), draw(id, p, awake));
+  for (const state of ['', '_awake', '_blink']) {
+    const file = `../public/art/human/${id}_head${state}.svg`;
+    writeFileSync(new URL(file, import.meta.url), draw(id, p, state !== '', state === '_blink'));
   }
 }
