@@ -133,7 +133,7 @@ describe('voice plans', () => {
         expect(p.syllables.length).toBeLessThanOrEqual(10);
       }
       // the room-choice card (every level since docs/ENGINE-MERGE.md G1) says one of these within 3 s
-      const fails = [...Object.values(lang.humor.abductFail).flat(), ...lang.humor.garyFail];
+      const fails = [...Object.values(lang.humor.abductFail).flat(), ...Object.values(lang.humor.wakeReplies).flat(), ...lang.humor.garyFail];
       for (const line of fails) expect(planSpeech(line, 'vrell', { within: 3 }).duration).toBeLessThanOrEqual(3);
     }
     const ramble = 'Oh no oh no oh no '.repeat(20);

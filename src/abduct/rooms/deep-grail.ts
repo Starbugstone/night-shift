@@ -9,12 +9,12 @@ const section = (name: string, backdrop: string, area: Area, supports: Furniture
   ({ name, backdrop: 'room/bg_grail_' + backdrop, ...area, supports, decor, furniture: [], mounts: [] });
 const subjects = {
   rodney: { bay: 'Pavilion', backdrop: 'pavilion', rest: 'grail_long_bench', pose: { ...BED_POSE, neckX: 150, neckY: 548 },
-    caption: 'Sir Rodney the Not-Quite-So-Brave', mumbles: ['I’ll guard the rear… from home…'] },
+    caption: "He’s called for his squire. The squire fled first.", mumbles: ['I’ll guard the rear… from home…', "Sound the retreat… quietly…"] },
   // 12 px further back on the bench, leaning back: a plain lift caught his knee on its end (REGRESSIONS A13)
   black_knight: { bay: 'Bridge gatehouse', backdrop: 'bridge', rest: 'grail_guard_seat', pose: { ...CHAIR_POSE, neckX: 143, neckY: 486, torso: 1.40 },
-    caption: 'The Black Knight', mumbles: ['‘Tis but a dent.'] },
+    caption: "He’s challenging the ceiling to a duel.", mumbles: ['‘Tis but a dent.'] },
   tom_enchanter: { bay: 'Candle tower', backdrop: 'tower', rest: 'grail_stone_bench', pose: { ...BED_POSE, neckX: 150, neckY: 548 },
-    caption: 'Tom the Enchanter', mumbles: ['Some call me Tim. The sign painter won’t take it back.', 'Just a pilot light… stand back… further…'] },
+    caption: "He’s looking for his matches. Run.", mumbles: ['Some call me Tim. Blame the sign painter.', 'Just a pilot light… stand back… further…'] },
 };
 
 // v0.2 L10 retune: the ground galleries end at a timed door (14 s cycle, 4.5 s open). The wait is the same for a quick

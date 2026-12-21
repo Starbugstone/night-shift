@@ -1,4 +1,3 @@
-import { en } from '../../i18n/en';
 import { birchRoom, birchSection, roomArt, roomFit } from './deep-birch-bakery';
 import { building, type Hazard, type Opening } from './interior';
 import { BED_POSE, CHAIR_POSE, prop, shelfProp, type Area, type Room } from './layout';
@@ -53,25 +52,25 @@ const opening = (axis: Opening['axis'], at: number, from: number, to: number): O
 export const NEIGHBOUR_ROOMS = {
   nora_side: birchRoom(
     building([sideGarage], [opening('vertical', 918, 365, 650)], [laser({ x: 583, y: 14, w: 10, h: 672 })]),
-    'nora', noraPose, 'nora_side', en.birch.noraMumble, sideExit, { x: 832, y: 500, w: 80, h: 115 },
+    'nora', noraPose, 'nora_side', sideExit, { x: 832, y: 500, w: 80, h: 115 },
     [{ x: 165, y: 325 }, { x: 420, y: 293 }, { x: 470, y: 290 }, { x: 741, y: 290, cross: loanedLaser, speed: 185 }, { x: 865, y: 538 }],
     'house-sitting checklist', 'house_sitting_checklist', 729, 459,
   ),
   nora_loft: birchRoom(
     building([loftGarage], [opening('horizontal', 0, 537, 741)], [laser({ x: 372, y: 235, w: 396, h: 10 })]),
-    'nora', noraPose, 'nora_loft', en.birch.noraMumble, loftExit, { x: 553, y: 26, w: 164, h: 64 },
+    'nora', noraPose, 'nora_loft', loftExit, { x: 553, y: 26, w: 164, h: 64 },
     [{ x: 176, y: 485 }, { x: 443, y: 514, speed: 35 }, { x: 656, y: 503 }, { x: 646, y: 386 }, { x: 646, y: 73, cross: loanedLaser, speed: 155 }, { x: 645, y: 61 }],
     'magnetic parts dish', 'magnetic_parts_dish', 724, 159, true,
   ),
   len_workshop: birchRoom(
     building([workshop], [opening('vertical', 790, 318, 566)], []),
-    'len', lenPose, 'len_workshop', en.birch.lenMumble, workshopExit, { x: 704, y: 366, w: 80, h: 144 },
+    'len', lenPose, 'len_workshop', workshopExit, { x: 704, y: 366, w: 80, h: 144 },
     [{ x: 171, y: 475 }, { x: 192, y: 358 }, { x: 325, y: 344 }, { x: 508, y: 351 }, { x: 746, y: 414 }],
     'bicycle bell', 'bicycle_bell', 515, 476,
   ),
   len_skylight: birchRoom(
     building([skylight], [opening('horizontal', 0, 488, 688)], []),
-    'len', lenPose, 'len_skylight', en.birch.lenMumble, skylightExit, { x: 504, y: 25, w: 164, h: 64 },
+    'len', lenPose, 'len_skylight', skylightExit, { x: 504, y: 25, w: 164, h: 64 },
     [{ x: 173, y: 478 }, { x: 262, y: 445 }, { x: 607, y: 450 }, { x: 602, y: 60 }],
     'biscuit tin', 'biscuit_tin', 688, 300, true,
   ),

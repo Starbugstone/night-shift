@@ -3,6 +3,7 @@ import { type Assets, VIEW_H, VIEW_W } from '../../contracts';
 import { ScreenTint } from '../../core/gfx/glow';
 import { Label, measure, wrapLines } from '../../core/gfx/text';
 import { gt, tr } from '../../i18n';
+import { abductWakeCaption } from '../../levels/humor';
 import { artSprite } from '../../ui/views/art';
 import { HudPanel } from '../../ui/views/hud';
 import type { AbductSimulation } from '../simulation';
@@ -107,8 +108,7 @@ export class FailureView {
     this.exclaim.visible = !alarm && !sleeper && !woke;
     this.heading.set(alarm ? ab.alarmTripped : failure.reason === 'sleeper' ? ab.sleeperWoke : ab.specimenWoke, 0, -52, 448);
     this.who.set(gt(failure.by), 46, -12, 350);
-    const source = sim.room.interior?.caption;
-    const caption = (ab.sleeperCaptions as Record<string, string>)[failure.by] ?? (source ? gt(source) : ab.defaultCaption);
+    const caption = abductWakeCaption(failure.reason, failure.by, sim.room.interior?.caption) || ab.defaultCaption;
     const small = measure(caption, 16, 650) > 356;
     this.bottomLine.visible = small;
     if (small) {

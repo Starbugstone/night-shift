@@ -15,9 +15,12 @@ const sampleShelf = (x: number, y: number, w: number): Furniture => shelfProp(x,
 
 const [blink, meteor, interval, fire, peace] = en.invasion1953.mumbles;
 const subjects = {
-  forester: { pose: { ...EASED_BED_POSE, neckX: 126, neckY: 548 }, mumbles: [blink, meteor], room: 'farm' },
-  van_bell: { pose: { ...EASED_BED_POSE, neckX: 130, neckY: 548 }, mumbles: [interval, fire], room: 'booth' },
-  collier: { pose: { ...EASED_BED_POSE, neckX: 124, neckY: 548 }, mumbles: [peace], room: 'church' },
+  forester: { pose: { ...EASED_BED_POSE, neckX: 126, neckY: 548 },
+    caption: "He’s got you under the microscope now.", mumbles: [blink, meteor], room: 'farm' },
+  van_bell: { pose: { ...EASED_BED_POSE, neckX: 130, neckY: 548 },
+    caption: "She wants a second take. With a better pilot.", mumbles: [interval, fire], room: 'booth' },
+  collier: { pose: { ...EASED_BED_POSE, neckX: 124, neckY: 548 },
+    caption: "He’s praying for you. Loudly.", mumbles: [peace, "Amen… now who’s snoring in the choir?"], room: 'church' },
 } as const;
 type Witness = keyof typeof subjects;
 
@@ -81,7 +84,7 @@ function route(
   exit: Sprite, exitZone: Area, checkpoints: Checkpoint[], itemKey: string, name: string, x: number, y: number,
   escapeLayout: EscapeLayout = {},
 ): Room {
-  const { pose, mumbles } = subjects[human];
+  const { pose, caption, mumbles } = subjects[human];
   const item = art('invasion_' + itemKey, 0, 0);
   item.x = x - item.w / 2;
   item.y = y - item.h;
@@ -93,7 +96,7 @@ function route(
     interior: {
       building: building(roomsWithEscape, [openings[0], escape.opening], hazards),
       checkpoints: [...checkpoints, ...escape.checkpoints],
-      caption: mumbles[0], mumbles, exitName,
+      caption, mumbles, exitName,
     },
   };
 }

@@ -139,11 +139,7 @@ export function placeholders(s: string): string[] {
 /** Display text for a string that lives in level / room data, keyed by its English source text. */
 export function gt(source: string): string {
   const d = tr().data as Readonly<Record<string, string>>;
-  const hit = d[source];
-  if (hit !== undefined) return hit;
-  // tutorial sleep-talk is a list: same index in every language
-  const i = en.mumbles.indexOf(source);
-  return i >= 0 ? (tr().mumbles[i] ?? source) : source;
+  return d[source] ?? source;
 }
 
 /** Look up a per-id record in the table (missing ids fall back to English, then to the id). */

@@ -8,7 +8,7 @@ import { ROOMS } from '../abduct/rooms';
 import { LEVELS, formatOrderNumber, levelRooms, workOrderNumber } from '../levels/levels';
 import { isLevelIdUnlocked } from '../levels/progress';
 import { cloneSave, type LevelId, type SaveData, type SpecimenEntry, type TrophyEntry } from '../levels/save';
-import { fmt, gt, tr } from '../i18n';
+import { byId, fmt, gt, tr } from '../i18n';
 
 export type TrophyRoomTab = 'souvenirs' | 'town' | 'specimens';
 
@@ -614,7 +614,9 @@ export function townUnfiledStatus(slot: TownTrophySlot, locked: boolean): string
 /** Description of an uncollected specimen in its dossier. */
 export function specimenUnfiledText(slot: SpecimenSlot, locked: boolean): string {
   if (locked) return tr().trophies.lockedHint;
-  return fmt(tr().trophies.specimens.notCollectedDetail, { num: formatOrderNumber(slot.levelNum), location: tr().levels[slot.levelId].location });
+  const clue = byId(t => t.trophies.specimens.notes, slot.id)?.clue;
+  const order = fmt(tr().trophies.specimens.notCollectedDetail, { num: formatOrderNumber(slot.levelNum) });
+  return clue ? `${clue}\n${order}` : order;
 }
 
 /** Status of an uncollected specimen on its card and in its dossier: a locked file says so, like the other rooms (C27). */
@@ -751,7 +753,9 @@ export function specimenDetailState(item: SpecimenSlotState): SpecimenDetailStat
   }
   const probes = entry.probes;
   const probed = probes > 0;
-  const notes: Readonly<Record<string, string | undefined>> = specStr.probeNotes;
+  // Each delivery can miss the roll, even the tenth. Only the stamp determines the exam note.
+  const notes = byId(t => t.trophies.specimens.notes, item.slot.id);
+  const tier = probes === 0 ? 'pending' : probes === 1 ? 'once' : 'again';
   const stampLabel = probes > 1 ? fmt(specStr.probedStampCount, { count: probes }) : specStr.probedStamp;
   return {
     found: true,
@@ -759,7 +763,7 @@ export function specimenDetailState(item: SpecimenSlotState): SpecimenDetailStat
     probes,
     probed,
     abductedLabel: fmt(specStr.abductedCount, { count: entry.count }),
-    probeNote: probed ? (notes[item.slot.id] ?? specStr.probedNote) : specStr.unprobedNote,
+    probeNote: notes?.[tier] ?? '',
     probeTagLabel: probed ? stampLabel : specStr.unprobedTag,
     probeStampLabel: stampLabel,
     addenda: specimenAddenda(item.slot.id, entry.count),

@@ -3,6 +3,7 @@
 // first meets it. Everything is derived from game data (LEVELS, ROOMS, the trophy catalogues, the loading
 // tip gates, the rank thresholds), never from a hand-kept list.
 import { ROOMS } from '../src/abduct/rooms';
+import { HUMAN_NAMES } from '../src/abduct/simulation';
 import { gt, setLang, tr, type Lang } from '../src/i18n';
 import { deepStartEvent, loadingTips } from '../src/levels/humor';
 import { isTraining, LEVELS, levelRooms } from '../src/levels/levels';
@@ -103,10 +104,16 @@ export function tiedStrings(lang: Lang): TiedString[] {
     const shorts = !isTraining(lv) ? lv.map.targets.map((tg) => tg.short) : [];
     for (const s of shorts) add(id, 'during', `flight.missed.${s}`, (t.flight.missed as Record<string, unknown>)[s]);
     for (const roomId of levelRooms(lv)) {
-      const it = ROOMS[roomId]?.interior;
-      if (!it) continue;
+      const { human, interior: it } = ROOMS[roomId];
+      if (!it) {
+        add(id, 'during', `mumbles.${human}`, t.mumbles[human as keyof typeof t.mumbles]);
+        continue;
+      }
       add(id, 'during', `room ${roomId} caption`, gt(it.caption));
       add(id, 'during', `room ${roomId} mumbles`, it.mumbles.map((m) => gt(m)));
+      for (const actor of [HUMAN_NAMES[human], ...it.building.sleepers.map(s => s.name)]) {
+        add(id, 'during', `humor.wakeReplies.${actor}`, t.humor.wakeReplies[actor as keyof typeof t.humor.wakeReplies]);
+      }
     }
   }
   // v4 films: a film before a level is read during it; a film after a first delivery, after that level
@@ -122,11 +129,15 @@ export function tiedStrings(lang: Lang): TiedString[] {
       add(slot.levelId, 'after', `trophies.descriptions.${slot.itemId}`, descriptions[slot.itemId]);
     }
   }
-  const spec = t.trophies.specimens as unknown as { entries: Record<string, { desc: string }>; repeats: Record<string, unknown> };
+  const spec = t.trophies.specimens;
   for (const section of buildSpecimenCatalog()) {
     for (const slot of section.slots) {
-      add(slot.levelId, 'after', `trophies.specimens.entries.${slot.id}.desc`, spec.entries[slot.id]?.desc);
-      add(slot.levelId, 'after', `trophies.specimens.repeats.${slot.id}`, spec.repeats[slot.id]);
+      const id = slot.id as keyof typeof spec.notes;
+      const { clue, ...exams } = spec.notes[id];
+      add(slot.levelId, 'during', `trophies.specimens.notes.${id}.clue`, clue);
+      add(slot.levelId, 'after', `trophies.specimens.notes.${id}`, exams);
+      add(slot.levelId, 'after', `trophies.specimens.entries.${id}.desc`, spec.entries[id].desc);
+      add(slot.levelId, 'after', `trophies.specimens.repeats.${id}`, spec.repeats[id]);
     }
   }
   const town = t.trophies.town as unknown as Record<'descriptions' | 'statuses' | 'hints', Record<string, unknown>>;

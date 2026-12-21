@@ -10,6 +10,11 @@ const sideLength = 1650;
 const box = (x: number, y: number, w: number, h: number): Area => ({ x, y, w, h });
 const fit = (key: string, x: number, y: number, w: number, h: number): Sprite => ({ key: 'room/' + key, ...box(x, y, w, h) });
 const step = (x: number, y: number, speed?: number, cross?: string): Checkpoint => ({ x, y, speed, cross });
+const captions = {
+  artie: "He’s asked the universe for five more minutes.",
+  penny: "She’s decided to hitch a lift with someone else.",
+  moe: "You’ve ruined his favourite part of the day. Standby.",
+};
 const homes = {
   artie: { bg: 'duvet', seat: 'robe_sofa_wide2199', x: 40, y: 582, w: 280, neck: 149 },
   penny: { bg: 'transit', seat: 'transit_bench2199', x: 47, y: 584, w: 275, neck: 151 },
@@ -56,7 +61,7 @@ function room(id: keyof typeof en.routes, human: Resident, upper: boolean, obsta
   return { human, backdrop, pose: { ...BED_POSE, neckX: h.neck, neckY: h.y - (human === 'moe' ? 32 : 34), nearShin: shin, farShin: shin - 0.02 }, exit, exitZone,
     par: 90, roofExit: upper, furniture: buildingDef.rooms.flatMap(r => r.supports), route: [],
     item: { name: itemName, sprite: prize }, interior: { building: buildingDef, checkpoints: steps,
-      exitName: en.routes[id].route, caption: subject, mumbles: en.dispatch2199[human] } };
+      exitName: en.routes[id].route, caption: captions[human], mumbles: en.dispatch2199[human] } };
 }
 
 // Leave the spawn support, clear the fixed blade or counter, then lift through the inner doorway.

@@ -51,8 +51,8 @@ export class SleeperView {
     this.bang.addChild(burst(26, 17, RED, 3.5), new Label({ size: 30, weight: 900, color: '#ffffff' }).set('!', 0, 1, 30));
     this.shouts = (tr().abduct.sleeperShouts as Record<string, string>)[spec.name];
     if (this.shouts) this.shout.addChild(
-      new Graphics().roundRect(-124, -22, 248, 44, 20).fill('#ffffff').stroke({ color: INK, width: 4 }),
-      new Label({ size: 19, weight: 900, color: '#d33a52' }).set(this.shouts, 0, 1, 228),
+      new Graphics().roundRect(-130, -22, 260, 44, 20).fill('#ffffff').stroke({ color: INK, width: 4 }),
+      new Label({ size: 19, weight: 900, color: '#d33a52' }).set(this.shouts, 0, 1, 240),
     );
     this.headFx.addChild(this.dozing, this.bang, this.shout);
     this.root.addChild(this.aura, this.radius, this.asleep, this.awake, this.headFx);

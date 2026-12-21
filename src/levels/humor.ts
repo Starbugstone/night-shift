@@ -1,8 +1,8 @@
 // Joke selection. The lines themselves live in src/i18n (en.ts is the source); the exported
 // tables below are the English ones, kept for tests and tools. DOM-free so selection is testable.
-import type { AbductResult, FlightResult, RoomId } from '../contracts';
+import type { AbductFailReason, AbductResult, FlightResult, RoomId } from '../contracts';
 import { en } from '../i18n/en';
-import { fmt, gt, isSingular, plural, tr } from '../i18n';
+import { byId, fmt, gt, isSingular, plural, tr } from '../i18n';
 import type { LevelId, SaveData } from './save'; // v4 story
 import { LEVELS } from './levels'; // v0.2 copy
 // v4 items & recap humour
@@ -225,10 +225,20 @@ export const ABDUCT_FAIL_LINES: Record<string, readonly string[]> = en.humor.abd
 /** Gary-specific fail lines (L3 running joke): his own tripwires. */
 export const GARY_FAIL_LINES: readonly string[] = en.humor.garyFail;
 
+/** Keep the same wake caption on the brief room alert and the card that waits for a tap. */
+export function abductWakeCaption(reason: AbductFailReason | undefined, by: string | undefined, source?: string): string {
+  if (reason === 'sleeper' && by) return byId(t => t.abduct.sleeperCaptions, by) ?? '';
+  return reason === 'woke' && source ? gt(source) : '';
+}
+
 export function abductFailLine(reason: string | undefined, by: string | undefined, roomId: string, seed: number): string {
   const h = tr().humor;
   // `by` is an id from the room data (its English name): shown in the current language
   const name = by && by.length > 0 ? gt(by) : reason === 'alarm' ? h.failAlarm : reason === 'sleeper' ? h.failSleeper : h.failSpecimen;
+  if (by && (reason === 'woke' || reason === 'sleeper') && Object.hasOwn(h.wakeReplies, by)) {
+    const replies = h.wakeReplies[by as keyof typeof h.wakeReplies];
+    return fmt(pick(replies, seed), { by: name });
+  }
   const gary = roomId.startsWith('gary') && reason === 'alarm';
   const fails = h.abductFail as Record<string, readonly string[]>;
   const list = gary ? h.garyFail : fails[reason ?? 'aborted'] ?? fails.aborted!;

@@ -1,10 +1,11 @@
 // After a failed (or abandoned) abduction, on every level (docs/ENGINE-MERGE.md G1): one big "Retry" and a way out.
 import { Container, Graphics } from 'pixi.js';
 import { apeFallback } from '../abduct/monolith-art';
+import { ROOMS } from '../abduct/rooms';
 import type { Scene } from '../contracts';
 import { VIEW_W } from '../contracts';
 import type { Shell } from '../core/shell';
-import { abductFailLine } from '../levels/humor';
+import { abductFailLine, abductWakeCaption } from '../levels/humor';
 import { endsAtSunrise, type ChoiceRecord } from '../levels/run';
 import { shiftTargets } from '../levels/levels';
 import { easeOutBack } from '../core/fx';
@@ -40,6 +41,7 @@ export class DeepChoiceScene implements Scene {
   readonly line: string;
   readonly title: string;
   readonly building: string;
+  readonly wakeCaption: string;
   readonly status: string;
   /** v0.2 presentation: the deadline is sunrise, so the retry bar ends in a sun (else a bolt). */
   readonly sunIcon: boolean;
@@ -59,6 +61,7 @@ export class DeepChoiceScene implements Scene {
     const reason = f.reason ?? 'aborted';
     const d = tr().deepChoice;
     this.title = (d.titles as Record<string, string>)[reason] ?? d.failed;
+    this.wakeCaption = abductWakeCaption(f.reason, f.by, ROOMS[f.roomId].interior?.caption);
     this.line = abductFailLine(f.reason, f.by, f.roomId, rotation++ + run.failedAbductions);
     const tg = shiftTargets(run.level)[f.target]!;
     this.building = fmt(d.building, { name: gt(tg.short), route: tr().routes[f.roomId].route });
@@ -123,7 +126,7 @@ class DeepChoiceView implements SceneView {
   constructor(private readonly s: DeepChoiceScene) {
     this.sun = s.sunIcon ? new SunIcon(9, 12, 16) : null;
     this.title = new Label({ size: s.title.length > 13 ? 42 : 50, color: C.red, weight: 900, outline: C.ink });
-    this.title.set(s.title, VIEW_W / 2, 120, VIEW_W - 60);
+    this.title.set(s.title, VIEW_W / 2, s.wakeCaption ? 76 : 120, VIEW_W - 60);
     this.title.rotation = -0.05;
     this.titleSqueeze = this.title.scale.x;
     this.portrait = new VrellPortrait(s.shell.assets, 116, 290, 112, true);
@@ -132,10 +135,16 @@ class DeepChoiceView implements SceneView {
     this.buttons = [s.retry, s.back, s.quit, s.options].map((button) => new ButtonView(button));
     this.root.addChild(
       this.sky, this.title,
-      new Label({ size: 18, color: C.muted, weight: 800 }).set(s.building, VIEW_W / 2, 178, VIEW_W - 60),
+      new Label({ size: 18, color: C.muted, weight: 800 }).set(s.building, VIEW_W / 2, s.wakeCaption ? 128 : 178, VIEW_W - 60),
       highlightedPanel(new Graphics(), 40, 210, VIEW_W - 80, 290, { fill: C.panel }),
       this.portrait.root, line,
     );
+    if (s.wakeCaption) {
+      const caption = new Paragraph({ size: 17, color: C.text, weight: 600, lineHeight: 21, align: 'center' });
+      const h = caption.setBlock(s.wakeCaption, 36, 0, VIEW_W - 72);
+      caption.y = 172 - h / 2;
+      this.root.addChild(caption);
+    }
     this.failedFace = this.buildShiftStrip();
     this.root.addChild(this.alarm, ...this.buttons);
   }

@@ -1,6 +1,6 @@
 import { en } from '../../i18n/en';
 import { building, type Building, type Checkpoint, type InteriorRoom, type Opening, type Sleeper } from './interior';
-import { BED_POSE, prop, shelfProp, sprite, type Area, type Human, type Room, type Sprite } from './layout';
+import { BED_POSE, prop, shelfProp, sprite, type Area, type Room, type Sprite } from './layout';
 import type { Pose } from '../ragdoll';
 
 export function roomArt(key: string, x: number, y: number): Sprite {
@@ -15,8 +15,17 @@ export function birchSection(name: string, backdrop: string, area: Area, support
   return { ...area, name, backdrop: 'room/bg_birch_' + backdrop, supports, decor, furniture: [], mounts: [] };
 }
 
+const voices = {
+  mabel: { caption: "The whole street can hear her kneading now.",
+    mumbles: [en.birch.mabelMumble, "No paws in the pastry, Crumb…", "One croissant short of a full moon…"] },
+  nora: { caption: "Nora’s changed the locks. Even ours.",
+    mumbles: [en.birch.noraMumble, "The spare’s under the other mat…", "I’ve counted the teaspoons twice…"] },
+  len: { caption: "Len’s found the squeak. It’s you.",
+    mumbles: [en.birch.lenMumble, "I’ll give it back on Monday…", "It had two wheels when I parked it…"] },
+};
+
 export function birchRoom(
-  home: Building, human: Human, pose: Pose, room: keyof typeof en.routes, mumble: string, exit: Sprite, exitZone: Area,
+  home: Building, human: keyof typeof voices, pose: Pose, room: keyof typeof en.routes, exit: Sprite, exitZone: Area,
   checkpoints: Checkpoint[], name: string, itemKey: string, x: number, bottom: number, roofExit = false,
 ): Room {
   const item = roomArt(itemKey, 0, 0);
@@ -29,7 +38,7 @@ export function birchRoom(
     ...(human === 'mabel' ? { spawnLookAhead: 94 } : {}),
     item: { name, sprite: item },
     furniture: home.rooms.flatMap(section => section.supports), par: 56, route: [],
-    interior: { building: home, checkpoints, caption: route, exitName: route, mumbles: [mumble] },
+    interior: { building: home, checkpoints, exitName: route, ...voices[human] },
   };
 }
 
@@ -68,13 +77,13 @@ const ventOpening: Opening = { axis: 'horizontal', at: 0, from: 461, to: 706, tr
 
 export const BAKERY_ROOMS = {
   mabel_stockroom: birchRoom(
-    building([stockroom], [stockOpening], [], [crumb]), 'mabel', pose, 'mabel_stockroom', en.birch.mabelMumble,
+    building([stockroom], [stockOpening], [], [crumb]), 'mabel', pose, 'mabel_stockroom',
     stockExit, { x: 690, y: 346, w: 85, h: 155 },
     [{ x: 163, y: 398 }, { x: 280, y: 365 }, { x: 501, y: 378 }, { x: 727, y: 405 }],
     'sourdough starter', 'sourdough_starter', 326, 435,
   ),
   mabel_vent: birchRoom(
-    building([ventBay], [ventOpening], [], [crumb]), 'mabel', pose, 'mabel_vent', en.birch.mabelMumble,
+    building([ventBay], [ventOpening], [], [crumb]), 'mabel', pose, 'mabel_vent',
     ventExit, { x: 475, y: 24, w: 216, h: 68 },
     [{ x: 174, y: 475 }, { x: 300, y: 502 }, { x: 638, y: 503, speed: 33 }, { x: 625, y: 206 }, { x: 625, y: 65 }],
     'kitchen timer', 'kitchen_timer', 691, 642, true,

@@ -1532,8 +1532,8 @@ const STAT_VAL_MISS = { size: 15, color: 'rgba(169,162,214,0.55)', weight: 700 }
 const PROBE_STAMP_TXT = { size: 15.5, color: '#ff7086', weight: 900 } as const;
 const PROBE_TAG_RED = { size: 12.5, color: '#fff6ec', weight: 900 } as const;
 const PROBE_TAG_MINT = { size: 12, color: C.mint, weight: 800 } as const;
-const PROBE_NOTE_RED = { size: 13.5, color: '#ffb3bf', align: 'left', italic: true, weight: 600 } as const;
-const PROBE_NOTE_MINT = { size: 13.5, color: '#b7f5de', align: 'left', italic: true, weight: 600 } as const;
+const PROBE_NOTE_RED = { size: 15, lineHeight: 19, color: '#ffb3bf', align: 'left', italic: true, weight: 600 } as const;
+const PROBE_NOTE_MINT = { ...PROBE_NOTE_RED, color: '#b7f5de' } as const;
 const NAV_COUNTER = { size: 15, color: C.muted, weight: 800 } as const;
 const NAV_CHEVRON = { size: 34, color: C.mint, weight: 900 } as const;
 /** Centre of the free corner right of the 220-wide Close button (card-local x 348..476). */
@@ -1600,7 +1600,7 @@ class DetailModalView {
   private readonly probeBadgeLabel = new Label(PROBE_TAG_RED);
   private readonly abductedBadgeBg = new Shape();
   private readonly abductedBadgeLabel = new Label(ABDUCTED_PILL_TXT);
-  private readonly probeNoteLabel = new Label(PROBE_NOTE_RED);
+  private readonly probeNoteLabel = new Paragraph(PROBE_NOTE_RED);
   private readonly row1Key = new Label(PROV_KEY);
   private readonly row1Val = new Label(PROV_VAL);
   private readonly row2Key = new Label(PROV_KEY);
@@ -1996,13 +1996,15 @@ class DetailModalView {
     const badgeText = found
       ? fmt(specStr.exhibitNo, { num: String(slot.index).padStart(2, '0') })
       : specStr.unfiledBadge;
-    const bw = found ? 148 : 162;
+    const badgeStyle = found ? TAG_BADGE_FOUND : TAG_BADGE_MISS;
+    const bw = Math.ceil(measure(badgeText, badgeStyle.size, badgeStyle.weight)) + 24;
+    const locW = MODAL_W - bw - 60;
     this.badgeBg.draw(keyOf(Number(found), bw, 2), (g) => {
       if (found) roundRect(g, 24, 18, bw, 28, 14).fill(C.mint).stroke({ color: C.ink, width: 2 });
       else roundRect(g, 24, 18, bw, 28, 14).fill('rgba(255,179,71,0.16)').stroke({ color: C.amber, width: 1.8 });
     });
-    this.badgeLabel.restyle(found ? TAG_BADGE_FOUND : TAG_BADGE_MISS).set(badgeText, 24 + bw / 2, 33, bw - 12);
-    this.locLabel.set(`${copy.tag} · ${copy.location}`, MODAL_W - 24, 33, MODAL_W - bw - 60);
+    this.badgeLabel.restyle(badgeStyle).set(badgeText, 24 + bw / 2, 33, bw - 12);
+    this.locLabel.set(levelLine(copy, TAG_LOC, locW), MODAL_W - 24, 33, locW);
 
     // Showcase portrait: animated SpecimenFigure when collected, still silhouette when uncollected
     this.stageGlow.place(MODAL_W / 2, 118, 88, 56, found ? 0.28 : 0.06);
@@ -2031,7 +2033,7 @@ class DetailModalView {
     }
 
     // Name & 3-cell vital stats strip
-    this.titleLabel.set(found ? info.name : UNKNOWN_TAG, MODAL_W / 2, 203, MODAL_W - 48);
+    this.titleLabel.set(found ? info.name : UNKNOWN_TAG, MODAL_W / 2, 203, MODAL_W - 32);
 
     const dash = tr().common.dash;
     const valLook = found ? STAT_VAL : STAT_VAL_MISS;
@@ -2101,10 +2103,14 @@ class DetailModalView {
     // Dynamic modal height so both addenda + dossier box fit cleanly with zero clip or overlap
     const divY = detail.addenda.length > 0 ? cursorY + 11 : Math.max(384, cursorY + 12);
     const provY = divY + 10;
-    const provH = 136;
+    const noteH = found && entry
+      ? this.probeNoteLabel.restyle(detail.probed ? PROBE_NOTE_RED : PROBE_NOTE_MINT).setBlock(detail.probeNote, 38, provY + 40, MODAL_W - 76)
+      : 0;
+    const provH = 136 + Math.max(0, noteH - PROBE_NOTE_RED.lineHeight);
+    const dividerY = provY + provH - 68;
     const modalH = Math.max(MODAL_H, provY + provH + 90);
     this.applyModalHeight(modalH);
-    this.drawModalChrome(found, 'specimen', divY, provY, provH, found && entry !== null ? provY + 68 : 0);
+    this.drawModalChrome(found, 'specimen', divY, provY, provH, found && entry !== null ? dividerY : 0);
 
     // Probe status + abduction count + intake provenance rows
     const leftX = 40;
@@ -2143,14 +2149,10 @@ class DetailModalView {
       });
       this.abductedBadgeLabel.set(abText, abX + abW / 2, pillY + 12.5, abW - 14);
 
-      this.probeNoteLabel
-        .restyle(probed ? PROBE_NOTE_RED : PROBE_NOTE_MINT)
-        .set(detail.probeNote, 38, provY + 50, MODAL_W - 76);
-
-      this.row1Key.set(specStr.capturedVia, leftX, provY + 89, 136);
-      this.row1Val.restyle(PROV_VAL).set(specimenCaptureText(entry), rightX, provY + 89, 250);
-      this.row2Key.set(specStr.firstLogged, leftX, provY + 117, 136);
-      this.row2Val.restyle(PROV_VAL).set(fmt(strings.reportNo, { n: entry.first + 1 }), rightX, provY + 117, 250);
+      this.row1Key.set(specStr.capturedVia, leftX, dividerY + 21, 136);
+      this.row1Val.restyle(PROV_VAL).set(specimenCaptureText(entry), rightX, dividerY + 21, 250);
+      this.row2Key.set(specStr.firstLogged, leftX, dividerY + 49, 136);
+      this.row2Val.restyle(PROV_VAL).set(fmt(strings.reportNo, { n: entry.first + 1 }), rightX, dividerY + 49, 250);
     } else {
       this.probeBadgeBg.visible = false;
       this.probeBadgeLabel.visible = false;
@@ -2159,8 +2161,9 @@ class DetailModalView {
       this.probeNoteLabel.visible = false;
       this.row1Key.set(strings.statusLabel, leftX, provY + 44, 120);
       this.row1Val.restyle(PROV_VAL_WARN).set(specimenUnfiledStatus(locked), rightX, provY + 44, 286);
-      this.row2Key.set(specStr.workOrderLabel, leftX, provY + 92, 120);
-      this.row2Val.restyle(PROV_VAL).set(`${copy.tag} · ${copy.title}`, rightX, provY + 92, 286);
+      // Some work-order titles name the specimen. Keep the clue anonymous until delivery.
+      this.row2Key.set(specStr.workOrderLabel, leftX, provY + 92, 180);
+      this.row2Val.restyle(PROV_VAL).set(copy.tag, rightX, provY + 92, 180);
     }
   }
 

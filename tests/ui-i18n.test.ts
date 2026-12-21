@@ -2,14 +2,17 @@
 // every name the game data shows has a translation, language choice resolves and persists.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ROOMS } from '../src/abduct/rooms';
+import { AbductSimulation, HUMAN_NAMES } from '../src/abduct/simulation';
+import { measure, wrapLines } from '../src/core/gfx/text';
+import { VIEW_W } from '../src/contracts';
+import { readSeconds } from '../src/core/read-time';
 import { en } from '../src/i18n/en';
 import { fmt, getLang, gt, isSingular, langFromLocale, localArt, placeholders, plural, resolveLang, setLang, TABLES, tr } from '../src/i18n';
 import { ART } from '../src/art-manifest';
-import { abductFailLine, deepComment, itemsPhrase, sunriseMemo, vrellComment } from '../src/levels/humor';
-import { LEVELS, isTraining } from '../src/levels/levels';
+import { abductFailLine, abductWakeCaption, deepComment, itemsPhrase, sunriseMemo, vrellComment } from '../src/levels/humor';
+import { LEVELS, isTraining, levelRooms, roomRulesOf } from '../src/levels/levels';
 import { RANKS, UPGRADES } from '../src/levels/progress';
 import { defaultSave, loadSave, validateSave, writeSave, type KeyValueStore } from '../src/levels/save';
-import simulationSource from '../src/abduct/simulation.ts?raw';
 
 /** `keys` is the path into the table (some keys contain dots, e.g. "Mrs. Pruitt"). */
 type Leaf = { keys: readonly (string | number)[]; path: string; value: string };
@@ -118,7 +121,9 @@ describe('string tables', () => {
   });
 
   it('line lists that are picked by index have the same length', () => {
-    expect(TABLES.fr.mumbles.length).toBe(en.mumbles.length);
+    for (const id of Object.keys(en.mumbles) as (keyof typeof en.mumbles)[]) {
+      expect(TABLES.fr.mumbles[id].length).toBe(en.mumbles[id].length);
+    }
     expect(TABLES.fr.ranks.length).toBe(en.ranks.length);
     expect(TABLES.fr.missionConcepts.length).toBe(en.missionConcepts.length);
     expect(TABLES.fr.memo.deepGoals.length).toBe(3);
@@ -206,12 +211,107 @@ describe('game data is covered', () => {
     for (const u of UPGRADES) expect(u.name).toBe(en.shop.upgrades[u.id].name);
   });
 
-  it('the tutorial sleep-talk in the simulation is the English list', () => {
-    const src = simulationSource;
-    const block = src.slice(src.indexOf('const MUMBLES = ['), src.indexOf('] as const;', src.indexOf('const MUMBLES = [')));
-    const lines = [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
-    expect(lines).toEqual(en.mumbles);
-  });
+  for (const lang of ['en', 'fr'] as const) {
+    it(`${lang}: each sleeper has their own sleep talk and wake caption on every route (C36)`, () => {
+      setLang(lang);
+      const owner = new Map<string, string>();
+      const checkLine = (line: string, id: string) => {
+        const key = line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        expect(key, id).not.toBe('');
+        expect(owner.get(key) ?? id, line).toBe(id);
+        owner.set(key, id);
+      };
+      for (const room of Object.values(ROOMS)) {
+        const { human, interior } = room;
+        const pool = interior?.mumbles ?? tr().mumbles[human as keyof typeof en.mumbles];
+        // SpeechBubble leaves 22 px at either edge of the screen and 18 px on each side of the text.
+        for (const source of pool) {
+          const text = gt(source);
+          expect(measure(text, 16, interior ? 650 : 600), text).toBeLessThanOrEqual(VIEW_W - 44 - 36);
+        }
+        let draws = 0;
+        const sim = new AbductSimulation(room, new Set(), { sfx() {} }, () => draws++ % 2 ? 0.99999 : 0);
+        const propLine = sim['propCue']?.line;
+        if (propLine) {
+          expect(pool).toContain(propLine);
+          sim['sleepTalk'](propLine);
+          expect(sim.mumble).toBe(propLine);
+          checkLine(gt(sim.mumble), human);
+          expect(sim.mumbleFor).toBe(readSeconds(gt(propLine)));
+        }
+        const expected = pool.filter(s => s !== propLine).map(s => interior ? gt(s) : s);
+        expect(expected.length, human).toBeGreaterThan(0);
+        for (let cycle = 0; cycle < 2; cycle++) {
+          const seen = new Set<string>();
+          for (let i = 0; i < expected.length; i++) {
+            const last = gt(sim.mumble);
+            sim['sleepTalk']();
+            const shown = gt(sim.mumble);
+            if (expected.length > 1) expect(shown, human).not.toBe(last);
+            expect(seen.has(shown), shown).toBe(false);
+            expect(sim.mumbleFor).toBe(readSeconds(shown));
+            checkLine(shown, human);
+            seen.add(shown);
+          }
+          expect(seen, human).toEqual(new Set(expected));
+        }
+        expect(draws).toBe(expected.length * 2);
+        if (!interior) continue;
+        const caption = gt(interior.caption);
+        expect([gt(interior.exitName), gt(sim.subjectName), ...pool.map(gt)], human).not.toContain(caption);
+        checkLine(caption, human);
+        for (const { name } of interior.building.sleepers) {
+          const { sleeperCaptions, sleeperShouts } = tr().abduct;
+          checkLine(sleeperCaptions[name as keyof typeof sleeperCaptions], name);
+          const shout = sleeperShouts[name as keyof typeof sleeperShouts];
+          checkLine(shout, name);
+          expect(measure(shout, 19, 900), shout).toBeLessThanOrEqual(240);
+        }
+      }
+    });
+
+    it(`${lang}: Vrell has a full retry rotation for every target and light sleeper who can wake (C36)`, () => {
+      setLang(lang);
+      const { wakeReplies } = tr().humor;
+      const actors = new Set<string>();
+      const jokes = new Set<string>();
+      for (const level of LEVELS) {
+        for (const roomId of levelRooms(level)) {
+          const { human, interior } = ROOMS[roomId];
+          expect(abductWakeCaption('alarm', undefined, interior?.caption)).toBe('');
+          expect(abductWakeCaption(undefined, undefined, interior?.caption)).toBe('');
+          const check = (reason: 'woke' | 'sleeper', by: string) => {
+            const caption = abductWakeCaption(reason, by, interior?.caption);
+            const { sleeperCaptions } = tr().abduct;
+            expect(caption, by).toBe(reason === 'woke' ? gt(interior!.caption) : sleeperCaptions[by as keyof typeof sleeperCaptions]);
+            expect(wrapLines(caption, 356, 14, 650).length, caption).toBeLessThanOrEqual(2);
+            expect(wrapLines(caption, 468, 17, 600).length, caption).toBeLessThanOrEqual(2);
+            const pool = wakeReplies[by as keyof typeof wakeReplies];
+            expect(pool, by).toHaveLength(3);
+            if (!actors.has(by)) {
+              actors.add(by);
+              for (const template of pool) {
+                const joke = template.replace('{by}', '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+                expect(jokes.has(joke), template).toBe(false);
+                jokes.add(joke);
+              }
+            }
+            // Both the scene rotation and failedAbductions advance on each retry.
+            const lines = [1, 3, 5].map(seed => abductFailLine(reason, by, roomId, seed));
+            const name = gt(by);
+            expect(new Set(lines), roomId).toEqual(new Set(pool.map(s => fmt(s, { by: name }))));
+            for (const line of lines) {
+              expect(line, roomId).toContain(name);
+              expect(wrapLines(line, 290, 19, 600, true).length, line).toBeLessThanOrEqual(6);
+            }
+          };
+          if (roomRulesOf(level).wakeFails) check('woke', HUMAN_NAMES[human]);
+          for (const { name } of interior?.building.sleepers ?? []) check('sleeper', name);
+        }
+      }
+      expect(actors).toEqual(new Set(Object.keys(wakeReplies)));
+    });
+  }
 });
 
 describe('lookups', () => {
@@ -229,7 +329,7 @@ describe('lookups', () => {
   it('data strings show in the current language and fall back to their source', () => {
     setLang('fr');
     expect(gt('Grandfather clock')).toBe('Horloge comtoise');
-    expect(gt('Five more minutes…')).toBe(TABLES.fr.mumbles[0]);
+    expect(gt(en.birch.mabelMumble)).toBe(TABLES.fr.birch.mabelMumble);
     expect(gt('Not in any table')).toBe('Not in any table');
     setLang('en');
     expect(gt('Grandfather clock')).toBe('Grandfather clock');

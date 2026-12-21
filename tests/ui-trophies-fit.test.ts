@@ -14,7 +14,7 @@ import { LEVELS } from '../src/levels/levels';
 import { defaultSave, type LevelId, type SaveData } from '../src/levels/save';
 import { probedSummaryText, TROPHY_FIT_FLOOR, TROPHY_SHELF_LABEL, TrophiesScene } from '../src/ui/trophies';
 import trophiesSource from '../src/ui/trophies.ts?raw';
-import { buildShelfState, buildSpecimenShelfState, previewSave } from '../src/ui/trophy-data';
+import { buildShelfState, buildSpecimenShelfState, previewSave, specimenDetailState, specimenUnfiledText } from '../src/ui/trophy-data';
 import { SIM_BUDGET } from './budget';
 
 afterEach(() => setLang('en'));
@@ -88,6 +88,44 @@ describe('trophy shelves: no caption or header squeezed below the floor (C30)', 
     }, SIM_BUDGET);
   }
 });
+
+// C36: verify the rendered text too. A single-line Label used to fit by shrinking the French note to 67%.
+function visibleText(root: Container, text: string): Label | undefined {
+  if (!root.visible) return;
+  if (root instanceof Label && root.text.replace(/\s+/gu, ' ') === text) return root;
+  for (const child of root.children) {
+    const hit = visibleText(child as Container, text);
+    if (hit) return hit;
+  }
+}
+
+for (const lang of LANGS) {
+  it(`${lang}: every open dossier wraps its clue and every probe tier at full size (C36)`, () => {
+    setLang(lang);
+    for (const probes of [null, 0, 1, 4]) {
+      const save = clearedThrough(LEVELS.length - 1);
+      if (probes !== null) {
+        for (const { slot } of buildSpecimenShelfState(save).slots) {
+          save.specimens[slot.id] = { first: 0, count: 10, probes, probed: probes > 0 };
+        }
+      }
+      const scene = new TrophiesScene(shell(save), 'workorders', { preview: false, room: 'specimens' });
+      void scene.view;
+      for (const item of scene.specimenShelf.slots) {
+        const { slot } = item;
+        const expected = item.found ? specimenDetailState(item).probeNote : specimenUnfiledText(slot, false);
+        expect(scene.debug.selectSpecimen(slot.id)).toBe(true);
+        scene.update(1);
+        scene.render();
+        const label = visibleText(scene.view, expected.replace(/\s+/gu, ' '));
+        const where = `${lang} ${slot.id} probes=${probes}`;
+        expect(label?.scale.x, where).toBe(1);
+        expect(label!.text.split('\n').length, where).toBeLessThanOrEqual(item.found ? 2 : 4);
+      }
+      scene.dispose();
+    }
+  });
+}
 
 // council R9 (Neon P3): the Specimen Archive read « 1 sondés · 3 en attente »
 describe('the Specimen Archive summary agrees with its count', () => {

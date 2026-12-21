@@ -114,7 +114,7 @@ const SUBJECTS = {
     pose: { ...CHAIR_POSE, neckX: 118, neckY: 502 },
     // v4 items: at the far end of the desk, by the flag stand
     item: { sprite: art('coffee_mug_civic', 425, 544), name: 'municipal mug' },
-    caption: 'You’ve been added to next Tuesday’s agenda.',
+    caption: "The council has voted to ban your saucer.",
     mumbles: ['I hereby declare it bedtime.', 'Motion to table the blanket.', 'The potholes are polling well.', 'My pillow has diplomatic immunity.', 'July 4th speech first. Then upload the virus.'],
   },
 } satisfies Record<string, { pose: Pose; item: Room['item']; caption: string; mumbles: readonly string[] }>;

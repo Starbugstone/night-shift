@@ -8,7 +8,7 @@ import { GLOW, Glow, glowTexture } from '../../core/gfx/glow';
 import { ParticleView } from '../../core/gfx/particles';
 import type { SceneView } from '../../core/gfx/scene';
 import { Shape, keyOf, panelPath } from '../../core/gfx/shapes';
-import { Label, measure } from '../../core/gfx/text';
+import { Label, measure, wrapLines } from '../../core/gfx/text';
 import { tr } from '../../i18n';
 import { readSeconds } from '../../core/read-time';
 import type { DeepMap, PropKind } from '../../levels/types';
@@ -28,7 +28,7 @@ import { DETECTOR_TELLS, EntryLabels, EntryRingView, RING_CLEAR, ROUTE_PILLS, Sa
 import { DeepFlightHud } from './deep-hud';
 import { DriveInScenery } from './invasion1953';
 import { HazardViews } from './hazards';
-import { lineObstacles, linePieces } from './clear-of';
+import { lineObstacles, linePieces, type Box } from './clear-of';
 import { CRANE_TAIL, type SolidLine } from '../hazards';
 import { FLIGHT_BUBBLES, FlightTintView, abovePlayer, tick } from './overlays';
 import { ProgressArc, RED, dashedArc } from './tells';
@@ -61,7 +61,7 @@ const PLAIN_GROUND: Partial<Record<DeepMap['theme'], { key: string; base: string
   town: { key: 'flight/ground_town', base: '#2b2c4a', dots: '#33355a', grass: false },
 };
 const COLLECTED = { size: 14, color: C.mint, weight: 900 } as const;
-const MISSED = { size: 15, color: C.paperInk, weight: 800, italic: true } as const;
+const MISSED = { size: 15, color: C.paperInk, weight: 800, italic: true, lineHeight: 18 } as const;
 const CHECKPOINT = { size: 15, color: C.mint, weight: 900 } as const;
 const FUSE_R = FLIGHT_HUD.saucer / 2 + 21;
 
@@ -70,6 +70,26 @@ type Target = DeepMap['targets'][number];
 
 /** Seconds a cleared house rests between its left-behind quips. */
 const QUIP_PAUSE = 4.5;
+const QUIP_WIDTH = 250;
+
+/** Split a longer reaction close to the middle, favouring the pause before the punchline. */
+function reactionLines(words: string): string[] {
+  const { size, weight, italic } = MISSED;
+  const max = QUIP_WIDTH - 20;
+  let rows = wrapLines(words, max, size, weight, italic);
+  if (rows.length !== 2) return rows;
+  let best = Infinity;
+  for (let i = words.indexOf(' '); i >= 0; i = words.indexOf(' ', i + 1)) {
+    const first = words.slice(0, i), second = words.slice(i + 1);
+    const w = Math.max(measure(first, size, weight, italic), measure(second, size, weight, italic));
+    const score = w - (/[.?!…]$/.test(first) ? size : 0);
+    if (w <= max && score < best) {
+      rows = [first, second];
+      best = score;
+    }
+  }
+  return rows;
+}
 
 class DeepTargetView {
   readonly root = new Container();
@@ -82,6 +102,7 @@ class DeepTargetView {
   /** How long each quip stays up (long enough to read it), and one full turn of quips and pauses. */
   private readonly quipFor: number[] = [];
   private readonly quipCycle: number;
+  private firstVisibleAt?: number;
   private readonly y: number;
 
   constructor(assets: Assets, private readonly d: Target) {
@@ -96,11 +117,14 @@ class DeepTargetView {
     this.y = this.missed.y;
     const lines = (tr().flight.missed as Record<string, readonly string[]>)[d.short] ?? [];
     for (const words of lines) {
-      const w = Math.min(250, measure(words, 15, 800, true) + 28);
+      // Grow upwards so the pointer stays on the building. Keep the whole joke on one timer.
+      const rows = reactionLines(words);
+      const w = Math.min(QUIP_WIDTH, Math.max(...rows.map(row => measure(row, MISSED.size, MISSED.weight, MISSED.italic))) + 28);
+      const extra = (rows.length - 1) * MISSED.lineHeight;
       const quip = new Container();
-      quip.addChild(panelPath(new Graphics(), -w / 2, -17, w, 34,
+      quip.addChild(panelPath(new Graphics(), -w / 2, -17 - extra, w, 34 + extra,
         { fill: C.paper, r: 17, lineW: 2.5, shadow: 3 }).poly([-8, 16, 0, 28, 8, 16]).fill(C.paper),
-        new Label(MISSED).set(words, 0, 1, w - 20));
+        new Label(MISSED).set(rows.join('\n'), 0, 1 - extra / 2));
       this.quips.push(quip);
       this.quipFor.push(readSeconds(words));
       this.missed.addChild(quip);
@@ -110,17 +134,20 @@ class DeepTargetView {
     this.bubble.addChild(this.collected, this.missed);
   }
 
-  sync(cam: CameraView, done: boolean, i: number, t: number, rm: boolean): void {
+  sync(cam: CameraView, i: number, scene: DeepFlightScene, hud: readonly Box[]): void {
     const b = this.d.building;
     this.root.visible = this.bubble.visible = cam.sees(b.x, b.y, 300);
     if (!this.root.visible) return;
+    const done = scene.sim.delivered[i]!;
+    const { time: t, reducedMotion: rm } = scene.ctx;
     this.building.sync(done, t + i / 3, rm);
     this.collected.visible = done;
     // the quip comes and goes on a cycle: fade it out with alpha (a visible flip rebuilds the render group)
-    this.missed.visible = done && this.quips.length > 0;
+    this.missed.visible = done && this.quips.length > 0 && scene.deliverT <= 0 && scene.bannerT <= 0;
     if (!this.missed.visible) return;
-    // each quip stays up for its reading time, then the house rests QUIP_PAUSE; houses start out of step
-    let u = (t + i * 3.4) % this.quipCycle;
+    // Let the new household start a full line after the delivery banner. Older houses stay out of step.
+    const age = i === scene.deliveredIdx ? t - (this.firstVisibleAt ??= t) : t + i * 3.4;
+    let u = age % this.quipCycle;
     let line = -1;
     let k = 0;
     for (let q = 0; q < this.quipFor.length; q++) {
@@ -138,7 +165,18 @@ class DeepTargetView {
       return;
     }
     this.missed.alpha = Math.min(1, k * 8, (1 - k) * 6);
-    this.missed.y = this.y - (rm ? 0 : Math.sin(k * Math.PI) * 6);
+    // At the north edge the camera cannot pan up to reveal a line behind the target chips.
+    // Make room for both rows below the HUD, then fade as the pointer reaches the collected pill.
+    const zoom = cam.world.scale.x;
+    const x = cam.screenX(b.x), half = QUIP_WIDTH / 2 * zoom;
+    let top = 0;
+    for (let j = 0; j < hud.length; j++) {
+      const box = hud[j]!;
+      if (x + half > box.x && x - half < box.x + box.w) top = Math.max(top, box.y + box.h);
+    }
+    const minY = (top + 6 - cam.world.y) / zoom + 17 + MISSED.lineHeight;
+    this.missed.y = Math.max(minY, this.y - (rm ? 0 : Math.sin(k * Math.PI) * 6));
+    this.missed.alpha *= clamp((b.y - this.missed.y - 48) / 12, 0, 1);
     for (let q = 0; q < this.quips.length; q++) this.quips[q]!.visible = q === line;
   }
 }
@@ -523,7 +561,7 @@ export class DeepFlightView implements SceneView {
     this.crestValley?.sync(cam, t, rm);
     this.pickupToast?.sync(s.collectibleToastT, rm);
     this.shadows.sync(cam, dawn, saucer.x, saucer.y, t, rm);
-    for (let i = 0; i < this.targets.length; i++) this.targets[i]!.sync(cam, sim.delivered[i]!, i, t, rm);
+    for (let i = 0; i < this.targets.length; i++) this.targets[i]!.sync(cam, i, s, this.hud.avoid);
     this.checkpoint.sync(s, cam, t, rm);
     for (const l of this.lights) {
       l.visible = cam.sees(l.x, l.y, 120);

@@ -1,11 +1,13 @@
 // English strings: the source of truth. `fr.ts` must have every key (TypeScript checks it).
 // Sections are by screen / system; add yours at the end of the section it belongs to.
 // Placeholders are `{name}` (fill with `fmt`), plurals are `{ one, other }` (pick with `plural`).
+import type { Human } from '../abduct/rooms/layout';
 import type { RoomId, UpgradeId } from '../contracts';
 import type { CommentKey, DeepZibEvent, ZibEvent } from '../levels/humor';
 import { RELEASE_LABEL } from '../core/version'; // v0.2 release hygiene
 
 type Lines = readonly string[];
+type SpecimenNotes = { clue: string; pending: string; once: string; again: string };
 type Plural = { one: string; other: string };
 
 const routes = {
@@ -998,10 +1000,13 @@ export const en = {
     spinCity: 'SPIN CITY',
     /** A delivered specimen is missed, eventually (by short name). */
     missed: {
+      // v4 Birch Lane — reactions at the building after a delivery
+      Nora: ["Nora? Her keys are here.", "Her list ends at ‘lock up’."],
+      Len: ["Len? I need my drill back.", "His shed’s open! Get the tools back!"],
       // v4 L9 1955
-      Doc: ["Doc? The cable's dangling. Where's Doc?!", "Who's supposed to plug in the lightning now?"],
-      Buff: ["Buff? Did somebody knock him out AGAIN?", "His booth's empty! Check the manure truck!"],
-      Marvin: ["Marvin? Who's taking the guitar solo?!", "The trunk's empty. Did the band leave without him?"],
+      Doc: ["Doc? The cable’s dangling!", "Who’s plugging in the lightning?"],
+      Buff: ["Who knocked Buff out AGAIN?", "Empty booth. Check the manure truck."],
+      Marvin: ["Marvin? Who’s taking the solo?", "The trunk’s empty. Did the band leave him?"],
       Dave: ['Dave? DAVE?', 'He sleepwalks. It is fine.', 'Did the Hendersons take Dave?'],
       Barb: ['Coach? ...Coach?', 'Biscuit, where’s Barb?'],
       Gary: ['HQ, come in. HQ?', 'Watch log: Gary has left the chair.'],
@@ -1013,17 +1018,29 @@ export const en = {
       Pete: ['Pete? Who is minding the lamp?', 'The kettle is on, where is Pete?'],
       Sal: ['Sal? The ledger says one missing.', 'Kipper, where’s Sal?'],
       // L6 clinic code
-      Hank: ['Now serving… 347? Anyone?', 'Hank’s ticket says 347. Where’s Hank?'],
+      Hank: ["Now serving… 347? Anyone?", "Hank? You can eat now!"],
       Osei: ['Paging Dr. Osei. Still paging.', 'Her pager is buzzing by itself.'],
       Pemberton: ['Bay 3 is empty. He left four stars.', 'Mr. Pemberton? Did he float out?'],
       // L7 cruise code
       // v4 L8
-      Flint: ["Flint? Who's going to show us how to hold the bone now?"],
-      Reed: ["Reed? Who's pounding the big dramatic drums now?"],
-      Echo: ["The clerk is missing."],
+      Flint: ["Flint? Who’ll show us the bone trick?", "His bone’s still spinning up there."],
+      Reed: ["Reed? Who’s on drums now?", "The valley’s lost the beat."],
+      Echo: ["Echo? Who’s stamping the rocks?", "Who signed her exit permit?"],
       Captain: ['Bridge to Captain? Anyone?', 'The ship is steering itself. Act calm.'],
       Marco: ['Chef? The soufflé is asking for you.', 'The dessert trolley is unsupervised.'],
       Greg: ['Anyone seen Greg? His towels are here.', 'Lounger 14 is free! Greg is gone!'],
+      // v4 1122
+      Rodney: ["Squire? Where’s your knight?", "He ran away. Upwards this time."],
+      "Black Knight": ["Who’s guarding the bridge?", "The bridge is clear! Run!"],
+      Tom: ["Tom? The fire’s gone out.", "Has anyone checked the rabbit?"],
+      // v4 1953
+      Clive: ["Clive? His notes just stop.", "The meteor’s gone quiet. So has Clive."],
+      Sylvie: ["Sylvie? She never misses the ending.", "The reel’s run out. Who’s up there?"],
+      Matt: ["Pastor? Who’s leading the hymn?", "The pulpit’s empty. Is this a sign?"],
+      // v4 2199
+      Artie: ["Artie’s gone. So’s the dressing gown.", "The bulldozers are here. Where’s Artie?"],
+      Penny: ["Penny finally got a lift!", "She left her guide. That’s not like her."],
+      Moe: ["Who turned off the sighing?", "Moe’s desk is free. Nobody wants it."],
     } satisfies Record<string, Lines>,
     /** The "Exhibit A" photo on the SPOTTED! card. */
     photo: {
@@ -1105,9 +1122,10 @@ export const en = {
     alarmTripped: 'ALARM TRIPPED',
     sleeperWoke: 'LIGHT SLEEPER WOKE',
     specimenWoke: 'SPECIMEN WOKE',
-    defaultCaption: 'Unscheduled human feedback received.',
+    defaultCaption: 'So much for the element of surprise.',
     /** By sleeper name. */
     sleeperCaptions: {
+      Crumb: "The cat’s opened the bakery. Fish pies only.",
       Brenda: 'Brenda was promised one night off.',
       Biscuit: 'The dog would like a word with the management.',
       Tiny: 'Your names are officially off the guest list.',
@@ -1125,6 +1143,7 @@ export const en = {
       Chaperone: 'The prom chaperone spotted you and demanded to see a hall pass.',
     } satisfies Record<string, string>,
     sleeperShouts: {
+      Crumb: "MEOW! FISH PIES!",
       Brenda: 'DAVE?! Who is THAT?',
       Biscuit: 'WOOF! WOOF! WOOF!',
       Tiny: 'NOT ON THE LIST!',
@@ -1138,8 +1157,8 @@ export const en = {
       // v4 L8
       Anchovy: 'MEOW! ALL HANDS!',
       // v4 L9 1955
-      Lyle: 'BUY SOMETHING OR SCRAM!',
-      Chaperone: 'LEAVE ROOM FOR GRAVITY!',
+      Lyle: 'BUY OR SCRAM!',
+      Chaperone: 'FEET ON THE FLOOR!',
     } satisfies Record<string, string>,
     noSleeping: 'NO SLEEPING',
     onDuty: 'ON DUTY',
@@ -1264,6 +1283,220 @@ export const en = {
       ],
       aborted: ['Abduction abandoned. I have been notified. I am always notified.', 'You walked away. The specimen, blissfully, did not notice.'],
     } satisfies Record<string, Lines>,
+    // v4 specimens: Vrell speaks after the wake caption. Keys are the original failure.by values.
+    wakeReplies: {
+      "Baker Mabel": [
+        "{by} is up. The bakery opens early today. Thanks to you.",
+        "{by} wants you on the morning shift. You’re good at waking people.",
+        "{by} thinks that bang was her oven. I haven’t corrected her.",
+      ],
+      "Nora Finch": [
+        "{by} is making a list. We’re on it twice.",
+        "{by} has noted your number plate. We don’t have one. She drew one.",
+        "{by} has asked us to take our shoes off. We’re hovering.",
+      ],
+      "Len Briggs": [
+        "{by} would like to borrow the beam. I’ve seen his workshop. No.",
+        "{by} has a cheaper way to do this. It involves a bicycle pump.",
+        "{by} wants his ladder back. We’ve never had his ladder.",
+      ],
+      "Dentist Dave": [
+        "{by} wants me to open wide. I regret answering the phone.",
+        "{by} has seen our teeth. We’re going to need a bigger budget.",
+        "{by} says this won’t hurt. He’s already lied to me twice.",
+      ],
+      "Coach Barb": [
+        "{by} has benched you. I’m appealing. Give me a reason.",
+        "{by} blew her whistle. I just ran a lap of my office.",
+        "{by} wants to see that again in slow motion. So do I.",
+      ],
+      "Gary": [
+        "{by} has called the police. They’ve asked him to stop calling.",
+        "{by} is calling an emergency meeting. He’s just seconded his own motion.",
+        "{by} has drawn you from memory. It’s a better likeness than your badge.",
+      ],
+      "Night Guard Nigel": [
+        "{by} has put a price on your head. Half price for children.",
+        "{by} is taking fingerprints. I hope you wore all your gloves.",
+        "{by} has catalogued you. ‘Unidentified. Possibly modern art.’",
+      ],
+      "DJ Kev": [
+        "{by} wants to play that noise again. I’ve said no on your behalf.",
+        "{by} just dedicated the next song to me. It’s called ‘Resign’.",
+        "{by} wants a bigger crowd. Please don’t wake one.",
+      ],
+      "Mayor Whitlock": [
+        "{by} is giving a speech about the noise. It was quieter before.",
+        "{by} wants a public inquiry. I’d settle for a private explanation.",
+        "{by} says he was awake all along. It’s an election year.",
+      ],
+      "Bubbles": [
+        "{by} made three clicks. Lab 4 translated two. I won’t repeat them.",
+        "{by} gave you a mark out of ten. She held up a hoop.",
+        "{by} splashed my desk. From the harbour.",
+      ],
+      "Harbourmaster Pete": [
+        "{by} thinks that was a distress call. I’m beginning to agree.",
+        "{by} has sent a tug. Do try to look less like a wreck.",
+        "{by} is making tea for the rescue party. How many are we?",
+      ],
+      "Sal": [
+        "{by} has billed us for the noise. By the decibel.",
+        "{by} found a discrepancy. We claimed one fish too many. Put it back.",
+        "{by} wants a name for the invoice. I spelled yours very slowly.",
+      ],
+      "Hank": [
+        "{by} thinks it’s his turn. Somebody tell him. Not me.",
+        "{by} brought a folding chair. I admire his faith in you.",
+        "{by} has offered to wait while you practise. He’s good at waiting.",
+      ],
+      "Dr. Osei": [
+        "{by} asked who trained you. I changed the subject.",
+        "{by} took my pulse over the phone. Apparently I need a holiday.",
+        "{by} has a cure for that noise. It involves taking away your keys.",
+      ],
+      "Mr. Pemberton": [
+        "{by} is delighted to see you. Somehow that’s worse.",
+        "{by} apologised for being in your way. I think that was your line.",
+        "{by} wants to do it again. He’s the only one.",
+      ],
+      "Captain Sterling": [
+        "{by} has ordered us to abandon ship. We’re in the air.",
+        "{by} wants to speak to my captain. I’ve put the cat on.",
+        "{by} called that a rough crossing. Put him down gently next time.",
+      ],
+      "Chef Marco": [
+        "{by} says you’ve ruined the soufflé. It was taller than you.",
+        "{by} wants you out of his kitchen. That was the plan.",
+        "{by} gave me a recipe for disaster. Your name’s at the top.",
+      ],
+      "Greg": [
+        "{by} wants a refund. I’ve offered him another ride. Don’t make me regret it.",
+        "{by} says the brochure promised a smooth ride. What brochure?",
+        "{by} wants a room with a view. He can see you. He’s complained.",
+      ],
+      "Echo": [
+        "{by} sent a complaint carved in stone. It went straight through my desk.",
+        "{by} has rejected our excuse. Apparently we used it last year.",
+        "{by} insists we sign the rock. I’ve ordered a chisel.",
+      ],
+      "Doc": [
+        "{by} says he saw this coming in 1985. I had rather less warning.",
+        "{by} is measuring the beam. Leave before he works it out.",
+        "{by} wants to go back and stop you. Form a queue.",
+      ],
+      "Buff Tanner": [
+        "{by} wants to know who’s laughing. For the record, I’ve stopped.",
+        "{by} has challenged you to a fight. I’ve accepted. For you.",
+        "{by} says you dented his hair. He’s getting an estimate.",
+      ],
+      "Marvin Cherry": [
+        "{by} thinks that was your solo. He hopes it was your last.",
+        "{by} found the key you hit. It’s somewhere between two notes.",
+        "{by} has offered us a gig. Do we know anything quiet?",
+      ],
+      "Sir Rodney the Not-Quite-So-Brave": [
+        "{by} ran for it. So he has a head start.",
+        "{by} has sent a challenge. To someone smaller.",
+        "{by} wants a truce. We haven’t started fighting.",
+      ],
+      "The Black Knight": [
+        "{by} says he never slept. The snoring was a war cry.",
+        "{by} has declared victory. Over what, he won’t say.",
+        "{by} demands satisfaction. That makes two of us.",
+      ],
+      "Tom the Enchanter": [
+        "{by} has turned my report into smoke. I’m oddly grateful.",
+        "{by} has offered to help. We’ve had enough explosions.",
+        "{by} predicted a terrible fate. For my eyebrows, specifically.",
+      ],
+      "Clive Forester": [
+        "{by} has a theory about that noise. I have your flight record.",
+        "{by} would like another sample. Kindly avoid proving his point.",
+        "{by} is writing this up. I’ve asked him to change our names.",
+      ],
+      "Sylvie Van Bell": [
+        "{by} has put you on the big screen. I could see that mistake from here.",
+        "{by} would like a happy ending. I’ll settle for a quiet one.",
+        "{by} has called an interval. Go on. Fetch the popcorn.",
+      ],
+      "Pastor Matt Collier": [
+        "{by} forgives you. I’m working on it.",
+        "{by} has started a hymn. The whole street knows the words.",
+        "{by} is looking for a sign. Switch off the headlights.",
+      ],
+      "Artie Duvet": [
+        "{by} asked what’s going on. I promised to tell him when I know.",
+        "{by} thinks it’s a very bad Thursday. He has a point.",
+        "{by} has offered me a cup of tea. Give us a moment.",
+      ],
+      "Penny Thumb": [
+        "{by} has given your driving half a star. She liked the seats.",
+        "{by} is revising her guide. Apparently we need a warning label.",
+        "{by} asked if it’s far. It was closer before you started.",
+      ],
+      "Moe Dread": [
+        "{by} has asked for a quieter planet. I sympathise.",
+        "{by} has filed a complaint about existing. I’ve countersigned it.",
+        "{by} just cheered up. Apparently our day is worse than his.",
+      ],
+      // Named light sleepers
+      "Crumb": [
+        "{by} has seen you. Cats are management. Look busy.",
+        "{by} is sitting on the keys. I’m not authorised to move a cat.",
+        "{by} has left a paw print on your file. That counts as a signature.",
+      ],
+      "Brenda": [
+        "{by} wants Dave back in bed. First sensible suggestion tonight.",
+        "{by} has my number now. I’ve unplugged the phone.",
+        "{by} threw a pillow at us. It was the warning shot.",
+      ],
+      "Biscuit": [
+        "{by} heard ‘fetch’. He’s brought the saucer back.",
+        "{by} won’t let go of our landing gear. Who’s got the lead?",
+        "{by} is waiting for a treat. You’ll have to share your lunch.",
+      ],
+      "Tiny": [
+        "{by} wants to see some ID. Your badge says ‘Earthling’. Really?",
+        "{by} thinks you’re with the band. Can you play anything?",
+        "{by} let the beam in. You have to queue outside.",
+      ],
+      "Barnacle": [
+        "{by} clapped. That wasn’t applause. It was a warning.",
+        "{by} has balanced our saucer on his nose. I’m impressed.",
+        "{by} expects a fish. Check your pockets.",
+      ],
+      "Kipper": [
+        "{by} has walked across my keyboard. Your review now reads ‘gggg’.",
+        "{by} is guarding the fish. I wouldn’t argue.",
+        "{by} has claimed the beam as a scratching post. It’s under warranty.",
+      ],
+      "Gladys": [
+        "{by} has sent us back to reception. They remember you.",
+        "{by} wants a urine sample. I’m putting you in charge.",
+        "{by} just took my blood pressure. I was calmer before you started.",
+      ],
+      "Roland": [
+        "{by} has asked for your permit. I’d like to see it too.",
+        "{by} is inspecting my clipboard. Please stop giving him reasons.",
+        "{by} has brought a second stamp. We’re in trouble.",
+      ],
+      "Lyle": [
+        "{by} has added the damage to my tab. I only ordered coffee.",
+        "{by} says the diner’s closed. He’s still charging for the booth.",
+        "{by} has named a milkshake after you. It comes in pieces.",
+      ],
+      "Chaperone": [
+        "{by} wants to call your parents. What time is it back home?",
+        "{by} says you’re blocking the dance floor. A little more altitude, please.",
+        "{by} wants a dance. I have two left feet.",
+      ],
+      "Anchovy": [
+        "{by} has taken the wheel. I feel safer already.",
+        "{by} has ordered the fish course. For the entire crew. Of cats.",
+        "{by} has found a warm spot on the controls. We’re turning left now.",
+      ],
+    } satisfies Record<string, Lines>,
     garyFail: [
       "{by}. Gary's security system catches its first real intruder. Gary sleeps through it, as tradition demands.",
       "{by}. Gary’s system has caught Gary eleven times and you once. You’re in the record books. Gary’s.",
@@ -1379,23 +1612,42 @@ export const en = {
   },
 
   /** Tutorial sleep-talk (rooms without their own mumbles). */
-  mumbles: [
-    'Five more minutes…',
-    'Not the geese, Linda.',
-    'I’m the captain of the pudding.',
-    'The moon owes me six dollars.',
-    'That’s my emergency lasagna.',
-    'Put the hamster on payroll.',
-    'No, the barn is wearing ME.',
-    'I already folded Tuesday.',
-    'The soup needs a seat belt.',
-    'Tell the mayor I’m a sandwich.',
-    'Where’s my formal slipper?',
-    'I did the taxes in crayon.',
-    'Don’t iron the waffles.',
-    'The cheese knows what it did.',
-    'Sir, this is a pillow.',
-  ],
+  mumbles: {
+    doyle: [
+      "The rooster can wait…",
+      "Don’t let the geese drive.",
+      "The scarecrow needs a day off…",
+      "No, the barn is wearing ME.",
+      "Where’s my formal slipper?",
+      "That’s my side of the haystack.",
+      "Who taught the sheep to count?",
+      "Don’t wake the tractor.",
+      "Tell the bull I’m out.",
+      "The hen wants her egg back.",
+      "Get that cow off the roof.",
+      "My turn to milk the moon…",
+      "Save a seat for the pumpkin.",
+      "Those are my indoor boots.",
+      "No ploughing on Sundays…",
+    ],
+    larry: [
+      "Five more minutes on low…",
+      "That sock came in alone.",
+      "The fitted sheet won again…",
+      "Don’t iron the waffles.",
+      "Sir, that’s a lint trap.",
+      "The duvet’s eaten my shirt!",
+      "One coin for the dream, please.",
+      "The trousers want a refund.",
+      "Tell dryer six I miss her.",
+      "You can’t bleach a rainbow.",
+      "My pillow shrank again…",
+      "Whites, colours, sandwiches…",
+      "Quiet. The towels are nesting.",
+      "Hang me out to dry…",
+      "Save the last spin for me.",
+    ],
+  },
 
   /** Stolen items, by the item's id (its English name in the room data). */
   items: {
@@ -1998,6 +2250,27 @@ export const en = {
    * source text as an id; only drawing goes through `gt()`.
    */
   data: {
+    // v4 specimens: wake captions and sleep talk, keyed by the room data.
+    "The whole street can hear her kneading now.": "The whole street can hear her kneading now.",
+    "Nora’s changed the locks. Even ours.": "Nora’s changed the locks. Even ours.",
+    "Len’s found the squeak. It’s you.": "Len’s found the squeak. It’s you.",
+    "He’s called for his squire. The squire fled first.": "He’s called for his squire. The squire fled first.",
+    "He’s challenging the ceiling to a duel.": "He’s challenging the ceiling to a duel.",
+    "He’s looking for his matches. Run.": "He’s looking for his matches. Run.",
+    "He’s got you under the microscope now.": "He’s got you under the microscope now.",
+    "She wants a second take. With a better pilot.": "She wants a second take. With a better pilot.",
+    "He’s praying for you. Loudly.": "He’s praying for you. Loudly.",
+    "He’s asked the universe for five more minutes.": "He’s asked the universe for five more minutes.",
+    "She’s decided to hitch a lift with someone else.": "She’s decided to hitch a lift with someone else.",
+    "You’ve ruined his favourite part of the day. Standby.": "You’ve ruined his favourite part of the day. Standby.",
+    "No paws in the pastry, Crumb…": "No paws in the pastry, Crumb…",
+    "One croissant short of a full moon…": "One croissant short of a full moon…",
+    "The spare’s under the other mat…": "The spare’s under the other mat…",
+    "I’ve counted the teaspoons twice…": "I’ve counted the teaspoons twice…",
+    "I’ll give it back on Monday…": "I’ll give it back on Monday…",
+    "It had two wheels when I parked it…": "It had two wheels when I parked it…",
+    "Sound the retreat… quietly…": "Sound the retreat… quietly…",
+    "Amen… now who’s snoring in the choir?": "Amen… now who’s snoring in the choir?",
     Mabel: "Mabel",
     Nora: "Nora",
     Len: "Len",
@@ -2136,7 +2409,7 @@ export const en = {
     "Loose kitchen tiles": "Loose kitchen tiles",
     "Stage hatch": "Stage hatch",
     "Loading door": "Loading door",
-    "Chaperone": "Chaperone",
+    "Chaperone": "The chaperone",
     "Café watcher": "Café watcher",
     // v4 openings
     'Edna Pruitt': 'Edna Pruitt',
@@ -2158,7 +2431,7 @@ export const en = {
     "‘Tis but a dent.": "‘Tis but a dent.",
     "Merely a flesh wound.": "Merely a flesh wound.",
     "Fine. We’ll call it a draw.": "Fine. We’ll call it a draw.",
-    "Some call me Tim. The sign painter won’t take it back.": "Some call me Tim. The sign painter won’t take it back.",
+    "Some call me Tim. Blame the sign painter.": "Some call me Tim. Blame the sign painter.",
     "Just a pilot light… stand back… further…": "Just a pilot light… stand back… further…",
     "Rodney": "Rodney",
     "Black Knight": "Black Knight",
@@ -2312,7 +2585,7 @@ export const en = {
     'Gary finally caught something. It was his own abduction.': 'Gary finally caught something. It was his own abduction.',
     'The museum has added you to its Incident Collection.': 'The museum has added you to its Incident Collection.',
     'The beat dropped. So did the performance review.': 'The beat dropped. So did the performance review.',
-    'You’ve been added to next Tuesday’s agenda.': 'You’ve been added to next Tuesday’s agenda.',
+    "The council has voted to ban your saucer.": "The council has voted to ban your saucer.",
     // deep-level sleep-talk
     'Floss the moon, please.': 'Floss the moon, please.',
     'That’s a load-bearing molar.': 'That’s a load-bearing molar.',
@@ -2729,7 +3002,7 @@ export const en = {
       exhibitNo: 'SPECIMEN #{num}',
       unfiledBadge: 'NOT COLLECTED',
       notCollected: 'Not yet collected',
-      notCollectedDetail: "Not yet collected. Deliver this specimen during Work Order #{num} ({location}) to open their Bureau dossier.",
+      notCollectedDetail: "Deliver this specimen on Work Order #{num} to open the file.",
       ageLabel: 'AGE',
       heightLabel: 'HEIGHT',
       weightLabel: 'WEIGHT',
@@ -2737,46 +3010,219 @@ export const en = {
       cardUnprobed: 'UNPROBED',
       probedStamp: 'PROBED',
       unprobedTag: 'UNPROBED · pending',
-      probedNote: 'Form 7-B stamped & filed. Subject recalls only a strange breeze.',
-      // v4 specimen probe notes
-      probeNotes: {
-        mabel: "Called the probe underbaked. Put it back in for five minutes.",
-        nora: "Filed the probe under ‘keys that had better not fit’.",
-        len: "The probe is in Len’s shed. He says we can borrow it.",
-        doyle: "Asked if the probe attachment would fit his tractor.",
-        larry: "Slept through the probe. Woke up for the dryer buzzer.",
-        dave: "One probe, two cavities and a bill for flossing advice.",
-        barb: "Made the technician do ten squats for poor form.",
-        gary: "Now lines both ends of his pyjamas with foil.",
-        nigel: "Put the probe in Lost Property. We can claim it on Thursday.",
-        kev: "The probe beep is now the drop in Kev’s new single.",
-        mayor: "His statement praises the probe for creating local jobs.",
-        bubbles: "One click from Bubbles and the probe was doing tricks for fish.",
-        pete: "Mistook the probe’s blink for a ship in fog. Put the kettle on.",
-        sal: "Rounded the probe up to a full billable hour.",
-        hank: "Brought his own prep drink. Asked if we validated parking.",
-        osei: "Prescribed the brass probe a long overdue retirement.",
-        pemberton: "Told the probe its hands were freezing, then offered it a mint.",
-        sterling: "Logged the probe as acting captain. The cat filed a grievance.",
-        marco: "Sent the probe back. Apparently it needed a pinch of salt.",
-        greg: "Lime mankini survived. Asked where to get the souvenir photo.",
-        flint: "Tied the probe to a stick. Royalties pending.",
-        reed: "Tap-tap-BEEP. Reed insists the probe came in a beat early.",
-        echo: "Granted the probe a patent. Rejected its bedside manner.",
-        rodney: "Knighted the probe. His squire now has to polish it.",
-        black_knight: "The probe bounced off his armour. He demanded a rematch.",
-        tom_enchanter: "Told us to probe the rabbit first. The rabbit kept the probe.",
-        forester: "Peer review asks why the probe is listed as a co-author.",
-        van_bell: "Put on 3D glasses for the probe. Said the effects looked cheap.",
-        collier: "Waved a white flag at the probe and invited it to Sunday service.",
-        doc: "Asked how much lightning it would take to run the probe backwards.",
-        buff: "The probe found one soft spot. It was under the hair gel.",
-        artie: "Tried to heat his tea with the probe. Lab 4 confiscated his mug.",
-        penny: "Thumbed a lift off the exam table. The probe took her halfway.",
-        moe: "His probe review was four hundred pages of ‘I told you so’.",
-        marvin: "Heard the probe’s squeal. Asked if it could do that in B-flat.",
-      },
-      unprobedNote: 'Queued for the 1953 brass thermometer. Strictly routine, no rush.',
+      // v4 specimens: open file clue, then 0, 1 or 2+ probes. Visit numbers are independent.
+      notes: {
+        doyle: {
+          clue: "The cows have filed a noise complaint.",
+          pending: "Won’t set foot in the lab in one slipper. We have the other.",
+          once: "Asked if the probe came with a tractor hitch.",
+          again: "Snores an octave higher these days. Otherwise unchanged.",
+        },
+        larry: {
+          clue: "Only the dryers stay awake all night.",
+          pending: "The nurse keeps sending him down the laundry chute.",
+          once: "Slept through the exam. Woke up for the dryer buzzer.",
+          again: "Asks for the delicate cycle and a warm towel.",
+        },
+        mabel: {
+          clue: "All quiet in the bakery. Even the cat’s dusted with flour.",
+          pending: "Her dough can’t wait. Apparently we can.",
+          once: "Declared the probe underbaked. Gave it five more minutes.",
+          again: "Always brings a bag of rolls. Counts us first.",
+        },
+        nora: {
+          clue: "The spare key has a spare.",
+          pending: "The exam room is locked. Nora has the key. Nora denies this.",
+          once: "Filed the probe under ‘Keys I hope won’t fit’.",
+          again: "Now checks we’ve turned the gas off before she lets us leave.",
+        },
+        len: {
+          clue: "A pair of handlebars is sticking out of a toolbox.",
+          pending: "The exam table squeaked. Len’s got it in pieces.",
+          once: "Our equipment’s in Len’s shed. He says we can borrow it.",
+          again: "Lends us our own tools now. Charges a deposit.",
+        },
+        dave: {
+          clue: "Even the bedside glass has a set of teeth.",
+          pending: "Gave us an appointment card. We’re to come back in six months.",
+          once: "Two cavities found. Both in the technician.",
+          again: "Makes the technician rinse and spit. Every time.",
+        },
+        barb: {
+          clue: "One whistle and the whole sofa does a lap.",
+          pending: "Nobody skips the warm-up. The technician’s on lap six.",
+          once: "Made the technician do ten squats for poor form.",
+          again: "Picked the technician for her team. He starts on Saturday.",
+        },
+        gary: {
+          clue: "One house has a camera watching the other cameras.",
+          pending: "He’s watching the door. We’re waiting for him to blink.",
+          once: "Now lines both ends of his pyjamas with foil.",
+          again: "Brings his own camera now. Points it at the wrong end.",
+        },
+        nigel: {
+          clue: "The dinosaurs take turns watching the door.",
+          pending: "Roped off the exam table. No touching the exhibits.",
+          once: "Put the probe in Lost Property. We can claim it on Thursday.",
+          again: "Fills in his own visitor badge now. Signs it ‘Exhibit’.",
+        },
+        kev: {
+          clue: "The bass is awake. The rest of the nightclub is asleep.",
+          pending: "Won’t go on without a smoke machine and his name in lights.",
+          once: "Sampled the beep. It’s the chorus of his new single.",
+          again: "Remixed the whole visit. The extended version runs eleven minutes.",
+        },
+        mayor: {
+          clue: "There’s a queue of babies waiting to be kissed.",
+          pending: "Referred to committee. The committee meets in spring.",
+          once: "His statement credits the exam with creating local jobs.",
+          again: "Lists every trip as a trade mission. We get the expenses.",
+        },
+        bubbles: {
+          clue: "The pool is closed. Someone’s whistling for room service.",
+          pending: "She read the consent form. She has corrections.",
+          once: "One click and the technician was doing tricks for fish.",
+          again: "She swims straight into the beam. Expects a sardine each way.",
+        },
+        pete: {
+          clue: "Out in the fog, a light blinks twice. Then it winks.",
+          pending: "All arrivals need docking clearance. Even the nurse.",
+          once: "Mistook the flashing dial for a ship in fog. Waved it in.",
+          again: "Logs the same reading every time. ‘Force three, gusting cold.’",
+        },
+        sal: {
+          clue: "The fish are counted. The cat is under investigation.",
+          pending: "Wants three quotes before anyone so much as switches it on.",
+          once: "Rounded thirty seconds up to a full billable hour.",
+          again: "Bills us for the time she spends billing us.",
+        },
+        hank: {
+          clue: "The loudest thing in the waiting room is a stomach.",
+          pending: "He’s got ticket 347. Still fasting. We’re still calling 346.",
+          once: "Booked his next one before he’d even got off the table.",
+          again: "Asks for ‘the usual’. We’re worried there is one.",
+        },
+        osei: {
+          clue: "The coffee is on its third shift too.",
+          pending: "Can’t get her to lie down. She’s taken over the ward.",
+          once: "Finished the exam herself. It was quicker.",
+          again: "Refers her patients to us now. We’ve asked her to stop.",
+        },
+        pemberton: {
+          clue: "Fresh flowers on the ward. Addressed to the lift.",
+          pending: "Thanked us warmly for the exam. We haven’t started.",
+          once: "Told the technician his hands were freezing. Offered him a mint.",
+          again: "Sends a thank-you card to everyone. Even the chair.",
+        },
+        sterling: {
+          clue: "A hammock swings to the rhythm of the waves.",
+          pending: "The captain goes last. Maritime law, he says.",
+          once: "Logged the thermometer as acting captain. The cat filed a grievance.",
+          again: "Logs every visit as a port of call. Asks where the gift shop is.",
+        },
+        marco: {
+          clue: "Do not slam the door. There’s a soufflé at stake.",
+          pending: "Chef insists we let him rest for twenty minutes. Like a roast.",
+          once: "Sent the probe back to the kitchen. Needed a pinch of salt.",
+          again: "Sends his compliments to Lab 4. Then a list of corrections.",
+        },
+        greg: {
+          clue: "A cocktail umbrella is sticking out of the hot tub.",
+          pending: "Reserved the exam table with his towel. Still at the buffet.",
+          once: "Lime mankini survived. Asked where to get the souvenir photo.",
+          again: "Brought the whole tour group. Only Greg is booked.",
+        },
+        flint: {
+          clue: "An unusually round stone has rolled out of the valley.",
+          pending: "Won’t sign until we tell him who invented the pen.",
+          once: "Hit the machine with a bone. It works better now.",
+          again: "Carves a notch for each visit. He’s just invented counting.",
+        },
+        reed: {
+          clue: "Something in the valley is keeping time with your engine.",
+          pending: "Still tuning his drum. Says it’s nearly there. It’s a rock.",
+          once: "Tap-tap-BEEP. Reed insists the beep came in a beat early.",
+          again: "Always gets a drumroll. We take turns on cymbals.",
+        },
+        echo: {
+          clue: "A stone desk. A mountain of paperwork. Also stone.",
+          pending: "Application received. Expect a reply within ten thousand years.",
+          once: "Granted the device a patent. Rejected its bedside manner.",
+          again: "Files her own Form 7-B now. It weighs forty kilos.",
+        },
+        doc: {
+          clue: "The lights go out every time the clock strikes.",
+          pending: "Says he’ll have had it done last week. We’re checking.",
+          once: "Asked how much lightning it would take to run the exam backwards.",
+          again: "Turns up before we’ve even picked him up. Won’t say how.",
+        },
+        buff: {
+          clue: "There’s a dent in the jukebox. Fist-sized.",
+          pending: "Won’t go in without his gang. His gang won’t go in.",
+          once: "Lab 4 found one soft spot. It was under the hair gel.",
+          again: "Back at the diner, he tells the guys he won. Every time.",
+        },
+        marvin: {
+          clue: "There’s a snare drum in the trunk. It’s snoring.",
+          pending: "Says his hand still hurts. We explained it isn’t the hand.",
+          once: "Heard the squeak. Asked if we could do it again in B-flat.",
+          again: "Insists on a sound check. The nurse has to sing the high part.",
+        },
+        rodney: {
+          clue: "A trail of footprints. All heading away from danger.",
+          pending: "Bravely fled the waiting room. Twice.",
+          once: "Knighted the instrument. Now his squire has to polish it.",
+          again: "Arrives at a gallop. We just hold the door open.",
+        },
+        black_knight: {
+          clue: "The armour snores. Or it needs oiling.",
+          pending: "Refuses to admit he’s been caught. Offers us a draw.",
+          once: "The tip bounced off his armour. He demanded a rematch.",
+          again: "We count the dents before and after. He calls them medals.",
+        },
+        tom_enchanter: {
+          clue: "A singed hat is hovering over the tower.",
+          pending: "He set fire to the form. And the spare.",
+          once: "Suggested we try the rabbit first. The rabbit kept the equipment.",
+          again: "Arrives in a puff of smoke. We meet him with a bucket.",
+        },
+        forester: {
+          clue: "Someone’s taking notes at the edge of the crater.",
+          pending: "Insists on a control group. The control group has left town.",
+          once: "His editor wants to know why the instrument gets co-author credit.",
+          again: "Keeps repeating the experiment. We’re starting to feel like lab rats.",
+        },
+        van_bell: {
+          clue: "The sky’s putting on a double feature.",
+          pending: "Wants top billing. Even on the consent form.",
+          once: "Wore her 3D glasses. Said the special effects looked cheap.",
+          again: "She’s seen all the sequels. Says the first one was scarier.",
+        },
+        collier: {
+          clue: "Someone’s left the church doors open. Just in case.",
+          pending: "Asked for a moment of prayer first. It’s been four days.",
+          once: "Waved a white flag at the instrument. Then invited it to church.",
+          again: "Turns the other cheek. Every time.",
+        },
+        artie: {
+          clue: "One last cup before the end of the world.",
+          pending: "Lying in front of the door in his dressing gown. In protest.",
+          once: "Tried to heat his tea with the equipment. Lab 4 confiscated his mug.",
+          again: "Brings his own towel. Refuses to lend it. Sensible.",
+        },
+        penny: {
+          clue: "A cardboard sign on the bench reads ‘ANY PLANET’.",
+          pending: "Running late. Her lift dropped her on the wrong moon.",
+          once: "Hitched a lift off the exam table. Got as far as the door.",
+          again: "Lab 4 gets two words in her guide. ‘Bring trousers.’",
+        },
+        moe: {
+          clue: "Somewhere in the building, a desk is sighing.",
+          pending: "We asked him to wait. ‘It’s what I was built for.’",
+          once: "His review runs to four hundred pages of ‘I told you so’.",
+          again: "Sighs on arrival. Sighs on departure. Calls this progress.",
+        },
+      } satisfies Record<Human, SpecimenNotes>,
       capturedVia: 'Captured via',
       outdoorCapture: 'Outdoor beam-up',
       firstLogged: 'First filed',
@@ -2933,7 +3379,7 @@ export const en = {
           age: "32",
           height: "173 cm",
           weight: "71 kg",
-          desc: "Asked the farrier to shoe his horse. The farrier fitted his squire with tiny horseshoes.",
+          desc: "Rides into battle on his squire. The squire does the hoofbeats too.",
         },
         black_knight: {
           name: "The Black Knight",
@@ -3004,7 +3450,7 @@ export const en = {
       addendum10: 'ADDENDUM · 10TH VISIT',
       repeats: {
         // v4 Birch Lane
-        mabel: { at3: "Poked the saucer wall and said it needed another ten minutes.", at10: "Tried our complimentary biscuit. Sent it back. Called it a cracker with ambitions." },
+        mabel: { at3: "Brought her own oven gloves to the lab. Says ours are for amateurs.", at10: "Tried our complimentary biscuit. Sent it back. Called it a cracker with ambitions." },
         nora: { at3: "Took the spare saucer key home for safekeeping. She says it’s on the list. She won’t say which list.", at10: "Found out the fern was plastic. Watered it anyway, out of respect." },
         len: { at3: "Serviced the saucer while in the hold. It now has a bell. Nobody knows where he got the bell.", at10: "Fitted the saucer with stabilisers. Now it turns like a pram." },
         doyle: {
@@ -3012,8 +3458,8 @@ export const en = {
           at10: "Lines the farm with half-full glasses of water and sleeps with a baseball bat. Still hasn't hit us.",
         },
         larry: {
-          at3: "Two agents in black suits flashed a memory pen at him; Larry just yawned and asked for coins.",
-          at10: 'Sleeps through every probe, then wakes up asking who put him through the fabric softener.',
+          at3: "Two agents in black suits flashed a memory pen at him. Larry just yawned and asked for coins.",
+          at10: "Lists the Bureau as his emergency contact. And his laundry service.",
         },
         dave: {
           at3: "Flosses twice before bed now and leaves free travel toothbrushes on his chest for the crew.",
@@ -3021,7 +3467,7 @@ export const en = {
         },
         barb: {
           at3: "Punched a cargo crate in her sleep yelling \"Welcome to Earth!\" Lab 4 now wears helmets around her.",
-          at10: "Clenched so hard mid-probe she bent our 1953 brass thermometer. Lab 4 had to switch to titanium.",
+          at10: "Bent the brass thermometer in one hand to show us her grip. Lab 4 switched to titanium.",
         },
         gary: {
           at3: "Pinned an \"I WANT TO BELIEVE\" poster over his bench, then crossed out \"WANT TO\" in thick red ink.",
@@ -3049,11 +3495,11 @@ export const en = {
         },
         sal: {
           at3: "Taped \"COUNT TWICE\" over the petty cash tin, aimed at Kipper the cat and glowing night visitors.", // v0.2 season review (Neon): X-Files cap (S15)
-          at10: "Put the Bureau on a monthly retainer with an itemized surcharge per brass probe and a night fee.",
+          at10: "Put the Bureau on a monthly retainer. Night rate applies. We’ve never seen the day rate.",
         },
         hank: {
           at3: "Brings a camp chair to the clinic roof now, clutching ticket 347 and a chilled lemon prep jug.",
-          at10: "Regular probing tuned his digestion like a Swiss watch; cancelled the clinic and gave us five stars.",
+          at10: "Swears our visits keep him as regular as clockwork. Cancelled the clinic and gave us five stars.",
         },
         osei: {
           at3: "Grades our interns' probe technique in her sleep and annotates the 1953 brass thermometer.",
@@ -3073,7 +3519,7 @@ export const en = {
         },
         greg: {
           at3: "Something tried to burst out of his chest at dinner. Just buffet shrimp, yet the whole room bolted.",
-          at10: "Treats the probe bay like a cruise spa: brings cucumber slices, asks for hot stones and never tips.",
+          at10: "Treats Lab 4 like a cruise spa. Brings cucumber slices, asks for hot stones and never tips.",
         },
         flint: {
           at3: "Tosses his femur straight up at passing saucers, pointing at the sky for a free lift and royalties.",
@@ -3110,11 +3556,11 @@ export const en = {
         },
         buff: {
           at3: "Tucks a pocket comb in his leather jacket before napping so he can fix his pompadour mid-beam.",
-          at10: "After ten visits and heavy probing, he sits on a doughnut cushion at Lyle's. Blames varsity football.",
+          at10: "After ten visits he sits on a doughnut cushion at Lyle’s. Blames varsity football.",
         },
         // v4 2199
         artie: { at3: "Complained that the demolition fleet parked on his rhubarb. The fleet replied. In verse.", at10: "Still in the dressing gown. Says he’ll change when the universe makes sense." },
-        penny: { at3: "Reviewed our saucer. Two stars. Said the minibar was full of evidence.", at10: "Thumbs a lift off every saucer that passes. Ours has started taking the long way round." },
+        penny: { at3: "Gave our saucer two stars. One for the lift, one for not crashing.", at10: "Thumbs a lift off every saucer that passes. Ours has started taking the long way round." },
         moe: { at3: "Filed a noise complaint against his own reboot chime. Refuses to meet with the accused.", at10: "“I live at this desk. They still make me book it.”" },
         marvin: {
           at3: "Keeps a spare amp and velvet cushion in his car trunk, treating every abduction like a tour bus.",

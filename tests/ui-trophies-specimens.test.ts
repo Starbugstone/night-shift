@@ -5,7 +5,7 @@
 // pickups like L8's Flint and Reed) — iterated from data, never hard-coded — must have:
 // 1. An EN and FR display name, age, height, weight and funny description fitting the detail card.
 // 2. A slot in the Specimen Archive wing, with zero overlapping slots and every slot inside 540 px.
-// 3. Clean save round-trip, unknown ids & malformed shapes dropped, and `probed` fixed after first delivery.
+// 3. Clean save round-trip, unknown ids & malformed shapes dropped, and probes accumulated across deliveries.
 // 4. Zero gameplay effect: stars, glorbs and unlocks are identical whether `probed` rolls true or false.
 import { afterEach, describe, expect, it } from 'vitest';
 import { ART, PRELOAD_ART } from '../src/art-manifest';
@@ -30,6 +30,7 @@ import {
   specimenCaptureText,
   specimenDetailState,
   specimenInfo,
+  specimenUnfiledText,
   trophyProgress,
   type SpecimenSection,
   type SpecimenSlot,
@@ -155,7 +156,11 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
         const descH = descLines.length * 20;
         const add3H = 24 + at3Lines.length * 19 + 9;
         const add10H = 24 + at10Lines.length * 19 + 9;
-        const totalModalH = 284 + descH + 10 + add3H + 8 + add10H + 11 + 10 + 136 + 90;
+        const { notes } = table.trophies.specimens;
+        const { pending, once, again } = notes[slot.id as keyof typeof notes];
+        const noteLines = Math.max(...[pending, once, again].map(s => wrapWith(measure, s, addW, 15, 600, true).length));
+        expect(noteLines, `${lang} exam note too long for "${slot.id}"`).toBeLessThanOrEqual(2);
+        const totalModalH = 284 + descH + 10 + add3H + 8 + add10H + 11 + 10 + 136 + (noteLines - 1) * 19 + 90;
         expect(totalModalH, `${lang} modal overflows portrait height for "${slot.id}" (${totalModalH}px)`).toBeLessThanOrEqual(VIEW_H - 32);
       }
 
@@ -170,22 +175,42 @@ describe('HARD RULE: every abductable specimen belongs in Room 3 (Specimen Archi
     }
   });
 
-  it('shows a short, distinct probed note for every specimen in both languages', () => {
+  it('gives every specimen an anonymous clue and distinct notes at zero, one and repeat probes (C36)', () => {
     for (const lang of ['en', 'fr'] as const) {
       setLang(lang);
-      const { probedNote, unprobedNote } = tr().trophies.specimens;
-      const seen = new Set([probedNote]);
+      const { notes } = tr().trophies.specimens;
+      expect(new Set(Object.keys(notes))).toEqual(expectedIds);
+      const seen = new Set<string>();
       for (const id of expectedIds) {
         const slot = byId.get(id)!;
-        const entry = { count: 1, first: 0, probed: true, probes: 1 };
-        const { probeNote } = specimenDetailState({ slot, found: true, locked: false, entry });
-        expect(probeNote.trim(), `${lang} note for ${id}`).not.toBe('');
-        expect(probeNote.length).toBeLessThanOrEqual(80);
-        expect(seen.has(probeNote), `${lang} reused note for ${id}`).toBe(false);
-        seen.add(probeNote);
-        expect(specimenDetailState({
-          slot, found: true, locked: false, entry: { ...entry, probed: false, probes: 0 },
-        }).probeNote).toBe(unprobedNote);
+        const { clue, pending, once, again } = notes[id as keyof typeof notes];
+        const { name, desc, at3, at10 } = specimenInfo(id);
+        const where = `${lang} ${id}`;
+        const open = specimenUnfiledText(slot, false);
+        expect(open, where).toContain(clue);
+        expect(specimenUnfiledText(slot, true), where).toBe(tr().trophies.lockedHint);
+        expect(specimenDetailState({ slot, found: false, locked: false, entry: null }).probeNote).toBe('');
+        const nameWords = name.match(/\p{Lu}\p{L}{2,}/gu)?.filter(w => w !== 'The') ?? [];
+        for (const word of nameWords) expect(clue.toLowerCase().match(/\p{L}+/gu), where).not.toContain(word.toLowerCase());
+        expect(wrapWith(measure, open, 416, 15.5, 500, true).length, where).toBeLessThanOrEqual(4);
+        for (const line of [clue, pending, once, again]) {
+          expect(line.length, where).toBeLessThanOrEqual(80);
+          expect([desc, at3, at10], where).not.toContain(line);
+          const key = line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+          expect(key, where).not.toBe('');
+          expect(seen.has(key), `${where} reused "${line}"`).toBe(false);
+          seen.add(key);
+        }
+        // The first successful roll could be on visit one or visit ten.
+        for (const count of [1, 2, 3, 9, 10]) {
+          for (const [probes, expected] of [[0, pending], [1, once], [2, again], [4, again]] as const) {
+            if (probes > count) continue;
+            const entry = { count, first: 0, probed: probes > 0, probes };
+            const state = specimenDetailState({ slot, found: true, locked: false, entry });
+            expect(state.probeNote, `${where}, visit ${count}, probes ${probes}`).toBe(expected);
+            expect(state.addenda.map(a => a.text), where).toEqual(count < 3 ? [] : count < 10 ? [at3] : [at3, at10]);
+          }
+        }
       }
     }
   });

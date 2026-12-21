@@ -13,7 +13,7 @@ import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Area, type Room } from './r
 import { GrailExit, GrailReaction } from './grail';
 import { AWAKE_SECONDS, WakeMeter } from './wake';
 import { SNORE_VOLUME, snoreHeard } from './snore-cue';
-import { tr } from '../i18n';
+import { byId, gt, tr } from '../i18n';
 import { readSeconds } from '../core/read-time';
 
 const SCREEN_ORIGIN = { x: 0, y: 0 } as const;
@@ -25,7 +25,7 @@ const FAILURE_SECONDS = 0.85;
 const SNOOZE_AMOUNT = 40;
 const SNOOZE_SECONDS = 0.65;
 const QUIET_RULES: AbductRules = { hard: false, wakeFails: false };
-const HUMAN_NAMES = {
+export const HUMAN_NAMES = {
   mabel: 'Baker Mabel', nora: 'Nora Finch', len: 'Len Briggs',
   doyle: 'Farmer Doyle', larry: 'Larry', dave: 'Dentist Dave', barb: 'Coach Barb',
   gary: 'Gary', nigel: 'Night Guard Nigel', kev: 'DJ Kev', mayor: 'Mayor Whitlock',
@@ -62,23 +62,6 @@ const GRIP_STRAIN = 132;
 /** Bonk speed of squashing a snagged body against a wall. */
 const SQUASH_SPEED = 140;
 const CAT_LIFT = ART['room/cat_awake']!.h - ART['room/cat_sleeping']!.h;
-const MUMBLES = [
-  'Five more minutes…',
-  'Not the geese, Linda.',
-  'I’m the captain of the pudding.',
-  'The moon owes me six dollars.',
-  'That’s my emergency lasagna.',
-  'Put the hamster on payroll.',
-  'No, the barn is wearing ME.',
-  'I already folded Tuesday.',
-  'The soup needs a seat belt.',
-  'Tell the mayor I’m a sandwich.',
-  'Where’s my formal slipper?',
-  'I did the taxes in crayon.',
-  'Don’t iron the waffles.',
-  'The cheese knows what it did.',
-  'Sir, this is a pillow.',
-] as const;
 
 interface LooseItem {
   x: number;
@@ -139,6 +122,7 @@ export class AbductSimulation {
   snoreFx = 0;
   mumble = '';
   mumbleFx = 0;
+  private readonly unspoken: string[] = [];
   /** How long the current mumble stays up (s): its reading time. */
   mumbleFor = 0;
   catAwake = 0;
@@ -176,7 +160,7 @@ export class AbductSimulation {
   private readonly itemRadius: number;
   private beamMoved = false;
   /** The room's pop-culture prop (centre) and its line, until it has been said. */
-  private propCue: { room: Area; line: string } | undefined;
+  private readonly propCue?: { room: Area; line: string; done: boolean };
   private pendingSulk = -1;
   private liftAt = -1;
   private squashed = false;
@@ -272,7 +256,7 @@ export class AbductSimulation {
     for (const section of room.interior?.building.rooms ?? []) {
       for (const prop of section.decor) {
         const line = PROP_CUES[prop.key];
-        if (line && room.interior!.mumbles.includes(line)) this.propCue = { room: section, line };
+        if (line && room.interior!.mumbles.includes(line)) this.propCue = { room: section, line, done: false };
       }
     }
   }
@@ -472,8 +456,8 @@ export class AbductSimulation {
 
     const cue = this.propCue;
     if (this.beamMoved && this.liftAt < 0) this.liftAt = this.elapsed;
-    if (cue && this.liftAt >= 0 && this.elapsed - this.liftAt >= PROP_CUE_DELAY && this.wake.awake === 0 && this.mumbleFx === 0) {
-      this.propCue = undefined;
+    if (cue && !cue.done && this.liftAt >= 0 && this.elapsed - this.liftAt >= PROP_CUE_DELAY && this.wake.awake === 0 && this.mumbleFx === 0) {
+      cue.done = true;
       if (contains(cue.room, this.body.chestX, this.body.chestY)) this.sleepTalk(cue.line);
     }
 
@@ -539,9 +523,28 @@ export class AbductSimulation {
   }
 
   private sleepTalk(line?: string): void {
-    const mumbles = this.room.interior?.mumbles ?? MUMBLES;
-    this.mumble = line ?? mumbles[Math.floor(this.random() * mumbles.length)]!;
-    this.mumbleFor = this.mumbleFx = readSeconds(this.mumble);
+    // Draw without replacement for this attempt. Count scripted cues too, but never suppress them.
+    const remaining = this.unspoken;
+    if (!remaining.length) {
+      const pool = this.room.interior?.mumbles ?? byId(t => t.mumbles, this.room.human);
+      // The prop owns its one-off line even after the sleeper has passed it.
+      if (pool) for (const phrase of pool) if (phrase !== this.propCue?.line) remaining.push(phrase);
+    }
+    let index: number;
+    if (line === undefined) {
+      if (!remaining.length) return;
+      // Skip the last line when the pool refills. Keep one random draw per unscripted line.
+      const last = remaining.length > 1 ? remaining.indexOf(this.mumble) : -1;
+      index = Math.floor(this.random() * (last < 0 ? remaining.length : remaining.length - 1));
+      if (last >= 0 && index >= last) index++;
+      line = remaining[index]!;
+    } else index = remaining.indexOf(line);
+    if (index >= 0) {
+      remaining[index] = remaining[remaining.length - 1]!;
+      remaining.pop();
+    }
+    this.mumble = line;
+    this.mumbleFor = this.mumbleFx = readSeconds(gt(line));
     this.audio.sfx('mumble');
   }
 
