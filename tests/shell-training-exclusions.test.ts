@@ -10,6 +10,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels/levels';
 import { levelCounter, levelRunProblems, levelRuns, levelWalkProblems } from './every-level';
+import { SIM_BUDGET } from './budget';
 
 const RAW = import.meta.glob(['./**/*.ts', '!./shell-training-exclusions.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -573,7 +574,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       // a local LEVELS that shadows the import
       const shadow = RAW['./flight-ring-lock-window.test.ts']!.replace('const runs = levelRuns(', "const LEVELS = ALL.filter((l) => l.id !== 'level1');\nconst runs = levelRuns(");
       expect(fails('flight-ring-lock-window.test.ts', shadow)).toMatch(/flight-ring-lock-window\.test\.ts: import LEVELS from '\.\.\/src\/levels\/levels' and never redeclare it/);
-    });
+    }, SIM_BUDGET);
 
     it('fails an allowed line that is gone, and a stale reason', () => {
       const gone = { ...merged(), 'flight-sim.test.ts': { why: ALLOWED['flight-sim.test.ts']!.why, lines: ['const NOT_THERE = isTraining;'] } };

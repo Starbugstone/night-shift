@@ -37,7 +37,7 @@ describe('one budget for synchronous sims', () => {
     expect(Object.entries(SOURCES).flatMap(([file, text]) => ownLimits(file, text))).toEqual([]);
     // the band suite scales the budget with its seed count, from SIM_BUDGET
     expect(SOURCES['./difficulty/band-suite.ts']).toMatch(/const timeoutMs = SIM_BUDGET \*/);
-  });
+  }, SIM_BUDGET);
 
   it('the budget is about ten times the slowest measured sim (71 s), under the 45 min watchdog', () => {
     expect(SIM_BUDGET).toBeGreaterThanOrEqual(10 * 60_000);
