@@ -11,7 +11,7 @@ the four 2026-11-26 threads and about 90 delegated build, council and review thr
 
 - **Before you finish a change**, find the rows your change touches and run their guards
   (`npm run test:area -- <files>`). `npm run test:full` runs every vitest guard on the commit you push (AGENTS.md,
-  "Release gate"); the browser scripts under `scripts/pixi/` are manual.
+  "Release gate"; CI runs it for you when only pictures, text or docs changed); the browser scripts under `scripts/pixi/` are manual.
 - **When the user reports a new bug class**, add a row here and a test that walks every level in `LEVELS` and
   every room in `ROOMS`, never a fixed list. The user's standing request is "tests on all levels + any future
   levels".

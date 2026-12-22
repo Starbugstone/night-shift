@@ -11,7 +11,8 @@ for views: `docs/PIXI-MIGRATION.md`. Custom verlet ragdoll physics. Vitest for l
 (`tests/**/*.test.ts`, node environment — keep physics/logic free of DOM so it
 is testable). Commands: `npm run dev`, `npm test`, `npm run typecheck`,
 `npm run build`; while you work `npm run test:area -- <files>` and `npm run test:fast`, and before a push the
-release gate (`npm run test:full`, `npm run difficulty:release`) in "Git and committing".
+release gate (`npm run test:full`, `npm run difficulty:release`) in "Git and committing"; pictures, text and docs take
+the short check there instead.
 
 ## Player experience priorities
 
@@ -318,8 +319,15 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
   `NIGHT_SHIFT_WORKERS=4` on a busy host). When tuning, `DIFFICULTY_LEVELS=<ids> npm run difficulty` (6 seeds) or
   `DIFFICULTY_LEVELS=<ids> npm run difficulty:subset` (20 seeds). All of this is feedback, never the gate. A
   selection that matches no test fails.
-- **Release gate: one full check of the exact commit you push (2026-11-29).** Commit your hunks, `git fetch origin`,
-  then build a scratch checkout of the commit you will push (`git worktree add <scratchpad>/check HEAD`, link
+- **Short check for pictures, text and docs (user, 2026-12-22).** When every outgoing commit changes only art or film
+  images, wording (docs, or the strings in `en.ts`/`fr.ts`) or the source comments beside them, don't run the full
+  suite here: run `npm run build` (it includes the typecheck) and the related tests (`npm run test:area -- <files>`,
+  the guards your REGRESSIONS rows name), look at the result, and push. CI runs the full suite on that commit, and the
+  site updates only if it passes, so wait for CI and check the live copy before you call it done. If CI fails, fix it
+  with a new commit straight away. Anything else in the push (code, level or room data, sizes in `art-manifest.ts`,
+  config, tests) takes the release gate below. `main` still needs the user's word.
+- **Release gate for everything else: one full check of the exact commit you push (2026-11-29).** Commit your hunks,
+  `git fetch origin`, then build a scratch checkout of the commit you will push (`git worktree add <scratchpad>/check HEAD`, link
   `node_modules` into it, and `git merge origin/preprod` there, or cherry-pick as the next bullet says). In it run
   `npm run typecheck`, `npm run test:full` and, when the change touches a level, room, hazard, wake, suspicion,
   star tuning or the evaluator, `npm run difficulty:release`; then `npm run build` and the verify recipe when the
