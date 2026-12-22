@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The site's own pictures, made from the game's art: public/site/ (icon.svg, the PNG icons, the link preview).
 //   source ~/.local/share/claude-media-tools/env.sh && node scripts/site/build.mjs
-// Run it again after changing Zib's portrait, the logo or the opening film's "incident" keyframe.
+// Run it again after changing Zib's portrait, the logo or link-preview-art.webp: Zib's first job (Farmer Doyle, Route 9),
+// painted for this. Keep it in the story: Zib flies, Doyle loses one coral slipper, and the toaster belongs to Krix.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -23,13 +24,12 @@ writeFileSync(`${out}icon.svg`, icon);
 const page = (body, css = '') => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: F; src: url(${uri('src/assets/font/fredoka-bold.woff2', 'font/woff2')}); }
 html, body { margin: 0; overflow: hidden } svg { display: block; width: 100vw; height: 100vh } ${css}</style>${body}`;
-const preview = page(`<img id="film" src="${uri('public/film/opening/incident.webp', 'image/webp')}"><div id="fade"></div>
+const preview = page(`<img id="art" src="${uri('scripts/site/link-preview-art.webp', 'image/webp')}">
 <img id="logo" src="${uri('public/art/ui/logo.svg', 'image/svg+xml')}"><p>Abduct the sleepers.<br>Don’t wake them up.</p>`, `
 body { background: #120d2b }
-#film { position: absolute; right: 0; top: 0; width: 520px; height: 630px; object-fit: cover; object-position: 50% 18% }
-#fade { position: absolute; right: 330px; top: 0; width: 200px; height: 630px; background: linear-gradient(90deg, #120d2b 5%, #120d2b00) }
-#logo { position: absolute; left: 36px; top: 96px; width: 690px }
-p { position: absolute; left: 76px; top: 400px; margin: 0; font: 46px/1.25 F; color: #f3ecff }`);
+#art { position: absolute; inset: 0; width: 1200px; height: 630px; object-fit: cover }
+#logo { position: absolute; left: 34px; top: 92px; width: 610px }
+p { position: absolute; left: 70px; top: 372px; margin: 0; font: 46px/1.25 F; color: #f3ecff }`);
 
 const browser = await chromium.launch();
 for (const [name, w, h, html] of [
