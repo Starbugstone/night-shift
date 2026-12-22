@@ -103,66 +103,85 @@ function person(id, layers, face) {
   person('astronomer', { body, dish, head, arm }, face);
 }
 
-// L8 Krix and his toaster
+// L8 Krix and his toaster. The films set his look (cast sheet in docs/story/films.md, REGRESSIONS C40): an adult, tall
+// and slim, a big cranium tapering to a narrow chin, pointed ears, sleepy eyes behind round gold glasses, one arched
+// brow, a crooked grin, charcoal turtleneck, dark trousers, a wristwatch and the scorched toaster. Never a round baby face.
 {
   const JADE = '#64c5a1';
-  const KNIT = '#262640';
+  const SHADE = '#468c89';
+  const KNIT = '#303149';
+  const RIM = '#66708f';
+  const GOLD = '#ffbd68';
   const body = [
-    el(46, 110, 32, 5.5, INK, 0, ' opacity="0.42"'),
-    // black turtleneck, a slate rim so it reads on dark ground
-    path('M23 105Q21 78 33 69H59Q71 78 69 105Q46 110 23 105Z', KNIT, 3.2),
-    line('M27.5 101Q26.5 82 35 73.5', '#495374', 2.6),
-    rect(32, 60, 28, 13, 6, KNIT, 2.8),
-    line('M36 64.5H50', '#495374', 2.2),
-    el(35, 108.5, 9, 4.8, '#468c89', 2.5),
-    el(57, 108.5, 9, 4.8, '#468c89', 2.5),
+    el(48, 125, 27, 4.4, INK, 0, ' opacity="0.42"'),
+    // long dark trousers and shoes
+    path('M36 101L37 122H46.5L48.5 108L51 122H60.5L61 101Z', '#262640', 2.8),
+    line('M39.6 104L40.4 119M57.8 104L57.4 119', RIM, 1.8),
+    path('M46.5 121V125.6H33Q32.6 121.6 38 121Z', '#1f1c33', 2.4),
+    path('M51 121V125.6H64.5Q64.9 121.6 59.5 121Z', '#1f1c33', 2.4),
+    // slim turtleneck, a slate rim so it reads on dark ground
+    path('M30.5 82Q32 73.5 42 72H55Q65 73.5 66 82L61.5 104H35.5Z', KNIT, 3),
+    line('M34.6 84Q35.6 77.6 41 76', RIM, 2.2),
+    rect(41, 63, 15, 11.5, 4, KNIT, 2.6),
+    line('M43.6 69.6H53', RIM, 1.8),
   ].join('');
   const head = [
-    // swept antennae with mint bobbles
-    pipe('M33 24Q26 8 14 11', JADE, 2.8, 3.4),
-    pipe('M59 23Q66 6 78 9', JADE, 2.8, 3.4),
-    el(13.5, 11, 4.8, 4.8, '#7CFFCB', 2.5),
-    el(78.5, 9, 4.8, 4.8, '#7CFFCB', 2.5),
-    // wide lumpy head
-    path('M17 41Q16 19 46 17Q76 19 76 40Q76 53 66 59Q57 64 46 64Q35 64 26 59Q17 53 17 41Z', JADE, 3.4),
-    path('M22 36Q24 23 43 21Q28 26 26.5 37Z', '#7CFFCB'),
-    path('M27 57Q46 65 65 57Q57 61.5 46 61.5Q35 61.5 27 57Z', '#468c89'),
-    el(24, 50, 4.2, 2.4, '#d3827c', 0, ' opacity="0.55"'),
-    el(68, 50, 4.2, 2.4, '#d3827c', 0, ' opacity="0.55"'),
-    // eye whites and round spectacles
-    el(35, 40, 9.5, 11, '#ffedc9', 2.8),
-    el(57, 39, 9, 11, '#ffedc9', 2.8),
-    '<ellipse cx="35" cy="40" rx="12.4" ry="13.4" fill="none" stroke="#1b1433" stroke-width="3.4"/><ellipse cx="57" cy="39" rx="11.9" ry="13.4" fill="none" stroke="#1b1433" stroke-width="3.4"/>',
-    '<ellipse cx="35" cy="40" rx="12.4" ry="13.4" fill="none" stroke="#ffbd68" stroke-width="1.5"/><ellipse cx="57" cy="39" rx="11.9" ry="13.4" fill="none" stroke="#ffbd68" stroke-width="1.5"/>',
-    pipe('M22.6 39L18 37.5M69 38L74 36.5', '#ffbd68', 1.4, 1.8),
+    // pointed ears, behind the head
+    path('M30 37L10.5 31.5Q14 46 31 49Z', JADE, 3, ' data-part="ear"'),
+    path('M66 37L84 30.5Q82 45 65 48.5Z', JADE, 3, ' data-part="ear"'),
+    line('M17 36Q21 42 28 43.5M78 35Q75 41 68 43', SHADE, 2),
+    // antennae with mint bulbs
+    pipe('M40 17Q38 6 27.5 6', JADE, 2.6, 3.2),
+    pipe('M56 17Q59 5 70.5 7.5', JADE, 2.6, 3.2),
+    el(26, 6.4, 4.2, 4.2, '#7CFFCB', 2.2),
+    el(72, 8, 4.2, 4.2, '#7CFFCB', 2.2),
+    // big cranium, hollow cheeks, narrow chin
+    path('M25.5 34Q25.5 13.5 48 13.5Q70.5 13.5 70.5 34Q70.5 46 61.5 52.5Q60.5 65 51.5 67.5Q43 67 39 55Q25.5 47 25.5 34Z', JADE, 3.2),
+    path('M30.5 27Q33.5 18 45 17Q35.5 21 34 28Z', '#7CFFCB'),
+    path('M42 58Q46 64.6 51.5 65.4Q58.6 63 60 54.5Q56 61.6 51 61.8Q46 62 42 58Z', SHADE, 0, ' opacity="0.75"'),
+    // one level brow, one arched
+    line('M31 25.6Q37 22.6 43.5 25.4', INK, 3),
+    line('M52.6 23.6Q58.6 17.6 64.4 21.8', INK, 3),
+    // eye whites and round gold glasses
+    el(38, 36.5, 7, 7.4, '#ffedc9', 2.2),
+    el(58.6, 36, 7, 7.4, '#ffedc9', 2.2),
+    `<circle cx="38" cy="36.5" r="9.4" fill="none" stroke="${INK}" stroke-width="4"/><circle cx="58.6" cy="36" r="9.4" fill="none" stroke="${INK}" stroke-width="4"/>`,
+    `<circle cx="38" cy="36.5" r="9.4" fill="none" stroke="${GOLD}" stroke-width="2"/><circle cx="58.6" cy="36" r="9.4" fill="none" stroke="${GOLD}" stroke-width="2"/>`,
+    pipe('M46.6 34.6Q48.3 33.2 50 34.4', GOLD, 1.8, 1.8),
+    // a thin pointed nose
+    line('M49.6 43.5L55 49Q52.6 51 49.8 50', INK, 2),
   ].join('');
   const toast = [
-    path('M31 78Q31 73.5 37.5 73.5Q44 73.5 44 78V98H31Z', '#ffbd68', 2.6),
-    path('M48 77Q48 72.5 54.5 72.5Q61 72.5 61 77V98H48Z', '#ffbd68', 2.6),
-    line('M33.5 78.5Q33.5 76 37.5 76Q41.5 76 41.5 78.5M50.5 77.5Q50.5 75 54.5 75Q58.5 75 58.5 77.5', '#b56b49', 1.8),
-    line('M35.5 83h4M52.5 82h4', '#b56b49', 1.6),
+    path('M36.5 83Q36.5 78.5 41.4 78.5Q46.3 78.5 46.3 83V100H36.5Z', GOLD, 2.3),
+    path('M50 82Q50 77.5 54.9 77.5Q59.8 77.5 59.8 82V100H50Z', GOLD, 2.3),
+    line('M38.8 83Q38.8 80.7 41.4 80.7Q44 80.7 44 83M52.3 82Q52.3 79.7 54.9 79.7Q57.5 79.7 57.5 82', '#b56b49', 1.6),
   ].join('');
   const front = [
-    // chrome two-slot toaster
-    rect(26, 80, 40, 24, 6, '#c3cfdf', 3.2),
-    path('M28.5 98H63.5V99Q63.5 101.8 60 101.8H32Q28.5 101.8 28.5 99Z', '#647899', 0, ' opacity="0.5"'),
-    line('M31 85Q31 83.5 33 83.5H48', '#fff7e1', 2.4),
-    rect(30, 78.5, 32, 4.5, 2, '#222440', 2),
-    rect(56.5, 87.5, 4.5, 9, 2, '#dc6866', 2),
-    el(34.5, 96, 2.6, 2.6, '#495374', 1.6),
-    // sleeves and both hands clamped on
-    pipe('M27 76Q18 83 23 93', KNIT, 5.5, 4.6),
-    pipe('M65 76Q74 83 69 93', KNIT, 5.5, 4.6),
-    el(24.5, 94, 6.2, 5.6, JADE, 2.6),
-    el(67.5, 94, 6.2, 5.6, JADE, 2.6),
-    line('M22 92.5q2.5 -1.5 5 0M65 92.5q2.5 -1.5 5 0', '#468c89', 1.6),
+    // the scorched chrome two-slot toaster
+    rect(32.5, 84, 31, 20, 5, '#c3cfdf', 2.8),
+    path('M35 98.5H61V99.5Q61 102 58 102H38Q35 102 35 99.5Z', '#647899', 0, ' opacity="0.5"'),
+    path('M38 90Q41 86.6 45 89.4Q49.6 89 48.6 93.6Q50 98.4 44.6 98Q39.6 100 39.4 95.4Q35.8 93 38 90Z', '#495374', 0, ' opacity="0.85"'),
+    path('M41 91.6Q44 90 45.6 92.8Q46.4 96 43 96Q40 95 41 91.6Z', INK, 0, ' opacity="0.7"'),
+    line('M50 87.8H57', '#fff7e1', 2),
+    rect(36, 82.4, 24, 4, 1.8, '#222440', 1.8),
+    rect(55.4, 90.6, 3.8, 7.6, 1.8, '#222440', 1.6),
+    // slim sleeves, the wristwatch and both hands on the toaster
+    pipe('M33 80Q23.5 88 28.4 95', KNIT, 5, 4.2),
+    pipe('M63.5 80Q73 88 67.8 95', KNIT, 5, 4.2),
+    line('M30.4 83Q26.4 87.4 27 91', RIM, 1.6),
+    pipe('M65.4 92.6L70.6 94.4', GOLD, 2.6, 2.4),
+    el(31.5, 97.4, 4.9, 4.4, JADE, 2.4),
+    el(64.6, 97.4, 4.9, 4.4, JADE, 2.4),
+    line('M30.4 96.4q2 -1 4 0M61.6 96.4q2 -1 4 0', SHADE, 1.4),
   ].join('');
+  /** The still face: pupils under half-shut lids and the grin, as `Face` (src/flight/views/collectible.ts) draws them. */
+  const lid = (x, y) => `<path d="M${n(x - 7.2)} ${n(y - 0.4)}A7.2 7.6 0 0 1 ${n(x + 7.2)} ${n(y - 0.4)}Z" fill="${SHADE}" stroke="${INK}" stroke-width="2"/>`;
   const face = [
-    el(37, 42, 4.4, 5.8, INK),
-    el(58.5, 41, 4.4, 5.8, INK),
-    el(35.6, 39.6, 1.5, 1.5, '#d8ffdf'),
-    el(57.1, 38.6, 1.5, 1.5, '#d8ffdf'),
-    line('M40 56Q46 60 52 56', INK, 2.2),
+    el(39.6, 38.4, 3.1, 3.9, INK),
+    el(60.2, 37.9, 3.1, 3.9, INK),
+    lid(38, 36.5),
+    lid(58.6, 36),
+    path('M43.8 54.6Q52.6 57.6 59.2 51Q59 58.4 52.6 59.4Q46.4 59.8 43.8 54.6Z', '#fff7e1', 2),
   ].join('');
   person('krix', { body, head, toast, front }, face);
 }

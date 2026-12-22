@@ -627,17 +627,17 @@ export const ART: Record<string, ArtSpec> = {
   'flight/pickup_obelisk_crate': { w: 112, h: 108 }, // L5: open timber crate, black basalt slab with a lilac edge sticking out of the straw, blank red customs label (code writes O™), crowbar
   'flight/pickup_defibrillator': { w: 116, h: 84 }, // L6: steel trolley with a yellow defibrillator (mint heartbeat trace, red bolt), one paddle on the deck and one dangling, a tag on the handle
   'flight/pickup_shrimp_tower': { w: 104, h: 116 }, // L7: three silver tiers of coral shrimp on a plum-draped buffet cart, sauce bowl and lemon on top (scripts/art-pickups.mjs)
-  'flight/pickup_krix': { w: 92, h: 116 }, // L8: Krix, Zib's species (jade, two antennae, big eyes) in round spectacles and a black turtleneck, both hands on a chrome toaster
+  'flight/pickup_krix': { w: 92, h: 130 }, // L8: Krix as the films draw him: tall, slim adult of Zib's species, tapered head, pointed ears, half-shut eyes behind round gold glasses, crooked grin, charcoal turtleneck, dark trousers, wristwatch, the scorched toaster (scripts/art-pickups.mjs)
   // The people's moving layers, cut from the same drawing by scripts/art-pickups.mjs with the boxes
   // in PERSON_RIGS (src/flight/pickup-rig.ts). The face (eyes, lids, mouth) is drawn by code.
   'flight/pickup_astronomer_body': { w: 128, h: 112 }, // tripod, chair, legs, parka, far arm, thermos (no head, dish or cup arm)
   'flight/pickup_astronomer_dish': { w: 82, h: 68 }, // the dish with its feed and signal arcs; turns about the tripod mount
   'flight/pickup_astronomer_head': { w: 48, h: 48 }, // head, beanie and headphones, no face
   'flight/pickup_astronomer_arm': { w: 36, h: 36 }, // forearm, hand and steaming thermos cup
-  'flight/pickup_krix_body': { w: 92, h: 60 }, // shadow, turtleneck, feet
-  'flight/pickup_krix_head': { w: 80, h: 68 }, // antennae, head, eye whites, spectacles (no pupils or mouth)
-  'flight/pickup_krix_toast': { w: 36, h: 32 }, // two slices; they rise behind the toaster
-  'flight/pickup_krix_front': { w: 68, h: 42 }, // toaster, sleeves and both hands
+  'flight/pickup_krix_body': { w: 92, h: 70 }, // shadow, turtleneck, trousers, shoes
+  'flight/pickup_krix_head': { w: 80, h: 70 }, // antennae, ears, head, brows, nose, eye whites, glasses (no pupils, lids or mouth)
+  'flight/pickup_krix_toast': { w: 36, h: 30 }, // two slices; they rise behind the toaster
+  'flight/pickup_krix_front': { w: 68, h: 34 }, // toaster, sleeves and both hands
 
   // ---- APPEND: v4 1122 · Grimsby Keep
   'flight/grail_pavilion_top': { w: 240, h: 180 },

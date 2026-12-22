@@ -16,19 +16,21 @@
 //    swings, gates and fans on their own clocks) every active collider of a moving solid lies inside one of its rims,
 //    and every shown rim holds one of its colliders.
 // The mutation checks at the end break each rule on a real room and expect the guard to say so.
+// Rules 8 to 10 (the room's own walls, floors and ceilings, and clear openings: REGRESSIONS A16) sit above `walls`.
 // Rules 5 to 7 (decor that looks like a rim: Mabel's flour print) and their mutation checks follow those.
 import './pixi-headless';
 import { Container, Graphics, Point, Sprite } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { createAbductScene } from '../src/abduct';
 import type { HazardState } from '../src/abduct/interior';
-import type { Solid } from '../src/abduct/ragdoll';
+import type { Rect, Solid } from '../src/abduct/ragdoll';
 import { ROOMS } from '../src/abduct/rooms';
-import type { Room, Sprite as RoomSprite } from '../src/abduct/rooms/layout';
+import { SCREEN_SPACE, type Area, type Room, type Sprite as RoomSprite } from '../src/abduct/rooms/layout';
 import type { AbductSimulation } from '../src/abduct/simulation';
 import { isSolidFurniture } from '../src/abduct/solid-props';
 import { FLOUR_PRINT_LABEL } from '../src/abduct/views/birch';
-import { RIM_WIDTH, SOLID_RIM_LABEL, SolidRims, hazardRimOwner, isSolidRim, rimInfo } from '../src/abduct/views/solid-rim';
+import { WALL_PAINT_LABEL } from '../src/abduct/views/building';
+import { RIM_WIDTH, SOLID_RIM_LABEL, SolidRims, hazardRimOwner, isSolidRim, rimInfo, wallRimOwner } from '../src/abduct/views/solid-rim';
 import type { GameContext, RoomId } from '../src/contracts';
 import { PARTICLE_COLORS, PC } from '../src/core/fx';
 import { ParticleView } from '../src/core/gfx/particles';
@@ -190,6 +192,7 @@ function inspect(b: Built): string[] {
       const pad = (shape.texture.width - info.sprite.w) / 2;
       if (pad < info.width) bad.push(`${name}: rim texture pads ${pad} px, under its ${info.width} px width`);
     }
+    if (info.owner?.startsWith('wall:')) continue; // laid over the wall paint, not behind a piece of art
     const parent = rim.parent;
     const art = parent?.children[parent.children.indexOf(rim) + 1];
     if (!art) bad.push(`${name}: rim has no art in front of it`);
@@ -203,9 +206,86 @@ function inspect(b: Built): string[] {
   const expected = new Set<string>();
   for (const f of room.furniture) if (isSolidFurniture(f, room.furniture)) expected.add(where(f.sprite));
   for (const owner of movingSolids(sim).keys()) expected.add(owner);
+  for (const owner of rimmed) if (owner.startsWith('wall:')) expected.add(owner); // rules 8-10 (`walls`) check these
   for (const s of expected) if (!rimmed.has(s)) bad.push(`${s} is solid but drawn without the rim`);
   for (const s of rimmed) if (!expected.has(s)) bad.push(`${s} wears the rim but is not a solid obstacle`);
   return bad;
+}
+
+/** Where a body can be in the room: the rooms of a building, or the single screen. */
+function spaces(room: Room): readonly Area[] {
+  return room.interior?.building.rooms ?? [SCREEN_SPACE];
+}
+
+/**
+ * Rules 8-10, the room's own walls, floors and ceilings (REGRESSIONS A16), read off the solids the simulation really
+ * collides with, not off the data the view drew from:
+ * 8. every solid is a wall, a piece of furniture or a moving solid: a new kind of solid cannot slip past this guard;
+ * 9. every point of a wall face that a body can touch lies on a shown rim, right on the collision edge;
+ * 10. no rim and no wall paint lies in open space: an opening is the clear gap between two rimmed ends.
+ */
+function walls(b: Built): string[] {
+  const { sim, room } = b;
+  const bad: string[] = [];
+  const count = sim.wallCount + (room.masonry?.length ?? 0);
+  const furniture = room.furniture.reduce((sum, f) => sum + (f.colliders?.length ?? 1), 0);
+  const moving = [...movingSolids(sim).values()].reduce((sum, colliders) => sum + colliders().length, 0);
+  if (sim.solids.length !== count + furniture + moving) {
+    bad.push(`${sim.solids.length} solids, but ${count} walls + ${furniture} furniture + ${moving} moving: some solid has no rim rule`);
+  }
+  const solid = sim.solids.slice(0, count) as Rect[];
+  const inAny = (areas: readonly Area[], x: number, y: number): boolean => areas.some(a => x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h);
+  const open = (x: number, y: number): boolean => inAny(spaces(room), x, y) && !inAny(solid, x, y);
+  const strips: Area[] = [];
+  for (const rim of rimsIn(b.scene.view)) {
+    if (!rimInfo(rim)?.owner?.startsWith('wall:') || !shown(rim)) continue;
+    for (const edge of rim.children) {
+      const { minX, minY, maxX, maxY } = worldBounds(edge as Container);
+      strips.push({ x: minX, y: minY, w: maxX - minX, h: maxY - minY });
+    }
+  }
+  const missing = new Set<string>();
+  let faces = 0;
+  solid.forEach((a, i) => {
+    const look = (side: string, x: number, y: number, dx: number, dy: number): void => {
+      if (!open(x + dx * 8, y + dy * 8)) return;
+      faces++;
+      // 1 px inside the wall, so the line's outer edge is the edge the body hits
+      if (!inAny(strips, x - dx, y - dy)) missing.add(`wall ${i} (${a.x},${a.y} ${a.w}x${a.h}): no rim on its ${side}`);
+    };
+    for (let x = a.x + 0.5; x < a.x + a.w; x += 4) {
+      look('top', x, a.y, 0, -1);
+      look('bottom', x, a.y + a.h, 0, 1);
+    }
+    for (let y = a.y + 0.5; y < a.y + a.h; y += 4) {
+      look('left', a.x, y, -1, 0);
+      look('right', a.x + a.w, y, 1, 0);
+    }
+  });
+  bad.push(...missing);
+  if (faces === 0) bad.push('no wall face to touch: the guard saw nothing');
+  for (const s of strips) {
+    for (let k = 0.02; k < 1; k += 0.04) {
+      const [x, y] = [s.x + s.w * (s.w > s.h ? k : 0.5), s.y + s.h * (s.w > s.h ? 0.5 : k)];
+      // the seam where two walls meet belongs to both: look half a pixel to each side of the point
+      if (open(x - 0.5, y - 0.5) && open(x + 0.5, y + 0.5)) {
+        bad.push(`a wall rim hangs in open space at ${x.toFixed(0)},${y.toFixed(0)}`);
+        break;
+      }
+    }
+  }
+  const paint = find(b.scene.view, o => o.label === WALL_PAINT_LABEL) as Graphics | undefined;
+  if (room.interior && !paint) bad.push('the wall paint has lost its label');
+  for (const gap of room.interior?.building.openings ?? []) {
+    for (let k = 0.02; k < 1; k += 0.02) {
+      for (const off of [-12, -7, -3, -1, 1, 3, 7, 12]) {
+        const along = gap.from + (gap.to - gap.from) * k;
+        const [x, y] = gap.axis === 'vertical' ? [gap.at + off, along] : [along, gap.at + off];
+        if (open(x, y) && paint?.containsPoint(new Point(x, y))) bad.push(`wall paint across the ${gap.trim} opening at ${gap.at}`);
+      }
+    }
+  }
+  return [...new Set(bad)];
 }
 
 /**
@@ -261,7 +341,7 @@ function check(id: string, room: Room, deep: boolean, rules?: { hard: boolean; w
     runTo(b, frame);
     push(b, [0.45, -0.6, 0.3, -0.2, 0.5, 0][i]!);
     b.scene.render();
-    if (i === SAMPLES.length - 1) bad.push(...inspect(b));
+    if (i === SAMPLES.length - 1) bad.push(...inspect(b), ...walls(b));
     bad.push(...tracking(b));
     if (!b.sim.interior) continue;
     // the camera follows the specimen: point it at each moving solid in turn so its rim is on screen
@@ -325,6 +405,38 @@ describe('the rim guard catches each break (mutation checks)', () => {
     if (!rim) throw new Error(`no rim for ${owner}`);
     return rim;
   }
+
+  it('a floor beside an opening drawn without its rim (the reported galley hood)', () => {
+    const b = build('marco_skylight', ROOMS.marco_skylight, true);
+    runTo(b, 10);
+    expect(walls(b)).toEqual([]);
+    const i = b.sim.solids.findIndex(s => s.kind === 'rect' && s.y === -1114 && s.x < 584);
+    rimOf(b, wallRimOwner(i)).removeFromParent();
+    expect(walls(b).join('\n')).toMatch(new RegExp(`wall ${i} .*: no rim on its (top|bottom)`));
+  });
+
+  it('a line or paint across an opening, and a chimney wall without its rim', () => {
+    const b = build('marco_skylight', ROOMS.marco_skylight, true);
+    runTo(b, 10);
+    const gap = b.room.interior!.building.openings.find(o => o.at === -1100)!;
+    b.scene.view.addChild(new SolidRims().walls([{ x: gap.from, y: gap.at - 4, w: gap.to - gap.from, h: 8 }], spaces(b.room)));
+    expect(walls(b).join('\n')).toMatch(/hangs in open space/);
+    (find(b.scene.view, o => o.label === WALL_PAINT_LABEL) as Graphics).rect(gap.from, gap.at - 4, gap.to - gap.from, 8).fill('#987ab9');
+    b.scene.view.children.at(-1)!.removeFromParent();
+    expect(walls(b).join('\n')).toMatch(/wall paint across the vent opening/);
+    const farm = build('farm_chimney', ROOMS.farm_chimney, false);
+    runTo(farm, 10);
+    expect(walls(farm)).toEqual([]);
+    rimOf(farm, wallRimOwner(farm.sim.wallCount)).removeFromParent();
+    expect(walls(farm).join('\n')).toMatch(/no rim on its left/);
+  });
+
+  it('a new kind of solid that no rule knows', () => {
+    const b = build('farm_window', ROOMS.farm_window, false);
+    runTo(b, 10);
+    (b.sim.solids as Solid[]).push({ kind: 'rect', x: 200, y: 400, w: 40, h: 40, vx: 0, vy: 0 });
+    expect(walls(b).join('\n')).toMatch(/some solid has no rim rule/);
+  });
 
   it('a moving obstacle drawn without its rim (the reported sign)', () => {
     const b = build('laundry_loading', ROOMS.laundry_loading, false);

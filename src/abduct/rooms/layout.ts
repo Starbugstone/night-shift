@@ -7,6 +7,15 @@ export const FLOOR = 846;
 export const LEFT_WALL = 20;
 export const RIGHT_WALL = 520;
 
+/** The single-screen rooms' own walls, ceiling and floor, as the specimen hits them, and the space between them. */
+export const SCREEN_WALLS: readonly Area[] = [
+  { x: LEFT_WALL - 140, y: CEILING, w: 140, h: FLOOR - CEILING },
+  { x: RIGHT_WALL, y: CEILING, w: 140, h: FLOOR - CEILING },
+  { x: 0, y: 3, w: 540, h: CEILING - 3 },
+  { x: 0, y: FLOOR, w: 540, h: 180 },
+];
+export const SCREEN_SPACE: Area = { x: LEFT_WALL, y: CEILING, w: RIGHT_WALL - LEFT_WALL, h: FLOOR - CEILING };
+
 export type Human = 'doyle' | 'larry' | 'dave' | 'barb' | 'gary' | 'nigel' | 'kev' | 'mayor'
   // L5 pier code (bubbles is the dolphin: src/abduct/body-plan.ts)
   | 'bubbles' | 'pete' | 'sal'

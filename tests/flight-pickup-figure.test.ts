@@ -79,6 +79,22 @@ describe('town pickup art', () => {
     expect(Object.keys(PERSON_RIGS).sort()).toEqual(['astronomer', 'krix']);
   });
 
+  it('Krix on the map is the Krix of the films, not a round baby face (REGRESSIONS C40)', () => {
+    // the cast sheet in docs/story/films.md: tall and slim, pointed ears, round gold glasses, half-shut eyes, a smug grin
+    const [w, h] = PICKUP_SIZE.krix;
+    expect(h / w, 'taller than wide').toBeGreaterThan(1.35);
+    const rig = PERSON_RIGS.krix!;
+    const head = rig.parts.find((p) => p.face)!;
+    expect(rig.restLid, 'half-shut eyes').toBeGreaterThan(0.35);
+    expect(rig.grin, 'the smug grin').toBe(true);
+    for (const e of rig.eyes) expect(Math.max(e.rx, e.ry) / head.h, 'small adult eyes, not half the head').toBeLessThan(0.13);
+    for (const key of ['flight/pickup_krix', head.key]) {
+      const svg = file(key)!;
+      expect(svg.match(/data-part="ear"/g), `${key}: two pointed ears`).toHaveLength(2);
+      expect(svg.match(/<circle[^>]*stroke="#ffbd68"/g), `${key}: round gold glasses`).toHaveLength(2);
+    }
+  });
+
   it('the art footprint stays off the road surface, the buildings, the entry rings and the map edge', () => {
     for (const lv of LEVELS) {
       const m = lv.map;

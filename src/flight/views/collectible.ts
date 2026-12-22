@@ -323,9 +323,9 @@ class Face {
     for (const e of rig.eyes) {
       const x = (e.x - head.px) * k;
       const y = (e.y - head.py) * k;
-      this.ex.push(x);
-      this.ey.push(y);
       const p = rig.pupil;
+      this.ex.push(x + (p?.restX ?? 0) * k);
+      this.ey.push(y + (p?.restY ?? 0) * k);
       const eye = batched(new Graphics());
       if (p) eye.ellipse(0, 0, p.rx * k, p.ry * k).fill(C.ink).circle(-p.rx * 0.3 * k, -p.ry * 0.38 * k, 1.5 * k).fill('#d8ffdf');
       else eye.ellipse(0, 0, e.rx * k, e.ry * k).fill(C.ink);
@@ -344,7 +344,13 @@ class Face {
     }
     const m = rig.mouth;
     const half = (m.w / 2) * k;
-    this.smile = batched(new Graphics()).moveTo(-half, -0.5 * k).quadraticCurveTo(0, half * 0.75, half, -0.5 * k).stroke(ink);
+    this.smile = batched(new Graphics());
+    if (rig.grin) {
+      // teeth showing, the right corner pulled up (the film Krix)
+      this.smile.moveTo(-half, -0.4 * k).quadraticCurveTo(0.15 * half, 2.6 * k, half, -4 * k)
+        .quadraticCurveTo(0.97 * half, 3.4 * k, 0.15 * half, 4.4 * k).quadraticCurveTo(-0.66 * half, 4.8 * k, -half, -0.4 * k)
+        .fill('#fff7e1').stroke({ ...ink, width: 2 * k });
+    } else this.smile.moveTo(-half, -0.5 * k).quadraticCurveTo(0, half * 0.75, half, -0.5 * k).stroke(ink);
     this.open = batched(new Graphics())
       .ellipse(0, 0, m.w * 0.36 * k, m.w * 0.5 * k).fill(MOUTH).stroke({ color: C.ink, width: 2 * k })
       .ellipse(0, m.w * 0.24 * k, m.w * 0.2 * k, m.w * 0.16 * k).fill(TONGUE);
@@ -355,9 +361,10 @@ class Face {
     this.sync(0, 0, 0, 0);
   }
 
-  sync(lookX: number, lookY: number, lid: number, yawn: number): void {
+  sync(lookX: number, lookY: number, blink: number, yawn: number): void {
     const { rig, k } = this;
     const p = rig.pupil;
+    const lid = Math.max(rig.restLid ?? 0, blink);
     for (let i = 0; i < this.eyes.length; i++) {
       const eye = this.eyes[i]!;
       if (p) {

@@ -21,6 +21,8 @@ import { Underground, type GroundKind } from './underground';
 import { paintRoom55 } from '../crest-valley-art';
 
 const STAR_COUNT = 39;
+/** Label of the walls' and door frames' paint, for the guard that keeps openings clear. */
+export const WALL_PAINT_LABEL = 'wall-paint';
 const WALL_COLORS = ['#423354', '#5b4b70', '#322943'] as const;
 const PALETTES: Record<string, readonly [string, string]> = {
   'room/bg_suburb_bedroom': ['#332749', '#615071'],
@@ -364,15 +366,13 @@ function backdrop(assets: Assets, room: InteriorRoom): Container {
   return root;
 }
 
+/** The frame of an opening: only the ends of the walls beside it. Nothing is drawn across the gap: that reads as more wall (A16). */
 function trim(g: Graphics, opening: Opening): void {
   const { axis, at, from, to } = opening;
   if (axis === 'vertical') {
-    g.rect(at - 19, from - 7, 38, 7).rect(at - 19, to, 38, 7).fill('#a68896')
-      .rect(at - 5, from, 10, to - from).fill('rgba(62,47,74,0.52)')
-      .rect(at - 7, from, 2, to - from).rect(at + 5, from, 2, to - from).fill('rgba(212,181,174,0.48)');
+    g.rect(at - 14, from - 7, 28, 7).rect(at - 14, to, 28, 7).fill('#a68896');
   } else {
-    g.rect(from - 7, at - 16, 7, 32).rect(to, at - 16, 7, 32).fill('#867e9d')
-      .rect(from, at - 4, to - from, 8).fill(opening.trim === 'flue' ? '#906b65' : 'rgba(152,134,185,0.2)');
+    g.rect(from - 7, at - 14, 7, 28).rect(to, at - 14, 7, 28).fill('#867e9d');
   }
 }
 
@@ -547,7 +547,7 @@ export class BuildingView {
   private readonly gags: Furnishing[] = [];
   private readonly lights: Light[] = [];
   private readonly hazardLights: HazardLights[] = [];
-  /** Every solid's rim in the building: furniture here, the colliding hazards through `hazardView`. */
+  /** Every solid's rim in the building: furniture, walls and floors here, the colliding hazards through `hazardView`. */
   readonly rims = new SolidRims();
   private readonly dim = box(0, 0, VIEW_W + 16, VIEW_H + 16, '#0a0828');
   private readonly dawn = new Glow(glowTexture(GLOW.dawn), true);
@@ -582,12 +582,13 @@ export class BuildingView {
       for (const s of room.decor) this.furnish(s, gags, lights);
     }
     const edges = new Graphics();
+    edges.label = WALL_PAINT_LABEL;
     for (const { x, y, w, h } of building.walls) {
       edges.rect(x, y, w, h).fill(WALL_COLORS[0]).rect(x, y, Math.max(2, w - 10), 3).fill(WALL_COLORS[1])
         .rect(x + w - 3, y + 3, 3, h - 3).fill(WALL_COLORS[2]);
     }
     for (const opening of building.openings) trim(edges, opening);
-    this.root.addChild(gags, edges, this.dim, lights);
+    this.root.addChild(gags, edges, this.rims.walls(building.walls, building.rooms), this.dim, lights);
     lights.addChild(this.dawn);
     this.addLight(lights, exit.x + exit.w / 2, exit.y + exit.h / 2, 250, '150,170,255', 0.5, 0);
     for (const state of hazards) {

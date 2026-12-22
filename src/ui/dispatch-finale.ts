@@ -22,7 +22,7 @@ function note(text: string, x: number, y: number, width: number, size: number) {
   return p;
 }
 function face(assets: Assets, key: string, x: number, y: number, size: number, tint: string) {
-  // v0.2 presentation: `size` is the width; the art keeps its manifest aspect (Krix's head is 80×68)
+  // v0.2 presentation: `size` is the width; the art keeps its manifest aspect (Krix's head is 80×70)
   const spec = ART[key];
   const figure = artSprite(assets, key, size, spec ? size * spec.h / spec.w : size) ?? new Graphics()
     .ellipse(0, 0, size / 3, size * 0.44).fill(tint).stroke({ color: C.ink, width: 4 })
@@ -98,8 +98,8 @@ class DispatchFinaleView {
         .poly([412, 322, 450, 322, 435, 355]).fill('#edceab')
         .poly([426, 327, 438, 327, 435, 342, 430, 345]).fill('#ac6479'),
       face(assets, 'flight/pickup_krix_head', 432, 289, 100, '#9889aa'),
-      new Graphics().ellipse(417, 300, 5, 7).ellipse(444, 299, 5, 7).fill('#242039')
-        .moveTo(427, 316).lineTo(439, 315).stroke({ color: '#242039', width: 2 }),
+      new Graphics().ellipse(424, 293, 4, 5).ellipse(450, 293, 4, 5).fill('#242039')
+        .moveTo(432, 315).lineTo(445, 312).stroke({ color: '#242039', width: 2 }),
       paper(43, 375, 250, 300), new Graphics()
         .moveTo(60, 397).lineTo(130, 397).lineTo(156, 414).lineTo(272, 393)
         .moveTo(60, 406).lineTo(128, 406).lineTo(153, 424).lineTo(272, 402)

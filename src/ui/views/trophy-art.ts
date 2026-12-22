@@ -322,20 +322,36 @@ function paintTownPickupShape(g: CanvasRenderingContext2D, id: MapCollectibleId,
       break;
     }
     case 'krix': {
+      // tall and slim: tapered head, pointed ears, antennae, toaster held in front
       g.beginPath();
-      g.roundRect(-16, 2, 32, 22, 8);
+      g.moveTo(-11, -14);
+      g.quadraticCurveTo(-11, -23, 0, -23);
+      g.quadraticCurveTo(11, -23, 11, -14);
+      g.quadraticCurveTo(10, -7, 6, -4);
+      g.quadraticCurveTo(4, 2, 1, 2);
+      g.quadraticCurveTo(-3, 2, -5, -4);
+      g.quadraticCurveTo(-10, -8, -11, -14);
+      g.moveTo(-9, -13);
+      g.lineTo(-19, -16);
+      g.quadraticCurveTo(-16, -7, -8, -7);
+      g.moveTo(9, -13);
+      g.lineTo(19, -16);
+      g.quadraticCurveTo(16, -7, 8, -7);
       g.fill();
       g.beginPath();
-      g.ellipse(0, -8, 13, 12, 0, 0, TAU);
+      g.roundRect(-9, 3, 18, 13, 4);
+      g.rect(-6.5, 14, 5.5, 14);
+      g.rect(1, 14, 5.5, 14);
+      g.roundRect(-13, 7, 26, 10, 3);
       g.fill();
-      g.lineWidth = 5;
+      g.lineWidth = 2.6;
       g.strokeStyle = SILHOUETTE_COLOR;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(-6, -15);
-      g.lineTo(-14, -24);
-      g.moveTo(6, -15);
-      g.lineTo(14, -24);
+      g.moveTo(-4, -21);
+      g.quadraticCurveTo(-5, -28, -11, -28);
+      g.moveTo(4, -21);
+      g.quadraticCurveTo(5, -28, 11, -28);
       g.stroke();
       break;
     }

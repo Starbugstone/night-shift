@@ -12,6 +12,7 @@
 import { Container, Graphics, Sprite as PixiSprite } from 'pixi.js';
 import { paintedTexture } from '../../core/gfx/textures';
 import type { Area, Sprite } from '../rooms/layout';
+import { wallFaces } from '../solid-walls';
 import { TAU, box, placeBox } from './pieces';
 
 /** Solid props wear a cream rim (neutral: outside the mint/amber/red tell colours); decor never does. */
@@ -30,6 +31,11 @@ export function hazardRimOwner(index: number, spec: { readonly name: string }): 
   return `hazard:${index}:${spec.name}`;
 }
 
+/** Whose rim a wall's, floor's or ceiling's is (`RimInfo.owner`): its place in the list the simulation collides with. */
+export function wallRimOwner(index: number): string {
+  return `wall:${index}`;
+}
+
 /** Every rim `SolidRims.wrap` made, so a test can tell the shared rim from a hand-drawn look-alike. */
 const made = new WeakSet<Container>();
 
@@ -42,7 +48,7 @@ export function isSolidRim(c: Container): boolean {
 export interface RimInfo {
   /** The art it traces, in its parent's space (none for `outline` and `frame` rims). */
   readonly sprite?: Sprite;
-  /** The moving solid it belongs to (`fixture:sign`, `hazard:<name>`); none for still furniture. */
+  /** The solid it belongs to (`fixture:sign`, `hazard:<name>`, `wall:<index>`); none for still furniture. */
   readonly owner?: string;
   /** Outline width in logical px. */
   readonly width: number;
@@ -130,6 +136,22 @@ export class SolidRims {
   /** The rim of a panel that changes size (`RimFrame.place` each frame); add `root` directly behind the panel. */
   frame(owner: string, areas: readonly Area[]): RimFrame {
     return new RimFrame(this.rim(areas, undefined, owner));
+  }
+
+  /**
+   * The rims of a room's own walls, floors and ceilings, on every face a body can touch (`wallFaces`,
+   * src/abduct/solid-walls.ts), so each opening shows as the gap between two outlined ends (REGRESSIONS A16).
+   * `walls` is the list the simulation collides with. Add the result over the wall paint.
+   */
+  walls(walls: readonly Area[], rooms: readonly Area[]): Container {
+    const all = new Container();
+    wallFaces(walls, rooms, RIM_WIDTH).forEach(({ strips }, i) => {
+      if (strips.length === 0) return;
+      const root = this.rim(strips, undefined, wallRimOwner(i));
+      for (const { x, y, w, h } of strips) root.addChild(box(x, y, w, h, RIM));
+      all.addChild(root);
+    });
+    return all;
   }
 
   private rim(areas: readonly Area[], sprite: Sprite | undefined, owner: string | undefined): Container {

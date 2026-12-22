@@ -9,7 +9,7 @@ import { PhotoCapture } from './photo';
 import { POINT, clampToScreen, pointReach, pointStep } from './point';
 import { InteriorSimulation, type InteriorFailure } from './interior';
 import { clamp, Contact, Ragdoll, STEP, type Blade, type Circle, type Rect, type Solid, type SwingingRect } from './ragdoll';
-import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Area, type Room } from './rooms/layout';
+import { CEILING, FLOOR, SCREEN_WALLS, type Area, type Room } from './rooms/layout';
 import { GrailExit, GrailReaction } from './grail';
 import { AWAKE_SECONDS, WakeMeter } from './wake';
 import { SNORE_VOLUME, snoreHeard } from './snore-cue';
@@ -178,12 +178,7 @@ export class AbductSimulation {
     this.exitX = room.exitZone.x + room.exitZone.w / 2;
     this.exitY = room.exitMouthY ?? room.exitZone.y + room.exitZone.h / 2;
     this.emitterX = room.roofExit ? room.exit.x + room.exit.w / 2 : VIEW_W / 2;
-    const solids: Solid[] = room.interior ? room.interior.building.walls.map(wall => rectangle(wall)) : [
-      rectangle({ x: LEFT_WALL - 140, y: CEILING, w: 140, h: FLOOR - CEILING }),
-      rectangle({ x: RIGHT_WALL, y: CEILING, w: 140, h: FLOOR - CEILING }),
-      rectangle({ x: 0, y: 3, w: VIEW_W, h: CEILING - 3 }),
-      rectangle({ x: 0, y: FLOOR, w: VIEW_W, h: 180 }),
-    ];
+    const solids: Solid[] = (room.interior?.building.walls ?? SCREEN_WALLS).map(wall => rectangle(wall));
 
     this.wallCount = solids.length;
     for (const masonry of room.masonry ?? []) solids.push(rectangle(masonry));

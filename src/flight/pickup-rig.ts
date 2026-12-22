@@ -21,7 +21,7 @@ export const PICKUP_SIZE: Record<MapCollectibleId, readonly [w: number, h: numbe
   obelisk_crate: [112, 108],
   defibrillator: [116, 84],
   shrimp_tower: [104, 116],
-  krix: [92, 116],
+  krix: [92, 130],
   // v4 L9 1955
   shrubbery: [106, 116],
   bypass_towel: [96, 72],
@@ -76,10 +76,14 @@ export interface PersonRig {
   parts: readonly RigPart[];
   eyes: readonly RigEye[];
   /** Pupil radii and how far a glance moves it; null = dot eyes (the eye itself moves and squashes shut). */
-  pupil: { rx: number; ry: number; travelX: number; travelY: number } | null;
+  pupil: { rx: number; ry: number; travelX: number; travelY: number; restX?: number; restY?: number } | null;
   /** Eyelid colour (skin); only for eyes with whites. */
   lid: string;
+  /** How far the lids hang when nothing happens (Krix's half-shut eyes); 0 = wide open. */
+  restLid?: number;
   mouth: { x: number; y: number; w: number };
+  /** A crooked grin with teeth, higher on the right, instead of the plain smile. */
+  grin?: boolean;
   /** Where the eyes go during the second beat (the dish, the toast). */
   actBLook: { x: number; y: number };
   /** How shut the eyes are while the first beat holds (a sip, a hug). */
@@ -114,27 +118,29 @@ export const PERSON_RIGS: Partial<Record<MapCollectibleId, PersonRig>> = {
     actALid: 1,
     pattern: ['look', 'actA', 'actB', 'look', 'yawn', 'actA'],
   },
-  // L8: hugs the toaster; now and then the toast pops
+  // L8: hugs the toaster; now and then the toast pops. Sleepy eyes and a crooked grin, as in the films
   krix: {
     parts: [
-      { key: 'flight/pickup_krix_body', x: 0, y: 56, w: 92, h: 60, px: 46, py: 108 },
+      { key: 'flight/pickup_krix_body', x: 0, y: 60, w: 92, h: 70, px: 48, py: 122 },
       {
-        key: 'flight/pickup_krix_head', x: 6, y: 0, w: 80, h: 68, px: 46, py: 62, face: true,
-        look: { dx: 1.5, rot: 0.05 }, yawn: { rot: -0.14, dy: -1.5 }, actA: { rot: 0.1, dy: 2.5 }, wobble: { dy: -1.2 },
+        key: 'flight/pickup_krix_head', x: 6, y: 0, w: 80, h: 70, px: 48, py: 66, face: true,
+        look: { dx: 1.2, rot: 0.05 }, yawn: { rot: -0.12, dy: -1.5 }, actA: { rot: 0.08, dy: 2 }, wobble: { dy: -1.2 },
       },
       {
-        key: 'flight/pickup_krix_toast', x: 28, y: 68, w: 36, h: 32, px: 46, py: 94,
-        actA: { dy: -3 }, actB: { dy: -11 }, wobble: { dy: -4 },
+        key: 'flight/pickup_krix_toast', x: 30, y: 74, w: 36, h: 30, px: 48, py: 94,
+        actA: { dy: -2 }, actB: { dy: -11 }, wobble: { dy: -4 },
       },
       {
-        key: 'flight/pickup_krix_front', x: 12, y: 70, w: 68, h: 42, px: 46, py: 92,
-        actA: { dy: -3, scale: 0.05 }, wobble: { dy: 1 },
+        key: 'flight/pickup_krix_front', x: 14, y: 74, w: 68, h: 34, px: 48, py: 94,
+        actA: { dy: -2, scale: 0.05 }, wobble: { dy: 1 },
       },
     ],
-    eyes: [{ x: 35, y: 40, rx: 9.5, ry: 11 }, { x: 57, y: 39, rx: 9, ry: 11 }],
-    pupil: { rx: 4.4, ry: 5.8, travelX: 3.4, travelY: 3 },
+    eyes: [{ x: 38, y: 36.5, rx: 7, ry: 7.4 }, { x: 58.6, y: 36, rx: 7, ry: 7.4 }],
+    pupil: { rx: 3.1, ry: 3.9, travelX: 2.4, travelY: 1.4, restX: 1.6, restY: 1.9 },
     lid: '#468c89',
-    mouth: { x: 46, y: 57, w: 12 },
+    restLid: 0.47,
+    mouth: { x: 51.5, y: 55, w: 15.4 },
+    grin: true,
     actBLook: { x: 0, y: 1 },
     actALid: 1,
     pattern: ['look', 'actB', 'actA', 'look', 'yawn', 'actB'],

@@ -10,7 +10,7 @@ import { Glow, ScreenTint, glowTexture, lightTexture } from '../../core/gfx/glow
 import { onGraphicsRestore, repaintGradient } from '../../core/gfx/restore';
 import { Shape, ellipseArc, keyOf } from '../../core/gfx/shapes';
 import { clamp, Joint } from '../ragdoll';
-import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Area, type Room, type Sprite as RoomSprite } from '../rooms/layout';
+import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, SCREEN_SPACE, SCREEN_WALLS, type Area, type Room, type Sprite as RoomSprite } from '../rooms/layout';
 import type { AbductSimulation } from '../simulation';
 import { isSolidFurniture, rimAreas } from '../solid-props';
 import { ExitChevrons, roundedZone, type AbductViewInput } from './effects';
@@ -476,6 +476,8 @@ export class SingleScreenStage implements RoomStage {
     for (const { x, y, w, h } of room.masonry ?? []) {
       back.addChild(bitmap(`masonry|${w}|${h}`, x - 2, y - 2, w + 4, h + 4, g => masonry(g, 2, 2, w, h)));
     }
+    // the same list, in the same order, as the simulation's first solids
+    back.addChild(this.rims.walls([...SCREEN_WALLS, ...room.masonry ?? []], [SCREEN_SPACE]));
     back.addChild(prop(ctx, room.exit), this.exit.root);
     for (const f of room.furniture) {
       const s = f.sprite;

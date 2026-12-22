@@ -186,6 +186,12 @@ with no helpers and no upgrades. Helpers never change a detector. `HELPERS_ON_OP
 after player feedback. To switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS
 L24, G1–G3).
 
+**Hard rule: what you can hit, you can see (user, 2026-12-22).** Everything solid in a room wears the shared cream rim
+from `SolidRims`: furniture, moving hazards, and the walls, floors, ceilings and chimney brickwork themselves. The wall
+rims come from the areas the simulation collides with, so the line is the edge the specimen hits. A passage is the clear
+gap between two outlined ends, and nothing is drawn across it. A new kind of solid fails
+`tests/abduct-solid-rims.test.ts` until it has its rim (`docs/REGRESSIONS.md` A3, A16).
+
 **Hard rule: no bump on start.** Every room spawn must sit 10 s without input with zero bonks and
 zero wake (`tests/abduct-spawn.test.ts`); fix the spawn pose or position, never the wake rules.
 
