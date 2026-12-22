@@ -700,7 +700,7 @@ export class Game implements Shell {
       ...(options ? { options: () => this.scenes.cover(new OptionsScene(this, card)) } : {}),
       restart: uncovered(ways.restart),
       // from the launch again, still after the souvenir this shift set out for
-      retryShift: uncovered(() => this.openFlight(run.levelIndex, this.shiftHunt)),
+      retryShift: uncovered(() => this.toFlight(run.levelIndex, 0, this.shiftHunt)),
       leave: uncovered(ways.leave),
       abandon: uncovered(ways.abandon),
     }));
