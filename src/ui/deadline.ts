@@ -5,19 +5,39 @@
 // down too (2026-11-26 decision, docs/REGRESSIONS.md C8).
 import { fmt, tr } from '../i18n';
 import { endsAtSunrise } from '../levels/run';
-import type { DeepLevelDef } from '../levels/types';
+import { hasWallClock, wallClockAt, type DeepLevelDef } from '../levels/types';
+import { fmtTime } from './draw';
 
 /** `card`: the Work Orders card, showing the whole budget. `retry`: the retry screen, showing what is left. */
 export type DeadlineScreen = 'card' | 'retry';
 
-export function deadlineLabel(lv: DeepLevelDef, time: string, screen: DeadlineScreen): string {
+/** A time of day as the shift's wall clock shows it, with its AM: "3:32 AM", « 3 h 32 ». */
+export function wallClockText(lv: DeepLevelDef, sec: number): string {
+  const { h, m } = wallClockAt(lv, sec);
+  return fmt(tr().hud.clockTime, { h, m: String(m).padStart(2, '0') });
+}
+
+/** A length in minutes to the nearest half: "7", "3½". */
+function minutesText(sec: number): string {
+  const halves = Math.round(sec / 30);
+  return `${Math.floor(halves / 2)}${halves % 2 ? '½' : ''}`;
+}
+
+/**
+ * `left`: seconds left on the shift (the whole budget on a card). A wall-clock shift never shows them as "7:00", which
+ * reads as a time of day beside a clock that ends at 6:00 AM (REGRESSIONS C39).
+ */
+export function deadlineLabel(lv: DeepLevelDef, left: number, screen: DeadlineScreen): string {
   const t = tr();
   const card = screen === 'card';
+  if (hasWallClock(lv)) {
+    return card ? fmt(t.workOrders.nightLength, { n: minutesText(left) })
+      : fmt(t.deepChoice.sunriseAt, { now: wallClockText(lv, lv.budgetSec - left), end: wallClockText(lv, lv.budgetSec) });
+  }
   const label = lv.clockMode === 'demolition' ? t.dispatch2199.duration
     : lv.clockMode === 'storm' ? (card ? t.crestValley.duration : t.deepChoice.stormIn)
-    : lv.clockMode === 'countdown' ? (card ? t.timeTrial.duration : t.timeTrial.timeLeft)
-    : card ? t.workOrders.sunriseIn : t.deepChoice.sunriseIn;
-  return fmt(label, { time });
+    : card ? t.timeTrial.duration : t.timeTrial.timeLeft;
+  return fmt(label, { time: fmtTime(left) });
 }
 
 /** The flashing warning in the abduction HUD as the deadline nears. */

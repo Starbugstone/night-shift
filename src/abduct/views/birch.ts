@@ -112,8 +112,8 @@ export class BirchRoomDecor {
     // a low cloud off the bench: big and small puffs, none in a row
     for (let i = 0; i < 7; i++) {
       const x = FLOUR_X - 78 + i * 26 + (fx.rnd() - 0.5) * 24;
-      const size = i % 2 === 0 ? 22 + fx.rnd() * 8 : 12 + fx.rnd() * 5;
-      fx.spawn(P_PUFF, x, FLOUR_Y + 4 + (fx.rnd() - 0.5) * 20, (x - FLOUR_X) * 0.5 + (fx.rnd() - 0.5) * 30, -40 - fx.rnd() * 55, 0.6 + fx.rnd() * 0.4, size, PC.paper, -16, 2.4);
+      const puff = i % 2 === 0 ? 22 + fx.rnd() * 8 : 12 + fx.rnd() * 5;
+      fx.spawn(P_PUFF, x, FLOUR_Y + 4 + (fx.rnd() - 0.5) * 20, (x - FLOUR_X) * 0.5 + (fx.rnd() - 0.5) * 30, -40 - fx.rnd() * 55, 0.6 + fx.rnd() * 0.4, puff, PC.paper, -16, 2.4);
     }
     // what was on her back falls off her, and a few grains jump
     for (let i = 0; i < 4; i++) {

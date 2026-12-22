@@ -160,6 +160,18 @@ export function paintSingleRoomFallback(g: CanvasRenderingContext2D, key: string
       ellipse(g, 27, 137, 8, 7, '#494059');
       ellipse(g, 94, 137, 8, 7, '#494059');
       break;
+    case 'room/mayor_chair':
+    case 'room/dj_throne':
+    case 'room/bollard_seat': {
+      const cloth = key === 'room/mayor_chair' ? '#8a3b52' : key === 'room/dj_throne' ? '#8d5aa8' : '#bb9161';
+      if (key === 'room/mayor_chair') roundBox(g, 10, 4, 56, 138, 14, cloth, INK);
+      else ellipse(g, 52, 62, 46, 46, key === 'room/dj_throne' ? '#222440' : '#f0dfc3', INK);
+      g.fillStyle = '#a093a3';
+      g.fillRect(81, h - 60, 8, 48);
+      g.fillRect(50, h - 14, 72, 7);
+      roundBox(g, 38, h - 72, 94, 19, 8, cloth, INK);
+      break;
+    }
     case 'room/towel_cart':
     case 'room/towel_cart_narrow': // v0.2 unstretched art: the same prop at another shape
       roundBox(g, 3, 23, w - 6, 87, 14, '#b48d74', INK);

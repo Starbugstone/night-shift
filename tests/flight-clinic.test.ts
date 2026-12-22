@@ -115,11 +115,11 @@ describe('L6 St. Mildred’s map', () => {
   const m = LEVEL6.map;
   const ambulances = m.hazards.filter((h): h is AmbulanceHazard => h.type === 'ambulance');
 
-  it('has the GDD-3 frame: clinic theme, 2160x3120, 450 s to sunrise, Night owl margin 190 s', () => {
+  it('has the GDD-3 frame: clinic theme, 2160x3120, 450 s to sunrise, Night owl margin 300 s', () => {
     expect(m.theme).toBe('clinic');
     expect([m.w, m.h]).toEqual([2160, 3120]);
     expect(LEVEL6.budgetSec).toBe(450);
-    expect(LEVEL6.parMarginSec).toBe(190);
+    expect(LEVEL6.parMarginSec).toBe(300);
     expect(ambulances.length).toBeGreaterThanOrEqual(3);
     expect(m.hazards.some((h) => h.type === 'heli')).toBe(true);
     expect(m.hazards.some((h) => h.type === 'neon' && h.text === 'NOW SERVING 12')).toBe(true);

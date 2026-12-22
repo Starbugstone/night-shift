@@ -72,6 +72,8 @@ export interface DeepFlightOptions {
   onSunrise(): void;
   onQuotaMet?(): void;
   onQuit(): void;
+  /** The top-left button pauses the shift (a drill has nothing to lose, so there it quits). */
+  onPause?(): void;
 }
 
 type SceneState = 'fly' | 'spotted' | 'locking';
@@ -270,6 +272,21 @@ export class DeepFlightScene implements Scene {
     return { x: this.sim.saucer.x - this.sim.camX, y: this.sim.saucer.y - this.sim.camY };
   }
 
+  /** The top-left button pauses rather than quits. */
+  get pauses(): boolean {
+    return this.opts.onPause !== undefined;
+  }
+
+  /** A shift in play: not a drill, not over, not diving into a ring. */
+  get pausable(): boolean {
+    return this.pauses && !this.done && this.state !== 'locking';
+  }
+
+  /** Open the pause card, as the top-left button does. */
+  pause(): void {
+    this.opts.onPause?.();
+  }
+
   get suspicion(): number {
     return this.sim.suspicion;
   }
@@ -354,6 +371,7 @@ export class DeepFlightScene implements Scene {
       this.st = 0;
     }
     if (this.state !== 'locking' && this.quit.update(p, dt)) {
+      if (this.opts.onPause) return this.opts.onPause();
       this.done = true;
       this.opts.onQuit();
       return;

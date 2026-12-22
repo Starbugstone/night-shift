@@ -4,7 +4,8 @@ import type { Scene } from '../contracts';
 import { VIEW_W } from '../contracts';
 import type { Shell } from '../core/shell';
 import { LEVELS, formatOrderNumber, workOrderNumber } from '../levels/levels';
-import { deepPar } from '../levels/types';
+import { deepPar, hasWallClock } from '../levels/types';
+import { wallClockText } from './deadline';
 import { routeAdvice } from '../levels/route-advice';
 import { fmt, tr } from '../i18n';
 import { easeOutBack } from '../core/fx';
@@ -72,7 +73,7 @@ export class MemoScene implements Scene {
       const words = tr().fieldCheck;
       const label = this.level.id === 'level12' ? tr().dispatch2199.practice : shell.save.fieldCheckSeen ? words.replay : words.start;
       // v4 council: a long label (« Lancer le test terrain ») gets a smaller size, not a squeeze
-      const size = Math.max(17, Math.min(22, Math.floor(22 * 208 / measure(label, 22, 800))));
+      const size = Math.max(17, Math.min(22, Math.floor(22 * 208 / measure(label, 22, 800, false, 'display'))));
       this.practice = new Button(24, 852, 236, 84, label, 'secondary', size);
       this.start.x = 272;
       this.start.w = 244;
@@ -233,12 +234,13 @@ class MemoView implements SceneView {
       : lv.id === 'birch_neighbours' ? [birch.neighboursGoal, m.deepGoals[1]!, m.deepGoals[2]!]
       : lv.id === 'level12' ? [tr().dispatch2199.deliverGoal, m.deepGoals[1]!, tr().dispatch2199.owlGoal]
       : lv.id === 'level9' ? [words.deliverGoal, m.deepGoals[1]!, words.owlGoal]
-      : lv.id === 'level8' ? [tr().timeTrial.deliverGoal, tr().timeTrial.ghost, m.deepGoals[2]!] : m.deepGoals;
+      : lv.id === 'level8' ? [tr().timeTrial.deliverGoal, tr().timeTrial.ghost, tr().timeTrial.owlGoal] : m.deepGoals;
     // the goal lines follow the star they name: Still asleep (the training shifts) or Ghost
     const lines = [...(lv.secondStar === 'asleep' ? m.tutorialGoals : deepGoals), lv.id === 'level9' ? words.carGoal : m.pickupGoal];
-    const times = lv.clockMode !== 'elapsed'
-      ? [fmtTime(lv.budgetSec), '', fmtTime(lv.parMarginSec), '']
-      : ['', '', fmtTime(deepPar(lv)), ''];
+    // the clock the shift shows (C39): times of day under a wall clock, else the length and the time to have left
+    const times = lv.clockMode === 'elapsed' ? ['', '', fmtTime(deepPar(lv)), '']
+      : hasWallClock(lv) ? [wallClockText(lv, lv.budgetSec), '', wallClockText(lv, deepPar(lv)), '']
+      : [fmtTime(lv.budgetSec), '', fmtTime(lv.parMarginSec), ''];
     const best = save.levels[lv.id].stars;
     const goalLook = { size: goals > 3 ? 16 : 17, color: C.paperInk, align: 'left', weight: 700 } as const;
     const starPx = goals > 3 ? 26 : 30;
@@ -251,7 +253,7 @@ class MemoView implements SceneView {
     this.paper.addChild(new Label({ size: 14, color: '#7a70a0', align: 'right', weight: 600, italic: true }).set(lt.signoff ?? m.signoff, PX + PW - 24, PAPER_Y + PAPER_H - 22, PW - 48)); // v4 story
     this.root.addChild(
       this.sky, this.back,
-      new Label({ size: 22, color: C.mint, weight: 900 }).set(m.incoming, VIEW_W / 2 + 20, 48, 230),
+      new Label({ face: 'display', size: 22, color: C.mint, weight: 900 }).set(m.incoming, VIEW_W / 2 + 20, 48, 230),
       this.dot, this.paper, this.start, this.skip,
     );
     if (this.replay) this.root.addChild(this.replay);

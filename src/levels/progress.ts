@@ -3,7 +3,7 @@ import type { AidId, MapCollectibleId, RoomId } from '../contracts';
 import { ROOMS } from '../abduct/rooms';
 import { LEVELS, isRoomId, targetCount } from './levels';
 import { cloneSave, isSpecimenId, type LevelId, type SaveData, type Stars } from './save';
-import type { DeepTarget, EntryDef, LevelDef } from './types';
+import { deepPar, type DeepTarget, type EntryDef, type LevelDef } from './types';
 import { en } from '../i18n/en';
 
 /** Stars a level can award: three, plus the town pickup star where the map has a pickup. */
@@ -114,8 +114,7 @@ export function computeStars(level: LevelDef, r: DeepSummary): Stars {
   const pickup = level.map.collectible?.id;
   const second = level.secondStar === 'asleep' ? (r.woke ?? 0) === 0
     : r.spotted === 0 && (level.id === 'level8' || r.failedAbductions === 0);
-  const nightOwl = level.elapsedParSec !== undefined ? r.elapsedSec <= level.elapsedParSec
-    : level.budgetSec - r.elapsedSec >= level.parMarginSec;
+  const nightOwl = r.elapsedSec <= deepPar(level);
   return [all, all && second, all && nightOwl, all && pickup !== undefined && r.mapCollectible === pickup];
 }
 

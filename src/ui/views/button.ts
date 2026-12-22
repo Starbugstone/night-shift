@@ -12,7 +12,7 @@ function lookOf(size: number, color: string): LabelStyle {
   const key = size + color;
   let l = looks.get(key);
   if (!l) {
-    l = { size, color, weight: 800 };
+    l = { size, color, weight: 800, face: 'display' };
     looks.set(key, l);
   }
   return l;

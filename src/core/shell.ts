@@ -28,6 +28,7 @@ export interface Shell {
   /** Replace the save (and persist). */
   setSave(s: SaveData): void;
   toggleMute(): void;
+  toggleVibration(): void;
   /** Switch the display language (saved; clears a `?lang=` override). */
   setLanguage(lang: Lang): void;
   /** v4 reset: erase all progress (a fresh save), keeping sound and language. True when the fresh save persisted. */

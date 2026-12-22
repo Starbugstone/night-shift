@@ -284,6 +284,23 @@ export function drawFallback(g: CanvasRenderingContext2D, kind: PropKind, w: num
       g.fill();
       break;
     }
+    case 'landmark': {
+      const bones = w > h * 1.5; // the fossil is the wide one, the drifting door the other
+      g.fillStyle = bones ? '#3a2b41' : '#8a5a48';
+      g.beginPath();
+      if (bones) g.ellipse(0, 0, w * 0.46, h * 0.42, 0, 0, Math.PI * 2);
+      else g.roundRect(-w * 0.33, -h * 0.25, w * 0.66, h * 0.5, 7);
+      g.fill();
+      if (!bones) { g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
+      g.strokeStyle = bones ? '#dcc9a2' : '#dcae86';
+      g.lineWidth = bones ? 9 : 4;
+      g.beginPath();
+      g.moveTo(-w * 0.3, h * 0.12);
+      g.quadraticCurveTo(0, -h * 0.2, w * 0.28, -h * 0.12);
+      for (let k = 0; k < 5; k++) { g.moveTo(w * (k * 0.05 - 0.04), -h * 0.06); g.lineTo(w * (k * 0.05 - 0.03), h * 0.16); }
+      g.stroke();
+      break;
+    }
     // v4 easter eggs
     case 'timecar':
     case 'iceberg':

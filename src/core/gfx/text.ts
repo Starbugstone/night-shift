@@ -3,7 +3,7 @@
 // outlined. Layout maths (wrapping, widths) use one shared measuring context so line breaks match
 // what the Canvas 2D game did.
 import { Text, TextStyle } from 'pixi.js';
-import { font } from '../../ui/theme';
+import { STACKS, font, type Face } from '../../ui/theme';
 import { textureScale } from './textures';
 
 export type Align = 'left' | 'center' | 'right';
@@ -12,6 +12,8 @@ export interface LabelStyle {
   size: number;
   color: string;
   weight?: number;
+  /** `display` for titles, buttons and HUD captions; default `text`. */
+  face?: Face;
   italic?: boolean;
   align?: Align;
   /** Outline colour (titles, captions); width is max(4, size · 0.18) unless `outlineW` is given. */
@@ -21,17 +23,16 @@ export interface LabelStyle {
   lineHeight?: number;
 }
 
-const STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const styles = new Map<string, TextStyle>();
 
 /** One shared TextStyle per distinct look (styles are compared by identity by Pixi's text cache). */
 export function textStyle(s: LabelStyle): TextStyle {
   const weight = s.weight ?? 600;
-  const key = `${s.size}|${s.color}|${weight}|${s.italic ? 1 : 0}|${s.align ?? 'center'}|${s.outline ?? ''}|${s.outlineW ?? ''}|${s.lineHeight ?? ''}`;
+  const key = `${s.size}|${s.color}|${weight}|${s.italic ? 1 : 0}|${s.align ?? 'center'}|${s.outline ?? ''}|${s.outlineW ?? ''}|${s.lineHeight ?? ''}|${s.face ?? 'text'}`;
   let st = styles.get(key);
   if (!st) {
     st = new TextStyle({
-      fontFamily: STACK,
+      fontFamily: STACKS[s.face ?? 'text'],
       fontSize: s.size,
       fontWeight: String(weight) as TextStyle['fontWeight'],
       fontStyle: s.italic ? 'italic' : 'normal',
@@ -71,6 +72,10 @@ export class Label extends Text {
     if (this.resolution !== res) this.resolution = res;
   };
 
+  protected get face(): Face {
+    return this.look.face ?? 'text';
+  }
+
   protected applyAnchor(): void {
     const a = this.look.align ?? 'center';
     this.anchor.set(a === 'left' ? 0 : a === 'right' ? 1 : 0.5, 0.5);
@@ -107,7 +112,7 @@ export class Label extends Text {
       this.scale.x = 1;
       return;
     }
-    const w = measure(this.text, this.look.size, this.look.weight ?? 600, this.look.italic ?? false);
+    const w = measure(this.text, this.look.size, this.look.weight ?? 600, this.look.italic ?? false, this.look.face);
     this.scale.x = w > this.maxW ? this.maxW / w : 1;
   }
 }
@@ -124,13 +129,13 @@ function ctx(): CanvasRenderingContext2D | null {
 const widths = new Map<string, number>();
 
 /** Width of one line of text in logical px (cached). Rough estimate when there is no DOM (tests). */
-export function measure(s: string, size: number, weight = 600, italic = false): number {
-  const key = `${size}|${weight}|${italic ? 1 : 0}|${s}`;
+export function measure(s: string, size: number, weight = 600, italic = false, face: Face = 'text'): number {
+  const key = `${size}|${weight}|${italic ? 1 : 0}|${face}|${s}`;
   let w = widths.get(key);
   if (w === undefined) {
     const g = ctx();
     if (g) {
-      g.font = font(size, weight, italic);
+      g.font = font(size, weight, italic, face);
       w = g.measureText(s).width;
     } else w = s.length * size * 0.55;
     if (widths.size > 2000) widths.clear();
@@ -142,8 +147,8 @@ export function measure(s: string, size: number, weight = 600, italic = false): 
 const wraps = new Map<string, string[]>();
 
 /** Greedy word wrap into lines no wider than `maxW` (same breaks as the Canvas 2D game). Cached. */
-export function wrapLines(s: string, maxW: number, size: number, weight = 600, italic = false): string[] {
-  const key = `${size}|${weight}|${italic ? 1 : 0}|${maxW}|${s}`;
+export function wrapLines(s: string, maxW: number, size: number, weight = 600, italic = false, face: Face = 'text'): string[] {
+  const key = `${size}|${weight}|${italic ? 1 : 0}|${face}|${maxW}|${s}`;
   const hit = wraps.get(key);
   if (hit) return hit;
   const lines: string[] = [];
@@ -152,7 +157,7 @@ export function wrapLines(s: string, maxW: number, size: number, weight = 600, i
     let line = '';
     for (const w of words) {
       const test = line ? `${line} ${w}` : w;
-      if (measure(test, size, weight, italic) > maxW && line) {
+      if (measure(test, size, weight, italic, face) > maxW && line) {
         lines.push(line);
         line = w;
       } else line = test;
@@ -195,10 +200,11 @@ export class Paragraph extends Label {
     const weight = Number(look.fontWeight);
     const italic = look.fontStyle === 'italic';
     const lineH = look.lineHeight || size * 1.3;
+    const face = this.face;
     const key = `${maxW}|${s}`;
     if (key !== this.key) {
       this.key = key;
-      const lines = wrapLines(s, maxW, size, weight, italic);
+      const lines = wrapLines(s, maxW, size, weight, italic, face);
       this.lines = lines.length;
       this.text = lines.join('\n');
     }

@@ -4,6 +4,7 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { HelperId, Scene } from '../contracts';
 import { VIEW_W } from '../contracts';
+import { canVibrate } from '../core/haptics';
 import type { Shell } from '../core/shell';
 import { ViewSlot, type SceneView } from '../core/gfx/scene';
 import { Shape, keyOf, roundRect } from '../core/gfx/shapes';
@@ -21,16 +22,18 @@ import { upgradeFallbackIcon } from './upgrades';
 
 /** Layout (shared with tests/ui-options.test.ts): the settings panel, the helpers block and its rows. */
 export const OPTIONS_LAYOUT = {
-  panel: { x: 24, y: 108, w: VIEW_W - 48, h: 156 },
-  helpersY: 296,
-  disclaimer: { x: 48, y: 316, w: VIEW_W - 96 },
-  rowY: 420,
-  rowH: 104,
-  rowGap: 10,
+  panel: { x: 24, y: 104, w: VIEW_W - 48, h: 216 },
+  /** Sound, vibration, language: one row each in the panel. */
+  settingH: 72,
+  helpersY: 346,
+  disclaimer: { x: 48, y: 364, w: VIEW_W - 96 },
+  rowY: 446,
+  rowH: 100,
+  rowGap: 8,
   switchW: 96,
   switchH: 48,
   /** C27: preprod's "open all levels" switch, under the four helper rows (preprod build only). */
-  openAll: { x: 24, y: 420 + 4 * (104 + 10), w: VIEW_W - 48, h: 60 },
+  openAll: { x: 24, y: 446 + 4 * (100 + 8), w: VIEW_W - 48, h: 60 },
 } as const;
 
 const L = OPTIONS_LAYOUT;
@@ -38,10 +41,11 @@ const L = OPTIONS_LAYOUT;
 export class OptionsScene implements Scene {
   t = 0;
   readonly back = new Button(16, 18, 64, 60, '‹', 'ghost', 40);
-  readonly mute = new Button(VIEW_W - 48 - 176, L.panel.y + 14, 176, 56, '', 'secondary', 22);
+  readonly mute = new Button(VIEW_W - 48 - 176, L.panel.y + 8, 176, 56, '', 'secondary', 22);
+  readonly vibration = new Button(VIEW_W - 48 - 176, L.panel.y + L.settingH + 8, 176, 56, '', 'secondary', 22);
   readonly langs: ReadonlyArray<{ lang: Lang; b: Button }> = [
-    { lang: 'en', b: new Button(VIEW_W - 48 - 176, L.panel.y + 86, 84, 56, 'EN', 'ghost', 22) },
-    { lang: 'fr', b: new Button(VIEW_W - 48 - 84, L.panel.y + 86, 84, 56, 'FR', 'ghost', 22) },
+    { lang: 'en', b: new Button(VIEW_W - 48 - 176, L.panel.y + 2 * L.settingH + 8, 84, 56, 'EN', 'ghost', 22) },
+    { lang: 'fr', b: new Button(VIEW_W - 48 - 84, L.panel.y + 2 * L.settingH + 8, 84, 56, 'FR', 'ghost', 22) },
   ];
   /** Preprod only (C27): opens every level for this session through `isLevelUnlocked`. Never in production. */
   readonly openAll = new Button(L.openAll.x, L.openAll.y, L.openAll.w, L.openAll.h, '', 'ghost', 18);
@@ -85,6 +89,8 @@ export class OptionsScene implements Scene {
     const p = this.shell.ctx.pointer;
     if (this.back.update(p, dt)) return this.goBack();
     if (this.mute.update(p, dt)) this.shell.toggleMute();
+    this.vibration.enabled = canVibrate();
+    if (this.vibration.update(p, dt)) this.shell.toggleVibration();
     for (const { lang, b } of this.langs) if (b.update(p, dt) && lang !== getLang()) this.shell.setLanguage(lang);
     if (this.shell.preprod && this.openAll.update(p, dt)) this.shell.setOpenAllLevels(!this.shell.openAllLevels);
     this.labelOpenAll();
@@ -98,6 +104,9 @@ export class OptionsScene implements Scene {
     const o = tr().options;
     this.mute.label = this.shell.save.muted ? o.soundOff : o.soundOn;
     this.mute.kind = this.shell.save.muted ? 'ghost' : 'secondary';
+    const buzz = this.shell.save.vibration;
+    this.vibration.label = !this.vibration.enabled ? o.vibrationNone : buzz ? o.vibrationOn : o.vibrationOff;
+    this.vibration.kind = buzz ? 'secondary' : 'ghost';
     for (const { lang, b } of this.langs) b.kind = lang === getLang() ? 'secondary' : 'ghost';
   }
 
@@ -114,10 +123,10 @@ export class OptionsScene implements Scene {
   }
 }
 
-const TITLE = { size: 40, weight: 900, color: C.mint, outline: C.ink } as const;
+const TITLE = { face: 'display', size: 40, weight: 900, color: C.mint, outline: C.ink } as const;
 const SUB = { size: 17, color: C.muted, italic: true } as const;
-const ROW_LABEL = { size: 22, color: C.text, weight: 800, align: 'left' } as const;
-const SECTION = { size: 20, color: C.mint, weight: 900, align: 'left' } as const;
+const ROW_LABEL = { face: 'display', size: 22, color: C.text, weight: 800, align: 'left' } as const;
+const SECTION = { face: 'display', size: 20, color: C.mint, weight: 900, align: 'left' } as const;
 const DISCLAIMER = { size: 17, color: '#e6e0ff', weight: 600, italic: true, align: 'left', lineHeight: 23 } as const;
 const SHOP_NOTE = { size: 18, color: C.text, weight: 600, align: 'left', lineHeight: 24 } as const;
 
@@ -126,6 +135,8 @@ class OptionsView implements SceneView {
   private readonly sky = new NightSky();
   private readonly back: ButtonView;
   private readonly mute: ButtonView;
+  private readonly vibration: ButtonView;
+  private readonly vibrationLabel = new Label(ROW_LABEL);
   private readonly speaker = new SpeakerIcon(C.text);
   private readonly langs: ButtonView[];
   private readonly title = new Label(TITLE);
@@ -143,6 +154,7 @@ class OptionsView implements SceneView {
     const { assets } = s.shell;
     this.back = new ButtonView(s.back);
     this.mute = new ButtonView(s.mute);
+    this.vibration = new ButtonView(s.vibration);
     this.langs = s.langs.map(({ b }) => new ButtonView(b));
     const p = L.panel;
     this.rows = HELPERS.map((h, i) => new HelperRow(assets, h, s.rows[i]!));
@@ -150,8 +162,8 @@ class OptionsView implements SceneView {
     this.root.addChild(
       this.sky, this.back, this.title, this.subtitle,
       highlightedPanel(new Graphics(), p.x, p.y, p.w, p.h, { fill: C.panel, r: 20, lineW: 3, shadow: 4 }),
-      new Graphics().rect(p.x + 20, p.y + p.h / 2, p.w - 40, 2).fill('rgba(169,162,214,0.25)'),
-      this.soundLabel, this.speaker, this.mute, this.langLabel, ...this.langs,
+      new Graphics().rect(p.x + 20, p.y + L.settingH - 1, p.w - 40, 2).rect(p.x + 20, p.y + 2 * L.settingH - 1, p.w - 40, 2).fill('rgba(169,162,214,0.25)'),
+      this.soundLabel, this.speaker, this.mute, this.vibrationLabel, this.vibration, this.langLabel, ...this.langs,
       this.helpersLabel, this.disclaimer, this.shopNote,
       ...this.rows.map((r) => r.root),
     );
@@ -167,8 +179,9 @@ class OptionsView implements SceneView {
     const p = L.panel;
     this.title.set(o.title, VIEW_W / 2 + 20, 48, VIEW_W - 150);
     this.subtitle.set(o.subtitle, VIEW_W / 2 + 20, 82, VIEW_W - 150);
-    this.soundLabel.set(o.sound, p.x + 24, p.y + 42, 150);
-    this.langLabel.set(o.language, p.x + 24, p.y + 114, 150);
+    this.soundLabel.set(o.sound, p.x + 24, p.y + 36, 150);
+    this.vibrationLabel.set(o.vibration, p.x + 24, p.y + L.settingH + 36, 200);
+    this.langLabel.set(o.language, p.x + 24, p.y + 2 * L.settingH + 36, 150);
     this.helpersLabel.set(this.s.helpersShown ? o.helpers : '', L.disclaimer.x, L.helpersY, L.disclaimer.w);
     this.disclaimer.setBlock(o.disclaimer, L.disclaimer.x, L.disclaimer.y, L.disclaimer.w);
     this.shopNote.setBlock(o.shopNote, L.disclaimer.x, L.helpersY - 12, L.disclaimer.w);
@@ -185,6 +198,7 @@ class OptionsView implements SceneView {
     this.sky.sync(s.t, rm);
     this.back.sync();
     this.mute.sync();
+    this.vibration.sync();
     this.speaker.set(s.mute.x - 40, s.mute.y + s.mute.h / 2, s.shell.save.muted);
     for (const b of this.langs) b.sync();
     this.openAll.sync();
@@ -192,10 +206,10 @@ class OptionsView implements SceneView {
   }
 }
 
-const NAME = { size: 21, color: C.text, weight: 900, align: 'left' } as const;
+const NAME = { face: 'display', size: 21, color: C.text, weight: 900, align: 'left' } as const;
 export const HELPER_EFFECT = { size: 14, color: C.muted, weight: 600, align: 'left', lineHeight: 18 } as const;
 const EFFECT = HELPER_EFFECT;
-const TAG = { size: 11, weight: 900, color: '#ffffff' } as const;
+const TAG = { size: 14, weight: 900, color: '#ffffff' } as const;
 const SWITCH_TEXT_ON = { size: 15, weight: 900, color: C.ink } as const;
 const SWITCH_TEXT_OFF = { size: 15, weight: 900, color: C.muted } as const;
 const ROOM_TAG = '#c8a4ff';

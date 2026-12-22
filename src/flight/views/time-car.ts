@@ -22,7 +22,7 @@ const GLASS = '#416176';
 const LIGHT = '#ffedc9';
 const CHIP = { size: 14, weight: 900, color: C.amberHi } as const;
 const TITLE = { size: 16, weight: 900, color: INK } as const;
-const MARQUEE = { ...TITLE, size: 13 } as const;
+const MARQUEE = { ...TITLE, size: 14 } as const;
 const CAR_KEY = 'flight/pickup_time_car';
 
 export function timeCarWedge(raised = false): Graphics {

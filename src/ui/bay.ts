@@ -217,7 +217,7 @@ export class BayScene implements Scene {
   }
 }
 
-const BALANCE = { size: 26, color: C.mint, align: 'left', weight: 900 } as const;
+const BALANCE = { face: 'display', size: 26, color: C.mint, align: 'left', weight: 900 } as const;
 const COUNTING = { ...BALANCE, color: C.text } as const;
 const ITEM_NAME = { size: 21, color: C.text, weight: 900 } as const;
 const ITEM_DESC = { size: 15, color: C.muted, weight: 500, italic: true } as const;
@@ -230,7 +230,7 @@ class BayView implements SceneView {
   private readonly tabs: ButtonView[];
   private readonly action: ButtonView;
   private readonly cards: BayCard[];
-  private readonly title = new Label({ size: 40, weight: 900, color: C.mint, outline: C.ink });
+  private readonly title = new Label({ face: 'display', size: 40, weight: 900, color: C.mint, outline: C.ink });
   private readonly subtitle = new Label({ size: 17, color: C.muted, italic: true });
   private readonly stageRoot = new Container();
   private readonly saucer: SaucerView;

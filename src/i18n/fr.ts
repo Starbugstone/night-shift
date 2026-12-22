@@ -24,6 +24,20 @@ export const fr: Strings = {
     dash: '—',
   },
 
+  // the pause card (docs/REGRESSIONS.md U1)
+  pause: {
+    button: 'PAUSE',
+    title: 'SERVICE EN PAUSE',
+    confirm: 'ABANDONNER ?',
+    clock: 'Le chrono est arrêté. Pas Vrell.',
+    aboard: 'Déjà à bord : {n}. Si vous abandonnez, on vide la soute.',
+    nobody: 'Personne à bord, donc personne à rendre.',
+    resume: 'Reprendre',
+    keep: 'Continuer',
+    restart: 'Recommencer la pièce',
+    leave: 'Quitter la pièce',
+  },
+
   title: {
     clockIn: 'Pointer',
     logo: 'ÉQUIPE DE NUIT',
@@ -179,7 +193,7 @@ export const fr: Strings = {
     notAttempted: 'Jamais tenté',
     deliverToUnlock: 'Livrez {name} pour débloquer',
     missionConcept: 'PROJET DE MISSION · NON JOUABLE',
-    sunriseIn: 'Aube dans {time}',
+    nightLength: "{n} min avant l'aube",
   },
 
   memo: {
@@ -193,7 +207,7 @@ export const fr: Strings = {
     from: 'DE : Superviseur Vrell',
     re: 'OBJET : {re}',
     goals: 'OBJECTIFS DE PERFORMANCE',
-    deepGoals: ["{star} — avant l'aube ({time})", '{star} — ni repérage ni échec', '{star} — {time} de marge'],
+    deepGoals: ["{star} — avant l'aube ({time})", '{star} — ni repérage ni échec', '{star} — terminer avant {time}'],
     tutorialGoals: ['{star} — faire passer le spécimen par la trappe', '{star} — sans le réveiller', '{star} — terminer en {time} maximum'],
     // v4 town pickup star
     pickupGoal: '{star} — ramasser le bonus en chemin',
@@ -585,6 +599,7 @@ export const fr: Strings = {
     duration: "Chrono : {time}",
     timeLeft: "Il reste {time}",
     warning: "DERNIÈRES SECONDES !",
+    owlGoal: "{star} — {time} de marge au chrono",
     deliverGoal: "{star} — les 5 avant l'aube ({time})",
     expired: [
       "L'aube. Écho a déposé le brevet. OBELISK™ possède notre rayon pour les trois prochains millions d'années.",
@@ -633,12 +648,12 @@ export const fr: Strings = {
   },
 
   deepChoice: {
-    titles: { woke: 'SPÉCIMEN RÉVEILLÉ', sleeper: 'RÉVEIL IMPRÉVU', alarm: 'ALARME !', aborted: 'SERVICE EN PAUSE' },
+    titles: { woke: 'SPÉCIMEN RÉVEILLÉ', sleeper: 'RÉVEIL IMPRÉVU', alarm: 'ALARME !', aborted: 'CHANGEMENT DE PLAN' },
     failed: 'ÉCHEC',
     building: '{name} · {route}',
     retry: 'Réessayer ({name})',
     abandon: 'Abandonner la mission',
-    sunriseIn: 'Aube dans {time}',
+    sunriseAt: '{now} · aube à {end}',
     // v4 L9 1955
     stormIn: "Fin de l'orage dans {time}",
   },
@@ -657,6 +672,7 @@ export const fr: Strings = {
     shiftTime: 'Durée du service',
     ranOut: 'Lever du soleil à {h} h',
     usedSpare: 'Durée {used} · marge {left}',
+    usedClock: '{used} · fini à {clock}',
     delivered: 'Spécimens livrés',
     deliveredValue: '{n}/{total}',
     deliveredNames: '{n}/{total}  ({names})',
@@ -744,6 +760,7 @@ export const fr: Strings = {
     seconds: 's',
     fuse: 'délai {s} s',
     sunrise: 'AUBE !',
+    clockTime: '{h} h {m}',
     shift: 'SERVICE',
     sunComing: 'LE SOLEIL SE LÈVE !',
   },
@@ -3753,6 +3770,10 @@ export const fr: Strings = {
     sound: 'Son',
     soundOn: 'Activé',
     soundOff: 'Coupé',
+    vibration: 'Vibration',
+    vibrationOn: 'Activée',
+    vibrationOff: 'Désactivée',
+    vibrationNone: 'Indisponible',
     language: 'Langue',
     helpers: 'AIDES',
     disclaimer: 'Besoin d’un coup de pouce ? Avec ou sans aide, toutes les étoiles restent à votre portée, y compris Fantôme.',

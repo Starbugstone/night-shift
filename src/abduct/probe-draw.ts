@@ -2,7 +2,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { VIEW_H, VIEW_W, type Assets } from '../contracts';
 import { GLOW, Glow, glowTexture } from '../core/gfx/glow';
-import { Label } from '../core/gfx/text';
+import { Label, Paragraph } from '../core/gfx/text';
 import { fmt, gt, localArt, num, tr } from '../i18n';
 import { artSprite } from '../ui/views/art';
 import { HudPanel } from '../ui/views/hud';
@@ -19,9 +19,10 @@ const DRONE_KEY: Readonly<Record<ProbeKind, string>> = {
   feather: 'room/probe_drone_feather',
 };
 const LETTERED = new Set(['room/ticket_sign', 'room/internal_affairs_sign', 'room/saucer_poster']);
-const JOINT_TEXT = { size: 12, weight: 850, color: MINT, outline: INK, outlineW: 3 } as const;
-const FORM_TEXT = { size: 11, weight: 850, color: AMBER, outline: INK, outlineW: 3 } as const;
-const FIELD_TEXT = { size: 12, weight: 850, color: LIGHT, outline: INK, outlineW: 3, align: 'left' } as const;
+/** What to do at each probe ring, over two or three lines so it reads on a phone (REGRESSIONS C38). */
+const JOINT_TEXT = { size: 16, weight: 850, color: MINT, outline: INK, outlineW: 4, lineHeight: 19 } as const;
+const FORM_TEXT = { size: 14, weight: 850, color: AMBER, outline: INK, outlineW: 3 } as const;
+const FIELD_TEXT = { size: 14, weight: 850, color: LIGHT, outline: INK, outlineW: 3, align: 'left' } as const;
 const DONE_TEXT = { ...FIELD_TEXT, color: MINT };
 
 export function letteredKey(key: string): string {
@@ -103,7 +104,7 @@ class ProbeView {
   private readonly check = tick(13);
   private readonly joint = ring(15, 2.5, MINT);
   private readonly kick = new KickArrow();
-  private readonly caption: Label;
+  private readonly caption = new Paragraph(JOINT_TEXT);
   private readonly drone: DroneArt;
 
   constructor(private readonly d: ProbeState, assets: Assets) {
@@ -119,7 +120,7 @@ class ProbeView {
     this.arc = new Arc(r - 6, 8);
     this.zone.addChild(this.glow, this.fill, this.open, this.dash, this.done, this.check, this.arc.root);
     const instruction = fmt(tr().lessons.probe, { joint: tr().lessons.probeJoint[spec.kind], seconds: num(PROBE.hold, 1) });
-    this.caption = new Label(JOINT_TEXT).set(instruction, 0, 0, 155);
+    this.caption.setBlock(instruction, 0, 0, 168);
     this.drone = new DroneArt(assets, spec.kind);
     this.effects.addChild(this.joint, this.kick.root);
     this.root.addChild(this.reach.root, this.zone, this.caption, this.effects, this.drone.root);
@@ -137,7 +138,7 @@ class ProbeView {
       const dy = y - r * 0.55 - 16 + (rm ? 0 : Math.sin(t * 3.1 + x * 0.01) * 4);
       this.reach.sync(dx - 18, dy + 14, x + r * 0.7, y - r * 0.7);
       this.drone.sync(dx, dy, t, rm);
-      this.caption.position.set(dx, dy + 40);
+      this.caption.position.set(dx, dy + 34);
       this.fill.visible = !done;
       this.fill.alpha = inside ? 0.16 : 0.07;
       this.open.visible = !done && inside;
@@ -223,7 +224,7 @@ export class ProbePaperwork {
       for (let i = 0; i < 4; i++) fallback.rect(17, 20 + i * 6, 14, 1.5);
       this.clipboard.addChild(fallback.fill('#2a2440'));
     }
-    this.clipboard.addChild(new Label({ ...FIELD_TEXT, size: 11 }).set(gt('FORM 7-B'), 50, 15));
+    this.clipboard.addChild(new Label(FIELD_TEXT).set(gt('FORM 7-B'), 50, 15));
     for (let i = 0; i < n; i++) {
       const lock = new Checkbox(cx - w / 2 + i * 32, cy - 9, 22, true);
       const checkbox = new Checkbox(50, 27 + i * 20, 14, false);

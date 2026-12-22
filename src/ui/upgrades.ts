@@ -104,7 +104,7 @@ export class UpgradesScene implements Scene {
   }
 }
 
-const BALANCE = { size: 28, color: C.mint, align: 'left', weight: 900 } as const;
+const BALANCE = { face: 'display', size: 28, color: C.mint, align: 'left', weight: 900 } as const;
 const COUNTING = { ...BALANCE, color: C.amberHi } as const;
 const SHOP_NORMAL = { fill: C.panel, r: 20, shadow: 5 } as const;
 const SHOP_OWNED = { ...SHOP_NORMAL, fill: '#22404a', stroke: C.mint } as const;
@@ -131,7 +131,7 @@ class UpgradesView implements SceneView {
     this.root.addChild(
       this.sky,
       this.back,
-      new Label({ size: 40, weight: 900, color: C.mint, outline: C.ink }).set(shop.title, VIEW_W / 2 + 20, 48, VIEW_W - 150),
+      new Label({ face: 'display', size: 40, weight: 900, color: C.mint, outline: C.ink }).set(shop.title, VIEW_W / 2 + 20, 48, VIEW_W - 150),
       new Label({ size: 17, color: C.muted, italic: true }).set(shop.subtitle, VIEW_W / 2 + 20, 82, VIEW_W - 150),
       panelPath(new Graphics(), VIEW_W / 2 - 120, 112, 240, 64, { fill: C.panel, r: 32, lineW: 3, shadow: 4 }),
       glorb, this.balance, this.units,
@@ -158,7 +158,7 @@ class UpgradesView implements SceneView {
       this.shownFor = s.shown;
       const text = String(s.shown);
       this.balance.set(text, VIEW_W / 2 - 44, 145);
-      this.units.set(this.unitText, VIEW_W / 2 - 34 + measure(text, 28, 900), 146);
+      this.units.set(this.unitText, VIEW_W / 2 - 34 + measure(text, 28, 900, false, 'display'), 146);
     }
     for (let i = 0; i < this.cards.length; i++) {
       this.cards[i]!.sync(save.upgrades.includes(UPGRADES[i]!.id), s.t, s.bought === i ? s.boughtT : 0, reduced);
@@ -184,10 +184,10 @@ class UpgradeCard {
     const where = WHERE[u.id];
     const whereLabel = shop[where.label];
     const ut = shop.upgrades[u.id];
-    const ww = measure(whereLabel, 11, 900) + 16;
+    const ww = measure(whereLabel, 14, 900) + 16;
     const descW = VIEW_W - 84 - BUY_W - 12;
-    const size = wrapLines(ut.desc, descW, 14, 500, true).length <= 3 ? 14 : 12.5;
-    const desc = new Paragraph({ size, color: C.muted, align: 'left', weight: 500, italic: true, lineHeight: size === 14 ? 19 : 16 });
+    const size = wrapLines(ut.desc, descW, 15, 500, true).length <= 3 ? 15 : 14;
+    const desc = new Paragraph({ size, color: C.muted, align: 'left', weight: 500, italic: true, lineHeight: size === 15 ? 19 : 17 });
     desc.setBlock(ut.desc, 42, 108, descW);
     this.icon = artSprite(assets, u.icon, 76, 76) ?? upgradeFallbackIcon(u.id);
     this.icon.x = 82;
@@ -206,8 +206,8 @@ class UpgradeCard {
       panelPath(new Graphics(), 42, 16, 80, 80, { fill: C.night2, r: 16, lineW: 3, shadow: 0 }),
       this.icon,
       roundRect(new Graphics(), VIEW_W - 40 - ww, 12, ww, 20, 10).fill('rgba(18,13,43,0.6)').stroke({ color: where.color, width: 1.5 }),
-      new Label({ size: 11, color: where.color, weight: 900 }).set(whereLabel, VIEW_W - 40 - ww / 2, 23),
-      new Label({ size: 25, color: C.text, align: 'left', weight: 900 }).set(ut.name, 140, 44, VIEW_W - 40 - ww - 12 - 140),
+      new Label({ size: 14, color: where.color, weight: 900 }).set(whereLabel, VIEW_W - 40 - ww / 2, 23),
+      new Label({ face: 'display', size: 25, color: C.text, align: 'left', weight: 900 }).set(ut.name, 140, 44, VIEW_W - 40 - ww - 12 - 140),
       new Label({ size: 16, color: C.mint, align: 'left', weight: 800 }).set(ut.effect, 140, 72, VIEW_W - 190),
       desc, this.installed, this.buy,
     );

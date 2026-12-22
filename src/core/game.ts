@@ -28,10 +28,12 @@ import type { TrophyRoomTab } from '../ui/trophy-data';
 import { UpgradesScene } from '../ui/upgrades';
 import { BayScene } from '../ui/bay';
 import { OptionsScene } from '../ui/options';
+import { PauseScene, type PauseActions, type PausedAt } from '../ui/pause';
 import { ECONOMIES, ECONOMY, activeAids, setHelper, settleEconomy, type Economy } from '../levels/economy';
 import { lookOf } from '../levels/cosmetics';
 import { WorkOrdersScene } from '../ui/workorders';
 import { AssetLoader } from './assets';
+import { withBuzz } from './haptics';
 import art from 'virtual:night-shift-art';
 import { captureFrame, type GraphicsRestore, type RenderHost } from './gfx/host';
 import type { Viewport } from './viewport';
@@ -167,7 +169,7 @@ export class Game implements Shell {
     this.ctx = {
       pointer: this.input.state,
       assets: this.assets,
-      audio: this.audio,
+      audio: withBuzz(this.audio, () => this._save.vibration),
       upgrades: activeAids(this._save, this.economy),
       saucerLook: lookOf(this._save.cosmetics),
       firstPlay: false,
@@ -233,6 +235,10 @@ export class Game implements Shell {
 
   toggleMute(): void {
     this.setSettings({ ...this._save, muted: !this._save.muted });
+  }
+
+  toggleVibration(): void {
+    this.setSettings({ ...this._save, vibration: !this._save.vibration });
   }
 
   resetProgress(): boolean {
@@ -301,6 +307,7 @@ export class Game implements Shell {
         else {
           this.audio.suspend();
           this.input.forceRelease();
+          this.pauseIfPlaying();
         }
       },
       () => this.gfx.lost,
@@ -598,9 +605,9 @@ export class Game implements Shell {
           onQuit: () => {
             if (done) return;
             done = true;
-            this.run = null;
-            this.toWorkOrders();
+            this.abandonShift();
           },
+          onPause: () => this.pause('flight', run, { abandon: () => this.abandonShift() }),
         });
         this.flight = scene;
         return scene;
@@ -619,6 +626,7 @@ export class Game implements Shell {
         this.flight = null;
         this.ctx.firstPlay = false;
         let done = false;
+        let again = false;
         const inner = createAbductScene(this.ctx, { levelId: level.id, roomId: cur.roomId, rules: roomRulesOf(level), firstPlay: !this._save.levels[level.id].delivered }, (res) => {
           if (done) return;
           done = true;
@@ -628,8 +636,18 @@ export class Game implements Shell {
           else if (next === 'flight') {
             this.audio.sfx('checkpoint');
             this.toDeepFlight(run, { style: 'flash' });
-          } else if (next === 'choice') this.toDeepChoice(run);
-        });
+          } else if (next === 'choice') {
+            if (!again) return this.toDeepChoice(run);
+            run.retry();
+            this.toDeepAbduct(run);
+          }
+        }, undefined, () => this.pause('room', run, {
+          restart: () => {
+            again = true;
+            inner.giveUp();
+          },
+          leave: () => inner.giveUp(),
+        }));
         return new DeepAbductScene(inner, run, this.assets, () => this.ctx.reducedMotion, () => {
           if (done) return;
           done = true;
@@ -651,11 +669,44 @@ export class Game implements Shell {
         run.backToFlight();
         this.toDeepFlight(run);
       },
-      quit: () => {
-        this.run = null;
-        this.toWorkOrders();
-      },
+      // leaving asks first: the specimens already delivered this shift would go home (U1)
+      quit: () => this.pause('leaving', run, { abandon: () => this.abandonShift() }, false),
     });
+  }
+
+  /** Work Orders, with nothing of this shift kept. */
+  private abandonShift(): void {
+    this.run = null;
+    this.toWorkOrders();
+  }
+
+  /** Freeze the live scene under the pause card. Options opens over it and comes back to the card. */
+  private pause(at: PausedAt, run: DeepRun, ways: Pick<PauseActions, 'restart' | 'leave' | 'abandon'>, options = true): void {
+    const lang = getLang();
+    const resume = () => {
+      this.scenes.cover(null);
+      if (getLang() !== lang) this.scenes.rebuildView(); // Options switched the language under the frozen scene
+    };
+    const uncovered = (way?: () => void) => way && (() => {
+      this.scenes.cover(null);
+      way();
+    });
+    const card = (): void => this.scenes.cover(new PauseScene(this, at, run.specimenCount, {
+      resume,
+      ...(options ? { options: () => this.scenes.cover(new OptionsScene(this, card)) } : {}),
+      restart: uncovered(ways.restart),
+      leave: uncovered(ways.leave),
+      abandon: uncovered(ways.abandon),
+    }));
+    card();
+  }
+
+  /** Coming back to the tab must not drop the player into live traffic: a shift in play waits on the pause card. */
+  private pauseIfPlaying(): void {
+    const { active, over, transitioning } = this.scenes;
+    if (over || transitioning || !this.run) return;
+    if (active instanceof DeepFlightScene && active.pausable) active.pause();
+    else if (active instanceof DeepAbductScene && active.pausable) active.pause();
   }
 
   toDeepReport(run: DeepRun, transition?: Transition): void {

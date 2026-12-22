@@ -44,7 +44,7 @@ export interface MeterState {
 }
 
 /** `turn_left` / `turn_right`: anticlockwise / clockwise arc arrows (abduction rotate buttons). */
-export type HudIcon = 'close' | 'restart' | 'turn_left' | 'turn_right';
+export type HudIcon = 'close' | 'pause' | 'restart' | 'turn_left' | 'turn_right';
 
 export type PromptGlyph = 'drag' | 'release' | 'hold' | 'shake';
 

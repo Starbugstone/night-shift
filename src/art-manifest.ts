@@ -1000,6 +1000,16 @@ export const ART: Record<string, ArtSpec> = {
   'flight/invasion_field_rows_strip': { w: 210, h: 325 },
   'flight/invasion_field_rows_patch': { w: 230, h: 200 },
 
+  // ---- APPEND: opening landmarks (2026-12-22), one on each first screen that had only bare ground or water.
+  'flight/valley_fossil': { w: 460, h: 250 }, // L8: a tyrannosaur half out of its dig, pegs, string and a forgotten brush
+  'flight/spare_door': { w: 290, h: 230 }, // L7: a carved door adrift with a blanket on one half, and two deckchairs
+
+  // ---- APPEND: seats of their own (2026-12-22). The seat and post sit where room/office_chair has them, so the
+  // colliders are the same; only the back rises higher and further left.
+  'room/mayor_chair': { w: 140, h: 214 }, // buttoned burgundy leather with a gilt star, on brass legs
+  'room/dj_throne': { w: 140, h: 196 }, // chrome drum throne with a giant record for a back
+  'room/bollard_seat': { w: 140, h: 196 }, // a plank on a roped mooring post, a lifebuoy for a back
+
   // ---- APPEND: v0.2 the 2199 residents' own limbs (art: Fable).
   // Built by scripts/art-2199/limbs.mjs in the residents' own ink (#211e35, 2 px) and torso palettes. A human's
   // parts are always their own: src/abduct/human-parts.ts, tests/abduct-body-art.test.ts.

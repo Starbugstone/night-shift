@@ -388,8 +388,8 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
         const lv = LEVELS.find((l) => l.id === id)!;
         if (isTraining(lv)) { wrong.push(`${id} is not a deep level`); continue; }
         const labels = {
-          card: deadlineLabel(lv, '1:40', 'card'),
-          retry: deadlineLabel(lv, '1:40', 'retry'),
+          card: deadlineLabel(lv, 100, 'card'),
+          retry: deadlineLabel(lv, 100, 'retry'),
           warning: deadlineWarning(lv),
           'retry screen': deadlineLabels(lv)['retry screen']!,
           'flight banner': deadlineLabels(lv)['flight banner']!,
@@ -425,7 +425,7 @@ describe('2. sunrise and dawn only where the deadline is dawn', () => {
           const caption = look.label ?? (hot ? tr().hud.sunrise : tr().hud.shift);
           if (!dawn && DAWN_WORDS[lang].test(caption)) wrong.push(`${at}: HUD caption "${caption}"`);
         }
-        for (const label of [deadlineLabel(lv, '1:40', 'card'), deadlineLabel(lv, '1:40', 'retry'), deadlineWarning(lv)]) {
+        for (const label of [deadlineLabel(lv, 100, 'card'), deadlineLabel(lv, 100, 'retry'), deadlineWarning(lv)]) {
           if (!dawn && DAWN_WORDS[lang].test(label)) wrong.push(`${at}: "${label}"`);
         }
       }

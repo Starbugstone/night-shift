@@ -31,6 +31,8 @@ export type PropKind =
   | 'pier' | 'terrace'
   // v4 easter eggs: decor only (src/flight/easter-eggs.ts), never a detector or a collider
   | 'timecar' | 'iceberg'
+  // the landmark on a wide-open first screen: painted ground or water, decor only
+  | 'landmark'
   // v4 L9 1955
   | 'sedan55'
   // v4 1953
@@ -217,9 +219,32 @@ export interface DeepLevelDef extends LevelBase {
   map: DeepMap;
 }
 
-/** The Night owl time: the elapsed par, or the deadline less its margin. */
+/** The shift clock is a time of day, from `hours[0]` to sunrise at `hours[1]`. */
+export function hasWallClock(level: LevelDef): boolean {
+  return level.clockMode === undefined;
+}
+
+/** Shift seconds one minute of the wall clock lasts. */
+function clockMinuteSec(level: LevelDef): number {
+  return level.budgetSec / ((level.hours[1] - level.hours[0]) * 60);
+}
+
+/** What the wall clock reads after `sec` seconds of the shift. */
+export function wallClockAt(level: LevelDef, sec: number): { h: number; m: number } {
+  const mins = level.hours[0] * 60 + Math.floor(Math.min(sec, level.budgetSec) / clockMinuteSec(level) + 1e-6);
+  return { h: Math.floor(mins / 60), m: mins % 60 };
+}
+
+/**
+ * The Night owl time: the elapsed par, or the deadline less its margin. Under a wall clock it runs to the next full
+ * minute, so "finish before 3:32 AM" on the memo and the clock in the shift always agree (REGRESSIONS C39).
+ */
 export function deepPar(level: LevelDef): number {
-  return level.elapsedParSec ?? level.budgetSec - level.parMarginSec;
+  if (level.elapsedParSec !== undefined) return level.elapsedParSec;
+  const par = level.budgetSec - level.parMarginSec;
+  if (!hasWallClock(level)) return par;
+  const minute = clockMinuteSec(level);
+  return Math.ceil(par / minute - 1e-6) * minute;
 }
 
 /** A level (docs/ENGINE-MERGE.md G2: one shape for every level). */

@@ -57,7 +57,7 @@ export class EconomyNoteCard {
   }
 }
 
-const TITLE = { size: 25, color: C.mint, weight: 900, outline: C.ink } as const;
+const TITLE = { face: 'display', size: 25, color: C.mint, weight: 900, outline: C.ink } as const;
 const BODY = { size: 18, color: C.text, weight: 600, align: 'left', lineHeight: 25 } as const;
 
 export class EconomyNoteView {

@@ -190,7 +190,7 @@ export const LEVEL5: DeepLevelDef = {
   human: 'Bubbles, Pete & Sal',
   mugshot: 'human/bubbles_head',
   budgetSec: 450,
-  parMarginSec: 140,
+  parMarginSec: 303,
   hours: [1, 6],
   memo: { re: en.levels.level5.re, body: en.levels.level5.body, joke: en.levels.level5.joke },
   map: {

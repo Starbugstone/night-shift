@@ -77,6 +77,8 @@ export interface SaveData {
   /** v0.2 helpers & bay: a refund note the player has not read yet (src/levels/economy.ts). */
   economyNote?: EconomyNote;
   muted: boolean;
+  /** Vibration beside the sound cues (src/core/haptics.ts). */
+  vibration: boolean;
   /** Debug/cheat flag: every level playable. */
   allUnlocked: boolean;
   /** Preserve the old open access to L3–L7 once a player had started playing. */
@@ -141,6 +143,7 @@ export function defaultSave(): SaveData {
     helpers: [],
     cosmetics: { owned: [], equipped: {} },
     muted: false,
+    vibration: true,
     allUnlocked: false,
     legacyDispatch: false,
     bridgeAccess: false,
@@ -371,6 +374,7 @@ export function validateSave(raw: unknown, levelIds: readonly string[] = LEVEL_I
   const note = readEconomyNote(raw.economyNote, damage);
   if (note) out.economyNote = note;
   out.muted = raw.muted === true;
+  out.vibration = raw.vibration !== false;
   out.allUnlocked = raw.allUnlocked === true;
   out.reports = Math.floor(finiteNonNeg(raw.reports, 0));
   const oldDispatch = raw.version === undefined || raw.version === 1;
@@ -413,6 +417,7 @@ export const SAVE_FIELD_TYPES: Readonly<Record<string, (value: unknown) => boole
   cosmetics: isObj,
   economyNote: isObj,
   muted: isBool,
+  vibration: isBool,
   allUnlocked: isBool,
   reports: isFiniteNumber,
   lang: v => typeof v === 'string',
@@ -455,6 +460,7 @@ const SAVE_FIELD_USABLE: Readonly<Record<string, (value: unknown) => boolean>> =
   cosmetics: v => readCosmetics(v).owned.length > 0,
   economyNote: v => readEconomyNote(v) !== undefined,
   muted: isBool,
+  vibration: isBool,
   allUnlocked: isBool,
   reports: v => typeof v === 'number' && Number.isFinite(v) && v >= 0,
   lang: isLangPref,

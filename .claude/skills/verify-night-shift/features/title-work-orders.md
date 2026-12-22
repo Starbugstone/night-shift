@@ -37,4 +37,4 @@ Start at the title with an empty save. For later cards, deliver the earlier orde
 - Card positions above assume zero scroll. A drag can keep scrolling after release, and the list scrolls itself to the recommended order.
 - `?unlock=1` opens every order and adds currency, and the flag stays in that context's save. It invalidates fresh-save lock and rank checks.
 - `?level=N` skips Work Orders when opening the memo. **Start shift** still checks the lock. A locked order sends the player back to Work Orders.
-- On the preprod host or the local `/preprod/` path, Options shows **Preprod: open all levels** at (270, 906), off on every load and never saved.
+- On the preprod host or the local `/preprod/` path, Options shows **Preprod: open all levels** at (270, 908), off on every load and never saved.

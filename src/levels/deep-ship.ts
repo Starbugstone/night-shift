@@ -175,7 +175,7 @@ export const LEVEL7: DeepLevelDef = {
   human: L7.human,
   mugshot: 'human/sterling_head',
   budgetSec: 480,
-  parMarginSec: 134,
+  parMarginSec: 328,
   hours: [1, 6],
   memo: { re: L7.re, body: L7.body, joke: L7.joke },
   map: {
@@ -187,7 +187,8 @@ export const LEVEL7: DeepLevelDef = {
     h: 3600,
     start: { x: 170, y: 2330 },
     roads: [],
-    groundProps: [],
+    // the first screen's landmark, adrift off the port side: a carved door with room for one more
+    groundProps: [{ key: 'flight/spare_door', kind: 'landmark', x: 330, y: 2540 }],
     props: [
       funnel(1080, 1480),
       funnel(1080, 2250),

@@ -1,4 +1,5 @@
 import { Game } from './core/game';
+import { loadDisplayFont } from './core/gfx/display-font';
 import { createRenderHost } from './core/gfx/host';
 import { watchViewport } from './core/viewport';
 
@@ -7,7 +8,7 @@ if (!(canvas instanceof HTMLCanvasElement)) throw new Error('#game canvas missin
 
 let onResize: () => void = () => {};
 const viewport = watchViewport(() => onResize());
-const gfx = await createRenderHost(canvas, viewport);
+const [gfx] = await Promise.all([createRenderHost(canvas, viewport), loadDisplayFont()]);
 onResize = () => gfx.resize(viewport);
 const game = new Game(gfx, viewport);
 game.boot();

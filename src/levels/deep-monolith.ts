@@ -37,6 +37,7 @@ export const LEVEL8: DeepLevelDef = {
       slab(754,1300,75,299,6.8,6.15,6.5),
       slab(1180,1314,75,299,6.5,5.85,6.1),
     ],
-    groundProps: [], props: [], roads: [], lamps: [],
+    // the first screen's landmark: somebody dug up a dinosaur here and went to lunch
+    groundProps: [{ key: 'flight/valley_fossil', kind: 'landmark', x: 1150, y: 520 }], props: [], roads: [], lamps: [],
   },
 };

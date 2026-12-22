@@ -24,6 +24,12 @@ interface AbductScene extends Scene {
   debug: AbductSimulation;
   /** The room this scene plays, for test scripts (the e2e runner checks it is the ring it flew to). */
   readonly roomId: RoomId;
+  /** Still being played: neither delivered nor failed. */
+  readonly pausable: boolean;
+  /** Open the pause card, as the HUD's button does. */
+  pause(): void;
+  /** The player gives this attempt up. */
+  giveUp(): void;
 }
 
 /** Screen-space origin for the shell's iris transition. */
@@ -33,7 +39,9 @@ export function emitterPoint(roomId: RoomId): Vec2 {
   return { x: room.roofExit ? room.exit.x + room.exit.w / 2 : VIEW_W / 2, y: CEILING };
 }
 
-export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: (result: AbductResult) => void, room = ROOMS[start.roomId]): AbductScene {
+export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: (result: AbductResult) => void, room = ROOMS[start.roomId],
+  /** The HUD's button pauses the shift (a drill has no shift: there it restarts the room). */
+  onPause?: () => void): AbductScene {
   const simulation = new AbductSimulation(room, ctx.upgrades, ctx.audio, Math.random, start.rules);
   // the level's room tips and the first-encounter hazard prompts (engine merge A2)
   const lessons = RoomLessons.forStart(room, start);
@@ -48,7 +56,7 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
   let clock = 0;
   let finished = false;
   const turn = new TurnControl(simulation.interior ? TURN_BUTTONS_DEEP : TURN_BUTTONS_ROOM);
-  const input: AbductViewInput = { dragging: false, turn, lessons };
+  const input: AbductViewInput = { dragging: false, turn, lessons, pauses: onPause !== undefined };
   // one room view: it picks the building or the single-screen stage from the room data
   const look = new ViewSlot(() => new DeepAbductView(simulation, ctx, input));
   let twisted = false;
@@ -65,10 +73,27 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
     if (beamCue.release(clock)) ctx.audio.sfx('beam_off');
   }
 
+  const playing = (): boolean => !finished && !simulation.delivered && !simulation.failure;
+
+  function giveUp(): void {
+    if (!playing()) return;
+    finished = true;
+    endDrag();
+    onDone(simulation.result(true));
+  }
+
   return {
     get view() {
       return look.get().root;
     },
+    get pausable() {
+      return onPause !== undefined && playing();
+    },
+    pause() {
+      endDrag();
+      onPause?.();
+    },
+    giveUp,
     update(dt) {
       if (finished) return;
       clock += dt;
@@ -77,10 +102,7 @@ export function createAbductScene(ctx: GameContext, start: AbductStart, onDone: 
       if (playable && pointer.pressed) {
         if (pointer.x >= RESTART.x && pointer.x <= RESTART.x + RESTART.w &&
             pointer.y >= RESTART.y && pointer.y <= RESTART.y + RESTART.h) {
-          finished = true;
-          endDrag();
-          onDone(simulation.result(true));
-          return;
+          return onPause ? this.pause() : giveUp();
         }
         if ((pointer.down || pointer.released) && !turn.pressPrimary(pointer.x, pointer.y)) {
           dragging = true;

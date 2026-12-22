@@ -19,6 +19,8 @@ export interface AbductViewInput {
   turn: TurnControl;
   /** The room attempt's lessons: the level's room tips and the hazard prompts. */
   readonly lessons: RoomLessons;
+  /** The HUD's button pauses the shift; without a shift (a drill) it restarts the room. */
+  readonly pauses: boolean;
   hint?: string;
 }
 

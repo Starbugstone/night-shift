@@ -214,7 +214,7 @@ const MARKET_EXITS = {
   dock: art('exit_loading_door', 1905, 446),
 } as const;
 
-const ledgerChair = support('office_chair', 86, 536, box(10, 78, 90, 17), box(45, 95, 20, 48));
+const ledgerChair = support('bollard_seat', 56, 490, box(40, 124, 90, 17), box(75, 141, 20, 48));
 const ledgerDesk = support('ledger_desk', 218, 556, box(8, 22, 244, 94));
 
 const market = building([

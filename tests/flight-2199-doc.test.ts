@@ -167,16 +167,16 @@ describe('every deep level\'s GDD states its shipped clock (round 5, Fable)', ()
     const retuned = levels.map(l => l.id === 'level10' ? { ...l, budgetSec: 172 } : l.id === 'birch_bakery' ? { ...l, elapsedParSec: 60 } : l);
     const { wrong } = shippedClocks(GDDS, retuned);
     expect(wrong.join('\n')).toMatch(/level10 budgetSec=183, but level10 ships 172/);
-    expect(wrong.join('\n')).toMatch(/birch_bakery elapsedParSec=56, but birch_bakery ships 60/);
+    expect(wrong.join('\n')).toMatch(/birch_bakery elapsedParSec=46, but birch_bakery ships 60/);
   });
 
   it('catches stale prose beside a right line, a missing line and a new level (mutation check)', () => {
     const edit = (file: string, from: string, to: string) => Object.fromEntries(Object.entries(GDDS).map(([f, t]) => [f, f.endsWith(file) ? t.replace(from, to) : t]));
-    const stale = shippedClocks(edit('GDD-2-deeper.md', 'Sunrise budget 420 s (Night owl: done by 260 s)', 'Sunrise budget 400 s (Night owl: done by 240 s)'), levels).wrong.join('\n');
+    const stale = shippedClocks(edit('GDD-2-deeper.md', 'Sunrise budget 420 s (Night owl: done by 161 s, **259 s** left)', 'Sunrise budget 400 s (Night owl: done by 240 s)'), levels).wrong.join('\n');
     expect(stale).toMatch(/level3's clock does not say its 420 s budget/);
-    expect(stale).toMatch(/level3's clock does not say its Night owl \(160 s left, 260 s elapsed\)/);
+    expect(stale).toMatch(/level3's clock does not say its Night owl \(259 s left, 161 s elapsed\)/);
     expect(shippedClocks(edit('GDD-13-1953-tripods.md', '**127 s** left (**165 s** elapsed)', '**100 s** left'), levels).wrong.join()).toMatch(/level11's clock does not say its Night owl/);
-    expect(shippedClocks(edit('GDD-11-onramp.md', '<!-- shipped clock: birch_neighbours budgetSec=210 parMarginSec=110 -->', ''), levels).wrong.join()).toMatch(/birch_neighbours: 0 shipped clock lines/);
+    expect(shippedClocks(edit('GDD-11-onramp.md', '<!-- shipped clock: birch_neighbours budgetSec=210 parMarginSec=126 -->', ''), levels).wrong.join()).toMatch(/birch_neighbours: 0 shipped clock lines/);
     const added = [...levels, { id: 'level13', kind: 'deep', budgetSec: 300, parMarginSec: 100 }];
     expect(shippedClocks(GDDS, added).wrong.join()).toMatch(/level13: 0 shipped clock lines/);
   });
@@ -188,8 +188,8 @@ describe('every deep level\'s GDD states its shipped clock (round 5, Fable)', ()
       ['GDD-12-1122-grail.md', 'Dawn gives **183 s**', 'Dawn gives **172 s**', /level10's clock opens with 172 s, not its shipped 183 s budget/],
       ['GDD-12-1122-grail.md', '**Night owl** requires **42 s** left', '**Night owl** requires **50 s** left', /level10's clock gives Night owl 50 s/],
       ['GDD-14-2199-hitchhiker.md', 'starts at **3:40** (**220 s**;', 'starts at **3:25** (**205 s**;', /level12's clock opens with 205 s, not its shipped 220 s budget/],
-      ['GDD-11-onramp.md', '**Night owl by 56 s**', '**Night owl by 60 s**', /birch_bakery's clock opens with 60 s, not its shipped 56 s elapsed par/],
-      ['GDD-2-deeper.md', 'Sunrise budget 480 s (Night owl: done by 310 s)', 'Sunrise budget 480 s (Night owl: done by 300 s)', /level4's clock gives Night owl 300 s/],
+      ['GDD-11-onramp.md', '**Night owl by 46 s**', '**Night owl by 60 s**', /birch_bakery's clock opens with 60 s, not its shipped 46 s elapsed par/],
+      ['GDD-2-deeper.md', 'Sunrise budget 480 s (Night owl: done by 163 s, **317 s** left)', 'Sunrise budget 480 s (Night owl: done by 300 s)', /level4's clock gives Night owl 300 s/],
     ];
     for (const [file, from, to, want] of cases) {
       const docs = edit(file, from, to);

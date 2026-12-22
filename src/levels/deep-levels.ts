@@ -226,9 +226,9 @@ export const LEVEL3 = {
   blurb: 'Three specimens. One cruiser. One Mrs. Pruitt.',
   human: 'Dave, Barb & Gary',
   mugshot: 'human/gary_head',
-  // A perfect bot needs ~220 s; humans need room for a retry or two. Night owl = done by 260 s.
+  // A perfect bot needs ~220 s; humans need room for a retry or two. Night owl = done by 161 s (docs/GDD-5-progression.md).
   budgetSec: 420,
-  parMarginSec: 160,
+  parMarginSec: 259,
   hours: [2, 6],
   memo: { re: en.levels.level3.re, body: en.levels.level3.body, joke: en.levels.level3.joke },
   map: {
@@ -528,9 +528,9 @@ export const LEVEL4 = {
   blurb: 'A museum, a nightclub and City Hall. A helicopter.',
   human: 'Nigel, Kev & the Mayor',
   mugshot: 'human/mayor_head',
-  // A perfect bot needs ~225 s. Night owl = done by 310 s.
+  // A perfect bot needs ~225 s. Night owl = done by 163 s.
   budgetSec: 480,
-  parMarginSec: 170,
+  parMarginSec: 317,
   hours: [1, 6],
   memo: { re: en.levels.level4.re, body: en.levels.level4.body, joke: en.levels.level4.joke },
   map: {

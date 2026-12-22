@@ -24,10 +24,10 @@ import { flightLesson, lessonIcon } from './progression-hint';
 
 const MINI_W = 84;
 const HUD_Y = HUD_ROW.y + HUD_ROW.h + 10;
-const SHIFT = { size: 14, weight: 900, color: C.mint } as const;
+const SHIFT = { face: 'display', size: 14, weight: 900, color: C.mint } as const;
 const COLLECT = { size: 20, weight: 800, color: C.text } as const;
 const SEEN_RULE = { size: 14, weight: 700, color: C.amberHi } as const;
-const TOTAL = { size: 24, weight: 900, color: C.text } as const;
+const TOTAL = { face: 'display', size: 24, weight: 900, color: C.text } as const;
 const CHIP = { size: 15, weight: 800, color: C.text, align: 'left' } as const;
 const CHIP_DONE = { ...CHIP, color: C.mint } as const;
 
@@ -207,7 +207,7 @@ class DeliveredBanner {
 
 export class DeepFlightHud {
   readonly root = new Container();
-  private readonly quit = new HudButton('close');
+  private readonly quit: HudButton;
   private readonly fuse: HudFuse;
   private readonly sun: HudSunClock | HudTimer;
   private readonly look: ClockLook;
@@ -229,6 +229,7 @@ export class DeepFlightHud {
 
   constructor(private readonly s: DeepFlightScene) {
     const { assets } = s.ctx;
+    this.quit = new HudButton(s.pauses ? 'pause' : 'close');
     const words = tr().flight;
     const m = s.level.map;
     this.delivered = new DeliveredBanner(m.targets.length);
@@ -283,7 +284,7 @@ export class DeepFlightHud {
     const { sim, run } = s;
     const flying = s.state === 'fly';
     const spotted = s.state === 'spotted';
-    this.quit.sync(s.quit, tr().common.quit, s.quit.pressedDown);
+    this.quit.sync(s.quit, s.pauses ? tr().pause.button : tr().common.quit, s.quit.pressedDown);
     const f = this.fuseState;
     f.value = spotted ? 1 : sim.st.sus;
     f.exposed = spotted || (flying && sim.st.cause >= 0);

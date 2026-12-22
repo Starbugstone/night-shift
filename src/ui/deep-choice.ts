@@ -66,13 +66,10 @@ export class DeepChoiceScene implements Scene {
     const tg = shiftTargets(run.level)[f.target]!;
     this.building = fmt(d.building, { name: gt(tg.short), route: tr().routes[f.roomId].route });
     this.retry = new Button(50, 540, VIEW_W - 100, 116, fmt(d.retry, { name: gt(tg.short) }), 'primary', 36);
-    const left = run.remaining;
-    const m = Math.floor(left / 60);
-    const sec = Math.floor(left % 60);
     const level = run.level;
     // a deadline clock shows the time left; a stopwatch (an elapsed level, a training shift) the time against par
     this.status = level.clockMode !== 'elapsed'
-      ? deadlineLabel(level, `${m}:${sec < 10 ? '0' : ''}${sec}`, 'retry')
+      ? deadlineLabel(level, run.remaining, 'retry')
       : fmt(tr().birch.timeAgainstPar, { used: run.clockText(), par: fmtTime(deepPar(level)) });
     this.sunIcon = endsAtSunrise(level);
   }
@@ -125,7 +122,7 @@ class DeepChoiceView implements SceneView {
 
   constructor(private readonly s: DeepChoiceScene) {
     this.sun = s.sunIcon ? new SunIcon(9, 12, 16) : null;
-    this.title = new Label({ size: s.title.length > 13 ? 42 : 50, color: C.red, weight: 900, outline: C.ink });
+    this.title = new Label({ size: s.title.length > 13 ? 42 : 50, color: C.red, weight: 900, outline: C.ink, face: 'display' });
     this.title.set(s.title, VIEW_W / 2, s.wakeCaption ? 76 : 120, VIEW_W - 60);
     this.title.rotation = -0.05;
     this.titleSqueeze = this.title.scale.x;

@@ -18,15 +18,26 @@ export const C = {
   paperInk: '#2b2350',
 } as const;
 
-const STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-const cache = new Map<number, string>();
+/**
+ * `text`: the device's own font, for anything longer than a few words. `display`: the bundled cartoon font
+ * (Fredoka Bold, src/core/gfx/display-font.ts), for titles, buttons and HUD captions.
+ */
+export type Face = 'text' | 'display';
+export const DISPLAY_FAMILY = 'Night Shift Display';
+const SYSTEM = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+export const STACKS: Readonly<Record<Face, string>> = { text: SYSTEM, display: `"${DISPLAY_FAMILY}", ${SYSTEM}` };
 
-/** Cached CSS font string for the system stack. */
-export function font(size: number, weight = 600, italic = false): string {
-  const key = size * 10000 + weight * 2 + (italic ? 1 : 0);
+/** The smallest text a player has to read, in logical px: about 10 CSS px on a 375 px wide phone (REGRESSIONS C38). */
+export const MIN_TEXT = 14;
+
+const cache = new Map<string, string>();
+
+/** Cached CSS font string. */
+export function font(size: number, weight = 600, italic = false, face: Face = 'text'): string {
+  const key = `${size}|${weight}|${italic ? 1 : 0}|${face}`;
   let f = cache.get(key);
   if (!f) {
-    f = `${italic ? 'italic ' : ''}${weight} ${size}px ${STACK}`;
+    f = `${italic ? 'italic ' : ''}${weight} ${size}px ${STACKS[face]}`;
     cache.set(key, f);
   }
   return f;

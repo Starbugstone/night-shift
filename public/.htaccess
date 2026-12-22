@@ -11,11 +11,15 @@ RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
 RewriteCond %{HTTP_HOST} ^((?:preprod\.)?nightshift\.starbugstone\.com)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L,NE]
 
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
 # No SPA fallback. A missing bundle must be a 404, never the game HTML.
 <IfModule mod_headers.c>
   # Revalidate HTML, the release marker and unversioned art, sound and films.
   Header set Cache-Control "no-cache"
-  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>

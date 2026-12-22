@@ -123,8 +123,7 @@ export function layoutReport(measure: Measure, inp: LayoutInput): ReportLayout {
   if (n > 0) {
     const cols = Math.max(n > 1 ? 2 : 1, Math.ceil(n / READ_MAX_LINES));
     const colW = (CW - 52) / cols - (cols > 1 ? 8 : 0);
-    const widest = Math.max(...inp.readings.map((r) => measure(r, 13, 700, false)));
-    const size = widest <= colW ? 13 : 12;
+    const size = 14; // a reading wider than its column is squeezed, never shrunk (REGRESSIONS C38)
     readings = { x: CX + 26, y: 0, colW, cols, lines: Math.ceil(n / cols), lh: Math.round(size * 1.2), size, cells: inp.readings };
   }
   const readH = readings ? 12 + readings.lines * readings.lh : 0;

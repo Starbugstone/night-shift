@@ -9,7 +9,7 @@ import { Label } from '../../core/gfx/text';
 import { getLang } from '../../i18n';
 import { letteredKey } from '../probe-draw';
 import type { Building, InteriorRoom, Opening } from '../rooms/interior';
-import type { Sprite } from '../rooms/layout';
+import type { Area, Sprite } from '../rooms/layout';
 import type { HazardState } from '../interior';
 import type { SwingingRect } from '../ragdoll';
 import { INK, MINT, RED, TAU, bitmap, box, circleInView, disc, intersects, Segment } from './pieces';
@@ -17,6 +17,7 @@ import { paintSouvenir } from '../souvenir-art';
 import type { RoomResponse } from './room-response';
 import { paintCommonProp } from './room-art';
 import { SolidRims } from './solid-rim';
+import { Underground, type GroundKind } from './underground';
 import { paintRoom55 } from '../crest-valley-art';
 
 const STAR_COUNT = 39;
@@ -385,7 +386,13 @@ export class DeepNight {
   private readonly rooftops = new Graphics();
   private readonly dawn = ScreenTint.wash('255,150,110', 0.5, 0.1, 0.5, 1);
 
-  constructor(private readonly ground: number) {
+  private readonly under: Underground;
+  private readonly ground: number;
+
+  /** `bounds`: the building's; its lowest floor slab is the 14 px above their bottom edge. */
+  constructor(bounds: Area, ground: GroundKind) {
+    this.ground = bounds.y + bounds.h - 14;
+    this.under = new Underground(ground, bounds.x, bounds.x + bounds.w);
     this.root.addChild(bitmap('deep-night', 0, 0, 4, VIEW_H, (g) => {
       const sky = g.createLinearGradient(0, 0, 0, VIEW_H);
       sky.addColorStop(0, '#0d0a24');
@@ -404,10 +411,7 @@ export class DeepNight {
       this.rooftops.rect(x, -46, 64, 46).rect(x + 78, -26, 50, 26).rect(x + 14, -60, 16, 14);
     }
     this.rooftops.fill('#17123a');
-    this.street.addChild(this.rooftops, box(0, 0, VIEW_W, VIEW_H * 2, '#1c1830'), box(0, 0, VIEW_W, 7, '#2d4a3c'));
-    const lines = new Graphics();
-    for (let y = 46; y < VIEW_H * 2; y += 58) lines.rect(0, y, VIEW_W, 3);
-    this.street.addChild(lines.fill('#241f3c'));
+    this.street.addChild(this.rooftops, this.under.root);
     this.root.addChild(this.stars, this.street);
   }
 
@@ -431,6 +435,7 @@ export class DeepNight {
     if (this.street.visible) {
       this.street.y = ground;
       this.rooftops.x = -((cx * 0.35 % 150 + 150) % 150);
+      this.under.sync(cx);
     }
   }
 }

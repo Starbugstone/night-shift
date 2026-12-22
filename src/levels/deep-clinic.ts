@@ -202,7 +202,7 @@ export const LEVEL6: DeepLevelDef = {
   human: 'Hank, Dr. Osei & Mr. Pemberton',
   mugshot: 'human/hank_head',
   budgetSec: 450,
-  parMarginSec: 190, // v4 difficulty curve (Neon P5): par 260 s (was 310)
+  parMarginSec: 300, // 2026-12-22 Night owl tightening (docs/GDD-5-progression.md): par 150 s (was 260)
   hours: [1, 6],
   memo: { re: en.levels.level6.re, body: en.levels.level6.body, joke: en.levels.level6.joke },
   map: {

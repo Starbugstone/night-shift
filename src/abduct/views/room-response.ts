@@ -54,7 +54,7 @@ export class Tether {
 
 const SOFT = new Set([
   'room/bed', 'room/double_bed', 'room/bunk_bed', 'room/booth55', 'room/hospital_bed', 'room/couch', 'room/folding_cot',
-  'room/office_chair', 'room/waiting_chairs', 'room/captains_chair', 'room/rocking_chair', 'room/camping_chair',
+  'room/office_chair', 'room/mayor_chair', 'room/dj_throne', 'room/waiting_chairs', 'room/captains_chair', 'room/rocking_chair', 'room/camping_chair',
   'room/bakery_bench', 'room/lounger', 'room/invasion_daybed', 'room/robe_sofa_wide2199', 'room/transit_bench2199',
 ]);
 

@@ -90,6 +90,13 @@ export class CameraView {
 }
 
 const CHUNK = 540;
+
+/** A road that reaches the map's top or bottom edge, carried on past it (by a whole tile at the top, so its dashes keep step). */
+function runOn(r: RoadDef, h: number, top: number, bottom: number): RoadDef {
+  if (r.dir === 'h') return r;
+  return { ...r, from: r.from <= 0 ? r.from - Math.ceil(top / CHUNK) * CHUNK : r.from, to: r.to >= h ? r.to + bottom : r.to };
+}
+
 const GUTTER = 2;
 const EDGE_PAD = 16;
 
@@ -97,6 +104,7 @@ interface Chunk {
   sprite: Sprite;
   x: number;
   y: number;
+  h: number;
 }
 
 /**
@@ -108,16 +116,20 @@ export class GroundView {
   readonly root = new Container();
   private readonly chunks: Chunk[] = [];
 
-  constructor(w: number, h: number, assets: Assets, theme: GroundTheme, roads: readonly RoadDef[], paint: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void) {
-    this.root.addChild(new Graphics().rect(-EDGE_PAD, -EDGE_PAD, w + EDGE_PAD * 2, h + EDGE_PAD * 2).fill('#26343a'));
+  constructor(w: number, h: number, assets: Assets, theme: GroundTheme, roads: readonly RoadDef[], paint: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void, over = { top: 0, bottom: 0 }) {
+    // the camera may look past the map's top or bottom (`cameraRange`): the ground and the roads run on there
+    const padTop = EDGE_PAD + over.top;
+    const padBottom = EDGE_PAD + over.bottom;
+    const paved = over.top + over.bottom > 0 ? roads.map((r) => runOn(r, h, padTop, padBottom)) : roads;
+    this.root.addChild(new Graphics().rect(-EDGE_PAD, -padTop, w + EDGE_PAD * 2, h + padTop + padBottom).fill('#26343a'));
     for (let y = 0; y < h; y += CHUNK) {
       for (let x = 0; x < w; x += CHUNK) {
         // Paint both sides of the join in world coordinates. Padding the outer chunks
         // covers camera shake at the map boundary without allocating another row of textures.
         const x0 = x - (x === 0 ? EDGE_PAD : GUTTER);
-        const y0 = y - (y === 0 ? EDGE_PAD : GUTTER);
+        const y0 = y - (y === 0 ? padTop : GUTTER);
         const x1 = x + CHUNK >= w ? w + EDGE_PAD : x + CHUNK + GUTTER;
-        const y1 = y + CHUNK >= h ? h + EDGE_PAD : y + CHUNK + GUTTER;
+        const y1 = y + CHUNK >= h ? h + padBottom : y + CHUNK + GUTTER;
         const width = x1 - x0;
         const height = y1 - y0;
         const tex = ownedTexture(width, height, (g) => {
@@ -125,13 +137,13 @@ export class GroundView {
           g.fillStyle = '#26343a';
           g.fillRect(x0, y0, width, height);
           paint(g, x0, y0, width, height);
-          for (const road of roads) drawRoad(g, assets, road, theme, x0, y0, width, height);
-          drawJunctions(g, roads, theme, Boolean(assets.get('flight/road_h')));
+          for (const road of paved) drawRoad(g, assets, road, theme, x0, y0, width, height);
+          drawJunctions(g, paved, theme, Boolean(assets.get('flight/road_h')));
         }, 1);
         const sprite = new Sprite(tex);
         sprite.position.set(x0, y0);
         this.root.addChild(sprite);
-        this.chunks.push({ sprite, x, y });
+        this.chunks.push({ sprite, x, y: y0, h: height });
       }
     }
   }
@@ -144,7 +156,7 @@ export class GroundView {
 
   sync(cam: CameraView): void {
     for (const chunk of this.chunks) {
-      chunk.sprite.visible = cam.sees(chunk.x + CHUNK / 2, chunk.y + CHUNK / 2, CHUNK / 2 + 24);
+      chunk.sprite.visible = cam.sees(chunk.x + CHUNK / 2, chunk.y + chunk.h / 2, Math.max(CHUNK, chunk.h) / 2 + 24);
     }
   }
 }

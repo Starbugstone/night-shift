@@ -67,8 +67,8 @@ export class HudPanel extends Container {
   }
 }
 
-const METER_LABEL: LabelStyle = { size: 14, color: C.muted, weight: 900, align: 'left' };
-const METER_LABEL_HOT: LabelStyle = { size: 14, color: C.red, weight: 900, align: 'left' };
+const METER_LABEL: LabelStyle = { face: 'display', size: 14, color: C.muted, weight: 900, align: 'left' };
+const METER_LABEL_HOT: LabelStyle = { face: 'display', size: 14, color: C.red, weight: 900, align: 'left' };
 
 /** Icon + label + bar: the room meters (Wake, a sleeper, moisture, the camera). Place with `position`. */
 export class HudMeter extends Container {
@@ -167,8 +167,8 @@ export class HudMeter extends Container {
 const DIGIT_W = 15;
 const COLON_W = 8;
 const SLOTS = 8;
-const TIMER_LABEL: LabelStyle = { size: 13, color: C.muted, weight: 900 };
-const DIGIT: LabelStyle = { size: 24, color: C.text, weight: 800 };
+const TIMER_LABEL: LabelStyle = { face: 'display', size: 14, color: C.muted, weight: 900 };
+const DIGIT: LabelStyle = { face: 'display', size: 24, color: C.text, weight: 800 };
 const CHARS = new Map<number, string>();
 
 function charOf(code: number): string {
@@ -215,7 +215,7 @@ export class HudTimer extends Container {
   }
 }
 
-const BTN_LABEL: LabelStyle = { size: 11, color: C.muted, weight: 900 };
+const BTN_LABEL: LabelStyle = { face: 'display', size: 14, color: C.muted, weight: 900 };
 
 /** The HUD button icons, painted once (white; 40×40, centred). */
 function iconTexture(icon: HudIcon): Texture {
@@ -233,6 +233,13 @@ function iconTexture(icon: HudIcon): Texture {
       g.lineTo(cx + 8, cy + 8);
       g.moveTo(cx + 8, cy - 8);
       g.lineTo(cx - 8, cy + 8);
+      g.stroke();
+    } else if (icon === 'pause') {
+      g.lineWidth = 6;
+      g.moveTo(cx - 6, cy - 8);
+      g.lineTo(cx - 6, cy + 8);
+      g.moveTo(cx + 6, cy - 8);
+      g.lineTo(cx + 6, cy + 8);
       g.stroke();
     } else if (icon === 'turn_left' || icon === 'turn_right') {
       // an arc over the top, head at the leading end; anticlockwise is the mirror image
@@ -362,14 +369,14 @@ for (let i = 0; i <= 20; i++) TENTHS.push((i / 10).toFixed(1));
 /** The same with a decimal comma (French). */
 const TENTHS_COMMA = TENTHS.map((s) => s.replace('.', ','));
 
-const FUSE_SEEN: LabelStyle = { size: 17, color: '#ffd9de', weight: 900, align: 'left' };
-const FUSE_COOLING: LabelStyle = { size: 14, color: C.amberHi, weight: 900, align: 'left' };
-const FUSE_IDLE: LabelStyle = { size: 14, color: C.muted, weight: 900, align: 'left' };
-const FUSE_DIGITS: LabelStyle = { size: 22, color: C.amberHi, weight: 900, align: 'right' };
-const FUSE_DIGITS_SEEN: LabelStyle = { size: 22, color: '#ffffff', weight: 900, align: 'right' };
+const FUSE_SEEN: LabelStyle = { face: 'display', size: 17, color: '#ffd9de', weight: 900, align: 'left' };
+const FUSE_COOLING: LabelStyle = { face: 'display', size: 14, color: C.amberHi, weight: 900, align: 'left' };
+const FUSE_IDLE: LabelStyle = { face: 'display', size: 14, color: C.muted, weight: 900, align: 'left' };
+const FUSE_DIGITS: LabelStyle = { face: 'display', size: 22, color: C.amberHi, weight: 900, align: 'right' };
+const FUSE_DIGITS_SEEN: LabelStyle = { face: 'display', size: 22, color: '#ffffff', weight: 900, align: 'right' };
 const FUSE_UNIT: LabelStyle = { size: 14, color: C.amberHi, weight: 900, align: 'right' };
 const FUSE_UNIT_SEEN: LabelStyle = { size: 14, color: '#ffd9de', weight: 900, align: 'right' };
-const FUSE_CAPTION: LabelStyle = { size: 12, color: 'rgba(169,162,214,0.8)', weight: 700, align: 'right' };
+const FUSE_CAPTION: LabelStyle = { size: 14, color: 'rgba(169,162,214,0.8)', weight: 700, align: 'right' };
 
 /** The fuse eye's almond outline, `lid` half-open, centred on (ex, ey). */
 function almond(g: Graphics, ex: number, ey: number, lid: number): Graphics {
@@ -554,10 +561,10 @@ export class HudFuse extends Container {
   }
 }
 
-const SUN_LABEL: LabelStyle = { size: 12, color: C.muted, weight: 900, align: 'left' };
-const SUN_LABEL_HOT: LabelStyle = { size: 12, color: C.amberHi, weight: 900, align: 'left' };
-const SUN_TIME: LabelStyle = { size: 22, color: C.text, weight: 800, align: 'left' };
-const SUN_TIME_HOT: LabelStyle = { size: 22, color: C.amberHi, weight: 800, align: 'left' };
+const SUN_LABEL: LabelStyle = { face: 'display', size: 14, color: C.muted, weight: 900, align: 'left' };
+const SUN_LABEL_HOT: LabelStyle = { face: 'display', size: 14, color: C.amberHi, weight: 900, align: 'left' };
+const SUN_TIME: LabelStyle = { face: 'display', size: 22, color: C.text, weight: 800, align: 'left' };
+const SUN_TIME_HOT: LabelStyle = { face: 'display', size: 22, color: C.amberHi, weight: 800, align: 'left' };
 const DIAL = 20;
 /** Where the text starts beside the dial; without it, the chip's inner padding. */
 const SUN_TEXT_X = 58;
@@ -616,7 +623,7 @@ export class HudSunClock extends Container {
       this.fitTime = time;
       this.fitLabel = label;
       this.fitW = w;
-      this.fitDial = w - SUN_TEXT_X - SUN_PAD >= HUD_FIT_FLOOR * Math.max(measure(time, SUN_TIME.size, SUN_TIME.weight), measure(label, SUN_LABEL.size, SUN_LABEL.weight));
+      this.fitDial = w - SUN_TEXT_X - SUN_PAD >= HUD_FIT_FLOOR * Math.max(measure(time, SUN_TIME.size, SUN_TIME.weight, false, 'display'), measure(label, SUN_LABEL.size, SUN_LABEL.weight, false, 'display'));
     }
     const dial = this.fitDial;
     this.warm.visible = hot && !this.storm;

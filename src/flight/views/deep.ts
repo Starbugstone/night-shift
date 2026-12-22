@@ -3,7 +3,7 @@ import { projectorSees } from '../invasion1953';
 import { RecitalView } from './recital';
 import { Container, Graphics } from 'pixi.js';
 import type { Assets } from '../../contracts';
-import { VIEW_W } from '../../contracts';
+import { VIEW_H, VIEW_W } from '../../contracts';
 import { GLOW, Glow, glowTexture } from '../../core/gfx/glow';
 import { ParticleView } from '../../core/gfx/particles';
 import type { SceneView } from '../../core/gfx/scene';
@@ -16,7 +16,7 @@ import { clamp } from '../../ui/draw';
 import { C } from '../../ui/theme';
 import { drawCampusGround } from '../ambulance-draw';
 import { LOCK_ANIM, SPOT_HOLD, type DeepFlightScene } from '../deep-scene';
-import { SAFE_WINDOW } from '../deep-sim';
+import { SAFE_WINDOW, cameraRange } from '../deep-sim';
 import { drawPierGround } from '../pier-ground';
 import { propSize } from '../props';
 import { BULB_ROWS, SHIP, SHIP_BOTTOM, SHIP_LEFT, SHIP_RIGHT, drawShipGround } from '../ship-hull';
@@ -410,6 +410,7 @@ export class DeepFlightView implements SceneView {
   constructor(private readonly s: DeepFlightScene) {
     const { assets } = s.ctx;
     const m = s.level.map;
+    const range = cameraRange(m);
     this.ground = new GroundView(m.w, m.h, assets, m.theme, m.roads, (g, x, y, w, h) => {
       switch (m.theme) {
         case 'pier':
@@ -443,7 +444,7 @@ export class DeepFlightView implements SceneView {
           basicGround(g, assets, plain.key, x, y, w, h, plain.base, plain.dots, s.speckles, plain.grass);
         }
       }
-    });
+    }, { top: -range.top, bottom: range.bottom - (m.h - VIEW_H) });
     this.ship = m.theme === 'ship' ? new ShipDecor() : null;
     this.birch = s.level.id === 'birch_bakery' || s.level.id === 'birch_neighbours' ? new BirchFlightDecor(s) : null;
     this.groundProps = new PropLayer(assets, m.groundProps);

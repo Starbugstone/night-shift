@@ -72,20 +72,20 @@ describe('Birch Lane dispatch', () => {
 });
 
 describe('Birch Lane shift rules', () => {
-  const base = { delivered: 1, elapsedSec: 56, spotted: 0, failedAbductions: 0, sunrise: false };
-  it('scores the bakery at 56 seconds and keeps ticking without sunrise', () => {
+  const base = { delivered: 1, elapsedSec: 46, spotted: 0, failedAbductions: 0, sunrise: false };
+  it('scores the bakery at 46 seconds and keeps ticking without sunrise', () => {
     const run = new DeepRun(BIRCH_BAKERY, FIELD_CHECK_INDEX);
     expect(run.tick(220)).toBe(false);
     expect(run.clockText()).toBe('3:40');
     expect(run.dawn).toBe(0);
     expect(computeStars(BIRCH_BAKERY, base)).toEqual([true, true, true, false]);
-    const late = { ...base, elapsedSec: 56.01, spotted: 1, mapCollectible: 'cherry_pie' as const };
+    const late = { ...base, elapsedSec: 46.01, spotted: 1, mapCollectible: 'cherry_pie' as const };
     expect(applyDeepRun(defaultSave(), 'birch_bakery', late).stars).toEqual([true, false, false, true]);
   });
 
-  it('scores both neighbours at 100 seconds and keeps a filed pickup after sunrise', () => {
+  it('scores both neighbours at 84 seconds and keeps a filed pickup after sunrise', () => {
     expect(computeStars(BIRCH_NEIGHBOURS, base)).toEqual([false, false, false, false]);
-    const full = { ...base, delivered: 2, elapsedSec: 100, mapCollectible: 'garden_gnome' as const };
+    const full = { ...base, delivered: 2, elapsedSec: 84, mapCollectible: 'garden_gnome' as const };
     expect(computeStars(BIRCH_NEIGHBOURS, full)).toEqual([true, true, true, true]);
     const expired = applyDeepRun(defaultSave(), 'birch_neighbours', { ...full, elapsedSec: 210, sunrise: true });
     expect(expired.stars).toEqual([false, false, false, false]);

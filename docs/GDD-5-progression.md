@@ -60,6 +60,25 @@ Abduction sources by shift are [tutorial rooms](../src/abduct/rooms/index.ts), [
 - Current unlock logic gives L1 and L3–L7 at the start, L2 after Doyle, and L8 after the cruise. A fresh player can bypass both tutorials on most of the campaign. Star goals and Glorbs therefore offer an economy, with little control over the order in which mechanics arrive. See [progress.ts](../src/levels/progress.ts) and [the Work Orders view](../src/ui/workorders.ts).
 
 
+### Night Owl tightened (2026-12-22)
+
+Night Owl was free: the casual hand earned it on 20 of 20 seeds in every deep shift from Birch Lane to the cruise. The new
+times leave the sunrise deadlines alone. Rates are 20 seeds, no helpers.
+
+| Shift | Night Owl before | Now | Casual | Skilled |
+| --- | ---: | ---: | ---: | ---: |
+| Birch Lane, bakery | 56 s | 46 s | 20/20 | 20/20 |
+| Birch Lane, neighbours | 100 s | 84 s (3:36 AM) | 20/20 | 20/20 |
+| L3 | 260 s | 161 s (3:32 AM) | 19/20 | 19/20 |
+| L4 | 310 s | 163 s (2:42 AM) | 17/20 | 16/20 |
+| L5 | 310 s | 147 s (2:38 AM) | 18/20 | 15/20 |
+| L6 | 260 s | 150 s (2:40 AM) | 15/20 | 18/20 |
+| L7 | 346 s | 152 s (2:35 AM) | 19/20 | 18/20 |
+
+Two things stop them going lower. All four stars must fit in one shift, and on Birch Lane the careful bot needs 44.9 s and
+82.9 s with the pickup detour. From L3 on, the skilled model waits for its openings and is often slower than the casual
+one, so its two-in-three floor is reached first.
+
 ### Fuse staircase (2026-11-26)
 
 The map fuse (`map.fuseSec`, "seen for X s = spotted") never grows from one level to the next in

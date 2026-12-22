@@ -191,13 +191,13 @@ export class TitleScene implements Scene {
 const BUREAU = { size: 16, color: C.muted, weight: 800 } as const;
 const TAGLINE = { size: 21, color: C.text, weight: 700, outline: C.night } as const;
 const BUILD = { size: 15, color: 'rgba(169,162,214,0.6)', weight: 500, align: 'left' } as const;
-const LOGO = { size: 76, color: C.mint, weight: 900, outline: C.ink } as const;
-const LOGO_SUB = { size: 32, color: C.amberHi, weight: 800, outline: C.ink } as const;
+const LOGO = { face: 'display', size: 76, color: C.mint, weight: 900, outline: C.ink } as const;
+const LOGO_SUB = { face: 'display', size: 32, color: C.amberHi, weight: 800, outline: C.ink } as const;
 const ZZ_SMALL = { size: 15, color: C.mint, weight: 900, align: 'left' } as const;
 const ZZ_BIG = { size: 20, color: C.mint, weight: 900, align: 'left' } as const;
 // v4 reset
 const SHREDDED = { size: 19, color: C.mint, weight: 800, outline: C.night } as const;
-const CONFIRM_TITLE = { size: 26, color: C.text, weight: 900, outline: C.ink } as const;
+const CONFIRM_TITLE = { face: 'display', size: 26, color: C.text, weight: 900, outline: C.ink } as const;
 const CONFIRM_BODY = { size: 17, color: '#e6e0ff', italic: true, weight: 500, lineHeight: 23 } as const;
 // v0.2 damaged save
 export const NOTICE_TEXT = { size: 17, color: C.amberHi, weight: 800, align: 'left' } as const;

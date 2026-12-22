@@ -333,6 +333,20 @@ export const en = {
     dash: '—',
   },
 
+  // the pause card (docs/REGRESSIONS.md U1)
+  pause: {
+    button: 'PAUSE',
+    title: 'SHIFT PAUSED',
+    confirm: 'ABANDON SHIFT?',
+    clock: 'The clock is stopped. Vrell is not.',
+    aboard: '{n} aboard so far. Abandon now and they go home.',
+    nobody: 'Nobody aboard yet, so nobody to give back.',
+    resume: 'Resume',
+    keep: 'Keep going',
+    restart: 'Restart room',
+    leave: 'Leave this room',
+  },
+
   title: {
     clockIn: 'Clock in',
     logo: 'NIGHT SHIFT',
@@ -488,7 +502,8 @@ export const en = {
     notAttempted: 'Not yet attempted',
     deliverToUnlock: 'Deliver {name} to unlock',
     missionConcept: 'MISSION CONCEPT · NOT PLAYABLE',
-    sunriseIn: 'Sunrise in {time}',
+    /** The whole shift's length, in minutes. */
+    nightLength: '{n} min of night',
   },
 
   memo: {
@@ -502,7 +517,7 @@ export const en = {
     from: 'FROM: Supervisor Vrell',
     re: 'RE: {re}',
     goals: 'PERFORMANCE GOALS',
-    deepGoals: ['{star} — before sunrise ({time})', '{star} — never spotted, no failed jobs', '{star} — {time} of night to spare'],
+    deepGoals: ['{star} — before sunrise ({time})', '{star} — never spotted, no failed jobs', '{star} — finish before {time}'],
     tutorialGoals: ['{star} — specimen through the hatch', '{star} — never wakes up', '{star} — finish in {time} or less'],
     // v4 town pickup star
     pickupGoal: '{star} — bonus, grab it on the way',
@@ -822,6 +837,7 @@ export const en = {
     duration: "Time limit: {time}",
     timeLeft: "{time} left",
     warning: "TIME'S ALMOST UP!",
+    owlGoal: "{star} — {time} left on the clock",
     deliverGoal: "{star} — all 5 before dawn ({time})",
     expired: [
       "Dawn. Echo filed the patent. OBELISK™ now owns the beam for the next three million years.",
@@ -854,12 +870,12 @@ export const en = {
   },
 
   deepChoice: {
-    titles: { woke: 'SPECIMEN AWAKE', sleeper: 'SOMEONE WOKE UP', alarm: 'ALARM!', aborted: 'SHIFT PAUSED' },
+    titles: { woke: 'SPECIMEN AWAKE', sleeper: 'SOMEONE WOKE UP', alarm: 'ALARM!', aborted: 'CHANGE OF PLAN' },
     failed: 'FAILED',
     building: '{name} · {route}',
     retry: 'Retry ({name})',
     abandon: 'Abandon shift',
-    sunriseIn: 'Sunrise in {time}',
+    sunriseAt: '{now} · sunrise {end}',
     // v4 L9 1955
     stormIn: 'Storm passes in {time}',
   },
@@ -878,6 +894,8 @@ export const en = {
     shiftTime: 'Shift time',
     ranOut: 'Sunrise at {h}:00 AM',
     usedSpare: '{used} used · {left} to spare',
+    /** Under a time-of-day clock: how long it took and what the clock read at the end. */
+    usedClock: '{used} · done at {clock}',
     delivered: 'Specimens delivered',
     deliveredValue: '{n}/{total}',
     deliveredNames: '{n}/{total}  ({names})',
@@ -969,6 +987,8 @@ export const en = {
     seconds: 's',
     fuse: '{s} s fuse',
     sunrise: 'SUNRISE!',
+    /** A time of day on the shift's clock. */
+    clockTime: '{h}:{m} AM',
     shift: 'SHIFT',
     sunComing: "SUN'S COMING UP!",
   },
@@ -3816,6 +3836,10 @@ export const en = {
     sound: 'Sound',
     soundOn: 'On',
     soundOff: 'Muted',
+    vibration: 'Vibration',
+    vibrationOn: 'On',
+    vibrationOff: 'Off',
+    vibrationNone: 'Unavailable',
     language: 'Language',
     helpers: 'HELPERS',
     disclaimer: 'You can finish every shift without help. Need a hand? Turn on a helper. You can still earn every star, including Ghost.',

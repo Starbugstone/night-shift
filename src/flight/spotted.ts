@@ -26,10 +26,10 @@ const SRC_H = 192;
 
 const FALLBACK_CAUSE = 'watcher';
 const PHOTO_LABEL = { size: 19, color: C.paperInk, weight: 800, italic: true } as const;
-const CLOCK = { size: 13, color: 'rgba(255,255,255,0.9)', align: 'right', weight: 800 } as const;
+const CLOCK = { size: 14, color: 'rgba(255,255,255,0.9)', align: 'right', weight: 800 } as const;
 const QUESTION = { size: 34, color: '#e0304e', weight: 900, italic: true } as const;
 const SHOUT = { size: 26, color: C.red, weight: 900 } as const;
-const STAMP = { size: 80, color: C.amberHi, outline: C.ink, weight: 900 } as const;
+const STAMP = { face: 'display', size: 80, color: C.amberHi, outline: C.ink, weight: 900 } as const;
 const CAPTION = { size: 18, color: C.paperInk, weight: 700, italic: true, align: 'center', lineHeight: 24 } as const;
 const EXCUSE = { size: 16, color: C.mint, weight: 700, align: 'left', lineHeight: 21 } as const;
 const BACK = { size: 15, color: C.mint, weight: 800 } as const;

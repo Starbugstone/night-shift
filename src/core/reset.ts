@@ -12,9 +12,9 @@ export function hasProgress(s: SaveData): boolean {
 }
 
 /**
- * A fresh save that keeps the player's settings: sound and language. v0.2 helpers & bay: helpers go back off (a fresh
+ * A fresh save that keeps the player's settings: sound, vibration and language. v0.2 helpers & bay: helpers go back off (a fresh
  * start is the balanced game) and Saucer Bay purchases are progress, so both go.
  */
 export function resetSave(s: SaveData): SaveData {
-  return { ...defaultSave(), muted: s.muted, lang: s.lang };
+  return { ...defaultSave(), muted: s.muted, vibration: s.vibration, lang: s.lang };
 }

@@ -15,7 +15,7 @@ export const BIRCH_CUT = { from: { x: 1470, y: 660 }, to: { x: 1130, y: 815 } };
 export const BIRCH_NEIGHBOURS: DeepLevelDef = {
   id: 'birch_neighbours', ...copy, mugshot: 'human/nora_head',
   memo: { re: copy.re, body: copy.body, joke: copy.joke },
-  hours: [2, 6], budgetSec: 210, parMarginSec: 110,
+  hours: [2, 6], budgetSec: 210, parMarginSec: 126,
   // the Birch Lane on-ramp: the shift clock alone, no room timer beside it
   sharedClock: true,
   map: {

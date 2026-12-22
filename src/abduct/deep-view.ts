@@ -27,6 +27,7 @@ import { TurnButtonsView, TurnTell } from './turn-draw';
 import { WetView } from './wet-view';
 import { ItemSparkle } from './views/item-sparkle'; // v4 items
 import { BuildingView, DeepNight, prop } from './views/building';
+import { GROUND_UNDER } from './views/underground';
 import { BirchRoomDecor } from './views/birch';
 import { CrestValleyRoomDecor } from './views/crest-valley';
 import { DeliveryView, ExitChevrons, FuseRing, Reticle, SnoozeView, SnoreView, SpeechBubble, WakeBurst, type AbductViewInput } from './views/effects';
@@ -136,14 +137,14 @@ class DeepHud {
   private readonly wetLabel = gt('Moisture').toLocaleUpperCase();
   private readonly sleepers: { meter: MeterState; view: HudMeter }[];
   private readonly timer = new HudTimer();
-  private readonly restart = new HudButton('restart');
+  private readonly restart: HudButton;
   private readonly turns = new TurnButtonsView();
   private readonly roomName = new Label({ size: 18, weight: 850, color: LIGHT });
   private readonly exitName = new Label({ size: 14, weight: 900, color: MINT });
   private readonly pips: { on: Graphics; off: Graphics }[] = [];
   private readonly divider = box(284, 898, 2, 32, '#695b92');
   private readonly snooze = new Container();
-  private readonly snoozeLabel = new Label({ size: 13, weight: 750, color: '#ffffff' });
+  private readonly snoozeLabel = new Label({ size: 14, weight: 750, color: '#ffffff' });
   private readonly lesson = new HudPrompt();
   private readonly roomLessons: RoomLessons; // v0.2 follow-up: each prompt kind gets its turn
   private lessonActive = false;
@@ -154,10 +155,11 @@ class DeepHud {
    * and turn, and the prompt over the floor.
    * @param root Where the HUD draws (the stage has placed it).
    */
-  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, lessons: RoomLessons,
+  constructor(private readonly sim: AbductSimulation, private readonly ctx: GameContext, { lessons, pauses }: AbductViewInput,
     private readonly building: BuildingStage | null, readonly root: Container) {
     this.roomLessons = lessons;
-    this.restart.sync(RESTART, tr().common.restart, false);
+    this.restart = new HudButton(pauses ? 'pause' : 'restart');
+    this.restart.sync(RESTART, pauses ? tr().pause.button : tr().common.restart, false);
     this.root.addChild(this.wake, this.timer, this.restart, this.turns.root);
     if (!building) {
       this.sleepers = [];
@@ -536,7 +538,7 @@ class BuildingStage implements RoomStage {
     if (this.thumb) p.subject.addChild(this.thumb);
     if (sim.wet) this.wet = new WetView(sim.wet);
     if (probes) this.paperwork = new ProbePaperwork(probes, assets, sim.room.exitZone);
-    this.night = new DeepNight(building.bounds.y + building.bounds.h - 14);
+    this.night = new DeepNight(building.bounds, GROUND_UNDER[sim.room.human]);
     this.building = new BuildingView(building, hazards, sim.room.exit, assets, p.response);
     if (sim.room.human === 'doc' || sim.room.human === 'marvin') this.crestValley = new CrestValleyRoomDecor(assets, sim.room);
     if (sim.room.human === 'mabel' || sim.room.human === 'nora' || sim.room.human === 'len') this.birch = new BirchRoomDecor(sim, assets);
@@ -546,7 +548,7 @@ class BuildingStage implements RoomStage {
 
     const world = p.world;
     world.addChild(this.building.root, p.response.light, this.exit.root);
-    if (sim.room.item.sprite.key === `room/${COMPLAINT_STAMP_ART}`) world.addChild(new Label({ size: 13, color: '#ffe3bb', weight: 700 })
+    if (sim.room.item.sprite.key === `room/${COMPLAINT_STAMP_ART}`) world.addChild(new Label({ size: 14, color: '#ffe3bb', weight: 700 })
       .set(tr().dispatch2199.tray, 473, 460, 210));
     if (this.crestValley) world.addChild(this.crestValley.back);
     if (this.birch) world.addChild(this.birch.root);
@@ -761,7 +763,7 @@ export class DeepAbductView implements SceneView {
     };
     const building = sim.interior ? new BuildingStage(sim, ctx, pieces) : null;
     this.stage = building ?? new SingleScreenStage(sim, ctx, pieces);
-    this.hud = new DeepHud(sim, ctx, input.lessons, building, hud);
+    this.hud = new DeepHud(sim, ctx, input, building, hud);
   }
 
   sync(): void {

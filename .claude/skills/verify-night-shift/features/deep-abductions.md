@@ -9,11 +9,12 @@ has one optional town pickup, hinted in the memo.
 
 ## Sub-features
 
-- `deep-flight` — HUD clock, specimen tracker, rings with route labels, minimap, the quit button at (46, 47).
+- `deep-flight` — HUD clock, specimen tracker, rings with route labels, minimap, the pause button at (46, 47).
 - `deep-spotted` — The SPOTTED card waits for a tap (skippable after 0.9 s, `SPOT_SKIP`). The clock is charged only for the first 1.35 s (`SPOT_HOLD`).
 - `deep-legs` — Delivering a specimen with others still to fetch returns to flight at that ring (a checkpoint) without filing a report. The last delivery files it. In EN and FR, deliver Nora via `nora_side`. Stay by her garage until the delivery banner clears. Check that the neighbours get a full line about her keys, then another about her list. Check the clock tower in 1955 too, where the chips sit close to the roof.
 - `deep-rooms` — Scrolling interiors with timed doors, second sleepers, lasers, cameras, moisture (Bubbles), probes (L6), the swell (L7), the 1122 gates and the 1953 Martian probe, inspection lamp and swinging bell clapper.
-- `deep-choice` — After a failed or abandoned room (restart at (474, 47)), **Retry** at (270, 598), **Back to flight** at (270, 714), **Abandon** at (270, 802), **Options** at (270, 880). Buttons enable after 0.35 s. A room failure pauses the shift without filing a report.
+- `deep-pause` — The pause button (flight (46, 47), room (474, 47)) stops the clock and lays a card over the shift. In flight: **Resume** (270, 464), **Options** (270, 550), **Abandon shift** (270, 636). In a room: **Resume** 464, **Restart room** 550, **Options** 636, **Leave this room** 722, **Abandon shift** 808. The card is the scene manager's `over`, so the reported scene stays `flight` or `abduct`. Hiding the tab opens it too. Abandoning from the retry screen asks first.
+- `deep-choice` — After a failed room, or **Leave this room** on the pause card, **Retry** at (270, 598), **Back to flight** at (270, 714), **Abandon** at (270, 802), **Options** at (270, 880). Buttons enable after 0.35 s. A room failure pauses the shift without filing a report.
 - `deep-pickup` — Hover on a pickup until the mint lock ring fills (`PickupLook`). The 1955 time car moves. Krix is an outdoor catch on L8.
 - `deep-deadline` — Running out of clock files a failed report (stamp `sunrise`, `storm` or `demolition`).
 - `deep-practice` — The bakery memo offers the **Field Check** practice and the 2199 memo a recital practice, at (142, 894). On those memos **Start shift** moves to (394, 894). The Field Check card (`field-check`) has its primary button at (270, 785) and **Skip the practice** at (270, 876). It also follows L2's first delivery (after the `probation` film). It ends where it opened (the memo, or the bakery memo after L2) and files no report or trophy.

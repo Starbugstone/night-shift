@@ -35,7 +35,7 @@ describe('town pickup star', () => {
     expect(won.newStarFlags[3]).toBe(true);
     const sunrise = applyDeepRun(defaultSave(), 'level6', { delivered: 2, elapsedSec: 450, spotted: 0, failedAbductions: 0, sunrise: true, mapCollectible: 'defibrillator' });
     expect(sunrise.stars[3]).toBe(false);
-    const again = applyDeepRun(won.save, 'level6', { delivered: 3, elapsedSec: 250, spotted: 0, failedAbductions: 0, sunrise: false });
+    const again = applyDeepRun(won.save, 'level6', { delivered: 3, elapsedSec: 145, spotted: 0, failedAbductions: 0, sunrise: false });
     expect(again.save.levels.level6.stars[3]).toBe(true);
     expect(countStars(again.save.levels.level6.stars)).toBe(4);
     expect(totalStars(again.save)).toBe(4);

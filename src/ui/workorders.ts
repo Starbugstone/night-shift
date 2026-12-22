@@ -264,14 +264,14 @@ class WorkOrdersView implements SceneView {
     this.toast.addChild(this.toastPanel, this.toastText);
     this.root.addChild(
       this.sky, mask, this.list, header, rule, this.back, this.trophies, this.trophyIcon,
-      new Label({ size: 38, color: C.mint, weight: 900, outline: C.ink }).set(strings.title, VIEW_W / 2, 48, VIEW_W - 180),
+      new Label({ face: 'display', size: 38, color: C.mint, weight: 900, outline: C.ink }).set(strings.title, VIEW_W / 2, 48, VIEW_W - 180),
       new Label({ size: 17, color: C.muted, weight: 600 }).set(strings.subtitle, VIEW_W / 2, 80, VIEW_W - 180),
       highlightedPanel(new Graphics(), 24, 100, VIEW_W - 48, 76, { fill: C.panel, r: 18, lineW: 3, shadow: 4 }),
       new Label({ size: 14, color: C.muted, align: 'left', weight: 800 }).set(strings.rank, 44, 120),
       new Label({ size: box.title.size(rank.title), color: C.text, align: 'left', weight: box.title.weight }).set(rank.title, box.title.x, box.title.y, box.title.w),
       purse, coin,
       new Label({ size: box.glorbs.size, color: C.mint, align: 'left', weight: box.glorbs.weight }).set(String(save.glorbs), box.glorbs.x, box.glorbs.y, box.glorbs.w),
-      new Label({ size: 22, color: C.amberHi, align: 'left', weight: 800 }).set(fmt(strings.stars, { n: stars, max: MAX_STARS }), 44, 198),
+      new Label({ face: 'display', size: 22, color: C.amberHi, align: 'left', weight: 800 }).set(fmt(strings.stars, { n: stars, max: MAX_STARS }), 44, 198),
     );
     if (nr !== null) this.root.addChild(new Label({ size: 15, color: C.muted, align: 'left', weight: 700 }).set(fmt(strings.nextRank, { n: nr }), 44, 224, colW));
     const flavour = new Label({ size: box.flavour.size(nr === null), color: nr !== null ? 'rgba(169,162,214,0.8)' : C.muted, align: 'left', weight: box.flavour.weight, italic: true });
@@ -376,7 +376,7 @@ class LevelCard {
     const mint = training || recommended;
     const tag = recommended ? strings.nextDispatch : training ? strings.training : lv.id === 'level8' ? tr().timeTrial.badge
       : fmt(strings.deepShift, { n: lv.map.targets.length });
-    const tw = measure(tag, 13, 900) + (learner ? 40 : 18);
+    const tw = measure(tag, 14, 900) + (learner ? 40 : 18);
     const badge = roundRect(new Graphics(), tagX, 14, tw, 24, 12)
       .fill(mint ? 'rgba(124,255,203,0.16)' : 'rgba(255,93,115,0.24)')
       .stroke({ color: mint ? 'rgba(124,255,203,0.6)' : 'rgba(255,138,154,0.75)', width: 1.5 });
@@ -384,11 +384,11 @@ class LevelCard {
     this.root.addChild(
       new Label({ size: 14, color: unlocked ? C.mint : C.muted, align: 'left', weight: 800 }).set(order, 34, 26),
       badge,
-      new Label({ size: 13, color: mint ? C.mint : '#ffa3b0', align: 'left', weight: 900 }).set(tag, tagX + (learner ? 28 : 9), 27),
+      new Label({ size: 14, color: mint ? C.mint : '#ffa3b0', align: 'left', weight: 900 }).set(tag, tagX + (learner ? 28 : 9), 27),
     );
-    if (learner) this.root.addChild(new Label({ size: 13, color: '#d33a52', weight: 900 }).set(strings.learner, tagX + 14.5, 27));
-    const title = wrapLines(lt.title, CARD_W - 150, 24, 800);
-    const titleLook = { size: 24, color: unlocked ? C.text : C.muted, align: 'left', weight: 800 } as const;
+    if (learner) this.root.addChild(new Label({ size: 14, color: '#d33a52', weight: 900 }).set(strings.learner, tagX + 14.5, 27));
+    const title = wrapLines(lt.title, CARD_W - 150, 24, 800, false, 'display');
+    const titleLook = { face: 'display', size: 24, color: unlocked ? C.text : C.muted, align: 'left', weight: 800 } as const;
     const lines = Math.min(2, title.length);
     for (let i = 0; i < lines; i++) this.root.addChild(new Label(titleLook).set(title[i]!, 34, 56 + i * 28));
     this.root.addChild(new Label({ size: 16, color: unlocked ? C.muted : C.amber, align: 'left', weight: 700 })
@@ -417,7 +417,7 @@ class LevelCard {
       this.root.addChild(star);
     }
     if (lv.clockMode !== 'elapsed') {
-      const label = deadlineLabel(lv, fmtTime(lv.budgetSec), 'card');
+      const label = deadlineLabel(lv, lv.budgetSec, 'card');
       this.root.addChild(new Label({ size: 16, color: C.amberHi, align: 'right', weight: 800 }).set(label, CARD_W - 24, CARD_H - 44, CARD_W - 230));
       if (this.sun) {
         this.sun.root.position.set(CARD_W - 42 - measure(label, 16, 800), CARD_H - 43);
@@ -475,7 +475,7 @@ class ConceptCard {
       panelPath(new Graphics(), 0, 0, CARD_W, CARD_H, { fill: '#1a1440' }),
       stripes,
       new Label({ size: 14, weight: 900, color: C.amberHi, align: 'left' }).set(workOrders.missionConcept, 34, 32),
-      new Label({ size: 24, weight: 800, color: C.muted, align: 'left' }).set(c.title, 34, 68, CARD_W - 68),
+      new Label({ face: 'display', size: 24, weight: 800, color: C.muted, align: 'left' }).set(c.title, 34, 68, CARD_W - 68),
       blurb,
     );
   }

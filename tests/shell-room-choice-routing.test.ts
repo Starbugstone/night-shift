@@ -28,6 +28,9 @@ vi.mock('../src/abduct', async (importOriginal) => {
 const { Game } = await import('../src/core/game');
 const { DeepChoiceScene } = await import('../src/ui/deep-choice');
 const { DeepFlightScene } = await import('../src/flight/deep-scene');
+const { PauseScene } = await import('../src/ui/pause');
+const { OptionsScene } = await import('../src/ui/options');
+const { RESTART } = await import('../src/abduct/draw');
 const { ReportScene } = await import('../src/ui/report');
 const { FieldCheckCard } = await import('../src/ui/field-check');
 const { MemoScene } = await import('../src/ui/memo');
@@ -51,6 +54,8 @@ interface Harness {
   /** Scene names in the order they were routed to. */
   route: string[];
   active(): Scene;
+  /** The card over the live scene (the pause card, Options), or null. */
+  over(): Scene | null;
   films: string[];
   stored(): string | null;
 }
@@ -71,6 +76,7 @@ function harness(save: SaveT = defaultSave()): Harness {
   const route: string[] = [];
   const films: string[] = [];
   let active: Scene | null = null;
+  let over: Scene | null = null;
   const game = Object.create(Game.prototype) as GameT;
   const ctx: GameContext = {
     pointer: { x: 0, y: 0, down: false, pressed: false, released: false },
@@ -91,11 +97,15 @@ function harness(save: SaveT = defaultSave()): Harness {
     run: null,
     scenes: {
       go(name: string, make: () => Scene) {
+        over = null;
         active?.dispose?.();
         route.push(name);
         active = make();
       },
       get name() { return route.at(-1) ?? ''; },
+      cover(scene: Scene | null) { over = scene; },
+      rebuildView() {},
+      get over() { return over; },
       get active() { return active; },
       transitioning: false,
     },
@@ -105,12 +115,12 @@ function harness(save: SaveT = defaultSave()): Harness {
       then();
     },
   });
-  return { game, route, active: () => active!, films, stored: () => store.get(SAVE_KEY) ?? null };
+  return { game, route, active: () => active!, over: () => over, films, stored: () => store.get(SAVE_KEY) ?? null };
 }
 
 /** A tap on a button: press, then release, a frame each, after the scene's opening beat. */
 function tap(h: Harness, button: { x: number; y: number; w: number; h: number }): void {
-  const scene = h.active();
+  const scene = h.over() ?? h.active();
   const p = h.game.ctx.pointer;
   scene.update(1);
   Object.assign(p, { x: button.x + button.w / 2, y: button.y + button.h / 2, down: true, pressed: true, released: false });
@@ -145,6 +155,12 @@ function choice(h: Harness): InstanceType<typeof DeepChoiceScene> {
   const scene = h.active();
   expect(scene).toBeInstanceOf(DeepChoiceScene);
   return scene as InstanceType<typeof DeepChoiceScene>;
+}
+
+function pauseButton(h: Harness, label: string) {
+  const card = h.over();
+  expect(card).toBeInstanceOf(PauseScene);
+  return (card as InstanceType<typeof PauseScene>).buttons.find((b) => b.button.label === label)!.button;
 }
 
 const TRAINING = LEVELS.map((l, i) => ({ l, i })).filter(({ l }) => isTraining(l));
@@ -224,6 +240,9 @@ describe('a failed or abandoned training room opens the room choice (G1, Q4)', (
         enterRoom(h, i, room, flight);
         lastRoom().done(abandoned());
         tap(h, choice(h).quit);
+        // one tap only asks (U1)
+        expect(h.route.at(-1)).toBe('choice');
+        tap(h, pauseButton(h, tr().deepChoice.abandon));
         expect(h.route.at(-1)).toBe('workorders');
         expect(h.stored()).toBe(before);
 
@@ -283,6 +302,7 @@ describe('the trophy hunt rides through the room choice', () => {
     for (let f = 0; f < 240 && h.route.at(-1) === 'flight'; f++) fl.update(1 / 60);
     lastRoom().done(abandoned());
     tap(h, choice(h).quit);
+    tap(h, pauseButton(h, tr().deepChoice.abandon));
     expect(h.route.at(-1)).toBe('workorders');
     expect(h.game.ctx.hunt).toBeUndefined();
   });
@@ -536,5 +556,61 @@ describe('the deep room choice is unchanged', () => {
     expect(fl).toBeInstanceOf(DeepFlightScene);
     expect(h.game.run!.spawn).toEqual(h.game.run!.ringPos(0, 0));
     expect(h.game.run!.aborts).toBe(2);
+  });
+});
+
+describe('leaving a shift asks first, and the shift can be paused (U1)', () => {
+  LEVELS.forEach((level, i) => {
+    it(`${level.id}: the flight button pauses; Options and Resume come back to the same moment; Abandon takes a second tap`, () => {
+      const h = harness(openFor(i));
+      h.game.toFlight(i);
+      const flight = h.active() as InstanceType<typeof DeepFlightScene>;
+      tap(h, flight.quit);
+      expect(h.route.at(-1)).toBe('flight');
+      const card = h.over() as InstanceType<typeof PauseScene>;
+      const { elapsed } = h.game.run!;
+      expect(card.body).toContain(tr().pause.nobody);
+
+      tap(h, pauseButton(h, tr().options.button));
+      expect(h.over()).toBeInstanceOf(OptionsScene);
+      tap(h, (h.over() as InstanceType<typeof OptionsScene>).back);
+      tap(h, pauseButton(h, tr().pause.resume));
+      expect(h.over()).toBeNull();
+      expect(h.active()).toBe(flight);
+      expect(h.game.run!.elapsed).toBe(elapsed);
+
+      h.game.run!.delivered[0] = true;
+      for (const troop of h.game.run!.troops) troop?.caught.add(0);
+      tap(h, flight.quit);
+      expect((h.over() as InstanceType<typeof PauseScene>).body).toMatch(/1 aboard|\d aboard/);
+      tap(h, pauseButton(h, tr().deepChoice.abandon));
+      expect(h.route.at(-1)).toBe('workorders');
+      expect(h.game.run).toBeNull();
+    });
+
+    it(`${level.id}: the room button pauses; Restart plays the same room again, Leave opens the room choice`, () => {
+      const h = harness(openFor(i));
+      const room = levelRooms(level)[0]!;
+      enterRoom(h, i, room, { roomId: room, timeSec: 5, spotted: 0 });
+      const scene = h.active();
+      const at = h.game.run!.elapsed;
+      const press = { x: RESTART.x, y: RESTART.y, w: RESTART.w, h: RESTART.h };
+      const p = h.game.ctx.pointer;
+      Object.assign(p, { x: press.x + 50, y: press.y + 30, down: true, pressed: true, released: false });
+      h.active().update(0);
+      Object.assign(p, { down: false, pressed: false, released: false });
+      expect(h.active()).toBe(scene);
+      tap(h, pauseButton(h, tr().pause.restart));
+      expect(h.route.at(-1)).toBe('abduct');
+      expect(h.active()).not.toBe(scene);
+      expect(lastRoom().roomId).toBe(room);
+      expect(h.game.run!.elapsed).toBe(at);
+
+      Object.assign(p, { x: press.x + 50, y: press.y + 30, down: true, pressed: true, released: false });
+      h.active().update(0);
+      Object.assign(p, { down: false, pressed: false, released: false });
+      tap(h, pauseButton(h, tr().pause.leave));
+      expect(h.route.at(-1)).toBe('choice');
+    });
   });
 });

@@ -177,6 +177,21 @@ export interface RingRef {
 
 export type DeepFlightPhase = 'fly' | 'spotted' | 'locking';
 
+/** Screen rows where the saucer is clear of the HUD's name chips and minimap above, and of Zib's speech card below. */
+export const SAUCER_CLEAR = { top: 300, bottom: 740 } as const;
+
+/**
+ * How far the camera may travel up and down. It stops at the map's edges, except where the shift starts too close to
+ * one: there it looks past the edge until the saucer is clear of the HUD (REGRESSIONS F24). The ground is painted
+ * that much further (`GroundView`); the saucer still stays on the map.
+ */
+export function cameraRange(map: { h: number; start: { y: number } }): { top: number; bottom: number } {
+  return {
+    top: Math.min(0, map.start.y - SAUCER_CLEAR.top),
+    bottom: Math.max(map.h - VIEW_H, map.start.y - SAUCER_CLEAR.bottom),
+  };
+}
+
 /** The live deep-level flight: state + camera + lock-on + finger handling. */
 export class DeepFlightSim {
   readonly field: HazardField;
@@ -191,6 +206,7 @@ export class DeepFlightSim {
   phase: DeepFlightPhase = 'fly';
   camX = 0;
   camY = 0;
+  private readonly range: { top: number; bottom: number };
   /** Ring locked onto (index into rings), when phase = 'locking'. */
   lockedRing = -1;
   /** Hazard that filled the meter. */
@@ -220,6 +236,7 @@ export class DeepFlightSim {
     this.st = newFlightState(this.field.porchCount, this.field.ambCount, this.field.photoCount);
     this.field.ambT = this.st.ambT;
     this.field.photo = this.st.photo;
+    this.range = cameraRange(map);
     this.mult = suspicionMultiplier(upgrades) / (map.fuseSec ?? 1);
     map.targets.forEach((tg, ti) => {
       tg.entries.forEach((e, ei) => {
@@ -340,13 +357,13 @@ export class DeepFlightSim {
   snapCamera(): void {
     const s = this.st.s;
     this.camX = clampN(s.x - this.cameraAnchorX, 0, this.map.w - VIEW_W);
-    this.camY = clampN(s.y - VIEW_H * FLIGHT_HUD.camFrac, 0, this.map.h - VIEW_H);
+    this.camY = clampN(s.y - VIEW_H * FLIGHT_HUD.camFrac, this.range.top, this.range.bottom);
   }
 
   private followCamera(dt: number): void {
     const s = this.st.s;
     const tx = clampN(s.x - this.cameraAnchorX + s.vx * 0.3, 0, this.map.w - VIEW_W);
-    const ty = clampN(s.y - VIEW_H * FLIGHT_HUD.camFrac + s.vy * 0.3, 0, this.map.h - VIEW_H);
+    const ty = clampN(s.y - VIEW_H * FLIGHT_HUD.camFrac + s.vy * 0.3, this.range.top, this.range.bottom);
     const k = 1 - Math.exp(-5 * dt);
     this.camX += (tx - this.camX) * k;
     this.camY += (ty - this.camY) * k;

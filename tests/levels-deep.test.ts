@@ -51,7 +51,7 @@ describe('progression', () => {
   });
 
   it('deep stars: all three, ghost, night owl', () => {
-    const base = { delivered: 3, elapsedSec: 200, spotted: 0, failedAbductions: 0, sunrise: false };
+    const base = { delivered: 3, elapsedSec: 160, spotted: 0, failedAbductions: 0, sunrise: false };
     // a three-specimen shift with a 300 s deadline and a 45 s Night owl margin
     const shift = { ...LEVEL3, budgetSec: 300, parMarginSec: 45 };
     expect(computeStars(shift, base)).toEqual([true, true, true, false]);
@@ -64,7 +64,7 @@ describe('progression', () => {
 
   it('deep levels pay about twice per star, sunrise pays nothing', () => {
     const s = defaultSave();
-    const full = applyDeepRun(s, 'level3', { delivered: 3, elapsedSec: 200, spotted: 0, failedAbductions: 0, sunrise: false });
+    const full = applyDeepRun(s, 'level3', { delivered: 3, elapsedSec: 160, spotted: 0, failedAbductions: 0, sunrise: false });
     expect(DEEP_PAY_MULT).toBe(2);
     expect(full.glorbs).toBe((5 + 3 * 10) * 2);
     expect(full.save.levels.level3.delivered).toBe(true);

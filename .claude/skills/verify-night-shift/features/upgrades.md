@@ -24,14 +24,14 @@ Saucer Bay has three shelves (`COSMETICS` in `src/levels/cosmetics.ts`) for **Pa
 
 ## How to get to it (user POV)
 
-- Open Options with the gear at (488, 48) on the title or (488, 216) on Work Orders, or **Options** on the room-choice card. Back at (48, 48). Sound at (404, 150), **EN** (358, 222), **FR** (450, 222). Helper rows (whole row is the target) at y = 472, 586, 700, 814 in the table's order.
+- Open Options with the gear at (488, 48) on the title or (488, 216) on Work Orders, or **Options** on the room-choice card. Back at (48, 48). Sound at (404, 140), **Vibration** (404, 212, greyed where the browser has no `navigator.vibrate`), **EN** (358, 284), **FR** (450, 284). Helper rows (whole row is the target) at y = 496, 604, 712, 820 in the table's order.
 - Enter Saucer Bay via **Clock in**, then **Saucer Bay** at (396, 216). Back (48, 48). Tabs **Paint** (103, 448), **Ornament** (270, 448), **Trail** (437, 448). Cards in two columns at x = 144 and 396, rows at y = 532, 622, 712, 802. Action button (270, 898).
 
 ## Driving it with Playwright
 
 Start the empty-purse check with a fresh context. For a purchase, earn Glorbs through reports, or use `/?unlock=1` (at least 999 Glorbs) solely for shopping setup.
 
-- **Helpers.** `await game.tap(488, 48); await game.expectScene('options')`, capture, tap (270, 472) and check `(await game.stored()).helpers` is `['beam_dampener']`. Tap again and check it is empty. Reload with `await game.open()`, reopen Options and check the switch matches the save.
+- **Helpers.** `await game.tap(488, 48); await game.expectScene('options')`, capture, tap (270, 496) and check `(await game.stored()).helpers` is `['beam_dampener']`. Tap again and check it is empty. Reload with `await game.open()`, reopen Options and check the switch matches the save.
 - **Open the Bay.** `await game.tap(270, 686); await game.expectScene('workorders'); await game.tap(396, 216); await game.expectScene('bay')`. Capture the stage and the Paint shelf.
 - **Empty purse.** On a fresh save, tap a priced card (396, 532) and check the button reads **Need 90**. Tap (270, 898) and check `await game.stored()` is unchanged.
 - **Buy and wear.** With 999 Glorbs, tap (396, 532) (Moonlight Chrome), tap (270, 898) and check Glorbs went 999 → 909, `cosmetics.owned` holds `moon_chrome` once and `cosmetics.equipped.paint` is `moon_chrome` (a purchase is worn at once). The button now reads **Take it off**. Capture the saucer. Back at (48, 48), check the balance on Work Orders, reload and check the look on the title saucer.

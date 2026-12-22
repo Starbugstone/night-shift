@@ -60,7 +60,7 @@ export class SceneManager {
   private tr: Transition = PLAIN;
 
   /** Pixi transition cover, drawn above the scene layer (null in headless tests). */
-  private readonly cover: TransitionCover | null;
+  private readonly curtain: TransitionCover | null;
   /** False while a new view is still uploading behind the closed cover. */
   private ready = true;
   /** Game seconds spent holding the cover closed for the upload. */
@@ -68,6 +68,8 @@ export class SceneManager {
   /** Ignores a late upload result from a scene that was already replaced. */
   private prepareToken = 0;
   private lateArt: AssetLoader | null = null;
+  /** A card over the live scene, which waits frozen under it (the pause card and what it opens). */
+  private overlay: Scene | null = null;
 
   /**
    * @param layer Pixi container the live scene's view is mounted in (absent in headless tests,
@@ -85,11 +87,35 @@ export class SceneManager {
     coverLayer: Container | null = null,
     private readonly prepare: ViewUploader | null = null,
   ) {
-    this.cover = coverLayer ? new TransitionCover(coverLayer) : null;
+    this.curtain = coverLayer ? new TransitionCover(coverLayer) : null;
   }
 
   get transitioning(): boolean {
     return this.phase !== 'idle';
+  }
+
+  /** The card over the live scene, for debug hooks. */
+  get over(): Scene | null {
+    return this.overlay;
+  }
+
+  /** Freeze the live scene under `scene` (replacing the card already there), or uncover it with null. */
+  cover(scene: Scene | null): void {
+    const old = this.overlay;
+    if (old && this.layer) this.layer.removeChild(old.view);
+    old?.dispose?.();
+    this.overlay = scene;
+    if (scene && this.layer) this.layer.addChild(scene.view);
+  }
+
+  /** Build the live scene's view again (late art, a new language), keeping its pointer, simulation, clock and audio. */
+  rebuildView(): void {
+    if (!this.current || !this.layer) return;
+    const view = this.current.view;
+    this.prepare?.cancel(view);
+    this.layer.removeChild(view);
+    dropView(view);
+    this.layer.addChildAt(this.current.view, 0);
   }
 
   /** Only a stalled preload can leave a view showing temporary art. */
@@ -124,6 +150,7 @@ export class SceneManager {
   }
 
   private swap(p: Pending): void {
+    this.cover(null);
     const old = this.current;
     if (old && this.layer) {
       this.layer.removeChildren();
@@ -183,32 +210,29 @@ export class SceneManager {
     }
     if (this.lateArt && this.phase === 'idle') {
       if (this.current && this.layer && this.lateArt.needsRefresh(dt)) {
-        // Keep the live scene, including its held pointer, simulation, clock and audio.
-        const view = this.current.view;
-        this.prepare?.cancel(view);
-        this.layer.removeChild(view);
-        dropView(view);
         this.lateArt.beginView();
-        this.layer.addChild(this.current.view);
+        this.rebuildView();
       }
       if (this.lateArt.done) this.lateArt = null;
     }
-    this.current?.update(dt);
+    if (this.overlay && this.phase === 'idle') this.overlay.update(dt);
+    else this.current?.update(dt);
   }
 
   /** Sync the live scene's view, then the transition cover on top of it. */
   render(): void {
     this.current?.render();
+    this.overlay?.render();
     const cover = this.coverAmount();
-    if (!this.cover) return;
-    this.cover.hide();
+    if (!this.curtain) return;
+    this.curtain.hide();
     if (cover <= 0) return;
     if (this.tr.style === 'demolition' && this.phase === 'out') {
-      this.cover.demolition(cover);
+      this.curtain.demolition(cover);
     } else if (this.tr.style === 'iris') {
       const { x, y, r } = this.irisAt(cover);
-      this.cover.iris(x, y, r);
-    } else this.cover.fill(this.fillColor, this.fillAlpha(cover));
+      this.curtain.iris(x, y, r);
+    } else this.curtain.fill(this.fillColor, this.fillAlpha(cover));
   }
 
   /** 0 = scene fully visible, 1 = fully hidden. */

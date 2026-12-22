@@ -25,8 +25,8 @@ export class FailureView {
   private readonly exclaim = new Label({ size: 50, weight: 900, color: RED }, '!');
   private readonly specimen: Sprite | null;
   private readonly sleepers = new Map<string, Sprite>();
-  private readonly heading = new Label({ size: 15, weight: 900, color: '#ffd9de' });
-  private readonly who = new Label({ size: 30, weight: 900, color: LIGHT });
+  private readonly heading = new Label({ face: 'display', size: 15, weight: 900, color: '#ffd9de' });
+  private readonly who = new Label({ face: 'display', size: 30, weight: 900, color: LIGHT });
   private readonly caption = new Label(CAPTION);
   private readonly bottomLine = new Label(SMALL);
   private last: AbductSimulation['failure'];

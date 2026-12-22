@@ -15,9 +15,11 @@ const DELIVERIES_ONLY = LEVELS.reduce((n, l) => n + (DELIVERY_PAY + NEW_STAR_PAY
 /**
  * Measured 2026-11-28 (20-seed `npm run difficulty:release`, helpers off): the casual model's first pass of every deep
  * shift banks 712 Glorbs from its delivery, Ghost and Night owl rates (no pickups, no replays); the two tutorials add
- * about 60. Re-measure when the pay rules or the season change (docs/guides/economy-switch.md).
+ * about 60. The Night Owl times of 2026-12-22 cost that hand 0.6 of a star a season, 12 Glorbs (12 of the 100 shifts
+ * L3 to L7 in the 20-seed sweep miss it). Re-measure when the pay rules or the season change
+ * (docs/guides/economy-switch.md).
  */
-const CASUAL_SEASON = 770;
+const CASUAL_SEASON = 758;
 
 describe('Saucer Bay prices fit the season', () => {
   const priced = COSMETICS.filter((c) => !isStock(c.id));

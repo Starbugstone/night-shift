@@ -3,7 +3,8 @@ import { Container, Graphics } from 'pixi.js';
 import type { Assets, FlightResult, Scene } from '../contracts';
 import { deepComment, storyFirstClear, sunriseMemo } from '../levels/humor'; // v4 story
 import type { RoomAttempt, ShiftRecord } from '../levels/run';
-import { deepPar, type DeepLevelDef } from '../levels/types';
+import { deepPar, hasWallClock, type DeepLevelDef } from '../levels/types';
+import { wallClockText } from './deadline';
 import { VIEW_W } from '../contracts';
 import { P_PUFF, P_RING, P_SPARK, P_STAR, P_TWINKLE, PC, Particles, easeOutBack, easeOutCubic } from '../core/fx';
 import { ParticleView } from '../core/gfx/particles';
@@ -134,7 +135,7 @@ function shiftReport(run: ShiftRecord, lv: DeepLevelDef, outcome: RunOutcome): R
   } else {
     // Round down the spare time so a missed par cannot appear to have been met.
     const spare = Math.floor(run.remaining);
-    time = fmt(r.usedSpare, { used: fmtTime(run.budget - spare), left: fmtTime(spare) });
+    time = hasWallClock(lv) ? fmt(r.usedClock, { used: fmtTime(run.budget - spare), clock: wallClockText(lv, run.elapsed) }) : fmt(r.usedSpare, { used: fmtTime(run.budget - spare), left: fmtTime(spare) });
   }
   return {
     subtitle: fmt(r.subtitleDeep, { location: tr().levels[lv.id].location }),
@@ -345,7 +346,7 @@ class ReportView implements SceneView {
   private readonly buttons = new Container();
   private readonly retry: ButtonView;
   private readonly next: ButtonView;
-  private readonly skip = new Label({ size: 13, color: C.muted }).set(tr().common.tapToSkip, VIEW_W / 2, 940);
+  private readonly skip = new Label({ size: 14, color: C.muted }).set(tr().common.tapToSkip, VIEW_W / 2, 940);
 
   constructor(private readonly s: ReportScene) {
     const { model, outcome, shell } = s;
@@ -358,7 +359,7 @@ class ReportView implements SceneView {
     sheet.fill(C.night2).rect(CX + 26, CY + 100, CW - 52, 3).fill('#6a3fbf');
     this.paper.addChild(
       sheet,
-      new Label({ size: 31, color: C.paperInk, weight: 900 }).set(strings.title, VIEW_W / 2, CY + 52, CW - 40),
+      new Label({ face: 'display', size: 31, color: C.paperInk, weight: 900 }).set(strings.title, VIEW_W / 2, CY + 52, CW - 40),
       new Label({ size: 15, color: '#6f6597', weight: 700 }).set(model.subtitle, VIEW_W / 2, CY + 83, CW - 40),
     );
 
@@ -547,7 +548,7 @@ function resultStamp(assets: Assets, result: ReportModel['stamp']): Container {
   const caption = result === 'demolition' ? tr().dispatch2199.deadline : result === 'storm' ? tr().crestValley.stamp : result === 'delivered' ? r.stampDelivered : result === 'sunrise' ? r.stampSunrise : r.stampRejected;
   const outline = roundRect(new Graphics(), -120, -46, 240, 92, 14).stroke({ color: col, width: 8 });
   roundRect(outline, -108, -35, 216, 70, 8).stroke({ color: col, width: 3 });
-  root.addChild(outline, new Label({ size: 40, color: col, weight: 900 }).set(caption, 0, 2, 196));
+  root.addChild(outline, new Label({ face: 'display', size: 40, color: col, weight: 900 }).set(caption, 0, 2, 196));
   return root;
 }
 
@@ -575,7 +576,7 @@ class RatingStar {
     this.badge.rotation = 0.2;
     this.badge.addChild(
       panelPath(new Graphics(), -25, -11, 50, 22, { fill: C.red, r: 11, lineW: 2, shadow: 0 }),
-      new Label({ size: 13, color: '#ffffff', weight: 900 }).set(tr().report.newStar, 0, 1, 44),
+      new Label({ size: 14, color: '#ffffff', weight: 900 }).set(tr().report.newStar, 0, 1, 44),
     );
     this.root.addChild(iconSprite(starTexture(assets, px, false), px), this.full, this.badge, this.shrug, this.caption);
   }
@@ -618,7 +619,7 @@ class Payout {
       .fill(got ? 'rgba(31,154,108,0.14)' : 'rgba(154,146,191,0.14)')
       .stroke({ color: got ? 'rgba(31,154,108,0.45)' : 'rgba(154,146,191,0.4)', width: 2 });
     this.coin = iconSprite(glorbTexture(assets, 40), 40);
-    this.amount = new Label({ size: 26, color: got ? '#1f9a6c' : '#9a92bf', align: 'left', weight: 900 });
+    this.amount = new Label({ face: 'display', size: 26, color: got ? '#1f9a6c' : '#9a92bf', align: 'left', weight: 900 });
     this.amountBox.position.set(PAYOUT_X, GLORB_Y);
     this.amountBox.addChild(this.amount);
     this.extra = new Label({ size: 17, color: '#c0622a', weight: 900 }).set(extra, VIEW_W / 2, GLORB_Y + 39, CW - 60);
@@ -664,8 +665,8 @@ class ReportComment {
     const bubble = panelPath(new Graphics(), CX + 108, CY + 690, CW - 128, 92, { fill: '#ffffff', r: 14, stroke: '#cfc6e6', lineW: 2, shadow: 0 })
       .poly([CX + 110, CY + 722, CX + 98, CY + 734, CX + 110, CY + 744]).fill('#ffffff');
     const w = CW - 154;
-    const size = wrapLines(text, w, 16, 600, true).length <= 4 ? 16 : wrapLines(text, w, 14, 600, true).length <= 5 ? 14 : 13;
-    const lh = size === 16 ? 21 : size === 14 ? 17 : 16;
+    const size = wrapLines(text, w, 16, 600, true).length <= 4 ? 16 : 14;
+    const lh = size === 16 ? 21 : 17;
     const lines = wrapLines(text, w, size, 600, true).length;
     this.comment = new Paragraph({ size, color: C.paperInk, align: 'left', weight: 600, italic: true, lineHeight: lh });
     this.comment.setBlock(text, CX + 122, CY + 736 - lines * lh / 2, w);
@@ -720,7 +721,7 @@ function tabloidClipping(assets: Assets, headline: TextBlock, clip: NonNullable<
     new Label({ size: 17, color: '#ffffff', weight: 900 }).set(tr().reportExtras.masthead, mx, my, 186),
   );
   // the 1955 stamp sits right of the masthead, clear of the two headline lines below it
-  if (archive) root.addChild(new Label({ size: 11, weight: 900, color: '#63462f' }).set(archive, (mx + 100 + clip.x + clip.w) / 2, my, clip.x + clip.w - mx - 112));
+  if (archive) root.addChild(new Label({ size: 14, weight: 900, color: '#63462f' }).set(archive, (mx + 100 + clip.x + clip.w) / 2, my, clip.x + clip.w - mx - 112));
   root.addChild(fittedBlock(headline, '#1d1631', 900, false, 'center'));
   return root;
 }

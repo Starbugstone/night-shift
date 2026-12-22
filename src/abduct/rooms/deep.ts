@@ -46,6 +46,9 @@ function support(key: string, x: number, y: number, ...surfaces: readonly Area[]
 }
 
 const officeChair = (x: number) => support('office_chair', x, 536, box(10, 78, 90, 17), box(45, 95, 20, 48));
+/** A sleeper's own seat: the cushion and post of the office chair, `lift` px of taller back above it. */
+const ownSeat = (key: string, x: number, lift: number) =>
+  support(key, x - 30, 536 - lift, box(40, 78 + lift, 90, 17), box(75, 95 + lift, 20, 48));
 const daveBed = support('double_bed', 60, 546, box(15, 58, 288, 56));
 const barbCouch = support('couch', 69, 566, box(22, 62, 234, 44));
 const garyChair = support('camping_chair', 93, 556, box(25, 78, 77, 16), box(40, 94, 55, 30));
@@ -280,7 +283,7 @@ export const nigelLoading = route(nigelHome, 'nigel', 'LOADING BAY', EXITS.nigel
 const kevDance = [point(244, 331), point(526, 271), point(760, 271)] as const;
 const kevHome = building([
   room('DJ booth', 'club', box(0, 0, 660, 700),
-    [art('tripod_single', 212, 232)], [art('speaker_stack', 480, 466)], [officeChair(106), kevDesk]),
+    [art('tripod_single', 212, 232)], [art('speaker_stack', 480, 466)], [ownSeat('dj_throne', 106, 46), kevDesk]),
   room('Dance floor', 'club', box(660, 0, 900, 700),
     [], [art('speaker_stack', 1350, 466)]),
   room('Vent duct', 'duct', box(880, -1000, 500, 1000),
@@ -316,7 +319,7 @@ export const kevFireescape = route(kevHome, 'kev', 'FIRE ESCAPE', EXITS.kevFiree
 const mayorHall = [point(260, 311), point(664, 253), point(1288, 389, 'City hall camera', 237)] as const;
 const mayorHome = building([
   room('Mayor’s office', 'office', box(0, 0, 760, 700),
-    [art('mayor_portrait', 367, 76), art('pilot_bobblehead', 293, 502)], [art('flag_stand', 574, 466)], [officeChair(95), mayorDesk]),
+    [art('mayor_portrait', 367, 76), art('pilot_bobblehead', 293, 502)], [art('flag_stand', 574, 466)], [ownSeat('mayor_chair', 95, 64), mayorDesk]),
   room('City hall corridor', 'corridor', box(760, 0, 880, 700),
     [], [art('water_cooler', 1038, 536)]),
   room('Clock tower', 'clocktower', box(1120, -1070, 520, 1070),

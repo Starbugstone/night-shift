@@ -10,7 +10,7 @@ Both tutorials use `DeepFlightScene`, `DeepRun` and `DeepAbductScene` (see `docs
 - `tutorial-detection` shows suspicion. When spotted, the photo card names the driver or the dog. The sighting counts at once and the stopwatch is charged for at most 1.35 s of the card (`SPOT_HOLD`). A fresh press after 0.9 s respawns the saucer at the launch under the spawn shield.
 - `tutorial-abduct` floats Doyle or Larry to the chosen exit. Waking costs the Still asleep star but play goes on.
 - `tutorial-handoff` — Larry's first delivery report rolls the `probation` film, then offers the Field Check card (Start or Skip), then the bakery memo (see [deep shifts](deep-abductions.md)).
-- `tutorial-restart` — A failed or abandoned room opens the room-choice card every level uses (`choice`). Choose Retry the room, Back to flight at that ring, or Abandon shift (Work Orders).
+- `tutorial-restart` — A failed room, or **Leave this room** on the pause card, opens the room-choice card every level uses (`choice`). Choose Retry the room, Back to flight at that ring, or Abandon shift (Work Orders).
 
 ## How to get to it (user POV)
 
@@ -29,7 +29,7 @@ Both tutorials use `DeepFlightScene`, `DeepRun` and `DeepAbductScene` (see `docs
 - **Standalone commands.** Run `verify.mjs 5297 chimney-01 farm_chimney --from-orders` using the helper path in the skill. For each isolated room run, omit `--from-orders` and give the room ID and a fresh run ID.
 - **Steer and get spotted.** Run `await game.open('/?flight=1', 'flight')` or use L2. Use `game.down(x, y)` and `game.move(x, y, frames)` to steer the saucer into the visible pickup or van headlight cone. Read `active.sim.saucer`, `active.sim.camX`, `active.sim.camY`, and `active.sim.suspicion` through `game.observe` to follow the moving cone. Capture the rising meter and the `spotted` state, release with `await game.up()`, tap, and observe the saucer back at its launch with suspicion cleared and `active.run.spotted` counted. For L1, cover the porch dog's bark radius separately. For L2, steer into and out of the diner neon and fly into a power line to observe briefly scrambled steering and the physical stop, respectively.
 - **The SPOTTED card.** Release, then tap anywhere after 0.9 s. A held pointer never closes it. `flyRing` does this itself and records each sighting.
-- **Restart choices.** From an active room, run `await game.tap(474, 47); await game.expectScene('choice')` (or `game.goto('choice', '<roomId>', 'choice')`). Capture the card. Tap **Retry** at `(270, 598)` and check the same room restarts. Repeat with **Back to flight** at `(270, 714)`, checking `flight` with `active.sim.saucer` on that ring and `active.run.elapsed` kept, and **Abandon shift** at `(270, 802)`, checking `workorders`. **Options** at `(270, 880)` comes back to the card. Leaving the saucer on the ring after Back to flight can lock on again by itself.
+- **Restart choices.** From an active room, pause at (474, 47) and tap **Leave this room**, then `await game.expectScene('choice')` (or `game.goto('choice', '<roomId>', 'choice')`). Capture the card. Tap **Retry** at `(270, 598)` and check the same room restarts. Repeat with **Back to flight** at `(270, 714)`, checking `flight` with `active.sim.saucer` on that ring and `active.run.elapsed` kept, and **Abandon shift** at `(270, 802)`, checking `workorders`. **Options** at `(270, 880)` comes back to the card. Leaving the saucer on the ring after Back to flight can lock on again by itself.
 
 ## Flight and lift checks for v0.3
 
@@ -42,4 +42,4 @@ Both tutorials use `DeepFlightScene`, `DeepRun` and `DeepAbductScene` (see `docs
 - Ring poses are world coordinates. The helper reads the current camera, then translates into screen and pointer coordinates. Releasing near the ring gives the saucer time to brake and hover.
 - For the normal L2 journey, build a journey module and deliver L1 first in the same context. The standalone `--from-orders` command assumes an empty save.
 - `?room=` starts with zero flight time and sightings. Use memo → flight → room for the combined par and detection statistics.
-- An abduction press starts away from the HUD (restart at (474, 47)). Lifting the pointer parks the beam. The next press pulls it towards the new point. Relative dragging applies only to synthetic test input with no pointer kind.
+- An abduction press starts away from the HUD (pause at (474, 47)). Lifting the pointer parks the beam. The next press pulls it towards the new point. Relative dragging applies only to synthetic test input with no pointer kind.

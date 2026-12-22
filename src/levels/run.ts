@@ -14,7 +14,7 @@ import { GrailSpeech } from '../flight/grail';
 import { crestValleyClock } from '../flight/time-car';
 import { troopTallies, type TroopTally } from '../flight/roam';
 import { specimenForTarget, type DeepSummary, type SpecimenFind, type TrophyFind } from './progress';
-import type { DeepLevelDef, LevelDef } from './types';
+import { wallClockAt, type DeepLevelDef, type LevelDef } from './types';
 
 
 export type RunPhase = 'flight' | 'abduct' | 'choice' | 'done' | 'sunrise';
@@ -201,10 +201,7 @@ export class DeepRun implements ShiftRecord, ChoiceRecord {
       const seconds = crestValleyClock(this.elapsed);
       return { h: Math.floor(seconds / 3600) % 12, m: Math.floor(seconds / 60) % 60 };
     }
-    const [h0, h1] = this.level.hours;
-    const k = Math.min(1, this.elapsed / this.level.budgetSec);
-    const mins = Math.floor((h0 + (h1 - h0) * k) * 60);
-    return { h: Math.floor(mins / 60), m: mins % 60 };
+    return wallClockAt(this.level, this.elapsed);
   }
 
   clockText(locale = 'en'): string {

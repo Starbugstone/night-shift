@@ -755,20 +755,20 @@ export class TrophiesScene implements Scene, ModalNavLook {
 
 // retained Pixi view
 
-const HDR_TITLE = { size: 34, color: C.mint, weight: 900, outline: C.ink } as const;
+const HDR_TITLE = { face: 'display', size: 34, color: C.mint, weight: 900, outline: C.ink } as const;
 /** The header title's centre and widest span: it clears the back button (x 16, w 64) by 12 px in every language. */
 export const HDR_TITLE_BOX = { x: VIEW_W / 2 + 18, maxW: 2 * (VIEW_W / 2 + 18 - (16 + 64 + 12)) } as const;
 const HDR_SUB = { size: 15, color: C.muted, italic: true } as const;
 const SUM_COUNT = { size: 21, color: C.mint, align: 'left', weight: 900 } as const;
 const SUM_COMPLETE = { size: 21, color: C.amberHi, align: 'left', weight: 900 } as const;
-const SUM_HINT = { size: 13, color: C.muted, align: 'right', weight: 600 } as const;
-const SUM_HINT_GOLD = { size: 13, color: C.amberHi, align: 'right', weight: 800 } as const;
+const SUM_HINT = { size: 14, color: C.muted, align: 'right', weight: 600 } as const;
+const SUM_HINT_GOLD = { size: 14, color: C.amberHi, align: 'right', weight: 800 } as const;
 const CASE_TITLE = { size: 15, color: C.text, align: 'left', weight: 800 } as const;
-const CASE_COUNT_DONE = { size: 13, color: C.mint, align: 'right', weight: 900 } as const;
-const CASE_COUNT_OPEN = { size: 13, color: C.muted, align: 'right', weight: 800 } as const;
-const SLOT_NAME = { size: 12.5, color: C.text, weight: 700, lineHeight: 15 } as const;
+const CASE_COUNT_DONE = { size: 14, color: C.mint, align: 'right', weight: 900 } as const;
+const CASE_COUNT_OPEN = { size: 14, color: C.muted, align: 'right', weight: 800 } as const;
+const SLOT_NAME = { size: 14, color: C.text, weight: 700, lineHeight: 15 } as const;
 const SLOT_UNKNOWN = { size: 16, color: 'rgba(169,162,214,0.85)', weight: 900 } as const;
-const SLOT_LOC = { size: 11, color: 'rgba(169,162,214,0.65)', weight: 600 } as const;
+const SLOT_LOC = { size: 14, color: 'rgba(169,162,214,0.65)', weight: 600 } as const;
 
 /**
  * Readability floor for the trophy room's shelves (REGRESSIONS C30): no slot caption or section header is squeezed
@@ -795,20 +795,20 @@ function captionLabels(
   const top = y - ((lines.length - 1) * gap) / 2;
   return lines.map((line, i) => new Label(look).set(line, x, top + i * gap, maxW));
 }
-const SLOT_MULT = { size: 12, color: C.ink, weight: 900 } as const;
+const SLOT_MULT = { size: 14, color: C.ink, weight: 900 } as const;
 const WING_LABEL = { size: 16, color: C.text, weight: 800 } as const;
 
-const TOWN_LOC_FOUND = { size: 13.5, color: C.mint, align: 'left', weight: 800 } as const;
-const TOWN_LOC_MISS = { size: 13.5, color: C.muted, align: 'left', weight: 700 } as const;
+const TOWN_LOC_FOUND = { size: 14, color: C.mint, align: 'left', weight: 800 } as const;
+const TOWN_LOC_MISS = { size: 14, color: C.muted, align: 'left', weight: 700 } as const;
 const TOWN_NAME_FOUND = { size: 21, color: C.text, align: 'left', weight: 900 } as const;
 const TOWN_NAME_MISS = { size: 21, color: 'rgba(169,162,214,0.85)', align: 'left', weight: 900 } as const;
 const TOWN_STATUS = { size: 14, color: C.amberHi, align: 'left', italic: true, weight: 700 } as const;
-const TOWN_HINT = { size: 13, color: 'rgba(169,162,214,0.75)', align: 'left', italic: true, weight: 600 } as const;
+const TOWN_HINT = { size: 14, color: 'rgba(169,162,214,0.75)', align: 'left', italic: true, weight: 600 } as const;
 
-const SPEC_CARD_NAME = { size: 13.5, color: C.text, weight: 800, lineHeight: 15 } as const;
-const SPEC_CARD_MISS = { size: 12, color: 'rgba(169,162,214,0.85)', weight: 700 } as const;
-const SPEC_PROBED_PILL = { size: 11.5, color: '#fff6ec', weight: 900 } as const;
-const SPEC_UNPROBED_PILL = { size: 11, color: C.mint, weight: 800 } as const;
+const SPEC_CARD_NAME = { size: 14, color: C.text, weight: 800, lineHeight: 15 } as const;
+const SPEC_CARD_MISS = { size: 14, color: 'rgba(169,162,214,0.85)', weight: 700 } as const;
+const SPEC_PROBED_PILL = { size: 14, color: '#fff6ec', weight: 900 } as const;
+const SPEC_UNPROBED_PILL = { size: 14, color: C.mint, weight: 800 } as const;
 
 class TrophiesView implements SceneView {
   readonly root = new Container();
@@ -1251,10 +1251,8 @@ function buildSlotCard(assets: Assets, softGlow: Texture, sr: SlotRect, lx: numb
       );
     }
   } else {
-    card.addChild(
-      new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, 84),
-      ...captionLabels(exhibitLevelCopy(slot.levelId, slot.levelNum, locked).short, SLOT_LOC, SLOT_W / 2, 105, SLOT_W - 14, 12),
-    );
+    const place = captionLabels(exhibitLevelCopy(slot.levelId, slot.levelNum, locked).short, SLOT_LOC, SLOT_W / 2, 105, SLOT_W - 14, 15);
+    card.addChild(new Label(SLOT_UNKNOWN).set(UNKNOWN_TAG, SLOT_W / 2, place.length > 1 ? 79 : 84), ...place);
   }
 
   return card;
@@ -1481,7 +1479,7 @@ class SpecimenCardView {
       }
 
       const info = specimenInfo(slot.id);
-      this.root.addChild(...captionLabels(info.name, SPEC_CARD_NAME, SPECIMEN_SLOT_W / 2, 100, SPECIMEN_SLOT_W - 14, 14));
+      this.root.addChild(...captionLabels(info.name, SPEC_CARD_NAME, SPECIMEN_SLOT_W / 2, 100, SPECIMEN_SLOT_W - 14, 15));
 
       // Probed vs Unprobed stamp pill
       const pillG = new Graphics();
@@ -1500,8 +1498,8 @@ class SpecimenCardView {
       }
     } else {
       this.root.addChild(
-        new Label(SPEC_CARD_MISS).set(specimenUnfiledStatus(sr.slot.locked), SPECIMEN_SLOT_W / 2, 102, SPECIMEN_SLOT_W - 14),
-        ...captionLabels(specimenCardLoc(sr.slot), SLOT_LOC, SPECIMEN_SLOT_W / 2, 129, SPECIMEN_SLOT_W - 14, 13),
+        new Label(SPEC_CARD_MISS).set(specimenUnfiledStatus(sr.slot.locked), SPECIMEN_SLOT_W / 2, 97, SPECIMEN_SLOT_W - 14),
+        ...captionLabels(specimenCardLoc(sr.slot), SLOT_LOC, SPECIMEN_SLOT_W / 2, 127, SPECIMEN_SLOT_W - 14, 15, 3),
       );
     }
   }
@@ -1513,25 +1511,25 @@ class SpecimenCardView {
 
 // Exhibit Tag detail modal
 
-const TAG_BADGE_FOUND = { size: 13, color: C.ink, weight: 900 } as const;
-const TAG_BADGE_MISS = { size: 13, color: C.amberHi, weight: 900 } as const;
-const TAG_LOC = { size: 13, color: C.muted, align: 'right', weight: 700 } as const;
-const MODAL_TITLE = { size: 26, color: C.text, weight: 900, outline: C.ink } as const;
+const TAG_BADGE_FOUND = { size: 14, color: C.ink, weight: 900 } as const;
+const TAG_BADGE_MISS = { size: 14, color: C.amberHi, weight: 900 } as const;
+const TAG_LOC = { size: 14, color: C.muted, align: 'right', weight: 700 } as const;
+const MODAL_TITLE = { face: 'display', size: 26, color: C.text, weight: 900, outline: C.ink } as const;
 const MODAL_DESC = { size: 17, color: '#e6e0ff', italic: true, weight: 500, lineHeight: 23 } as const;
 const MODAL_SPEC_DESC = { size: 15.5, color: '#e6e0ff', italic: true, weight: 500, lineHeight: 20 } as const;
-const ADDENDUM_HDR_3 = { size: 11.5, color: C.amberHi, align: 'left', weight: 900 } as const;
-const ADDENDUM_HDR_10 = { size: 11.5, color: '#ff8ea0', align: 'left', weight: 900 } as const;
+const ADDENDUM_HDR_3 = { size: 14, color: C.amberHi, align: 'left', weight: 900 } as const;
+const ADDENDUM_HDR_10 = { size: 14, color: '#ff8ea0', align: 'left', weight: 900 } as const;
 const ADDENDUM_BODY = { size: 14.5, color: '#e6e0ff', align: 'left', weight: 500, lineHeight: 19 } as const;
-const ABDUCTED_PILL_TXT = { size: 12.5, color: C.amberHi, weight: 900 } as const;
+const ABDUCTED_PILL_TXT = { size: 14, color: C.amberHi, weight: 900 } as const;
 const PROV_KEY = { size: 14, color: C.muted, align: 'left', weight: 700 } as const;
 const PROV_VAL = { size: 15, color: C.mint, align: 'right', weight: 800 } as const;
 const PROV_VAL_WARN = { size: 14.5, color: C.amberHi, align: 'right', weight: 700 } as const;
-const STAT_KEY = { size: 11, color: C.muted, weight: 800 } as const;
+const STAT_KEY = { size: 14, color: C.muted, weight: 800 } as const;
 const STAT_VAL = { size: 15, color: C.text, weight: 800 } as const;
 const STAT_VAL_MISS = { size: 15, color: 'rgba(169,162,214,0.55)', weight: 700 } as const;
 const PROBE_STAMP_TXT = { size: 15.5, color: '#ff7086', weight: 900 } as const;
-const PROBE_TAG_RED = { size: 12.5, color: '#fff6ec', weight: 900 } as const;
-const PROBE_TAG_MINT = { size: 12, color: C.mint, weight: 800 } as const;
+const PROBE_TAG_RED = { size: 14, color: '#fff6ec', weight: 900 } as const;
+const PROBE_TAG_MINT = { size: 14, color: C.mint, weight: 800 } as const;
 const PROBE_NOTE_RED = { size: 15, lineHeight: 19, color: '#ffb3bf', align: 'left', italic: true, weight: 600 } as const;
 const PROBE_NOTE_MINT = { ...PROBE_NOTE_RED, color: '#b7f5de' } as const;
 const NAV_COUNTER = { size: 15, color: C.muted, weight: 800 } as const;

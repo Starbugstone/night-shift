@@ -59,7 +59,7 @@ export class LoadingScene implements Scene {
   }
 }
 
-const TITLE = { size: 40, color: C.mint, weight: 900, outline: C.ink } as const;
+const TITLE = { face: 'display', size: 40, color: C.mint, weight: 900, outline: C.ink } as const;
 const PCT = { size: 18, color: C.muted, weight: 600 } as const;
 const TIP = { size: 21, color: C.text, weight: 600, lineHeight: 27 } as const;
 

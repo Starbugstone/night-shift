@@ -43,6 +43,7 @@ function fakeShell(economy: Economy, start: SaveData = defaultSave()) {
     setSetting(s: SaveData) { apply(s); },
     setHelper(id: HelperId, on: boolean) { apply(setHelper(save, id, on)); },
     toggleMute() { apply({ ...save, muted: !save.muted }); },
+    toggleVibration() { apply({ ...save, vibration: !save.vibration }); },
     setLanguage(lang: Lang) { apply({ ...save, lang }); setLang(lang); },
     resetProgress() { return true; },
     dismissSaveNotice() {},

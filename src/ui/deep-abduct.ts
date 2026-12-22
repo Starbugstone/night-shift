@@ -20,6 +20,8 @@ export interface InnerScene extends Scene {
   debug?: { readonly delivered?: boolean };
   /** The room it plays, for test scripts. */
   readonly roomId?: RoomId;
+  readonly pausable?: boolean;
+  pause?(): void;
 }
 
 export class DeepAbductScene implements Scene {
@@ -47,6 +49,14 @@ export class DeepAbductScene implements Scene {
 
   get roomId(): RoomId | undefined {
     return this.inner.roomId;
+  }
+
+  get pausable(): boolean {
+    return !this.done && this.inner.pausable === true;
+  }
+
+  pause(): void {
+    this.inner.pause?.();
   }
 
   update(dt: number): void {

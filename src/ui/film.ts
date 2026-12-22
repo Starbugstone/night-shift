@@ -162,7 +162,7 @@ class FilmView {
     this.skip = new ButtonView(scene.skip);
     const { films } = tr();
     const words = films[scene.id];
-    this.endTitle = new Label({ size: titleSize(words.title), weight: 850, color: '#fbfaf4' });
+    this.endTitle = new Label({ face: 'display', size: titleSize(words.title), weight: 850, color: '#fbfaf4' });
     this.endTitle.set(words.title, W / 2, H * 0.42, W - 64);
     this.endSub.set(words.sub, W / 2, H * 0.42 + 52, W - 64);
     this.loading.set(films.loading, W / 2, H / 2);
@@ -360,7 +360,7 @@ class FilmView {
 
 /** The end-card title size that fits the screen without squeezing the letters. */
 export function titleSize(title: string): number {
-  const w = measure(title, TITLE_SIZE, 850);
+  const w = measure(title, TITLE_SIZE, 850, false, 'display');
   return w <= W - 64 ? TITLE_SIZE : Math.max(TITLE_MIN, Math.floor((TITLE_SIZE * (W - 64)) / w));
 }
 
