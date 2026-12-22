@@ -178,7 +178,7 @@ export interface RingRef {
 export type DeepFlightPhase = 'fly' | 'spotted' | 'locking';
 
 /** Screen rows where the saucer is clear of the HUD's name chips and minimap above, and of Zib's speech card below. */
-export const SAUCER_CLEAR = { top: 300, bottom: 740 } as const;
+export const SAUCER_CLEAR = { top: 250, bottom: 740 } as const;
 
 /**
  * How far the camera may travel up and down. It stops at the map's edges, except where the shift starts too close to
