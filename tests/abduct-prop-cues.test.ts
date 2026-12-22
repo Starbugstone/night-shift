@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import type { RoomId } from '../src/contracts';
 import { ROOMS } from '../src/abduct/rooms';
 import { AbductSimulation } from '../src/abduct/simulation';
+import { SIM_BUDGET } from './budget';
 
 const CUES: [RoomId, string][] = [
   ['dave_patio', 'The mash needs more altitude.'],
@@ -34,4 +35,4 @@ it.each(CUES)('%s: passing the prop says "%s", once', (id, line) => {
     }
   }
   expect(said, `${id}: cue heard`).toBe(1);
-});
+}, SIM_BUDGET);

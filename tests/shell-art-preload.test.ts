@@ -20,6 +20,7 @@ import { TABLES } from '../src/i18n';
 import { paintRoomFallback } from '../src/abduct/views/building';
 import { paintSingleRoomFallback } from '../src/abduct/views/room-art';
 import { paintRoom55 } from '../src/abduct/crest-valley-art';
+import { SIM_BUDGET } from './budget';
 
 const requested: string[] = [];
 const images: FakeImage[] = [];
@@ -230,7 +231,7 @@ describe('art preload', () => {
     } finally {
       spawn.mockRestore();
     }
-  });
+  }, SIM_BUDGET);
 
   it('never draws filenames as room labels when an illustration is unavailable', () => {
     vi.stubGlobal('Path2D', class {});
