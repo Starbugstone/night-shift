@@ -30,11 +30,12 @@ export const fr: Strings = {
     title: 'SERVICE EN PAUSE',
     confirm: 'ABANDONNER ?',
     clock: 'Le chrono est arrêté. Pas Vrell.',
-    aboard: 'Déjà à bord : {n}. Si vous abandonnez, on vide la soute.',
+    aboard: 'Déjà à bord : {n}. Rejouer ou abandonner la mission vide la soute.',
     nobody: 'Personne à bord, donc personne à rendre.',
     resume: 'Reprendre',
     keep: 'Continuer',
     restart: 'Recommencer la pièce',
+    retryShift: 'Rejouer la mission',
     leave: 'Quitter la pièce',
   },
 

@@ -139,6 +139,8 @@ export class Game implements Shell {
   flight: DeepFlightScene | null = null;
   /** The shift in progress, if any. */
   run: DeepRun | null = null;
+  /** What this shift set out for (the trophy room's "Go get it"), kept for Retry shift: `ctx.hunt` ends once it is aboard. */
+  private shiftHunt: HuntTarget | undefined;
   /** v0.2 helpers & bay: ECONOMY, or `?economy=shop|helpers` in dev and e2e builds (docs/guides/economy-switch.md). */
   readonly economy: Economy;
 
@@ -516,6 +518,7 @@ export class Game implements Shell {
 
   private openFlight(i: number, hunt?: HuntTarget): void {
     this.ctx.hunt = hunt;
+    this.shiftHunt = hunt;
     this.run = new DeepRun(LEVELS[i]!, i);
     this.toDeepFlight(this.run);
   }
@@ -562,6 +565,7 @@ export class Game implements Shell {
   /** Jump straight into a room (?room=, debug), with a fresh shift around it. */
   startRoom(room: RoomId): void {
     this.ctx.hunt = undefined;
+    this.shiftHunt = undefined;
     const li = levelIndexForRoom(room);
     const level = LEVELS[li]!;
     const slot = deepSlot(level, room)!;
@@ -695,6 +699,8 @@ export class Game implements Shell {
       resume,
       ...(options ? { options: () => this.scenes.cover(new OptionsScene(this, card)) } : {}),
       restart: uncovered(ways.restart),
+      // from the launch again, still after the souvenir this shift set out for
+      retryShift: uncovered(() => this.openFlight(run.levelIndex, this.shiftHunt)),
       leave: uncovered(ways.leave),
       abandon: uncovered(ways.abandon),
     }));

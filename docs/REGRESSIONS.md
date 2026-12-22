@@ -153,6 +153,7 @@ Status: **guarded** = a test fails on regression; **pending** = guarded, with cu
 |---|---|---|---|---|
 | U1 | One tap throws the shift away (rundown, 2026-12-22: the quit button dropped every sleeper aboard with no question, and there was no pause) | The corner button pauses: the clock stops, and the card says who is aboard before it offers to abandon. The retry screen's Abandon asks first. Hiding the tab pauses a shift in play. | `tests/shell-room-choice-routing.test.ts` (every level in `LEVELS`) | guarded (2026-12-22). |
 | U2 | A buzz the player cannot turn off, or one that carries information (2026-12-22, new vibration) | Vibration only doubles a sound cue (`src/core/haptics.ts`), follows its own Options switch and survives a reset. Phones without it (iPhone browsers) show the switch greyed. | `tests/shell-haptics.test.ts` | guarded (2026-12-22). |
+| U3 | No way to start a level over (user, 2026-12-22: "when we hit pause, we should have a retry to start the level from the start"). The only route was Abandon, Work Orders, memo, fly. | Every pause card, and the "Abandon shift?" question, offers Retry shift: the same shift from its launch, clock at zero, nobody aboard, nothing saved, still after the souvenir it set out for. The card says that retrying sends home anyone aboard. | `tests/shell-room-choice-routing.test.ts` (every level in `LEVELS`: from the flight, a room and the room choice; the card fits the screen) | guarded (2026-12-22). |
 
 ## Economy and saucer looks
 

@@ -339,11 +339,12 @@ export const en = {
     title: 'SHIFT PAUSED',
     confirm: 'ABANDON SHIFT?',
     clock: 'The clock is stopped. Vrell is not.',
-    aboard: '{n} aboard so far. Abandon now and they go home.',
+    aboard: '{n} aboard so far. Retry or abandon the shift, and they go home.',
     nobody: 'Nobody aboard yet, so nobody to give back.',
     resume: 'Resume',
     keep: 'Keep going',
     restart: 'Restart room',
+    retryShift: 'Retry shift',
     leave: 'Leave this room',
   },
 

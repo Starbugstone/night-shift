@@ -612,5 +612,59 @@ describe('leaving a shift asks first, and the shift can be paused (U1)', () => {
       tap(h, pauseButton(h, tr().pause.leave));
       expect(h.route.at(-1)).toBe('choice');
     });
+
+    it(`${level.id}: Retry shift starts the shift again from its launch, from the flight, a room and the room choice (U3)`, () => {
+      const h = harness(openFor(i));
+      const room = levelRooms(level)[0]!;
+      const p = h.game.ctx.pointer;
+      const hunt = { kind: 'souvenir', roomId: room, itemId: 'slipper' } as unknown as GameContext['hunt'];
+      const fresh = (used: unknown): void => {
+        const run = h.game.run!;
+        const flight = h.active() as InstanceType<typeof DeepFlightScene>;
+        expect(h.route.at(-1)).toBe('flight');
+        expect(flight).toBeInstanceOf(DeepFlightScene);
+        expect(h.over()).toBeNull();
+        expect(run).not.toBe(used);
+        expect(run.level.id).toBe(level.id);
+        expect([run.elapsed, run.spotted, run.specimenCount, run.aborts]).toEqual([0, 0, 0, 0]);
+        expect(run.spawn).toMatchObject({ x: level.map.start.x, y: level.map.start.y });
+        expect([flight.debug.sim.st.s.x, flight.debug.sim.st.s.y]).toEqual([level.map.start.x, level.map.start.y]);
+        expect(h.game.ctx.hunt).toBe(hunt);
+        expect(h.stored(), 'a retry saves nothing').toBe(saved);
+      };
+      const saved = h.stored();
+      h.game.toFlight(i, 0, hunt);
+      const first = h.game.run!;
+      first.tick(12);
+      first.onSpotted();
+      first.delivered[0] = true;
+      tap(h, (h.active() as InstanceType<typeof DeepFlightScene>).quit);
+      tap(h, pauseButton(h, tr().pause.retryShift));
+      fresh(first);
+
+      enterRoom(h, i, room, { roomId: room, timeSec: 5, spotted: 1 });
+      const second = h.game.run!;
+      h.game.ctx.hunt = undefined; // the souvenir was carried out, then the shift is thrown away
+      Object.assign(p, { x: RESTART.x + 50, y: RESTART.y + 30, down: true, pressed: true, released: false });
+      h.active().update(0);
+      Object.assign(p, { down: false, pressed: false, released: false });
+      tap(h, pauseButton(h, tr().pause.retryShift));
+      fresh(second);
+
+      enterRoom(h, i, room, { roomId: room, timeSec: 5, spotted: 0 });
+      const third = h.game.run!;
+      lastRoom().done(failed());
+      tap(h, choice(h).quit);
+      tap(h, pauseButton(h, tr().pause.retryShift));
+      fresh(third);
+    });
+
+    it(`${level.id}: every pause card fits the screen`, () => {
+      for (const at of ['flight', 'room', 'leaving'] as const) {
+        const act = (): void => {};
+        const card = new PauseScene(harness(openFor(i)).game as never, at, 2, { resume: act, restart: act, retryShift: act, options: act, leave: act, abandon: act });
+        expect(236 + card.height, at).toBeLessThanOrEqual(960);
+      }
+    });
   });
 });

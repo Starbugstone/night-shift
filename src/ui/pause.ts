@@ -20,6 +20,8 @@ export interface PauseActions {
   options?(): void;
   /** In a room: start this room again. */
   restart?(): void;
+  /** Start the whole shift again from its launch, with nobody aboard. */
+  retryShift?(): void;
   /** In a room: give it up and choose what next. */
   leave?(): void;
   abandon?(): void;
@@ -49,6 +51,7 @@ export class PauseScene implements Scene {
     const rows: [string, 'primary' | 'secondary' | 'ghost' | 'danger', (() => void) | undefined][] = [
       [at === 'leaving' ? p.keep : p.resume, 'primary', actions.resume],
       [p.restart, 'secondary', actions.restart],
+      [p.retryShift, 'secondary', actions.retryShift],
       [tr().options.button, 'secondary', actions.options],
       [p.leave, 'ghost', actions.leave],
       [tr().deepChoice.abandon, 'danger', actions.abandon],
