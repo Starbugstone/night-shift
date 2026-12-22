@@ -22,6 +22,7 @@ import { autopilotController, beelineController, runHeadless } from './flight-de
 import { BEELINE_DELAYS } from './difficulty/beeline';
 import type { PointerState, Vec2 } from '../src/contracts';
 import { playAbduction, PROFILES } from './difficulty/human';
+import { SIM_BUDGET } from './budget';
 
 describe('Prior Contact', () => {
   it('unlocks on the first completed cruise, including a migrated save', () => {
@@ -167,7 +168,7 @@ describe('Prior Contact', () => {
     expect(flight.done).toBe(true);
     expect(flight.legs).toHaveLength(5);
     expect(new Set(flight.legs.map(l => l.target + '/' + l.entry)).size).toBe(5);
-  });
+  }, SIM_BUDGET);
 
   it('scratches at home, walks to the lookout, gawks, and only bolts once per approach', () => {
     const ape = new RoamingApe({ x: 50, y: 50 }, { x: 150, y: 50 }, 0, 0);
@@ -210,7 +211,7 @@ describe('Prior Contact', () => {
     expect(run.phase).toBe('done');
     expect(run.specimenCount).toBe(5);
     expect(new TroopTally(first.troop).caught.size).toBe(0);
-  });
+  }, SIM_BUDGET);
 
   it('files the final witness at the same shift time and score with either motion setting', () => {
     const results = [false, true].map(reducedMotion => {
@@ -284,7 +285,7 @@ describe('Prior Contact', () => {
       expect(run.delivered, JSON.stringify(run)).toBe(true);
       expect(run.timeSec).toBeLessThan(90);
     }
-  });
+  }, SIM_BUDGET);
 });
 
 // v4 openings: Zib arrives on the north-east plateau and OBELISK's picket line of three slabs

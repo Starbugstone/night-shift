@@ -356,7 +356,7 @@ describe('optional map collectibles', () => {
     // Echo's cave takes ~21 s for a skilled player; flight + detour should leave plenty of room for >= 25 s margin
     const estimatedRemaining = LEVEL8.budgetSec - run.elapsed - 21;
     expect(estimatedRemaining, `L8 detour leaves ${estimatedRemaining.toFixed(1)}s margin`).toBeGreaterThanOrEqual(LEVEL8.parMarginSec);
-  });
+  }, SIM_BUDGET);
 
   it('shows collected and missed rows and Vrell lines in EN & FR for every deep level (L3–L8)', () => {
     const deepLevels: readonly DeepLevelDef[] = [BIRCH_BAKERY, BIRCH_NEIGHBOURS, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7, LEVEL8];

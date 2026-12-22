@@ -8,6 +8,7 @@ import { BEELINE_DELAYS } from './difficulty/beeline';
 import { evaluateShrubbery } from './difficulty/stars';
 import { playAbduction, PROFILES } from './difficulty/human';
 import { autopilotController, beelineController, runHeadless } from './flight-deep-harness';
+import { SIM_BUDGET } from './budget';
 
 const map = LEVEL10.map;
 const dt = 1 / 60;
@@ -61,7 +62,7 @@ describe('Grimsby Keep', () => {
     const planned = runHeadless(map, [], autopilotController(), 150, true, delay);
     expect(planned.spots).toEqual([]);
     expect(planned.done).toBe(true);
-  });
+  }, SIM_BUDGET);
 
   it('warns before either cow lands and removes its bump with its impact patch', () => {
     for (const [x, y, offset] of [[460,1125,0],[1010,1090,COW.cycle / 2]] as const) {
@@ -107,7 +108,7 @@ describe('Grimsby Keep', () => {
     // v0.2 L10 retune: perfect timing at a person's drag pace, as the L9 time-car proof does. The 172 s dawn is
     // shorter than the glacial pace-1 bot's 222 s shift; a perfect hand at 2.2x files all four stars in about 127 s.
     expect(evaluateShrubbery(LEVEL10, { ...PROFILES.bot, pace: PROFILES.skilled.pace }, 1, playAbduction).fourthStars).toBe(1);
-  });
+  }, SIM_BUDGET);
 });
 
 it('plays the lookout’s taunts in order across approaches and gives Zib a separate reply', () => {

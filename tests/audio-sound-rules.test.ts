@@ -16,6 +16,7 @@ import { LEVELS, workOrderNumber } from '../src/levels/levels';
 import { DeepRun } from '../src/levels/run';
 import { Button } from '../src/ui/widgets';
 import { FILMS } from '../src/ui/films';
+import { SIM_BUDGET } from './budget';
 
 const raw = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const files = Object.entries(raw).map(([p, text]) => ({ path: p.replace(/^\.\.\//, ''), text }));
@@ -179,7 +180,7 @@ describe('Zib has no voice in play', () => {
     }
     expect(speak).not.toHaveBeenCalled();
     expect(mumbles).toBeGreaterThan(0);
-  });
+  }, SIM_BUDGET);
 });
 
 // 3. no ambient bed

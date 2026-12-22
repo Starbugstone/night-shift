@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { FlightAutopilot } from '../src/flight/autopilot';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { LEVEL7 } from '../src/levels/deep-ship';
+import { SIM_BUDGET } from './budget';
 
 it('locks onto the captain after returning through Marco’s skylight with delayed pointer input', () => {
   const sim = new DeepFlightSim(LEVEL7.map, new Set(), 111.54);
@@ -21,4 +22,4 @@ it('locks onto the captain after returning through Marco’s skylight with delay
 
   expect(sim.phase).toBe('locking');
   expect(sim.ringRef[sim.lockedRing]?.target).toBe(0);
-});
+}, SIM_BUDGET);

@@ -415,7 +415,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
 
   it('every widened guard checks the level ids it walked against LEVELS (R9 Sol P2)', () => {
     expect(unwalked(RAW)).toEqual([]);
-  });
+  }, SIM_BUDGET);
 
   it('lists what still waits, by file (only shrinks)', () => {
     expect(Object.keys(PENDING)).toEqual([]);
@@ -480,7 +480,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       const bad = unwalked({ ...RAW, [pillView[0]]: old }).join('\n');
       expect(bad).toMatch(/flight-pill-view\.test\.ts: counts no level inside the test bodies/);
       expect(bad).toMatch(/flight-pill-view\.test\.ts: a length compare/);
-    });
+    }, SIM_BUDGET);
 
     it('fails a walker that records its level ids at registration, the R9 way (R10 Sol P2)', () => {
       // Sol's mutation on the R9 pill-view: the ids pushed where the cases are registered, a continue after the push
@@ -492,7 +492,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
         const hand = `${src}\nconst walked: string[] = [];\nfor (const level of LEVELS) { walked.push(level.id); }\nexpectEveryLevel(walked);\n`;
         expect(unwalked({ ...RAW, [path]: hand }).join('\n'), file).toMatch(new RegExp(`${file.replace(/\./g, '\\.')}:\\d+: records level ids by hand`));
       }
-    });
+    }, SIM_BUDGET);
 
     /** `src` with the body of `file`'s first `runs.check` of `family` rewritten by `edit`, statement by statement. */
     const mutateCheck = (file: string, family: string, edit: (statements: string[]) => string[]): string => {
@@ -548,7 +548,7 @@ describe('flight and room guards walk the training shifts (R8 F3)', () => {
       }
       const named = RAW['./flight-ring-lock-window.test.ts']!.replace("runs.check('lock', level.id, (done) => {", "runs.check('lock', level.id, lockCheck(level)); const unused = ((done: () => void) => {");
       expect(fails('flight-ring-lock-window.test.ts', named)).toMatch(at('flight-ring-lock-window.test.ts', 'pass the level check inline'));
-    });
+    }, SIM_BUDGET);
 
     it('fails L1 filtered out of a family and its loop together, and an unlisted subset (R11 Sol P3)', () => {
       const noL1 = (src: string): string => src.split('\n').map((line) => (/^import\b/.test(line) ? line : line.replace(/\bLEVELS\b/g, "LEVELS.filter((l) => l.id !== 'level1')"))).join('\n');

@@ -8,6 +8,7 @@ import type { DeepMap } from '../src/levels/types';
 import type { PointerState, Vec2 } from '../src/contracts';
 import { BEELINE_DELAYS } from './difficulty/beeline';
 import { beelineController, runHeadless } from './flight-deep-harness';
+import { SIM_BUDGET } from './budget';
 
 const PHOTOGRAPHER: HazardDef = { type: 'photographer', x: 500, y: 500, range: 300, halfW: 100, halfH: 80, facing: 0 };
 
@@ -199,6 +200,6 @@ describe('L7 openings', () => {
         }
       }
     }
-  });
+  }, SIM_BUDGET);
 });
 

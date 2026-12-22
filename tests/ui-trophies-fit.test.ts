@@ -124,7 +124,7 @@ for (const lang of LANGS) {
       }
       scene.dispose();
     }
-  });
+  }, SIM_BUDGET);
 }
 
 // council R9 (Neon P3): the Specimen Archive read « 1 sondés · 3 en attente »

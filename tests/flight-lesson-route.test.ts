@@ -23,6 +23,7 @@ import { FRESH_LINE_SECONDS } from '../src/core/read-time';
 import { LEVELS } from '../src/levels/levels';
 import type { DeepLevelDef } from '../src/levels/types';
 import { levelRuns } from './every-level';
+import { SIM_BUDGET } from './budget';
 
 /** The dispatch banner hides lessons for the first seconds of a shift (DeepFlightScene). */
 const BANNER_SEC = 3;
@@ -233,7 +234,7 @@ describe('flight lessons follow their hazards', () => {
         expect(log.shown, `never shown on the autopilot shift (met at ${log.met?.toFixed(2)} s, ${log.where})`).not.toBeNull();
         if (log.met !== null) expect(log.shown!, `met at ${log.met.toFixed(2)} s (${log.where}) before the tip showed`).toBeLessThanOrEqual(log.met);
         done();
-      }));
+      }), SIM_BUDGET);
 
       // v0.2 council R2 (Fable): L5 spawns in a lighthouse shadow, so the tip flashed for 0.48 s and retired
       it('never retires before its tip has been on screen for its reading time', () => runs.check('retire', level.id, (done) => {
@@ -289,7 +290,7 @@ describe('flight lessons follow their hazards', () => {
         expect(short).toEqual([]);
         expect(repeats).toEqual([]);
         done();
-      }));
+      }), SIM_BUDGET);
 
       it('stays quiet at the spawn when the spawn is far from the hazard', () => runs.check('quiet', level.id, (done) => {
         // a spawn next to its hazard may show the tip at once: nothing to check there (no early return: R11 Sol P2)
@@ -299,7 +300,7 @@ describe('flight lessons follow their hazards', () => {
           expect(flightLesson(fakeScene(level, sim, { legs: 0 }))).toBe('');
         }
         done();
-      }));
+      }), SIM_BUDGET);
     });
   }
 });

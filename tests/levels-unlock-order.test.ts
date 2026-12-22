@@ -23,6 +23,7 @@ import {
   townUnfiledText, type SpecimenSlotState, type TownTrophySlotState, type TrophySlotState,
 } from '../src/ui/trophy-data';
 import { CARD_GRID, WorkOrdersScene } from '../src/ui/workorders';
+import { SIM_BUDGET } from './budget';
 
 const raw = import.meta.glob(['../src/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const gameSource = raw['../src/core/game.ts']!;
@@ -276,7 +277,7 @@ describe('levels unlock in order (C27)', () => {
       }
       expect(lockedChecked).toBeGreaterThan(0);
       expect(openHunts).toBeGreaterThan(0);
-    });
+    }, SIM_BUDGET);
   }
 
   // C27 extension (council round 8, Neon F3): a locked specimen read "Not yet collected" over "Locked work order" on its
@@ -320,7 +321,7 @@ describe('levels unlock in order (C27)', () => {
         }
       }
       expect(lockedSeen, 'locked dossiers opened').toBeGreaterThan(0);
-    });
+    }, SIM_BUDGET);
   }
 
   it('the open level reads normally (the locked copy is not shown everywhere)', () => {

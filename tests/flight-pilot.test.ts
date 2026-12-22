@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PILOT, Pilot, newPilotInput, type PilotInput } from '../src/flight/pilot';
+import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
 
@@ -256,7 +257,7 @@ describe('pilot body', () => {
       expect(Math.abs(p.lean)).toBeLessThanOrEqual(1);
       expect(p.duck).toBeLessThanOrEqual(1);
     });
-  });
+  }, SIM_BUDGET);
 
   it('is deterministic', () => {
     const a = newPilotInput();

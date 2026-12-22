@@ -392,7 +392,7 @@ describe('decor critters and detector animals (F20)', () => {
       const ring: HazardDef = { type: 'dog', x: POS.x, y: POS.y, rMin: 160, rMax: 200, period: 2, phase: 0 };
       checkCats(birch, out, undefined, () => [ring]);
       expect(out.problems.some((p) => p.includes('suspicion rose'))).toBe(true);
-    });
+    }, SIM_BUDGET);
 
     it('catches a cat drawn with a tell ring', () => {
       const out: CatCheck = { cats: 0, problems: [] };

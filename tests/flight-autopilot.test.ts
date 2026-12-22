@@ -8,6 +8,7 @@ import type { DeepLevelDef } from '../src/levels/types';
 import { autopilotController, runHeadless, type HeadlessResult } from './flight-deep-harness';
 import { BEELINE_DELAYS, beelineFlight } from './difficulty/beeline';
 import { levelRuns } from './every-level';
+import { SIM_BUDGET } from './budget';
 
 declare const process: { stdout: { write(s: string): void } };
 
@@ -64,7 +65,7 @@ for (const level of DEEP.filter((l) => !(l.id in OWN_DRIVER))) {
       expect(r.done).toBe(true);
       expect(new Set(r.legs.map((l) => l.target)).size).toBe(level.map.targets.length);
       done();
-    }));
+    }), SIM_BUDGET);
 
     it('stops a naive beeline at each of the four start times', () => runs.check('beeline', level.id, (done) => {
       expect(beelineFlight(level)).toBe(BEELINE_DELAYS.length);

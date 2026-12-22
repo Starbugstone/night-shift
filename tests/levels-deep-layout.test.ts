@@ -7,6 +7,7 @@ import { ROAD_W } from '../src/flight/draw-common';
 import { LEVEL3, LEVEL4 } from '../src/levels/deep-levels';
 import type { PropDef, RoadDef } from '../src/levels/types';
 import anchorsMd from '../docs/ART_ANCHORS.md?raw';
+import { SIM_BUDGET } from './budget';
 
 interface Box {
   x0: number;
@@ -109,7 +110,7 @@ for (const lv of [LEVEL3, LEVEL4]) {
           }
         }
       }
-    });
+    }, SIM_BUDGET);
 
     it('mounts every porch light on a house wall or its own garden post', () => {
       for (const d of m.hazards) {

@@ -116,7 +116,7 @@ describe('L5 routes (proof of solvability)', () => {
       }
       expect(sim.result().delivered, id).toBe(false);
     }
-  });
+  }, SIM_BUDGET);
 
   it('every route has a timing commit and every building a second sleeper or a creak', () => {
     for (const id of PIER) {

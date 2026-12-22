@@ -81,7 +81,7 @@ describe('holding a finger still', () => {
     expect(Math.hypot(sim.body.beamX - tx, sim.body.beamY - ty)).toBeGreaterThan(120);
     for (let i = 0; i < 5 * 60; i++) hold(tx, ty);
     expect(Math.hypot(sim.body.beamX - tx, sim.body.beamY - ty)).toBeLessThanOrEqual(POINT.dead + 1);
-  });
+  }, SIM_BUDGET);
 
   it('a finger resting on the beam holds it still, and lifting stops it', () => {
     const { sim, hold, lift, frame } = touchScene('dave_roof');

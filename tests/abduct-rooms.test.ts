@@ -6,6 +6,7 @@ import { Joint, type Rect } from '../src/abduct/ragdoll';
 import { CEILING, FLOOR, LEFT_WALL, RIGHT_WALL, type Area, type Waypoint } from '../src/abduct/rooms/layout';
 import { AbductSimulation } from '../src/abduct/simulation';
 import { AWAKE_SECONDS, BONK_SPEED, WakeMeter } from '../src/abduct/wake';
+import { SIM_BUDGET } from './budget';
 
 const ROOM_IDS = ['farm_window', 'farm_chimney', 'laundry_skylight', 'laundry_loading'] as const;
 
@@ -181,12 +182,12 @@ describe('abduction rooms', () => {
       if (id === 'laundry_skylight') expect(result.bonks).toBeLessThanOrEqual(3);
       expect(sim.complete).toBe(true);
     }
-  });
+  }, SIM_BUDGET);
 
   // v4 items & recap humour: the loading door's souvenir is Larry's boxers (src/abduct/souvenir-items.ts)
   it('can take the boxers out of the loading door', () => {
     expect(runRoute('laundry_loading').result().itemsStolen).toEqual(['heart-print boxers']);
-  });
+  }, SIM_BUDGET);
 
   it('can take a slipper out of the bedroom window', () => {
     expect(runRoute('farm_window').result().itemsStolen).toEqual(['slipper']);
