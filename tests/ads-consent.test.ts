@@ -1,12 +1,13 @@
 // REGRESSIONS E31: nothing reaches Playgama unless this host offers ads and the player said yes.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LAST_AD_KEY } from '../src/ads/ads';
 import { AD_HOSTS, PLAYGAMA_CLID, PLAYGAMA_SDK, PREVIEW_SDK, adMode } from '../src/ads/config';
 import { CHOICE_LASTS_MS, ConsentStore, choiceKey } from '../src/ads/consent';
+import { createAds } from '../src/ads';
 import { GAME_PREFIX, forgetTrackers } from '../src/ads/forget';
 import { SaveSession } from '../src/core/save-session';
 import { PREPROD_SAVE_KEY } from '../src/core/storage';
-import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY } from '../src/levels/save';
+import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY, type SaveData } from '../src/levels/save';
 import { adsRig, memory } from './ads-fixtures';
 import htaccess from '../public/.htaccess?raw';
 import privacy from '../public/privacy.html?raw';
@@ -163,11 +164,26 @@ describe('asking and withdrawing', () => {
     expect(new ConsentStore(store, 'k').choice).toBeNull();
   });
 
+  it('the same in the real wiring, with a store that is already full when the page loads', async () => {
+    const store = memory();
+    new ConsentStore(store, choiceKey('preview')).choose('granted');
+    vi.stubGlobal('window', {
+      location: { ...PREPROD, search: '?ads=preview' },
+      localStorage: { ...store, setItem() { throw new Error('quota'); } },
+    });
+    vi.stubGlobal('document', { hidden: false }); // no DOM: the question cannot open, which is a refusal
+    await createAds(false, () => {}, () => false).askFirst();
+    vi.unstubAllGlobals();
+    expect(new ConsentStore(store, choiceKey('preview')).choice).toBeNull();
+  });
+
   it('a reload is safe only when the whole save is on disk', () => {
     const store = memory();
     const session = new SaveSession(store);
     session.writeProgress({ ...session.save, glorbs: 5 });
     expect(session.stored).toBe(true);
+    session.writeProgress(Object.fromEntries(Object.entries(session.save).reverse()) as unknown as SaveData);
+    expect(session.stored, 'whatever the key order').toBe(true);
     expect(new SaveSession(null).stored).toBe(false);
     const full = new SaveSession({ ...store, setItem() { throw new Error('quota'); } });
     expect(full.stored).toBe(true);

@@ -37,8 +37,8 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTML
   return e;
 }
 
-/** Null when closed without an answer (Escape, the browser's back gesture). */
-export function askAboutAds(current: AdChoice | null): Promise<AdChoice | null> {
+/** Null when closed without an answer (Escape, the browser's back gesture). Rejects, never throws, when it cannot open. */
+export async function askAboutAds(current: AdChoice | null): Promise<AdChoice | null> {
   style();
   const words = tr().ads;
   const dialog = element('dialog');

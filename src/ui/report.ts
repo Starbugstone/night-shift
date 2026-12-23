@@ -226,8 +226,12 @@ export class ReportScene implements Scene {
     this.retry.enabled = ready;
     this.next.enabled = ready;
     if (this.finale && this.t >= this.end + readSeconds(this.model.comment)) return this.finale();
-    if (this.retry.update(p, dt)) return this.shell.toFlight(this.levelIndex);
+    if (this.retry.update(p, dt)) {
+      this.adBreak?.cancel(); // now, not when the fade ends
+      return this.shell.toFlight(this.levelIndex);
+    }
     if (this.next.update(p, dt)) {
+      this.adBreak?.cancel();
       if (this.finale) return this.finale();
       if (this.advance) return this.advance();
       if (this.nextIndex !== null) return this.shell.toMemo(this.nextIndex);

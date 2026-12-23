@@ -44,8 +44,9 @@ function game(rig: AdsRig, save: SaveData) {
     run: null,
     scenes: {
       go(name: string, make: () => Scene) {
-        active?.dispose?.();
+        // a fade keeps the old scene alive for a moment: nothing may lean on its dispose
         active = null;
+        g.scenes.name = name;
         route.push(name);
         if (name === 'report') active = make();
       },
@@ -125,6 +126,7 @@ describe('a report with an ad break', () => {
     expect(rig.source.asked).toHaveLength(1);
     h.tap(report[button]);
     expect(h.route.at(-1)).toBe(button === 'next' ? 'memo' : 'flight');
+    expect(rig.source.asked[0]!.wanted(), 'a slow load stops at once').toBe(false);
     rig.source.fill();
     expect(rig.source.shows).toBe(0);
     expect(rig.ads.holding).toBe(false);
@@ -207,12 +209,18 @@ describe('the game behind an ad', () => {
     const report = finish(h, at);
     for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
     rig.answer = 'denied';
-    await rig.ads.review();
+    h.g.openAdChoice(); // the keyboard entry works on a report too
+    await new Promise((r) => setTimeout(r));
+    expect(rig.consent.choice).toBe('denied');
+    expect(rig.reloads).toBe(0);
     h.tap(report.next);
     expect(h.route.at(-1)).toBe('memo');
     expect(rig.reloads).toBe(0);
     h.g.toWorkOrders();
     expect(rig.reloads).toBe(1);
+    h.g.openAdChoice();
+    await new Promise((r) => setTimeout(r));
+    expect(rig.reloads).toBe(2);
   });
 });
 

@@ -112,13 +112,13 @@ export class Ads {
 
   private async open(settled: (answer: AdChoice | null) => AdChoice | null): Promise<void> {
     if (!this.offered || this.asking) return;
+    this.current?.cancel();
     this.asking = true;
     this.deps.onHold(true);
     try {
       const answer = settled(await this.deps.ask(this.deps.consent.choice).catch(() => null));
       if (answer) this.deps.consent.choose(answer);
       if (answer === 'denied') {
-        this.current?.cancel();
         this.deps.forget(); // also what an earlier visit left
         if (this.deps.source.loaded) this.withdrawn = true;
       } else if (answer === 'granted') this.withdrawn = false;

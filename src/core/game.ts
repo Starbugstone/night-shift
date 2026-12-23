@@ -250,7 +250,7 @@ export class Game implements Shell {
 
   openAdChoice(): void {
     void this.ads.review().then(() => {
-      if (!this.run) this.ads.settle();
+      if (!this.run && ['title', 'workorders', 'options'].includes(this.scenes.name)) this.ads.settle();
     });
   }
 
