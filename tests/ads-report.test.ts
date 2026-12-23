@@ -8,6 +8,7 @@ import { measure } from '../src/core/gfx/text';
 import { LANGS, setLang, tr } from '../src/i18n';
 import { LEVELS, isTraining, levelRooms } from '../src/levels/levels';
 import { runOfAttempt } from '../src/levels/run';
+import type { LevelDef } from '../src/levels/types';
 import { defaultSave, SAVE_KEY, type SaveData } from '../src/levels/save';
 import { FILM_AFTER } from '../src/ui/films';
 import { DeepFlightScene } from '../src/flight/deep-scene';
@@ -84,22 +85,25 @@ const agreed = (): AdsRig => {
   return rig;
 };
 
+/** The training shifts teach: no ad and no question there. */
+const mayCarryAd = (level: LevelDef): boolean => !isTraining(level);
+
 /** Longer than any report takes to read, plus the wait for a late ad. */
 const READ_FRAMES = 60 * 20;
 
 describe('which reports may carry an ad', () => {
   it.each(LEVELS.map((l, i) => [l.id, i] as const))('%s', (id, i) => {
     const first = finish(game(agreed(), deliveredUpTo(i)), i);
-    expect(!!first.adBreak, 'first delivery').toBe(!isTraining(LEVELS[i]!) && !(id in FILM_AFTER));
+    expect(!!first.adBreak, 'first delivery').toBe(mayCarryAd(LEVELS[i]!) && !(id in FILM_AFTER));
     expect(!!finish(game(agreed(), deliveredUpTo(i)), i, 'sunrise').adBreak, 'failed shift').toBe(false);
     const again = { ...deliveredUpTo(i, true), fieldCheckSeen: true };
     if (FILM_AFTER[id]) again.filmsSeen = ['opening', FILM_AFTER[id]!];
-    expect(!!finish(game(agreed(), again), i).adBreak, 'replay').toBe(!isTraining(LEVELS[i]!));
+    expect(!!finish(game(agreed(), again), i).adBreak, 'replay').toBe(mayCarryAd(LEVELS[i]!));
   });
 });
 
 describe('a report with an ad break', () => {
-  const at = LEVELS.findIndex((l) => !isTraining(l) && !(l.id in FILM_AFTER));
+  const at = LEVELS.findIndex((l) => mayCarryAd(l) && !(l.id in FILM_AFTER));
 
   it('shows the ad only after the report has been read, never under a skip tap', () => {
     const rig = agreed();
@@ -195,6 +199,8 @@ describe('the game behind an ad', () => {
     expect(shown.held()).toBe(false);
     shown.visible(true);
     expect(shown.said).toEqual(['sound']);
+    (shown.g as unknown as { gfx: { lost: boolean } }).gfx.lost = true;
+    expect(shown.held(), 'lost graphics still hold the game').toBe(true);
     const left = booted();
     left.visible(false);
     left.rig.source.fill();
@@ -204,7 +210,7 @@ describe('the game behind an ad', () => {
 
   it('a withdrawal in mid-season reloads on a menu, never between a report and the next memo', async () => {
     const rig = agreed();
-    const at = LEVELS.findIndex((l) => !isTraining(l) && !(l.id in FILM_AFTER));
+    const at = LEVELS.findIndex((l) => mayCarryAd(l) && !(l.id in FILM_AFTER));
     const h = game(rig, deliveredUpTo(at));
     const report = finish(h, at);
     for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
@@ -231,7 +237,7 @@ describe('the question', () => {
       const h = game(rig, deliveredUpTo(i));
       h.g.toMemo(i);
       expect(h.route.length, `${LEVELS[i]!.id} waits for the answer`).toBe(rig.asks.length ? 0 : 1);
-      const due = !isTraining(LEVELS[i]!) && LEVELS.slice(0, i).some((l) => !isTraining(l));
+      const due = mayCarryAd(LEVELS[i]!) && LEVELS.slice(0, i).some((l) => mayCarryAd(l));
       expect(rig.asks.length, LEVELS[i]!.id).toBe(due ? 1 : 0);
       await new Promise((r) => setTimeout(r));
       expect(h.route, LEVELS[i]!.id).toEqual(['memo']);

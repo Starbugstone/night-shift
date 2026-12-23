@@ -85,7 +85,7 @@ describe('graphics come back after a context loss', () => {
     const order = ['renderer.resetState()', 'repaintTextures()', 'contextChange!()', 'runRestorers()'].map((s) => host.indexOf(s));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(source('src/core/game.ts')).toMatch(/startLoop\([\s\S]*?\(\) => this\.gfx\.lost,\s*\);/);
+    expect(source('src/core/game.ts')).toMatch(/startLoop\([\s\S]*?\(\) => this\.gfx\.lost \|\| this\.ads\.holding,\s*\);/);
     // textures.ts registers each texture it creates for the repaint
     expect(source('src/core/gfx/textures.ts')).toMatch(/function create\([\s\S]*?live\.add\(p\);[\s\S]*?'contextrestored'/);
   });

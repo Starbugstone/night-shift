@@ -65,6 +65,7 @@ const ALLOWED: Readonly<Record<string, { why: string; lines: readonly string[] }
     why: 'trophy-room fixtures: a training shift\'s specimens come from its one target; the L8 fixture must be a shift',
     lines: ['if (!isTraining(lv)) {', "if (isTraining(l8)) throw new Error('expected deep level8');"],
   },
+  'ads-report.test.ts': { why: 'ads never follow a training shift, and the ad question waits until one real shift is delivered (user, 2026-12-23; REGRESSIONS E31)', lines: ['const mayCarryAd = (level: LevelDef): boolean => !isTraining(level);'] },
   // --- report and copy guards: a training shift has one target, Vrell's tutorial comments, no deadline and no era
   'levels-registries.test.ts': {
     why: 'a training report speaks Vrell\'s tutorial comments for one specimen, and a training shift has no work-order banner or Zib opener',
