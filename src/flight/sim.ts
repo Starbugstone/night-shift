@@ -190,7 +190,7 @@ export class LockOn {
   progress = 0;
   ring = -1;
 
-  constructor(private readonly hold = LOCK.time) {}
+  constructor(private readonly hold = LOCK.time, private readonly drain = LOCK.drain) {}
 
   /** Returns true on the frame lock-on completes. */
   update(dt: number, ringIndex: number): boolean {
@@ -205,7 +205,7 @@ export class LockOn {
         return true;
       }
     } else if (this.ring >= 0) {
-      this.progress -= dt * LOCK.drain;
+      this.progress -= dt * this.drain;
       if (this.progress <= 0) {
         this.progress = 0;
         this.ring = -1;

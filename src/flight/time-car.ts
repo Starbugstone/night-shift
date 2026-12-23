@@ -12,13 +12,26 @@ export const TIME_CAR = {
   strike: 20,
   launchSpeed: 70,
   topSpeed: 330,
-  radius: 80,
-  relativeSpeed: 40,
+  radius: 95,
+  /**
+   * How far the saucer's velocity may be from the car's, in px/s: `share` of the car's speed, between `min` and `max`
+   * (user, 2026-12-23: a flat 40 was "very hard"). It widens as the car floors it, because a thumb sees the
+   * acceleration late. `min` stays under `launchSpeed`, so a saucer parked in the car's path never matches it.
+   */
+  slack: { min: 68, max: 160, share: 0.7 },
   hold: 0.75,
+  /** A slip loses progress as fast as holding gains it (an entry ring drains twice as fast). */
+  drain: 1,
 } as const;
 
 const CLOCK_START = 22 * 3600 + 3 * 60 + 40;
 const CLOCK_EPSILON = 1e-9;
+
+/** The speed difference that still counts as matching a car at `speed` (px/s). */
+export function matchSlack(speed: number): number {
+  const { min, max, share } = TIME_CAR.slack;
+  return Math.min(max, Math.max(min, share * speed));
+}
 
 export function crestValleyClock(elapsed: number): number {
   return CLOCK_START + Math.floor(elapsed + CLOCK_EPSILON);
@@ -33,7 +46,7 @@ export class TimeCar {
   phase: TimeCarPhase = 'parked';
   matchPrompt = false;
   matching = false;
-  private readonly lock = new LockOn(TIME_CAR.hold);
+  private readonly lock = new LockOn(TIME_CAR.hold, TIME_CAR.drain);
 
   constructor(private readonly bay: Readonly<Vec2>) {
     this.position = { ...bay };
@@ -79,7 +92,7 @@ export class TimeCar {
     }
     const inside = saucer.stun <= 0
       && Math.hypot(saucer.x - this.position.x, saucer.y - this.position.y) <= TIME_CAR.radius * LOCK.insideFrac;
-    const matched = inside && Math.hypot(saucer.vx - this.speed, saucer.vy) <= TIME_CAR.relativeSpeed;
+    const matched = inside && Math.hypot(saucer.vx - this.speed, saucer.vy) <= matchSlack(this.speed);
     this.matching = matched;
     this.matchPrompt = inside && !matched;
     // The opening frame cannot credit time from before the ring opened.

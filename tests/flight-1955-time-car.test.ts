@@ -4,15 +4,16 @@ import type { AbductResult, GameContext, PointerState } from '../src/contracts';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { DeepFlightSim } from '../src/flight/deep-sim';
 import { type Saucer } from '../src/flight/sim';
-import { TIME_CAR, TimeCar } from '../src/flight/time-car';
+import { matchSlack, TIME_CAR, TimeCar } from '../src/flight/time-car';
 import { LEVEL9 } from '../src/levels/deep-1955';
 import { applyDeepRun, computeStars, isLevelUnlocked } from '../src/levels/progress';
 import { DeepRun } from '../src/levels/run';
 import { defaultSave, validateSave } from '../src/levels/save';
 import { deepReport } from '../src/ui/report';
 import { buildTownShelfState, townCatalog } from '../src/ui/trophy-data';
-import { playAbduction, PROFILES } from './difficulty/human';
+import { playAbduction, PROFILES, type HumanProfile } from './difficulty/human';
 import { evaluateCarFirst } from './difficulty/stars';
+import { chaseByEye, CLUMSY, NAIVE_CAR_MISSES, naiveCarCatches } from './difficulty/time-car';
 import { SIM_BUDGET } from './budget';
 
 const DT = 1 / 60;
@@ -51,20 +52,21 @@ describe('1955 time car', () => {
     expect(car.phase).toBe('missed');
   });
 
-  it('uses 64 px and relative speed in both axes, drains at 2× and yields to specimen rings and stun', () => {
+  it('uses 76 px and relative speed in both axes, drains as fast as it fills and yields to specimen rings and stun', () => {
     const car = new TimeCar(TIME_CAR.bay);
     car.advance(16);
     const s = match(car);
-    expect(car.update(0.15, { ...s, x: s.x + 64.01 }, -1)).toBe(false);
+    expect(car.update(0.15, { ...s, x: s.x + 76.01 }, -1)).toBe(false);
     expect(car.progress).toBe(0);
-    const diagonal = TIME_CAR.relativeSpeed * 0.75;
+    const slack = matchSlack(car.speed);
+    const diagonal = slack * 0.75;
     expect(car.update(0.15, { ...s, vx: s.vx + diagonal, vy: diagonal }, -1)).toBe(false);
     expect(car.matchPrompt).toBe(true);
     expect(car.progress).toBe(0);
-    car.update(0.4, { ...s, x: s.x + 64, vy: TIME_CAR.relativeSpeed }, -1);
+    car.update(0.4, { ...s, x: s.x + 76, vy: slack }, -1);
     expect(car.progress).toBeCloseTo(0.4 / TIME_CAR.hold);
     car.update(0.1, { ...s, stun: 0.1 }, -1);
-    expect(car.progress).toBeCloseTo(0.2 / TIME_CAR.hold);
+    expect(car.progress).toBeCloseTo(0.3 / TIME_CAR.hold);
     car.update(0.1, s, 0);
     expect(car.progress).toBe(0);
     expect(car.update(TIME_CAR.hold, s, -1)).toBe(true);
@@ -73,6 +75,35 @@ describe('1955 time car', () => {
     expect(car.phase).toBe('caught');
     expect(car.elapsed).toBe(20);
   });
+
+  it('never matches a saucer parked in its path, and loosens as it speeds up', () => {
+    expect(matchSlack(TIME_CAR.launchSpeed)).toBeLessThan(TIME_CAR.launchSpeed);
+    for (let v = TIME_CAR.launchSpeed; v < TIME_CAR.topSpeed; v++) {
+      expect(matchSlack(v), `${v} px/s: parked`).toBeLessThan(v);
+      expect(matchSlack(v + 1)).toBeGreaterThanOrEqual(matchSlack(v));
+    }
+  });
+
+  it('a thumb that only sees the car catches it: average nearly always, clumsy about half the time (F25)', () => {
+    const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
+    const besideTheRoad = { x: TIME_CAR.turnout.x, y: TIME_CAR.bay.y };
+    const share = (profile: HumanProfile, lag: number, gain: number): number => {
+      const runs = [TIME_CAR.turnout, besideTheRoad].flatMap((wait) => seeds.map((seed) => chaseByEye(LEVEL9, profile, seed, lag, gain, wait)));
+      return runs.filter(Boolean).length / runs.length;
+    };
+    // measured 2026-12-23: 100% and 55%; with the flat 40 px/s match and the 2× drain, 60% and 5%
+    expect(share(PROFILES.casual, 0.28, 2.4), 'average thumb').toBeGreaterThanOrEqual(0.9);
+    expect(share(CLUMSY, 0.35, 2), 'clumsy thumb').toBeGreaterThanOrEqual(0.4);
+  }, SIM_BUDGET);
+
+  it('diving at the parked car or parking in its path never catches it', () => {
+    const runs = naiveCarCatches(LEVEL9);
+    for (const mode of NAIVE_CAR_MISSES) {
+      const tries = runs.filter((run) => run.mode === mode);
+      expect(tries.length).toBeGreaterThan(0);
+      expect(tries.filter((run) => run.caught), mode).toEqual([]);
+    }
+  }, SIM_BUDGET);
 
   it('credits only open time and resolves the exact deadline ahead of the lock', () => {
     const car = new TimeCar(TIME_CAR.bay);

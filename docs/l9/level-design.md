@@ -131,14 +131,17 @@ keep active detector outlines visible over its reflections.
 | 20 s | 10:04:00 | The tower takes the strike and its hands stop in either outcome. A missed car reaches **(985, 755)** at **330 px/s**, its rear hook meets the cable at **(903, 755)**, and a white bloom obscures its disappearance. Zib's HUD clock keeps running. |
 
 Use the existing steering, the L8 moving-ring presentation and the town
-pickup's fill and drain pattern. A bigger ring with a **64 px centre
-tolerance** (80 px drawn radius) and **0.75 s of
+pickup's fill pattern. A bigger ring with a **76 px centre
+tolerance** and **0.75 s of
 lock progress** gives a thumb margin during acceleration. Check **relative
-velocity** in both axes, ≤**40 px/s** between car and saucer.
+velocity** in both axes: the difference may be **70% of the car's speed**, never
+under **68 px/s** or over **160 px/s** (`matchSlack`; loosened from a flat 40 px/s,
+user, 2026-12-23, `docs/REGRESSIONS.md` F25).
 Absolute saucer speed still uses the normal flight cap of 430 px/s. In a
 flat chase a stationary saucer misses the relative-speed threshold even at
 the car's slowest. A player can dip into the ring from ahead, then follow it
-with a small held drag. Use the existing 2× drain on a missed hover. The ring
+with a small held drag. A missed hover drains
+progress at the rate a match fills it. The ring
 is mint from activation, with segmented progress only while eligible.
 If the ship is in the ring but moving too differently, an unobtrusive
 `Match speed` prompt explains the missing fill. Stun and specimen-ring

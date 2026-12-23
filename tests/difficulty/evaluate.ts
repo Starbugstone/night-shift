@@ -14,7 +14,7 @@ import { OBSTACLE_NEAR_PX, PROFILES, playAbduction, playFlight, type AbductRun, 
 import { evaluateBirchDetours, evaluateShrubbery, evaluateCarFirst, evaluateTowelFirst, evaluateTripodFirst, evaluateStars, type CarReport, type StarReport, type StarRun, type TripodReport } from './stars';
 import { PARK_LIMIT_SEC } from './park';
 import { checkDispatchFinale, starKey } from './dispatch2199';
-import { naiveCarCatches } from './time-car';
+import { NAIVE_CAR_MISSES, naiveCarCatches } from './time-car';
 import { EXACT_FROM, RateLedger, bandText, narrowBands, tolerated, type RateCheck } from './rates';
 import { HONEST_HAND, evaluateHonestPace, honestPaceViolations, type HonestPaceReport } from './honest-pace';
 
@@ -457,11 +457,12 @@ export function evaluateLevel(level: LevelDef, seeds = 6, profiles: HumanProfile
     }
     report.carFirst = profiles.map(profile => evaluateCarFirst(level, profile, seeds, play));
     report.carBeelines = naiveCarCatches(level);
-    if (report.carBeelines.some(attempt => attempt.caught)) report.violations.push('A naive time-car approach catches the car');
+    if (report.carBeelines.some(attempt => attempt.caught && (NAIVE_CAR_MISSES as readonly string[]).includes(attempt.mode))) report.violations.push('A naive time-car approach catches the car');
     for (const row of report.carFirst) {
-      const floor = row.profile === 'skilled' ? 0.9 : row.profile === 'casual' ? 0.6 : 0;
-      const ceiling = row.profile === 'casual' ? 0.85 : 1;
-      ledger.rate(`Time car catches (${row.profile})`, row.catches, row.attempts, { min: floor, max: ceiling });
+      // no casual ceiling (was 60–85%): this hand knows the acceleration, and real thumbs found the car "very hard"
+      // (user, 2026-12-23); tests/flight-1955-time-car.test.ts holds the hands that only see it
+      const floor = row.profile === 'skilled' ? 0.9 : row.profile === 'casual' ? 0.85 : 0;
+      ledger.rate(`Time car catches (${row.profile})`, row.catches, row.attempts, { min: floor, max: 1 });
       if (seeds >= 20 && row.allFour === 0) report.violations.push(`Time car (${row.profile}): no four-star shift`);
     }
   }
