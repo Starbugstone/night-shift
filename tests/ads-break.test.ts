@@ -109,6 +109,8 @@ describe('an ad break', () => {
     broken.source.fill();
     broken.at(0);
     expect(broken.ads.holding).toBe(false);
+    broken.source.asked[0]!.rendered();
+    expect(broken.ads.holding).toBe(false);
     const stuck = ready();
     stuck.at(1);
     stuck.source.fill();
@@ -174,19 +176,20 @@ describe('the Playgama SDK adapter', () => {
   }
 
   function page() {
-    const scripts: { src: string; onload?: () => void; onerror?: () => void }[] = [];
+    const scripts: { src: string; onerror?: () => void }[] = [];
     const window: Record<string, any> = {};
     vi.stubGlobal('window', window);
     vi.stubGlobal('document', { createElement: () => ({}), head: { append: (s: (typeof scripts)[0]) => scripts.push(s) } });
     const got: string[] = [];
     const asks = { wanted: true };
-    const on: AdEvents = { wanted: () => asks.wanted, ready: () => got.push('ready'), rendered: () => got.push('rendered'), closed: () => got.push('closed'), none: () => got.push('none') };
-    return { scripts, window, got, asks, on, source: new PlaygamaSource('sdk.js') };
+    const shows: (() => void)[] = [];
+    const on: AdEvents = { wanted: () => asks.wanted, ready: (show) => (got.push('ready'), shows.push(show)), rendered: () => got.push('rendered'), closed: () => got.push('closed'), none: () => got.push('none') };
+    return { scripts, window, got, asks, shows, on, source: new PlaygamaSource('sdk.js') };
   }
   const settle = () => new Promise((r) => setTimeout(r));
 
   it('loads one script on the first request only, then follows ready, rendered, closed', async () => {
-    const { scripts, window, got, on, source } = page();
+    const { scripts, window, got, shows, on, source } = page();
     expect(source.loaded).toBe(false);
     expect(scripts).toHaveLength(0);
     const banner = new Banner();
@@ -196,6 +199,9 @@ describe('the Playgama SDK adapter', () => {
     window.pgAdsCallbacks.forEach((fn: () => void) => fn());
     await settle();
     for (const s of ['ready', 'rendered', 'closed']) banner.to(s);
+    expect(banner.show).not.toHaveBeenCalled();
+    shows[0]!();
+    expect(banner.show).toHaveBeenCalledOnce();
     expect(got).toEqual(['ready', 'rendered', 'closed']);
     source.request(on);
     await settle();
@@ -243,11 +249,10 @@ describe('the Playgama SDK adapter', () => {
     }
   });
 
-  it.each(['blocked', 'emptied by a blocker', 'init fails', 'request rejected'])('%s: no ad, and a dead SDK is not fetched again', async (how) => {
+  it.each(['blocked', 'init fails', 'request rejected'])('%s: no ad, and a dead SDK is not fetched again', async (how) => {
     const { scripts, window, got, on, source } = page();
     source.request(on);
     if (how === 'blocked') scripts[0]!.onerror!();
-    else if (how === 'emptied by a blocker') scripts[0]!.onload!();
     else {
       const no = async () => { throw new Error('no'); };
       window.pgAds = { init: how === 'init fails' ? no : async () => {}, requestOutOfPageAd: no };

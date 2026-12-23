@@ -87,19 +87,15 @@ export class PlaygamaSource implements AdSource {
 
 function load(url: string): Promise<PgAds> {
   return new Promise((resolve, reject) => {
-    const start = (): void => {
+    // a blocker's empty script never runs this: the ad break then runs out of time by itself
+    (window.pgAdsCallbacks ??= []).push(() => {
       if (window.pgAds) resolve(window.pgAds);
       else reject(new Error('Playgama SDK missing'));
-    };
-    (window.pgAdsCallbacks ??= []).push(start);
+    });
     const script = document.createElement('script');
     script.async = true;
     script.src = url;
     script.onerror = () => reject(new Error('Playgama SDK blocked'));
-    // a blocker can answer with an empty script, which never runs the callback
-    script.onload = () => {
-      if (!window.pgAds) reject(new Error('Playgama SDK missing'));
-    };
     document.head.append(script);
   });
 }

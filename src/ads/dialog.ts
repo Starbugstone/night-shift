@@ -73,6 +73,8 @@ export function askAboutAds(current: AdChoice | null): Promise<AdChoice | null> 
     }
     dialog.addEventListener('close', () => {
       dialog.remove();
+      // closing gives the focus back to the keyboard entry, which would stay over the game and take its keys
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       resolve(answer);
     });
     document.body.append(dialog);
@@ -93,5 +95,9 @@ export function addKeyboardEntry(open: () => void): void {
   label();
   b.addEventListener('focus', label);
   b.addEventListener('click', open);
+  // the canvas takes no focus, so a press on it must put the button away itself
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target !== b) b.blur();
+  }, true);
   document.body.prepend(b);
 }

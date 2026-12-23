@@ -7,7 +7,7 @@ host.** Nothing is asked, loaded or sent until a host is listed in `AD_HOSTS` (`
 
 | | |
 | --- | --- |
-| When | On a delivered shift's report, once Vrell's comment has had its reading time. "A short ad may follow" shows for at least 2.4 s first. |
+| When | On a delivered shift's report, once Vrell's comment has had its reading time. "An ad may follow" shows first, for its own reading time. |
 | Never | Before a game, in flight, in a room, in the training or Field Check, after a failed shift, on a report that leads to a film, on returning to the tab. |
 | How often | At most every second eligible report, and at least 8 minutes apart, reloads included. |
 | Retry and Next | Always live. Pressing one drops the ad, even if it is loaded. An SDK load still under way stops before it asks for an ad. |

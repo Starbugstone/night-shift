@@ -3839,14 +3839,14 @@ export const fr: Strings = {
     title: 'De la publicité dans le jeu ?',
     body: [
       "La publicité aide à financer ce jeu gratuit. Si vous acceptez, une publicité plein écran pourra parfois suivre un rapport de service.",
-      "Playgama et ses partenaires enregistreraient et liraient des données sur votre appareil pour afficher des publicités non personnalisées, les mesurer, éviter la fraude et améliorer leur service.",
+      "Avec votre accord, Playgama et ses partenaires enregistrent et lisent des données sur votre appareil pour afficher des publicités non personnalisées, les mesurer, éviter la fraude et améliorer leurs services.",
       "Si vous refusez, aucune publicité, et le jeu reste le même. Votre réponse est conservée 6 mois. Vous pouvez la changer à tout moment dans les Réglages.",
     ],
     more: 'Qui reçoit quoi : confidentialité et publicité',
-    nowGranted: 'Votre réponse actuelle : acceptée.',
-    nowDenied: 'Votre réponse actuelle : refusée.',
+    nowGranted: 'Votre choix actuel : publicité acceptée.',
+    nowDenied: 'Votre choix actuel : publicité refusée.',
     refuse: 'Refuser',
     accept: 'Accepter',
-    notice: 'Une courte publicité peut suivre',
+    notice: 'Une publicité peut suivre',
   },
 };

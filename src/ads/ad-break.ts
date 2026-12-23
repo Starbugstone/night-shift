@@ -50,7 +50,11 @@ export class AdBreak {
       if (left <= ASK_SECONDS) this.request();
       return;
     }
-    if (left <= 0 && this.show && this.quiet >= QUIET_SECONDS) this.open(this.show);
+    if (left <= 0 && this.show && this.quiet >= QUIET_SECONDS) {
+      const { show } = this;
+      this.cancel();
+      show();
+    }
   }
 
   /** The player left the report, or the tab went to the background. */
@@ -74,7 +78,12 @@ export class AdBreak {
         if (this.phase !== 'asked') return;
         this.show = () => {
           opened = true;
-          show();
+          this.host.showing(true);
+          try {
+            show();
+          } catch {
+            done();
+          }
         };
       },
       // the SDK cannot take back a `show`: an ad that draws after the player has moved on pauses the game there too
@@ -84,15 +93,5 @@ export class AdBreak {
       closed: done,
       none: done,
     });
-  }
-
-  private open(show: () => void): void {
-    this.cancel();
-    this.host.showing(true);
-    try {
-      show();
-    } catch {
-      this.host.showing(false);
-    }
   }
 }
