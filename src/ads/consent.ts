@@ -45,7 +45,12 @@ export class ConsentStore {
       this.storage.setItem(this.key, JSON.stringify({ ...answer, notice: NOTICE_VERSION }));
       this.unstored = null;
     } catch {
-      /* full or blocked: kept for this visit */
+      // full: kept for this visit, and an older yes must not come back after a refusal
+      try {
+        this.storage.removeItem(this.key);
+      } catch {
+        /* blocked: nothing can be read back either */
+      }
     }
   }
 

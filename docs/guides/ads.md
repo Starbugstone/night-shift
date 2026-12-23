@@ -9,8 +9,9 @@ host.** Nothing is asked, loaded or sent until a host is listed in `AD_HOSTS` (`
 | --- | --- |
 | When | On a delivered shift's report, once Vrell's comment has had its reading time. "A short ad may follow" shows for at least 2.4 s first. |
 | Never | Before a game, in flight, in a room, in the training or Field Check, after a failed shift, on a report that leads to a film, on returning to the tab. |
-| How often | At most every second eligible report, and at least 8 minutes apart. |
-| Retry and Next | Always live. Pressing one drops the ad, even if it is loaded. |
+| How often | At most every second eligible report, and at least 8 minutes apart, reloads included. |
+| Retry and Next | Always live. Pressing one drops the ad, even if it is loaded. An SDK load still under way stops before it asks for an ad. |
+| A late ad | Once told to show, an ad can't be called back. If it draws after the player has moved on, the shift under it is paused. |
 | Touching the screen | The ad waits for one quiet second, and is dropped if it is 3 s late. |
 | Refusing | The same game with no ads. |
 
@@ -19,8 +20,12 @@ it under a tap that skips the animation.
 
 The question is asked once, before a memo, after the first real shift is delivered. The answer lasts six months. It has
 its own storage key, so erasing progress keeps it. **Options › Ads** changes it, and the first Tab stop on the page
-opens the same question for keyboard users. Refusing after an ad has loaded also clears what the SDK stored and reloads
-the page at the next safe point between shifts.
+opens the same question for keyboard users.
+
+Refusing stops ads at once. It also clears the site's local and session storage and this host's cookies, except the
+game's own keys. The SDK already in the page goes with a reload, on the next menu and only if all progress is on disk.
+IndexedDB, cookies on another path and cookies that belong to the parent domain are not cleared: check in step 6 whether
+the SDK uses them.
 
 ## Code
 
@@ -52,6 +57,7 @@ Do every step for preprod first. Production also needs Matthew's word.
    - Is our own question enough on the Starter tier, or do they need a certified consent platform (IAB TCF)? If our own
      is enough, how do we pass the answer to the SDK? Terms 5.4 require passing it, and the SDK documents no call for it.
    - Which partners receive data, and for how long? The notice must link an up-to-date list.
+   - Can an ad told to show be cancelled while it is still loading? The SDK documents no call for it.
    - Are automatic web interstitials off for our client ID? They can be enabled on Playgama's side without a deploy.
    - Is the game's PG-13 humour acceptable? Their policy asks for content safe for general audiences.
 2. **Complete `public/privacy.html`** with those answers and the publisher's legal identity. Have it checked. If what
@@ -62,7 +68,7 @@ Do every step for preprod first. Production also needs Matthew's word.
 5. **Add the host** to `AD_HOSTS`, with the assertion in `tests/ads-consent.test.ts`. List a host that serves only this
    game: a withdrawal clears every storage key there except the game's own.
 6. **Check on that host:** refuse and see no request to `playgama.com`; accept, deliver two shifts and see at most one
-   ad; close it and press Next.
+   ad; close it and press Next; refuse again and see what is left in the browser's storage.
 
 To turn a host off, remove it from the list and deploy.
 

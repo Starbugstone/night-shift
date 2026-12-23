@@ -1,8 +1,10 @@
 // REGRESSIONS E31: nothing reaches Playgama unless this host offers ads and the player said yes.
 import { describe, expect, it } from 'vitest';
+import { LAST_AD_KEY } from '../src/ads/ads';
 import { AD_HOSTS, PLAYGAMA_CLID, PLAYGAMA_SDK, PREVIEW_SDK, adMode } from '../src/ads/config';
 import { CHOICE_LASTS_MS, ConsentStore, choiceKey } from '../src/ads/consent';
 import { GAME_PREFIX, forgetTrackers } from '../src/ads/forget';
+import { SaveSession } from '../src/core/save-session';
 import { PREPROD_SAVE_KEY } from '../src/core/storage';
 import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY } from '../src/levels/save';
 import { adsRig, memory } from './ads-fixtures';
@@ -131,24 +133,46 @@ describe('asking and withdrawing', () => {
     rig.ads.forReport();
     const adBreak = rig.ads.forReport()!;
     adBreak.update(0.1, 0, 2.4, false);
+    rig.source.fill();
     expect(rig.source.asked).toHaveLength(1);
     rig.answer = 'denied';
     await rig.ads.review();
-    expect(rig.forgets).toBe(0);
-    rig.source.fill();
+    expect(rig.forgets, 'its storage goes at once').toBe(1);
+    expect(rig.reloads, 'the page only on a menu').toBe(0);
     adBreak.update(5, 0, 2.4, false);
     expect(rig.source.shows).toBe(0);
     rig.ads.settle();
-    rig.ads.settle();
-    expect(rig.forgets).toBe(1);
+    expect(rig.forgets).toBe(2);
+    expect(rig.reloads).toBe(1);
   });
 
-  it('a refusal before any ad has nothing to remove', async () => {
+  it('a refusal also removes what an earlier visit stored, without a reload', async () => {
     const rig = adsRig();
     rig.answer = 'denied';
     await rig.ads.review();
     rig.ads.settle();
-    expect(rig.forgets).toBe(0);
+    expect(rig.forgets).toBe(1);
+    expect(rig.reloads).toBe(0);
+  });
+
+  it('a refusal that cannot be stored still ends the earlier yes, for the next visit too', () => {
+    const store = memory();
+    new ConsentStore(store, 'k').choose('granted');
+    const full = { ...store, setItem() { throw new Error('quota'); } };
+    new ConsentStore(full, 'k').choose('denied');
+    expect(new ConsentStore(store, 'k').choice).toBeNull();
+  });
+
+  it('a reload is safe only when the whole save is on disk', () => {
+    const store = memory();
+    const session = new SaveSession(store);
+    session.writeProgress({ ...session.save, glorbs: 5 });
+    expect(session.stored).toBe(true);
+    expect(new SaveSession(null).stored).toBe(false);
+    const full = new SaveSession({ ...store, setItem() { throw new Error('quota'); } });
+    expect(full.stored).toBe(true);
+    full.writeProgress({ ...full.save, glorbs: 6 });
+    expect(full.stored).toBe(false);
   });
 
   it('removes what the SDK stored and leaves every game key alone', () => {
@@ -156,7 +180,7 @@ describe('asking and withdrawing', () => {
       const m = new Map(keys.map((k) => [k, 'x']));
       return { m, get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, removeItem: (k: string) => void m.delete(k) };
     };
-    const kept = [SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY, choiceKey('live')];
+    const kept = [SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY, choiceKey('live'), LAST_AD_KEY];
     const local = area(['pg_a', ...kept, 'pg_b']);
     const session = area(['pg_s']);
     const written: string[] = [];

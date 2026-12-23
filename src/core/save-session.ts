@@ -24,6 +24,11 @@ export class SaveSession {
     return this.current;
   }
 
+  /** Everything played so far is on disk: a reload would lose nothing. */
+  get stored(): boolean {
+    return this.storage !== null && JSON.stringify(loadSaveWithStatus(this.storage).save) === JSON.stringify(this.current);
+  }
+
   /** What the title reports: the loader's status, or 'ok' once progress was saved or the notice dismissed. */
   get status(): SaveStatus {
     return this.dismissed ? 'ok' : this.loaded;

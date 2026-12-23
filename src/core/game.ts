@@ -28,7 +28,7 @@ import type { TrophyRoomTab } from '../ui/trophy-data';
 import { UpgradesScene } from '../ui/upgrades';
 import { BayScene } from '../ui/bay';
 import { OptionsScene } from '../ui/options';
-import { createAds, type Ads } from '../ads';
+import { addKeyboardEntry, createAds, type Ads } from '../ads';
 import { PauseScene, type PauseActions, type PausedAt } from '../ui/pause';
 import { ECONOMIES, ECONOMY, activeAids, setHelper, settleEconomy, type Economy } from '../levels/economy';
 import { lookOf } from '../levels/cosmetics';
@@ -185,12 +185,8 @@ export class Game implements Shell {
     const cover = new Container();
     gfx.root.addChild(layer, cover);
     this.scenes = new SceneManager(this.input.state, () => this.ctx.reducedMotion, layer, cover, gfx.renderer.prepare ? viewUploader(gfx.renderer.prepare) : null);
-    this.ads = createAds(TEST_FIXTURES, (held) => {
-      if (held) {
-        this.input.forceRelease();
-        this.audio.suspend();
-      } else if (!document.hidden) this.audio.resume();
-    });
+    this.ads = createAds(TEST_FIXTURES, (held) => this.adHold(held), () => this.saves.stored);
+    if (this.ads.offered) addKeyboardEntry(() => this.openAdChoice());
     this.input.onAnyDown(() => {
       this.ads.gamePressed();
       this.audio.unlock();
@@ -241,6 +237,15 @@ export class Game implements Shell {
 
   get adsOffered(): boolean {
     return this.ads.offered;
+  }
+
+  /** An ad or the ad question is on top of the game, or has gone. A shift under it comes back paused, never live. */
+  private adHold(held: boolean): void {
+    if (held) {
+      this.input.forceRelease();
+      this.audio.suspend();
+      this.pauseIfPlaying();
+    } else if (!document.hidden) this.audio.resume();
   }
 
   openAdChoice(): void {
@@ -431,7 +436,6 @@ export class Game implements Shell {
     if (before && !hunt && !filmSeen(this.save, before) && !this.save.levels[id].delivered) {
       return this.playFilm(before, () => this.toMemo(i));
     }
-    this.ads.settle();
     if (this.askAboutAdsBefore(i)) return void this.ads.askFirst().then(() => this.toMemo(i, hunt));
     const finale = id === 'level12';
     // a drill or a replay opened from the memo comes back to it with its trophy hunt (council R9, Sol P2; REGRESSIONS C29)

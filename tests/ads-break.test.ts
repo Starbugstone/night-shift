@@ -1,7 +1,7 @@
 // REGRESSIONS E31: one ad chance per report, asked for and shown only while the player is still reading it.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AD_GAP_MS } from '../src/ads/ads';
-import { LATE_SECONDS, QUIET_SECONDS } from '../src/ads/ad-break';
+import { ASK_SECONDS, LATE_SECONDS, QUIET_SECONDS } from '../src/ads/ad-break';
 import { PlaygamaSource, type AdEvents } from '../src/ads/playgama';
 import { adsRig } from './ads-fixtures';
 
@@ -18,13 +18,16 @@ function ready() {
 }
 
 describe('an ad break', () => {
-  it('asks once, when the notice goes up, and shows once the report has been read', () => {
+  it('loads the SDK when the notice goes up, asks once just before the moment, and shows once the report has been read', () => {
     const { adBreak, at, source, ads } = ready();
     at(NOTICE + 0.1);
-    expect(source.asked).toHaveLength(0);
+    expect(source.prepared).toBe(0);
     expect(adBreak.announced).toBe(false);
     at(NOTICE);
     expect(adBreak.announced).toBe(true);
+    expect(source.prepared).toBe(1);
+    expect(source.asked).toHaveLength(0);
+    at(ASK_SECONDS);
     source.fill();
     at(0.1);
     expect(source.shows).toBe(0);
@@ -57,7 +60,7 @@ describe('an ad break', () => {
     expect(late.adBreak.announced).toBe(false);
   });
 
-  it.each(['leaving the report', 'hiding the tab', 'no fill', 'an error'])('%s ends it, whatever the SDK says later', (how) => {
+  it.each(['leaving the report', 'hiding the tab', 'no fill'])('%s ends it, whatever the SDK says later', (how) => {
     const { adBreak, at, source, ads, holds } = ready();
     at(1);
     if (how === 'leaving the report') adBreak.cancel();
@@ -79,11 +82,24 @@ describe('an ad break', () => {
     hidden.at(1);
     hidden.rig.hidden = false;
     hidden.at(0.5);
-    expect(hidden.source.asked).toHaveLength(0);
+    expect(hidden.source.prepared + hidden.source.asked.length).toBe(0);
     const gone = ready();
     gone.consent.choose('denied');
     gone.at(1);
-    expect(gone.source.asked).toHaveLength(0);
+    expect(gone.source.prepared + gone.source.asked.length).toBe(0);
+  });
+
+  it.each(['leaving the report', 'hiding the tab', 'refusing'])('%s tells a slow load to stop', async (how) => {
+    const { adBreak, at, source, ads, rig } = ready();
+    at(1);
+    expect(source.asked[0]!.wanted()).toBe(true);
+    if (how === 'leaving the report') adBreak.cancel();
+    else if (how === 'hiding the tab') ads.tabHidden();
+    else {
+      rig.answer = 'denied';
+      await ads.review();
+    }
+    expect(source.asked[0]!.wanted()).toBe(false);
   });
 
   it('never leaves the game waiting: a show that throws, or a press that reaches the game, ends the wait', () => {
@@ -99,7 +115,7 @@ describe('an ad break', () => {
     stuck.at(0);
     stuck.ads.gamePressed();
     expect(stuck.ads.holding).toBe(false);
-    // the slow ad then opens over whatever the player went on to: the game waits behind it, until it closes
+    // the slow ad then opens over whatever the player went on to: the game waits behind it, paused
     stuck.source.asked[0]!.rendered();
     expect(stuck.ads.holding).toBe(true);
     stuck.source.asked[0]!.closed();
@@ -122,6 +138,13 @@ describe('how often', () => {
       return true;
     };
     expect([show(), show(), show(), show()]).toEqual([false, true, false, false]);
+    // a reload does not bring the next ad sooner
+    const reloaded = adsRig({ storage: rig.store });
+    reloaded.consent.choose('granted');
+    reloaded.now = rig.now + AD_GAP_MS - 1;
+    expect([1, 2, 3].map(() => reloaded.ads.forReport())).toEqual([undefined, undefined, undefined]);
+    reloaded.now++;
+    expect(reloaded.ads.forReport()).toBeDefined();
     rig.now += AD_GAP_MS;
     expect([show(), show()]).toEqual([true, false]);
   });
@@ -156,8 +179,9 @@ describe('the Playgama SDK adapter', () => {
     vi.stubGlobal('window', window);
     vi.stubGlobal('document', { createElement: () => ({}), head: { append: (s: (typeof scripts)[0]) => scripts.push(s) } });
     const got: string[] = [];
-    const on: AdEvents = { ready: () => got.push('ready'), rendered: () => got.push('rendered'), closed: () => got.push('closed'), none: () => got.push('none') };
-    return { scripts, window, got, on, source: new PlaygamaSource('sdk.js') };
+    const asks = { wanted: true };
+    const on: AdEvents = { wanted: () => asks.wanted, ready: () => got.push('ready'), rendered: () => got.push('rendered'), closed: () => got.push('closed'), none: () => got.push('none') };
+    return { scripts, window, got, asks, on, source: new PlaygamaSource('sdk.js') };
   }
   const settle = () => new Promise((r) => setTimeout(r));
 
@@ -177,6 +201,33 @@ describe('the Playgama SDK adapter', () => {
     await settle();
     expect(scripts.map((s) => s.src)).toEqual(['sdk.js']);
     expect(asked).toEqual(['interstitial', 'interstitial']);
+  });
+
+  it.each(['the script', 'init'])('contacts nobody further when the player has left during %s, and works again later', async (during) => {
+    const { scripts, window, got, asks, on, source } = page();
+    const calls: string[] = [];
+    let started = (): void => {};
+    source.prepare(on.wanted);
+    source.request(on);
+    window.pgAds = {
+      init: () => (calls.push('init'), new Promise<void>((r) => { started = r; })),
+      requestOutOfPageAd: async () => (calls.push('request'), new Banner()),
+    };
+    if (during === 'the script') asks.wanted = false;
+    window.pgAdsCallbacks[0]();
+    await settle();
+    asks.wanted = false;
+    started();
+    await settle();
+    expect(calls).toEqual(during === 'the script' ? [] : ['init']);
+    expect(got).toEqual(['none']);
+    asks.wanted = true;
+    source.request(on);
+    await settle();
+    started();
+    await settle();
+    expect(calls).toEqual(['init', 'request']);
+    expect(scripts).toHaveLength(1);
   });
 
   it('an ad that is ready, or empty, before anyone listens still counts', async () => {

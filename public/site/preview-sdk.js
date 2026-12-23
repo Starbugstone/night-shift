@@ -1,5 +1,6 @@
 // Stands in for Playgama's SDK when preprod is opened with ?ads=preview (src/ads/config.ts). It has the same shape as
-// v0.3, draws a test card and contacts nobody. Add &ad=empty, &ad=error, &ad=slow or &ad=stuck to see those cases.
+// v0.3, draws a test card and contacts nobody. Add &ad=empty, &ad=error, &ad=slow (ready too late) or &ad=stuck (closes
+// without saying so) to see those cases.
 (() => {
   const outcome = new URLSearchParams(location.search).get('ad') ?? 'fill';
   const wait = outcome === 'slow' ? 20000 : 400;
@@ -28,7 +29,7 @@
       close.style.cssText = 'position:absolute;top:16px;right:16px;min-width:96px;min-height:48px;font:inherit;font-size:18px';
       close.addEventListener('click', () => {
         card.remove();
-        this.to('closed');
+        if (outcome !== 'stuck') this.to('closed');
       });
       card.append(close);
       document.body.append(card);
@@ -42,7 +43,7 @@
     async requestOutOfPageAd() {
       if (outcome === 'error') throw new Error('Test ad request refused');
       const ad = new TestAd();
-      if (outcome !== 'stuck') setTimeout(() => ad.to(outcome === 'empty' ? 'empty' : 'ready'), wait);
+      setTimeout(() => ad.to(outcome === 'empty' ? 'empty' : 'ready'), wait);
       return ad;
     },
   };

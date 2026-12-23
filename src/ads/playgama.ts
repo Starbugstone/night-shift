@@ -20,6 +20,8 @@ declare global {
 }
 
 export interface AdEvents {
+  /** The report still wants an ad. Asked again before every step that contacts Playgama: a slow load can outlive it. */
+  wanted(): boolean;
   /** An ad is loaded; `show` puts it on screen and may throw. */
   ready(show: () => void): void;
   /** The ad is on screen. */
@@ -32,25 +34,41 @@ export interface AdEvents {
 export interface AdSource {
   /** The SDK script has been added to this page, so only a reload removes it. */
   readonly loaded: boolean;
+  /** Loads the SDK ahead of the request, so the ad itself can be asked for close to its moment. */
+  prepare(wanted: () => boolean): void;
   request(on: AdEvents): void;
 }
 
 export class PlaygamaSource implements AdSource {
-  private sdk: Promise<PgAds> | null = null;
+  /** One load and one start per page: a blocked or broken SDK stays that way and is never fetched again. */
+  private script: Promise<PgAds> | null = null;
+  private started: Promise<void> | null = null;
 
   constructor(private readonly url: string) {}
 
   get loaded(): boolean {
-    return this.sdk !== null;
+    return this.script !== null;
+  }
+
+  prepare(wanted: () => boolean): void {
+    void this.sdk(wanted).catch(() => {}); // the request that follows reports it
   }
 
   request(on: AdEvents): void {
     void this.ask(on).catch(() => on.none());
   }
 
+  private async sdk(wanted: () => boolean): Promise<PgAds | null> {
+    if (!wanted()) return null;
+    const sdk = await (this.script ??= load(this.url));
+    if (!wanted()) return null;
+    await (this.started ??= sdk.init({ gameId: 'night-shift' }));
+    return wanted() ? sdk : null;
+  }
+
   private async ask(on: AdEvents): Promise<void> {
-    // one load per page: a blocked or broken SDK stays that way and is never fetched again
-    const sdk = await (this.sdk ??= load(this.url));
+    const sdk = await this.sdk(on.wanted);
+    if (!sdk) return on.none();
     const ad = await sdk.requestOutOfPageAd('interstitial');
     let told = false;
     const ready = (): void => {
@@ -70,9 +88,8 @@ export class PlaygamaSource implements AdSource {
 function load(url: string): Promise<PgAds> {
   return new Promise((resolve, reject) => {
     const start = (): void => {
-      const sdk = window.pgAds;
-      if (!sdk) return reject(new Error('Playgama SDK missing'));
-      sdk.init({ gameId: 'night-shift' }).then(() => resolve(sdk), reject);
+      if (window.pgAds) resolve(window.pgAds);
+      else reject(new Error('Playgama SDK missing'));
     };
     (window.pgAdsCallbacks ??= []).push(start);
     const script = document.createElement('script');

@@ -15,8 +15,12 @@ export function forgetTrackers(page: Pick<Window, 'localStorage' | 'sessionStora
     }
   }
   // without a Domain attribute this reaches only this host's own cookies, never those of starbugstone.com
-  for (const pair of page.document.cookie.split(';')) {
-    const name = pair.split('=')[0]!.trim();
-    if (name) page.document.cookie = `${name}=; Max-Age=0; Path=/`;
+  try {
+    for (const pair of page.document.cookie.split(';')) {
+      const name = pair.split('=')[0]!.trim();
+      if (name) page.document.cookie = `${name}=; Max-Age=0; Path=/`;
+    }
+  } catch {
+    /* blocked cookies */
   }
 }

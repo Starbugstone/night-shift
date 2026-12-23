@@ -3,6 +3,8 @@
 // timer. Why this moment: docs/guides/ads.md.
 import type { AdSource } from './playgama';
 
+/** The ad is asked for this long before its moment: Playgama flags one left ready for more than two seconds. */
+export const ASK_SECONDS = 1.5;
 /** An ad that is not ready this long after its moment is dropped. */
 export const LATE_SECONDS = 3;
 /** No ad opens under a finger that has just tapped, or is about to again. */
@@ -16,7 +18,7 @@ export interface AdBreakHost {
 }
 
 export class AdBreak {
-  private phase: 'waiting' | 'asked' | 'over' = 'waiting';
+  private phase: 'waiting' | 'announced' | 'asked' | 'over' = 'waiting';
   private show: (() => void) | null = null;
   private quiet = QUIET_SECONDS;
 
@@ -24,22 +26,30 @@ export class AdBreak {
 
   /** The report says that an ad may follow. */
   get announced(): boolean {
-    return this.phase === 'asked';
+    return this.phase === 'announced' || this.phase === 'asked';
   }
+
+  /** Still worth contacting Playgama for: the report is live, the answer is yes and the tab is visible. */
+  private readonly wanted = (): boolean => this.announced && this.host.allowed();
 
   /**
    * @param left Seconds until the report has been read; negative after that.
-   * @param notice Seconds the notice needs to be read: the ad is requested this long before its moment.
+   * @param notice Seconds the notice needs to be read: it goes up, and the SDK loads, this long before the ad's moment.
    * @param touched A finger is down, or was pressed this frame.
    */
   update(dt: number, left: number, notice: number, touched: boolean): void {
     if (this.phase === 'over') return;
     this.quiet = touched ? 0 : this.quiet + dt;
     if (this.phase === 'waiting') {
-      if (left <= notice) this.request();
+      if (left > notice) return;
+      this.phase = 'announced';
+      if (this.wanted()) this.source.prepare(this.wanted);
+    }
+    if (left < -LATE_SECONDS || !this.wanted()) return this.cancel();
+    if (this.phase === 'announced') {
+      if (left <= ASK_SECONDS) this.request();
       return;
     }
-    if (left < -LATE_SECONDS || !this.host.allowed()) return this.cancel();
     if (left <= 0 && this.show && this.quiet >= QUIET_SECONDS) this.open(this.show);
   }
 
@@ -50,7 +60,6 @@ export class AdBreak {
   }
 
   private request(): void {
-    if (!this.host.allowed()) return this.cancel();
     this.phase = 'asked';
     let opened = false;
     let gone = false;
@@ -60,6 +69,7 @@ export class AdBreak {
       gone = true;
     };
     this.source.request({
+      wanted: this.wanted,
       ready: (show) => {
         if (this.phase !== 'asked') return;
         this.show = () => {
@@ -67,7 +77,7 @@ export class AdBreak {
           show();
         };
       },
-      // a slow ad can appear after the player has already moved on: the game must wait for it there too
+      // the SDK cannot take back a `show`: an ad that draws after the player has moved on pauses the game there too
       rendered: () => {
         if (opened && !gone) this.host.showing(true);
       },

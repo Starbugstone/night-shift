@@ -11,11 +11,16 @@ export function memory(): KeyValueStore & { data: Map<string, string> } {
 /** Playgama's side, played by the test: it records each request and answers when told to. */
 export class FakeSource implements AdSource {
   readonly asked: AdEvents[] = [];
+  prepared = 0;
   shows = 0;
   onShow: () => void = () => {};
 
   get loaded(): boolean {
-    return this.asked.length > 0;
+    return this.prepared > 0;
+  }
+
+  prepare(): void {
+    this.prepared++;
   }
 
   request(on: AdEvents): void {
@@ -42,17 +47,19 @@ export interface AdsRig {
   now: number;
   hidden: boolean;
   forgets: number;
+  reloads: number;
 }
 
 export function adsRig(over: Partial<AdsDeps> = {}): AdsRig {
   const store = memory();
   const source = new FakeSource();
-  const rig = { source, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, forgets: 0 } as unknown as AdsRig;
+  const rig = { source, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, forgets: 0, reloads: 0 } as unknown as AdsRig;
   rig.consent = new ConsentStore(store, choiceKey('live'), () => rig.now);
   rig.ads = new Ads({
     mode: 'live',
     consent: rig.consent,
     source,
+    storage: store,
     ask: async (current) => {
       rig.asks.push(current);
       return rig.answer;
@@ -60,6 +67,7 @@ export function adsRig(over: Partial<AdsDeps> = {}): AdsRig {
     onHold: (held) => rig.holds.push(held),
     hidden: () => rig.hidden,
     forget: () => void rig.forgets++,
+    reload: () => void rig.reloads++,
     now: () => rig.now,
     ...over,
   });

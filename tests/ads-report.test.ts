@@ -10,11 +10,16 @@ import { LEVELS, isTraining, levelRooms } from '../src/levels/levels';
 import { runOfAttempt } from '../src/levels/run';
 import { defaultSave, SAVE_KEY, type SaveData } from '../src/levels/save';
 import { FILM_AFTER } from '../src/ui/films';
+import { DeepFlightScene } from '../src/flight/deep-scene';
 import { OPTIONS_LAYOUT, OptionsScene } from '../src/ui/options';
 import { ReportScene } from '../src/ui/report';
 import { adsRig, memory, type AdsRig } from './ads-fixtures';
 
+const loop = vi.hoisted(() => ({ args: [] as unknown as [unknown, (visible: boolean) => void, () => boolean] }));
+vi.mock('../src/core/loop', () => ({ startLoop: (...args: unknown[]) => void (loop.args = args as typeof loop.args) }));
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   setLang('en');
   vi.restoreAllMocks();
 });
@@ -116,7 +121,8 @@ describe('a report with an ad break', () => {
     const rig = agreed();
     const h = game(rig, deliveredUpTo(at));
     const report = finish(h, at);
-    while (!rig.source.asked.length) report.update(DT);
+    for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
+    expect(rig.source.asked).toHaveLength(1);
     h.tap(report[button]);
     expect(h.route.at(-1)).toBe(button === 'next' ? 'memo' : 'flight');
     rig.source.fill();
@@ -140,6 +146,73 @@ describe('a report with an ad break', () => {
       return h.disk.getItem(SAVE_KEY);
     });
     expect(new Set(saves).size).toBe(1);
+  });
+});
+
+describe('the game behind an ad', () => {
+  function booted() {
+    const rig = agreed();
+    const said: string[] = [];
+    const { g } = game(rig, deliveredUpTo(3));
+    vi.stubGlobal('window', { location: { search: '' } });
+    vi.stubGlobal('document', { hidden: false, documentElement: {} });
+    const flight = Object.create(DeepFlightScene.prototype) as DeepFlightScene;
+    Object.defineProperties(flight, { pausable: { value: true }, pause: { value: () => said.push('pause') } });
+    Object.assign(g, {
+      installDebugHook: noop,
+      gfx: { lost: false },
+      input: { forceRelease: () => said.push('release') },
+      audio: { suspend: () => said.push('silence'), resume: () => said.push('sound') },
+      run: {},
+      scenes: { go: noop, active: flight, over: false, transitioning: false },
+    });
+    g.boot();
+    const adBreak = rig.ads.forReport() ?? rig.ads.forReport()!;
+    adBreak.update(1, 0, 2.4, false);
+    const [, visible, held] = loop.args;
+    return { g, rig, said, adBreak, visible, held, hold: (on: boolean) => (g as unknown as { adHold(on: boolean): void }).adHold(on) };
+  }
+
+  it('silences the game, and a shift under a late ad comes back paused', () => {
+    const { said, hold } = booted();
+    hold(true);
+    expect(said).toEqual(['release', 'silence', 'pause']);
+    hold(false);
+    expect(said.at(-1)).toBe('sound');
+  });
+
+  it('holds while the ad is up, stays silent when the tab comes back, and hiding the tab ends the chance', () => {
+    const shown = booted();
+    expect(shown.held()).toBe(false);
+    shown.rig.source.fill();
+    shown.adBreak.update(1, 0, 2.4, false);
+    expect(shown.held()).toBe(true);
+    shown.visible(true);
+    expect(shown.said).toEqual([]);
+    shown.rig.source.asked[0]!.closed();
+    expect(shown.held()).toBe(false);
+    shown.visible(true);
+    expect(shown.said).toEqual(['sound']);
+    const left = booted();
+    left.visible(false);
+    left.rig.source.fill();
+    left.adBreak.update(1, 0, 2.4, false);
+    expect(left.rig.source.shows).toBe(0);
+  });
+
+  it('a withdrawal in mid-season reloads on a menu, never between a report and the next memo', async () => {
+    const rig = agreed();
+    const at = LEVELS.findIndex((l) => !isTraining(l) && !(l.id in FILM_AFTER));
+    const h = game(rig, deliveredUpTo(at));
+    const report = finish(h, at);
+    for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
+    rig.answer = 'denied';
+    await rig.ads.review();
+    h.tap(report.next);
+    expect(h.route.at(-1)).toBe('memo');
+    expect(rig.reloads).toBe(0);
+    h.g.toWorkOrders();
+    expect(rig.reloads).toBe(1);
   });
 });
 
