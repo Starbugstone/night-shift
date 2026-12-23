@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AbductResult, FlightResult, GameContext, RoomId, Scene } from '../src/contracts';
 import type { HuntTarget } from '../src/flight/hunt';
 import { isTraining } from '../src/levels/levels';
+import { adsRig } from './ads-fixtures';
 
 const rooms: { roomId: RoomId; done: (r: AbductResult) => void }[] = [];
 vi.mock('../src/abduct', async (importOriginal) => {
@@ -88,6 +89,7 @@ function harness(save: SaveT = defaultSave()): Harness {
     reducedMotion: true,
   } as GameContext;
   Object.assign(game, {
+    ads: adsRig({ mode: 'off' }).ads,
     ctx,
     audio,
     assets: ctx.assets,

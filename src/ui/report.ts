@@ -1,6 +1,7 @@
 import { readSeconds } from '../core/read-time';
 import { Container, Graphics } from 'pixi.js';
 import type { Assets, FlightResult, Scene } from '../contracts';
+import type { AdBreak } from '../ads';
 import { deepComment, storyFirstClear, sunriseMemo } from '../levels/humor'; // v4 story
 import type { RoomAttempt, ShiftRecord } from '../levels/run';
 import { deepPar, hasWallClock, type DeepLevelDef } from '../levels/types';
@@ -202,6 +203,8 @@ export class ReportScene implements Scene {
     private readonly finale?: () => void,
     /** v4 films: the next button's label when `finale` plays a story film. */
     finaleLabel?: string,
+    /** The chance of an ad once this report has been read (docs/guides/ads.md). */
+    readonly adBreak?: AdBreak,
   ) {
     this.end = model.headline ? TABLOID_END : END;
     // season flow (user, 2026-11-28): a delivery always continues to the next open order, eras included
@@ -232,6 +235,7 @@ export class ReportScene implements Scene {
     }
     const skipped = p.pressed && !this.retry.contains(p.x, p.y) && !this.next.contains(p.x, p.y) && this.t < this.end;
     if (skipped) this.t = this.end;
+    this.adBreak?.update(dt, this.end + readSeconds(this.model.comment) - this.t, readSeconds(tr().ads.notice), p.down || p.pressed);
     const stampX = this.look.peek()?.layout.stamp.x ?? VIEW_W / 2;
     const stampY = this.look.peek()?.layout.stamp.y ?? CY + 420;
 
@@ -317,6 +321,7 @@ export class ReportScene implements Scene {
   }
 
   dispose(): void {
+    this.adBreak?.cancel();
     this.shell.audio.hush('vrell'); // v4 voices
     this.look.destroy();
   }
@@ -347,6 +352,8 @@ class ReportView implements SceneView {
   private readonly retry: ButtonView;
   private readonly next: ButtonView;
   private readonly skip = new Label({ size: 14, color: C.muted }).set(tr().common.tapToSkip, VIEW_W / 2, 940);
+  /** In the skip hint's place, which is free by then. */
+  private readonly adNotice = new Label({ size: 16, color: C.amberHi, weight: 700 }).set(tr().ads.notice, VIEW_W / 2, 944, VIEW_W - 48);
 
   constructor(private readonly s: ReportScene) {
     const { model, outcome, shell } = s;
@@ -445,7 +452,7 @@ class ReportView implements SceneView {
     this.retry = new ButtonView(s.retry);
     this.next = new ButtonView(s.next);
     this.buttons.addChild(this.retry, this.next);
-    this.root.addChild(this.sky, this.paper, this.buttons, this.skip);
+    this.root.addChild(this.sky, this.paper, this.buttons, this.skip, this.adNotice);
   }
 
   sync(): void {
@@ -520,6 +527,7 @@ class ReportView implements SceneView {
       this.next.sync();
     }
     this.skip.visible = t < this.s.end;
+    this.adNotice.visible = !this.skip.visible && this.s.adBreak?.announced === true;
   }
 }
 

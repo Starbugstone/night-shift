@@ -187,6 +187,12 @@ with no helpers and no upgrades. Helpers never change a detector. `HELPERS_ON_OP
 after player feedback. To switch back or make helpers permanent, follow `docs/guides/economy-switch.md` (REGRESSIONS
 L24, G1–G3).
 
+**Hard rule: ads never get in the player's way (user, 2026-12-23).** "We need to earn money but also not be invasive to
+the player." Ads are off on every host until it is listed in `AD_HOSTS` (`src/ads/config.ts`), and nothing contacts an
+ad service without the player's yes. The only placement is a delivered shift's report, after it has been read, and Next
+and Retry never wait for it. Read `docs/guides/ads.md` before changing anything about ads. Turning on production needs
+the user's word (REGRESSIONS E31).
+
 **Hard rule: what you can hit, you can see (user, 2026-12-22).** Everything solid in a room wears the shared cream rim
 from `SolidRims`: furniture, moving hazards, and the walls, floors, ceilings and chimney brickwork themselves. The wall
 rims come from the areas the simulation collides with, so the line is the edge the specimen hits. A passage is the clear

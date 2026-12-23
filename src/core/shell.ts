@@ -47,6 +47,10 @@ export interface Shell {
   setSetting(s: SaveData): void;
   /** Options (sound, language, helpers); `back` returns where it was opened from (Work Orders by default). */
   toOptions(back?: () => void): void;
+  /** Ads exist on this host (src/ads/config.ts), so Options shows their entry. */
+  readonly adsOffered: boolean;
+  /** The ad question with the answer in force, to change it. */
+  openAdChoice(): void;
   /** The Saucer Bay; `from` picks where its back button goes. */
   toBay(from?: 'workorders' | 'shop'): void;
 

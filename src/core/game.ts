@@ -28,6 +28,7 @@ import type { TrophyRoomTab } from '../ui/trophy-data';
 import { UpgradesScene } from '../ui/upgrades';
 import { BayScene } from '../ui/bay';
 import { OptionsScene } from '../ui/options';
+import { createAds, type Ads } from '../ads';
 import { PauseScene, type PauseActions, type PausedAt } from '../ui/pause';
 import { ECONOMIES, ECONOMY, activeAids, setHelper, settleEconomy, type Economy } from '../levels/economy';
 import { lookOf } from '../levels/cosmetics';
@@ -143,6 +144,8 @@ export class Game implements Shell {
   private shiftHunt: HuntTarget | undefined;
   /** v0.2 helpers & bay: ECONOMY, or `?economy=shop|helpers` in dev and e2e builds (docs/guides/economy-switch.md). */
   readonly economy: Economy;
+  /** Off unless this host is listed in src/ads/config.ts (docs/guides/ads.md). */
+  private readonly ads: Ads;
 
   /**
    * @param gfx The Pixi renderer (its canvas also takes the pointer input).
@@ -182,7 +185,16 @@ export class Game implements Shell {
     const cover = new Container();
     gfx.root.addChild(layer, cover);
     this.scenes = new SceneManager(this.input.state, () => this.ctx.reducedMotion, layer, cover, gfx.renderer.prepare ? viewUploader(gfx.renderer.prepare) : null);
-    this.input.onAnyDown(() => this.audio.unlock());
+    this.ads = createAds(TEST_FIXTURES, (held) => {
+      if (held) {
+        this.input.forceRelease();
+        this.audio.suspend();
+      } else if (!document.hidden) this.audio.resume();
+    });
+    this.input.onAnyDown(() => {
+      this.ads.gamePressed();
+      this.audio.unlock();
+    });
   }
 
   get save(): SaveData {
@@ -225,6 +237,16 @@ export class Game implements Shell {
 
   setSetting(s: SaveData): void {
     this.setSettings(s);
+  }
+
+  get adsOffered(): boolean {
+    return this.ads.offered;
+  }
+
+  openAdChoice(): void {
+    void this.ads.review().then(() => {
+      if (!this.run) this.ads.settle();
+    });
   }
 
   toOptions(back?: () => void): void {
@@ -305,14 +327,16 @@ export class Game implements Shell {
     startLoop(
       (dt) => this.frame(dt),
       (visible) => {
-        if (visible) this.audio.resume();
-        else {
+        if (visible) {
+          if (!this.ads.holding) this.audio.resume();
+        } else {
+          this.ads.tabHidden();
           this.audio.suspend();
           this.input.forceRelease();
           this.pauseIfPlaying();
         }
       },
-      () => this.gfx.lost,
+      () => this.gfx.lost || this.ads.holding,
     );
   }
 
@@ -358,12 +382,14 @@ export class Game implements Shell {
   // navigation
 
   toTitle(): void {
+    this.ads.settle();
     this.ctx.hunt = undefined;
     this.flight = null;
     this.scenes.go('title', () => new TitleScene(this));
   }
 
   toWorkOrders(): void {
+    this.ads.settle();
     this.ctx.hunt = undefined;
     // v4 films: the intro plays before the first Route 9 memo, so its frames start loading here
     if (!this.save.levels.level1.delivered && !filmSeen(this.save, 'opening')) preloadFilm('opening');
@@ -392,6 +418,12 @@ export class Game implements Shell {
     this.openMemo(i, hunt);
   }
 
+  /** The ad question waits until the player knows the game: past the training, with a real shift delivered. */
+  private askAboutAdsBefore(i: number): boolean {
+    return this.ads.unanswered && !isTraining(LEVELS[i]!)
+      && LEVELS.some((level) => !isTraining(level) && this._save.levels[level.id].delivered);
+  }
+
   private openMemo(i: number, hunt?: HuntTarget): void {
     const id = LEVELS[i]!.id;
     // v4 films: a story film plays once before this level's first memo
@@ -399,6 +431,8 @@ export class Game implements Shell {
     if (before && !hunt && !filmSeen(this.save, before) && !this.save.levels[id].delivered) {
       return this.playFilm(before, () => this.toMemo(i));
     }
+    this.ads.settle();
+    if (this.askAboutAdsBefore(i)) return void this.ads.askFirst().then(() => this.toMemo(i, hunt));
     const finale = id === 'level12';
     // a drill or a replay opened from the memo comes back to it with its trophy hunt (council R9, Sol P2; REGRESSIONS C29)
     const practice = finale ? () => this.practiceRecital(i, hunt) : i === FIELD_CHECK_INDEX ? () => this.toFieldCheck(() => this.toMemo(i, hunt)) : undefined;
@@ -723,8 +757,10 @@ export class Game implements Shell {
     // v4 films: a first delivery rolls its story film (2199: the season finale) after the report
     const film = this.filmAfter(run.level.id, run.phase === 'done');
     const finale = film ? () => this.playFilm(film, advance ?? (() => this.continueAfter(run.levelIndex))) : undefined;
+    // an ad never follows a failed shift or a training one, and never comes between a report and its film or practice
+    const adBreak = run.phase === 'done' && !isTraining(run.level) && !finale && !advance ? this.ads.forReport() : undefined;
     this.scenes.go('report', () => new ReportScene(this, run.levelIndex, deepReport(run, outcome), outcome, advance, finale,
-      film ? tr().films.watch : undefined), false, transition);
+      film ? tr().films.watch : undefined, adBreak), false, transition);
   }
 
   // debug

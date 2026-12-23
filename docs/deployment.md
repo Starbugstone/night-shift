@@ -48,6 +48,7 @@ bash "$project_checkout/scripts/o2switch/install.sh" "$target" "$project_php"
    `$project_root/current/public` (expand the variable to the actual path). Issue its
    certificate with HTTP-01. Verify HTTPS shows **Awaiting first deployment**.
    [Apache rules](../public/.htaccess) handle HTTPS after deployment and allow renewal.
+   They also redirect `/ads.txt` to the ad seller list ([ads guide](guides/ads.md#adstxt)).
 3. Create a fine-grained GitHub token restricted to `Starbugstone/night-shift` with
    read-only Actions access. Record its expiry. Store it privately on the host.
 

@@ -24,6 +24,7 @@ import {
 } from '../src/ui/trophy-data';
 import { CARD_GRID, WorkOrdersScene } from '../src/ui/workorders';
 import { SIM_BUDGET } from './budget';
+import { adsRig } from './ads-fixtures';
 
 const raw = import.meta.glob(['../src/**/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const gameSource = raw['../src/core/game.ts']!;
@@ -204,6 +205,7 @@ describe('levels unlock in order (C27)', () => {
     const store = new Map<string, string>();
     const g = Object.create(Game.prototype) as InstanceType<typeof Game>;
     Object.assign(g, {
+      ads: adsRig({ mode: 'off' }).ads,
       preprod: true,
       saves: new SaveSession({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v), removeItem: (k) => void store.delete(k) }),
       toWorkOrders: () => calls.push('workorders'),

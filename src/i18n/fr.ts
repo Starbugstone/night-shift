@@ -3833,4 +3833,20 @@ export const fr: Strings = {
       lavender_ribbon: { name: 'Ruban lavande', desc: 'Très apaisant. Pour vous, pas pour eux.' },
     },
   },
+  // ads (docs/guides/ads.md)
+  ads: {
+    button: 'Publicité',
+    title: 'De la publicité dans le jeu ?',
+    body: [
+      "La publicité aide à financer ce jeu gratuit. Si vous acceptez, une publicité plein écran pourra parfois suivre un rapport de service.",
+      "Playgama et ses partenaires enregistreraient et liraient des données sur votre appareil pour afficher des publicités non personnalisées, les mesurer, éviter la fraude et améliorer leur service.",
+      "Si vous refusez, aucune publicité, et le jeu reste le même. Votre réponse est conservée 6 mois. Vous pouvez la changer à tout moment dans les Réglages.",
+    ],
+    more: 'Qui reçoit quoi : confidentialité et publicité',
+    nowGranted: 'Votre réponse actuelle : acceptée.',
+    nowDenied: 'Votre réponse actuelle : refusée.',
+    refuse: 'Refuser',
+    accept: 'Accepter',
+    notice: 'Une courte publicité peut suivre',
+  },
 };

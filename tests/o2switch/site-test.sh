@@ -90,10 +90,13 @@ for path in /release.txt /how-its-made.html /art/flight/saucer_top.svg; do
   [[ "$(header "$path" Cache-Control)" == no-cache ]] || fail "$path must revalidate"
 done
 redirect() { curl --silent --output /dev/null --write-out '%{http_code} %{redirect_url}' --header "Host: $host" "$@"; }
+sellers=https://ads.playgama.com/ads-txt/p_ec3f24d8-b7b1-4f3d-940e-56b2b819d71d.txt
 for host in nightshift.starbugstone.com preprod.nightshift.starbugstone.com; do
   [[ "$(redirect "$base/level?x=1%20y")" == "301 https://$host/level?x=1%20y" ]] || fail "Wrong HTTPS redirect for $host"
   [[ "$(redirect --header 'X-Forwarded-Proto: https' "$base/")" == '200 ' ]] || fail 'HTTPS redirect loop'
   [[ "$(redirect "$base/.well-known/acme-challenge/$token")" == '200 ' ]] || fail 'HTTP-01 redirect'
+  [[ "$(redirect "$base/ads.txt")" == "301 $sellers" ]] || fail "ads.txt over HTTP must be one redirect on $host"
+  [[ "$(redirect --header 'X-Forwarded-Proto: https' "$base/ads.txt")" == "301 $sellers" ]] || fail "ads.txt must be one redirect on $host"
 done
 
 php tests/o2switch/site-build.php ready "$source_dir" "$root" "$id" "$base" || { tail -n 10 "$root/logs/control.log"; exit 1; }

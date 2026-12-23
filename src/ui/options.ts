@@ -34,6 +34,8 @@ export const OPTIONS_LAYOUT = {
   switchH: 48,
   /** C27: preprod's "open all levels" switch, under the four helper rows (preprod build only). */
   openAll: { x: 24, y: 446 + 4 * (100 + 8), w: VIEW_W - 48, h: 60 },
+  /** Top right, where ads are offered; the heading makes room. */
+  ads: { x: 390, y: 18, w: 134, h: 60 },
 } as const;
 
 const L = OPTIONS_LAYOUT;
@@ -49,6 +51,8 @@ export class OptionsScene implements Scene {
   ];
   /** Preprod only (C27): opens every level for this session through `isLevelUnlocked`. Never in production. */
   readonly openAll = new Button(L.openAll.x, L.openAll.y, L.openAll.w, L.openAll.h, '', 'ghost', 18);
+  /** The ad question again, to change the answer (hosts with ads only). */
+  readonly ads = new Button(L.ads.x, L.ads.y, L.ads.w, L.ads.h, '', 'ghost', 20);
   /** One tap target per helper row (the whole row toggles, for one thumb). Hidden in the shop economy. */
   readonly rows: Button[];
   /** Each row's switch knob, 0 (off) to 1 (on), eased in `update` so it moves in game time. */
@@ -64,6 +68,7 @@ export class OptionsScene implements Scene {
     });
     this.knobs = HELPERS.map((h) => (this.helperOn(h.id) ? 1 : 0));
     this.openAll.visible = shell.preprod;
+    this.ads.visible = shell.adsOffered;
     this.labelOpenAll();
   }
 
@@ -88,6 +93,7 @@ export class OptionsScene implements Scene {
     this.t += dt;
     const p = this.shell.ctx.pointer;
     if (this.back.update(p, dt)) return this.goBack();
+    if (this.ads.update(p, dt)) this.shell.openAdChoice();
     if (this.mute.update(p, dt)) this.shell.toggleMute();
     this.vibration.enabled = canVibrate();
     if (this.vibration.update(p, dt)) this.shell.toggleVibration();
@@ -102,6 +108,7 @@ export class OptionsScene implements Scene {
       this.knobs[i] = this.shell.ctx.reducedMotion ? target : k + Math.sign(target - k) * Math.min(Math.abs(target - k), dt * 7);
     }
     const o = tr().options;
+    this.ads.label = tr().ads.button;
     this.mute.label = this.shell.save.muted ? o.soundOff : o.soundOn;
     this.mute.kind = this.shell.save.muted ? 'ghost' : 'secondary';
     const buzz = this.shell.save.vibration;
@@ -148,6 +155,7 @@ class OptionsView implements SceneView {
   private readonly shopNote = new Paragraph(SHOP_NOTE);
   private readonly rows: HelperRow[];
   private readonly openAll: ButtonView;
+  private readonly ads: ButtonView;
   private langFor = -1;
 
   constructor(private readonly s: OptionsScene) {
@@ -159,6 +167,7 @@ class OptionsView implements SceneView {
     const p = L.panel;
     this.rows = HELPERS.map((h, i) => new HelperRow(assets, h, s.rows[i]!));
     this.openAll = new ButtonView(s.openAll);
+    this.ads = new ButtonView(s.ads);
     this.root.addChild(
       this.sky, this.back, this.title, this.subtitle,
       highlightedPanel(new Graphics(), p.x, p.y, p.w, p.h, { fill: C.panel, r: 20, lineW: 3, shadow: 4 }),
@@ -168,6 +177,7 @@ class OptionsView implements SceneView {
       ...this.rows.map((r) => r.root),
     );
     if (s.shell.preprod) this.root.addChild(this.openAll);
+    if (s.ads.visible) this.root.addChild(this.ads);
     const shown = s.helpersShown;
     this.disclaimer.visible = shown;
     this.shopNote.visible = !shown;
@@ -177,8 +187,11 @@ class OptionsView implements SceneView {
   private writeText(): void {
     const o = tr().options;
     const p = L.panel;
-    this.title.set(o.title, VIEW_W / 2 + 20, 48, VIEW_W - 150);
-    this.subtitle.set(o.subtitle, VIEW_W / 2 + 20, 82, VIEW_W - 150);
+    const left = this.s.back.x + this.s.back.w;
+    const mid = this.s.ads.visible ? (left + L.ads.x) / 2 : VIEW_W / 2 + 20;
+    const room = this.s.ads.visible ? L.ads.x - left - 24 : VIEW_W - 150;
+    this.title.set(o.title, mid, 48, room);
+    this.subtitle.set(o.subtitle, mid, 82, room);
     this.soundLabel.set(o.sound, p.x + 24, p.y + 36, 150);
     this.vibrationLabel.set(o.vibration, p.x + 24, p.y + L.settingH + 36, 200);
     this.langLabel.set(o.language, p.x + 24, p.y + 2 * L.settingH + 36, 150);
@@ -202,6 +215,7 @@ class OptionsView implements SceneView {
     this.speaker.set(s.mute.x - 40, s.mute.y + s.mute.h / 2, s.shell.save.muted);
     for (const b of this.langs) b.sync();
     this.openAll.sync();
+    this.ads.sync();
     for (let i = 0; i < this.rows.length; i++) this.rows[i]!.sync(s.helperOn(HELPERS[i]!.id), s.knobs[i]!);
   }
 }
