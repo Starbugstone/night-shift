@@ -1,6 +1,9 @@
 // The player's consent as an IAB Europe registered platform states it (CMP API v2,
 // https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework). Playgama's SDK reads the
 // same `__tcfapi` by itself, so the platform must be on the page first. The game never makes a signal of its own.
+//
+// Shared with Prospect Hollow, which keeps the same file: it imports nothing and uses only syntax that Node and Vite can
+// strip, so change both copies together (docs/guides/ads.md).
 
 /** The part of the API's TCData this file reads. */
 export interface TcData {
@@ -51,8 +54,11 @@ export class TcfPlatform implements ConsentPlatform {
   onChange = (): void => {};
   private opened: Promise<void> | null = null;
   private done = (): void => {};
+  private readonly url: string;
 
-  constructor(private readonly url: string) {}
+  constructor(url: string) {
+    this.url = url;
+  }
 
   get loaded(): boolean {
     return this.opened !== null;

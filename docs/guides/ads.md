@@ -77,7 +77,24 @@ Checked on 2026-12-24. Its terms (9.8) forbid taking the SDK apart, so anything 
 | Automatic web interstitials need Playgama to enable them for the site. Never ask for that. | [SDK](https://wiki.playgama.com/playgama-ad/integration/standalone-sdk#automatic-web-interstitials) |
 | Not documented: a consent argument, a way to cancel an ad told to show, the names the SDK stores, its partner list. | SDK |
 
-## The open question: a consent platform
+## Before real ads: an ad host
+
+Today's code loads the SDK in the game page. That is fine for the preview and not for real ads: any script in the page has
+the page's rights, so an ad could read or delete the save. The SDK also documents no way to cancel an ad. Real ads
+therefore belong in a frame on their own subdomain, as [Prospect Hollow's guide](https://github.com/Starbugstone/Prospect-Hollow/blob/feature/ads-privacy-notice/docs/ad-breaks.md)
+sets out:
+
+- The save is out of the ad's reach.
+- Removing the frame ends the ad, even one that is late.
+- A withdrawal can clear everything on that host, because nothing else lives there.
+
+Proposed hosts: `breaks.preprod.nightshift.starbugstone.com`, then `breaks.nightshift.starbugstone.com`. Neither exists.
+Each needs an empty folder of its own outside the game's, a certificate, its own registration in Playgama (Ad SDK, same
+client ID), its own `/ads.txt`, a `SUBDOMAIN=` line in the root file, and a page that only the matching game may frame.
+It holds no login, save or other content. It stays part of starbugstone.com, so an ad could still set cookies for the
+whole domain. Only a separate domain name avoids that.
+
+## Before real ads: a consent platform
 
 Real ads wait for this, on preprod too. **Playgama is not on the IAB vendor list** (version 190, 2026-12-17), so a
 standard consent string can't name it. The platform must also be able to add Playgama as a vendor of our own.
@@ -92,26 +109,29 @@ standard consent string can't name it. The platform must also be able to add Pla
 Another registered platform works too if it runs on any site, sets `__tcfapi` and accepts our own vendors. The choice, a
 new account and any subscription need Matthew's approval. If Playgama joins the IAB list, a free plan becomes enough.
 
+Both games use the same reader, `src/ads/tcf.ts`, and the same rules. Keep the two copies identical.
+
 ## Turn on a host
 
 Do every step for preprod first. Production also needs Matthew's word.
 
-1. **Choose the consent platform** (above). Set it to ask every visitor, wherever they are, and to list Playgama and its
+1. **Create the ad host** (above) and move `src/ads/playgama.ts` into its page.
+2. **Choose the consent platform** (above). Set it to ask every visitor, wherever they are, and to list Playgama and its
    partners.
-2. **Check that the platform reports the player's answer for Playgama itself** in `src/ads/tcf.ts`. The standard
+3. **Check that the platform reports the player's answer for Playgama itself** in `src/ads/tcf.ts`. The standard
    interface has no field for a vendor of our own, so this needs the platform's own call (InMobi:
    `getNonIABVendorConsents`). Add it, with its test, before listing the host.
-3. **Rewrite `public/privacy.html`**: who receives which data, why, for how long, the publisher's legal identity, and a
+4. **Rewrite `public/privacy.html`**: who receives which data, why, for how long, the publisher's legal identity, and a
    link to the platform's partner list. A test fails while a listed host still has the "ads are off" page. The last full
    draft is `git show a2538a2:public/privacy.html`. Raise `NOTICE_VERSION` if what players agree to has changed.
-4. **Check the host in the Playgama dashboard**: the exact host registered, Ad SDK, ads.txt OK, banner refresh off. Both
-   Night Shift hosts are registered (Dot, 2026-12-24).
-5. **Add the host** to `AD_HOSTS`, with the platform's script and the names it documents for its own storage. Change the
+5. **Check the ad host in the Playgama dashboard**: the exact host registered, Ad SDK, ads.txt OK, banner refresh off. Both
+   Night Shift game hosts are registered (Dot, 2026-12-24); the ad hosts are not.
+6. **Add the host** to `AD_HOSTS`, with the platform's script and the names it documents for its own storage. Change the
    assertion in `tests/ads-consent.test.ts`.
-6. **Check on that host, by hand.** Refuse, and see no request to the platform or to `playgama.com`. Accept, refuse in the
+7. **Check on that host, by hand.** Refuse, and see no request to the platform or to `playgama.com`. Accept, refuse in the
    platform's window, and see none to `playgama.com`. Accept both, deliver two shifts, and see at most one ad. Close it
    and press Next. Refuse again.
-7. **List what was stored.** Note every cookie and storage name the SDK and its partners left in step 6 (browser tools,
+8. **List what was stored.** Note every cookie and storage name the SDK and its partners left in step 7 (browser tools,
    Application tab) and add them to `stored`. Production waits for this list.
 
 To turn a host off, remove it from the list and deploy.

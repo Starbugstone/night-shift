@@ -3906,10 +3906,10 @@ export const en = {
     title: 'Ads on Night Shift?',
     body: [
       'Ads help pay for this free game. If you accept, a full-screen ad may follow a shift report now and then.',
-      'Playgama and its partners would store and read data on your device to show non-personalised ads, measure them, prevent fraud and improve their services. If you accept, a consent window comes next. Refuse there and you get no ads either.',
+      'Playgama and its partners would store and read data on your device to show non-personalised ads, measure them, prevent fraud and improve their services. If you accept, a consent window comes next, where you can still refuse.',
       'If you refuse, you get no ads and the same game. Your answer is kept for 6 months. Change it any time in Options.',
     ],
-    more: 'Who gets what: privacy and ads',
+    more: 'Privacy and ads',
     nowGranted: 'Current choice: accepted.',
     nowDenied: 'Current choice: refused.',
     refuse: 'Refuse',
