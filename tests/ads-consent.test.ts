@@ -102,6 +102,25 @@ describe('asking and withdrawing', () => {
     expect(rig.breaks.requests).toHaveLength(0);
   });
 
+  it.each(['full', 'dropping'] as const)('a yes that a %s storage does not keep is a no for this visit: no contact, no ad, no second question', async (fault) => {
+    const store = memory();
+    store.setItem = () => {
+      if (fault === 'full') throw new DOMException('full', 'QuotaExceededError');
+    };
+    const rig = adsRig({ preference: createPreference(store, 'live'), storage: store });
+    rig.answer = 'granted';
+    await rig.ads.askFirst();
+    rig.ads.settle();
+    await settle();
+    expect(rig.asks).toEqual([null]);
+    expect(rig.ads.unanswered).toBe(false);
+    rig.ads.forReport();
+    expect(rig.ads.forReport()).toBeUndefined();
+    expect(rig.breaks.confirms + rig.breaks.forgets + rig.breaks.requests.length).toBe(0);
+    await rig.ads.review();
+    expect(rig.asks, 'Options says no').toEqual([null, 'denied']);
+  });
+
   it('a question that cannot open is a refusal and lets the game go on', async () => {
     const rig = adsRig({ ask: () => Promise.reject(new Error('no dialog')) });
     await rig.ads.askFirst();

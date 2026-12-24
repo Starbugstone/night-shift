@@ -116,7 +116,7 @@ export class Ads {
       const answer = settled(await this.deps.ask(preference.answer?.choice ?? null).catch(() => null));
       if (answer === 'denied') this.refuse();
       if (answer !== 'granted') return;
-      if (preference.yes() === null) preference.choose('granted');
+      if (preference.yes() === null && !preference.choose('granted')) return; // the browser won't keep it: a no for this visit
       if (breaks.consent !== 'granted') await this.confirm(signal);
     });
   }

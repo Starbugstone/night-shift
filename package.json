@@ -27,6 +27,6 @@
   },
   "dependencies": {
     "pixi.js": "8.22.0",
-    "playgama-consent": "https://github.com/Starbugstone/playgama-consent/releases/download/v0.1.0/playgama-consent-0.1.0.tgz"
+    "playgama-consent": "https://github.com/Starbugstone/playgama-consent/releases/download/v0.2.0/playgama-consent-0.2.0.tgz"
   }
 }

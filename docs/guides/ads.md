@@ -26,6 +26,8 @@ it under a tap that skips the animation.
 2. **The consent platform** (CMP) is contacted only after a yes. It asks for consent in its own window, or confirms an
    answer it already holds. Its signal alone lets Playgama's SDK load. The game never makes a signal of its own.
 
+A yes that the browser can't store is a no for that visit, because a no in another tab couldn't take it back.
+
 A no in the platform's window counts as a no here too. A missing, malformed, expired or unclear signal means no ad. The
 game waits 4 s at most for a platform that shows nothing. If the platform wants to ask again later, it does so before the
 next memo.
@@ -46,10 +48,15 @@ their own:
 
 ## Code
 
-The part that both games need is the public package
+The part that our games share is the public package
 [playgama-consent](https://github.com/Starbugstone/playgama-consent). `package.json` pins one release file and the lock
-file its hash. Change it there, release a version, then update both games. Its README explains what counts as consent and
-what the ad host's page holds.
+file its hash. Change it there, release a version, then update each game. Its README explains what counts as consent and
+what the ad host's page holds. The versions of the game and its ad
+host must match in their first two numbers, or they don't hear each other and there is no ad.
+
+Version 0.2 also has a consent window of our own for the ad host. It can't drive Playgama's SDK, which documents only the
+IAB signal, so Night Shift doesn't use it. It also makes the ad host's page say who may be offered ads (`eligible`), and
+anything but `true` means no ads. That age rule is still to be decided.
 
 | File | Job |
 | --- | --- |
