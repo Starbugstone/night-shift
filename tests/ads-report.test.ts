@@ -14,7 +14,7 @@ import { FILM_AFTER } from '../src/ui/films';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { OPTIONS_LAYOUT, OptionsScene } from '../src/ui/options';
 import { ReportScene } from '../src/ui/report';
-import { adsRig, memory, type AdsRig } from './ads-fixtures';
+import { adsRig, agree, memory, settle, type AdsRig } from './ads-fixtures';
 
 const loop = vi.hoisted(() => ({ args: [] as unknown as [unknown, (visible: boolean) => void, () => boolean] }));
 vi.mock('../src/core/loop', () => ({ startLoop: (...args: unknown[]) => void (loop.args = args as typeof loop.args) }));
@@ -80,7 +80,7 @@ function finish(h: ReturnType<typeof game>, i: number, phase: 'done' | 'sunrise'
 
 const agreed = (): AdsRig => {
   const rig = adsRig();
-  rig.consent.choose('granted');
+  void agree(rig);
   rig.ads.forReport();
   return rig;
 };
@@ -105,7 +105,7 @@ describe('which reports may carry an ad', () => {
 describe('a report with an ad break', () => {
   const at = LEVELS.findIndex((l) => mayCarryAd(l) && !(l.id in FILM_AFTER));
 
-  it('shows the ad only after the report has been read, never under a skip tap', () => {
+  it('shows the ad only after the report has been read, never under a skip tap', async () => {
     const rig = agreed();
     const h = game(rig, deliveredUpTo(at));
     const report = finish(h, at);
@@ -114,43 +114,49 @@ describe('a report with an ad break', () => {
     let shownAt = 0;
     for (let f = 0; f < READ_FRAMES && !shownAt; f++) {
       report.update(DT);
-      if (rig.source.asked.length && !rig.source.shows) rig.source.fill();
-      if (rig.source.shows) shownAt = report.t;
+      const [request] = rig.breaks.requests;
+      if (!request) continue;
+      request.fill();
+      await settle();
+      if (request.shows) shownAt = report.t;
     }
     expect(shownAt).toBeGreaterThan(report.end + 2.3);
-    expect(rig.source.asked).toHaveLength(1);
+    expect(rig.breaks.requests).toHaveLength(1);
     expect(h.route).toEqual(['report']);
   });
 
-  it.each(['next', 'retry'] as const)('%s works at once while an ad loads, and that ad never shows', (button) => {
+  it.each(['next', 'retry'] as const)('%s works at once while an ad loads, and that ad never shows', async (button) => {
     const rig = agreed();
     const h = game(rig, deliveredUpTo(at));
     const report = finish(h, at);
-    for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
-    expect(rig.source.asked).toHaveLength(1);
+    for (let f = 0; f < READ_FRAMES && !rig.breaks.requests.length; f++) report.update(DT);
+    expect(rig.breaks.requests).toHaveLength(1);
     h.tap(report[button]);
     expect(h.route.at(-1)).toBe(button === 'next' ? 'memo' : 'flight');
-    expect(rig.source.asked[0]!.wanted(), 'a slow load stops at once').toBe(false);
-    rig.source.fill();
-    expect(rig.source.shows).toBe(0);
+    expect(rig.breaks.requests[0]!.signal.aborted, 'a slow load stops at once').toBe(true);
+    rig.breaks.requests[0]!.fill();
+    await settle();
+    expect(rig.breaks.requests[0]!.shows).toBe(0);
     expect(rig.ads.holding).toBe(false);
   });
 
-  it('the save is the same whatever the ad does', () => {
+  it('the save is the same whatever the ad does', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5); // a first delivery rolls the specimen's stamp
-    const saves = ['granted', 'denied', null].map((choice) => {
+    const saves = await Promise.all((['granted', 'denied', null] as const).map(async (choice) => {
       const rig = adsRig();
-      if (choice) rig.consent.choose(choice as 'granted');
+      if (choice === 'granted') void agree(rig);
+      else if (choice) rig.preference.choose('denied');
       rig.ads.forReport();
       const h = game(rig, deliveredUpTo(at));
       const report = finish(h, at);
       for (let f = 0; f < READ_FRAMES; f++) {
         report.update(DT);
-        if (rig.source.asked.length && f % 7 === 0) rig.source.fill();
+        if (f % 7 === 0) rig.breaks.requests[0]?.fill();
+        if (f % 60 === 0) await settle();
       }
-      expect(rig.source.asked.length).toBe(choice === 'granted' ? 1 : 0);
+      expect(rig.breaks.requests.length).toBe(choice === 'granted' ? 1 : 0);
       return h.disk.getItem(SAVE_KEY);
-    });
+    }));
     expect(new Set(saves).size).toBe(1);
   });
 });
@@ -179,7 +185,7 @@ describe('the game behind an ad', () => {
     return { g, rig, said, adBreak, visible, held, hold: (on: boolean) => (g as unknown as { adHold(on: boolean): void }).adHold(on) };
   }
 
-  it('silences the game, and a shift under a late ad comes back paused', () => {
+  it('silences the game, and a shift under an ad or the question comes back paused', () => {
     const { said, hold } = booted();
     hold(true);
     expect(said).toEqual(['release', 'silence', 'pause']);
@@ -187,15 +193,17 @@ describe('the game behind an ad', () => {
     expect(said.at(-1)).toBe('sound');
   });
 
-  it('holds while the ad is up, stays silent when the tab comes back, and hiding the tab ends the chance', () => {
+  it('holds while the ad is up, stays silent when the tab comes back, and hiding the tab ends the chance', async () => {
     const shown = booted();
     expect(shown.held()).toBe(false);
-    shown.rig.source.fill();
+    shown.rig.breaks.requests[0]!.fill();
+    await settle();
     shown.adBreak.update(1, 0, 2.4, false);
     expect(shown.held()).toBe(true);
     shown.visible(true);
     expect(shown.said).toEqual([]);
-    shown.rig.source.asked[0]!.closed();
+    shown.rig.breaks.requests[0]!.close();
+    await settle();
     expect(shown.held()).toBe(false);
     shown.visible(true);
     expect(shown.said).toEqual(['sound']);
@@ -203,30 +211,28 @@ describe('the game behind an ad', () => {
     expect(shown.held(), 'lost graphics still hold the game').toBe(true);
     const left = booted();
     left.visible(false);
-    left.rig.source.fill();
+    left.rig.breaks.requests[0]!.fill();
+    await settle();
     left.adBreak.update(1, 0, 2.4, false);
-    expect(left.rig.source.shows).toBe(0);
+    expect(left.rig.breaks.requests[0]!.shows).toBe(0);
   });
 
-  it('a withdrawal in mid-season reloads on a menu, never between a report and the next memo', async () => {
+  it('a withdrawal on a report ends its ad, clears the ad host and changes nothing else', async () => {
     const rig = agreed();
     const at = LEVELS.findIndex((l) => mayCarryAd(l) && !(l.id in FILM_AFTER));
     const h = game(rig, deliveredUpTo(at));
     const report = finish(h, at);
-    for (let f = 0; f < READ_FRAMES && !rig.source.asked.length; f++) report.update(DT);
+    for (let f = 0; f < READ_FRAMES && !rig.breaks.requests.length; f++) report.update(DT);
+    const saved = h.disk.getItem(SAVE_KEY);
     rig.answer = 'denied';
     h.g.openAdChoice(); // the keyboard entry works on a report too
-    await new Promise((r) => setTimeout(r));
-    expect(rig.consent.choice).toBe('denied');
-    expect(rig.reloads).toBe(0);
+    await settle();
+    expect(rig.preference.answer?.choice).toBe('denied');
+    expect(rig.breaks.requests[0]!.signal.aborted).toBe(true);
+    expect(rig.breaks.forgets).toBe(1);
     h.tap(report.next);
     expect(h.route.at(-1)).toBe('memo');
-    expect(rig.reloads).toBe(0);
-    h.g.toWorkOrders();
-    expect(rig.reloads).toBe(1);
-    h.g.openAdChoice();
-    await new Promise((r) => setTimeout(r));
-    expect(rig.reloads).toBe(2);
+    expect(h.disk.getItem(SAVE_KEY)).toBe(saved);
   });
 });
 
@@ -239,11 +245,33 @@ describe('the question', () => {
       expect(h.route.length, `${LEVELS[i]!.id} waits for the answer`).toBe(rig.asks.length ? 0 : 1);
       const due = mayCarryAd(LEVELS[i]!) && LEVELS.slice(0, i).some((l) => mayCarryAd(l));
       expect(rig.asks.length, LEVELS[i]!.id).toBe(due ? 1 : 0);
-      await new Promise((r) => setTimeout(r));
+      await settle();
       expect(h.route, LEVELS[i]!.id).toEqual(['memo']);
       h.g.toMemo(i);
       expect(rig.asks.length, 'asked once').toBe(due ? 1 : 0);
     }
+  });
+
+  it('a yes from an earlier visit goes straight on, unless the consent platform wants to ask again: the memo waits for that', async () => {
+    const rig = adsRig();
+    rig.preference.choose('granted');
+    const at = LEVELS.findIndex((l, i) => mayCarryAd(l) && LEVELS.slice(0, i).some(mayCarryAd));
+    const h = game(rig, deliveredUpTo(at));
+    h.g.toMemo(at);
+    expect(h.route).toEqual(['memo']);
+    expect(rig.breaks.confirms).toBe(0);
+    rig.breaks.consent = 'asking'; // said when an ad was asked for
+    rig.breaks.reply = null;
+    h.g.toMemo(at);
+    expect(rig.asks, 'the game does not ask again').toEqual([]);
+    expect(rig.ads.holding).toBe(true);
+    expect(h.route).toEqual(['memo']);
+    rig.breaks.answer('granted');
+    await settle();
+    expect(h.route).toEqual(['memo', 'memo']);
+    expect(rig.ads.holding).toBe(false);
+    h.g.toMemo(at);
+    expect(rig.breaks.confirms).toBe(1);
   });
 
   it('is never asked where ads are off', () => {

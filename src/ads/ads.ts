@@ -1,9 +1,10 @@
 // Ads as the game sees them: may this report have one, must the player be asked first, and is the game waiting behind
-// an ad or the question. With `mode` 'off' every answer is no and nothing is loaded. Guide: docs/guides/ads.md.
+// an ad or a question. With `mode` 'off' every answer is no and nothing is contacted. Two answers are needed: the game's
+// own question says whether the player wants ads at all, and only a yes there lets the ad host be contacted, where the
+// consent platform's signal alone lets the SDK load. The second half is the playgama-consent package. Guide: docs/guides/ads.md.
+import type { Breaks, Choice, StoredPreference } from 'playgama-consent';
 import type { AdMode } from './config';
 import { AdBreak } from './ad-break';
-import type { AdChoice, ConsentStore } from './consent';
-import type { AdSource } from './playgama';
 import type { KeyValueStore } from '../levels/save';
 
 /** Between two ads: at least one report without, and this long. */
@@ -13,29 +14,29 @@ export const LAST_AD_KEY = 'night-shift-ad-last';
 
 export interface AdsDeps {
   readonly mode: AdMode;
-  readonly consent: ConsentStore;
-  readonly source: AdSource;
+  readonly preference: StoredPreference;
+  readonly breaks: Breaks;
   /** Holds the time of the last ad, so a reload never brings the next one sooner. */
   readonly storage: KeyValueStore | null;
   /** Opens the question; null means it was closed without an answer. */
-  readonly ask: (current: AdChoice | null) => Promise<AdChoice | null>;
+  readonly ask: (current: Choice | null) => Promise<Choice | null>;
+  /** An ad opens. */
+  readonly onAd: () => void;
   /** The game stopped waiting, or started to. */
   readonly onHold: (held: boolean) => void;
   readonly hidden: () => boolean;
-  /** Remove what the SDK stored on this site. */
-  readonly forget: () => void;
-  /** Drop the SDK from the page, unless that would lose progress. */
-  readonly reload: () => void;
   readonly now?: () => number;
 }
 
 export class Ads {
   private current: AdBreak | null = null;
   private adUp = false;
-  private asking = false;
+  /** The question or the consent platform's window is up; aborting closes the window. */
+  private asking: AbortController | null = null;
+  private clearing = false;
   private lastShown = 0;
   private reportsSince = 0;
-  private withdrawn = false;
+  private held = false;
 
   constructor(private readonly deps: AdsDeps) {}
 
@@ -44,37 +45,41 @@ export class Ads {
     return this.deps.mode !== 'off';
   }
 
-  /** The game waits, silent: an ad or the question is on top of it. */
+  /** The game waits, silent: an ad or a question is on top of it. */
   get holding(): boolean {
-    return this.adUp || this.asking;
+    return this.adUp || this.asking !== null;
   }
 
-  /** The player has not answered yet, or answered too long ago. */
+  /** `askFirst` has something to do: no answer yet, one too old, or a yes the consent platform wants to ask about again. */
   get unanswered(): boolean {
-    return this.offered && !this.asking && this.deps.consent.choice === null;
+    const { preference, breaks } = this.deps;
+    return this.offered && !this.asking && (preference.answer === null || (preference.yes() !== null && breaks.consent === 'asking'));
   }
 
   /** The chance of an ad on the report about to open, if it may have one. */
   forReport(): AdBreak | undefined {
     if (!this.offered) return undefined;
+    const { preference, breaks, hidden } = this.deps;
     const now = this.now();
     const rested = this.reportsSince >= REPORTS_BETWEEN && now - this.lastAd() >= AD_GAP_MS;
     this.reportsSince++;
-    if (!rested || !this.agreed) return undefined;
-    return (this.current = new AdBreak(this.deps.source, {
-      allowed: () => this.agreed && !this.deps.hidden(),
+    if (!rested || preference.yes() === null) return undefined;
+    return (this.current = new AdBreak(breaks, {
+      allowed: () => preference.yes() !== null && !hidden(),
+      none: () => this.heed(),
       showing: (on) => this.setAdUp(on),
     }));
   }
 
   /** Ask before the first ad could appear. Closing the question without answering is a no (CNIL). */
   async askFirst(): Promise<void> {
-    await this.open((answer) => answer ?? 'denied');
+    if (this.deps.preference.yes() !== null) await this.waiting((signal) => this.confirm(signal));
+    else await this.question((answer) => answer ?? 'denied');
   }
 
   /** The Options entry: the question again, showing the answer in force; closing it changes nothing. */
   async review(): Promise<void> {
-    await this.open((answer) => answer);
+    await this.question((answer) => answer);
   }
 
   /** The tab went to the background: this report's chance is gone, so coming back never brings an ad. */
@@ -82,20 +87,15 @@ export class Ads {
     this.current?.cancel();
   }
 
-  /** A press reached the game, so no ad covers it: never leave it waiting for a `closed` that does not come. */
-  gamePressed(): void {
-    if (this.adUp) this.setAdUp(false);
+  /** A press reached the game, so nothing covers it, or the player pressed the way out of an ad: stop waiting for it. */
+  resume(): void {
+    this.asking?.abort();
+    if (this.adUp) this.current?.stop();
   }
 
-  /** On a menu, between shifts: finish a withdrawal by dropping the SDK from the page. */
+  /** On a menu: clear what an earlier yes left on the ad host, if that has not worked yet. */
   settle(): void {
-    if (!this.withdrawn) return;
-    this.deps.forget();
-    this.deps.reload();
-  }
-
-  private get agreed(): boolean {
-    return !this.withdrawn && this.deps.consent.choice === 'granted';
+    if (this.offered && !this.asking) void this.clear();
   }
 
   private lastAd(): number {
@@ -110,21 +110,53 @@ export class Ads {
     return (this.deps.now ?? Date.now)();
   }
 
-  private async open(settled: (answer: AdChoice | null) => AdChoice | null): Promise<void> {
+  private async question(settled: (answer: Choice | null) => Choice | null): Promise<void> {
+    await this.waiting(async (signal) => {
+      const { preference, breaks } = this.deps;
+      const answer = settled(await this.deps.ask(preference.answer?.choice ?? null).catch(() => null));
+      if (answer === 'denied') this.refuse();
+      if (answer !== 'granted') return;
+      if (preference.yes() === null) preference.choose('granted');
+      if (breaks.consent !== 'granted') await this.confirm(signal);
+    });
+  }
+
+  private async confirm(signal: AbortSignal): Promise<void> {
+    await this.deps.breaks.confirm(signal);
+    this.heed();
+  }
+
+  /** A no given to the consent platform is a no here too, or the game would go on saying "accepted". */
+  private heed(): void {
+    if (this.deps.breaks.consent === 'refused' && this.deps.preference.yes() !== null) this.refuse();
+  }
+
+  private refuse(): void {
+    this.deps.preference.choose('denied');
+    this.current?.stop();
+    void this.clear();
+  }
+
+  private async clear(): Promise<void> {
+    const { preference, breaks } = this.deps;
+    if (this.clearing || !preference.leftovers) return;
+    this.clearing = true;
+    if (await breaks.forget()) preference.cleared();
+    this.clearing = false;
+  }
+
+  private async waiting(work: (signal: AbortSignal) => Promise<void>): Promise<void> {
     if (!this.offered || this.asking) return;
     this.current?.cancel();
-    this.asking = true;
-    this.deps.onHold(true);
+    this.asking = new AbortController();
+    this.sync();
     try {
-      const answer = settled(await this.deps.ask(this.deps.consent.choice).catch(() => null));
-      if (answer) this.deps.consent.choose(answer);
-      if (answer === 'denied') {
-        this.deps.forget(); // also what an earlier visit left
-        if (this.deps.source.loaded) this.withdrawn = true;
-      } else if (answer === 'granted') this.withdrawn = false;
+      await work(this.asking.signal);
+    } catch {
+      /* a question that breaks is no consent, and the game goes on */
     } finally {
-      this.asking = false;
-      this.deps.onHold(this.holding);
+      this.asking = null;
+      this.sync();
     }
   }
 
@@ -138,8 +170,14 @@ export class Ads {
       }
       this.reportsSince = 0;
     }
-    if (this.adUp === on) return;
     this.adUp = on;
-    this.deps.onHold(this.holding);
+    if (on) this.deps.onAd();
+    this.sync();
+  }
+
+  private sync(): void {
+    if (this.held === this.holding) return;
+    this.held = this.holding;
+    this.deps.onHold(this.held);
   }
 }

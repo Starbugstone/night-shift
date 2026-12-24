@@ -2,27 +2,28 @@
 // here. How to turn a host on, and what must be true first: docs/guides/ads.md.
 import { isPreprodSite } from '../core/storage';
 
-/** Hosts whose players may be offered ads. Production stays out until docs/guides/ads.md is complete. */
-export const AD_HOSTS: readonly string[] = [];
+/** A game host whose players may be offered ads, and the host of its own that the ads run on. */
+export interface AdHost {
+  readonly host: string;
+  /** The ad host's page. The consent platform, Playgama's SDK and the ad all run there, never in the game's page. */
+  readonly frame: string;
+}
 
-/** Playgama's public client ID for this account: SDK configuration, not a credential. */
-export const PLAYGAMA_CLID = 'p_ec3f24d8-b7b1-4f3d-940e-56b2b819d71d';
+/** Production stays out until docs/guides/ads.md is complete. */
+export const AD_HOSTS: readonly AdHost[] = [];
 
-export const PLAYGAMA_SDK = `https://playgama.com/ads/v0.3.js?clid=${PLAYGAMA_CLID}`;
-
-/** A stand-in for Playgama's SDK, served by the game itself: it draws a test card and contacts nobody. */
-export const PREVIEW_SDK = 'site/preview-sdk.js';
-
-/** `preview`: the whole flow with the test card. `live`: real Playgama requests. */
-export type AdMode = 'off' | 'preview' | 'live';
+/** `preview`: the whole flow with stand-ins that contact nobody. `live`: the ad host, with everything real. */
+export type AdSetup = { readonly mode: 'off' | 'preview' } | { readonly mode: 'live'; readonly frame: string };
+export type AdMode = AdSetup['mode'];
 
 /** `?ads=preview` works on preprod and in dev and e2e builds; production ignores it. */
-export function adMode(
+export function adSetup(
   at: Pick<Location, 'hostname' | 'pathname' | 'search'>,
   testBuild: boolean,
-  hosts: readonly string[] = AD_HOSTS,
-): AdMode {
+  hosts: readonly AdHost[] = AD_HOSTS,
+): AdSetup {
   const asked = new URLSearchParams(at.search).get('ads') === 'preview';
-  if (asked && (testBuild || isPreprodSite(at))) return 'preview';
-  return hosts.includes(at.hostname) ? 'live' : 'off';
+  if (asked && (testBuild || isPreprodSite(at))) return { mode: 'preview' };
+  const host = hosts.find((h) => h.host === at.hostname);
+  return host ? { mode: 'live', frame: host.frame } : { mode: 'off' };
 }

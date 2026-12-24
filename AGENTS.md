@@ -6,7 +6,7 @@ Read `docs/GDD.md` (what to build), `src/contracts.ts` (shared types) and
 ## Stack
 
 Vite + TypeScript (strict), rendered with PixiJS 8 (`pixi.js`, pinned; WebGL) driven by our own
-loop, input and scene manager; no other runtime dependencies. How rendering works and the rules
+loop, input and scene manager; the only other runtime dependency is our own `playgama-consent` (ads, below). How rendering works and the rules
 for views: `docs/PIXI-MIGRATION.md`. Custom verlet ragdoll physics. Vitest for logic tests
 (`tests/**/*.test.ts`, node environment — keep physics/logic free of DOM so it
 is testable). Commands: `npm run dev`, `npm test`, `npm run typecheck`,
@@ -189,7 +189,10 @@ L24, G1–G3).
 
 **Hard rule: ads never get in the player's way (user, 2026-12-23).** "We need to earn money but also not be invasive to
 the player." Ads are off on every host until it is listed in `AD_HOSTS` (`src/ads/config.ts`), and nothing contacts an
-ad service without the player's yes. The only placement is a delivered shift's report, after it has been read, and Next
+ad service without the player's yes and the signal of a consent platform registered with IAB Europe. That platform,
+Playgama's SDK and the ad run on an ad host of their own, never in the game's page. The code both games share for this is
+the public package [playgama-consent](https://github.com/Starbugstone/playgama-consent), pinned to one release: change
+it there, never here. The only placement is a delivered shift's report, after it has been read, and Next
 and Retry never wait for it. Read `docs/guides/ads.md` before changing anything about ads. Turning on production needs
 the user's word (REGRESSIONS E31).
 

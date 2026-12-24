@@ -185,10 +185,10 @@ export class Game implements Shell {
     const cover = new Container();
     gfx.root.addChild(layer, cover);
     this.scenes = new SceneManager(this.input.state, () => this.ctx.reducedMotion, layer, cover, gfx.renderer.prepare ? viewUploader(gfx.renderer.prepare) : null);
-    this.ads = createAds(TEST_FIXTURES, (held) => this.adHold(held), () => this.saves.stored);
+    this.ads = createAds(TEST_FIXTURES, (held) => this.adHold(held));
     if (this.ads.offered) addKeyboardEntry(() => this.openAdChoice());
     this.input.onAnyDown(() => {
-      this.ads.gamePressed();
+      this.ads.resume();
       this.audio.unlock();
     });
   }
@@ -249,9 +249,7 @@ export class Game implements Shell {
   }
 
   openAdChoice(): void {
-    void this.ads.review().then(() => {
-      if (!this.run && ['title', 'workorders', 'options'].includes(this.scenes.name)) this.ads.settle();
-    });
+    void this.ads.review();
   }
 
   toOptions(back?: () => void): void {

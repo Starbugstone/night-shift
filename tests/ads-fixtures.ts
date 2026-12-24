@@ -1,75 +1,59 @@
+import type { Choice, KeyValueStore, StoredPreference } from 'playgama-consent';
+import { ScriptedBreaks } from 'playgama-consent/pretend';
+import { createPreference } from '../src/ads';
 import { Ads, type AdsDeps } from '../src/ads/ads';
-import { ConsentStore, choiceKey, type AdChoice } from '../src/ads/consent';
-import type { AdEvents, AdSource } from '../src/ads/playgama';
-import type { KeyValueStore } from '../src/levels/save';
 
 export function memory(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
 
-/** Playgama's side, played by the test: it records each request and answers when told to. */
-export class FakeSource implements AdSource {
-  readonly asked: AdEvents[] = [];
-  prepared = 0;
-  shows = 0;
-  onShow: () => void = () => {};
-
-  get loaded(): boolean {
-    return this.prepared > 0;
-  }
-
-  prepare(): void {
-    this.prepared++;
-  }
-
-  request(on: AdEvents): void {
-    this.asked.push(on);
-  }
-
-  fill(i = this.asked.length - 1): void {
-    this.asked[i]!.ready(() => {
-      this.shows++;
-      this.onShow();
-    });
-  }
-}
+/** Lets every promise already settled run on. */
+export const settle = async (): Promise<void> => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
 
 export interface AdsRig {
   ads: Ads;
-  source: FakeSource;
-  consent: ConsentStore;
+  /** The ad host, played by the test. */
+  breaks: ScriptedBreaks;
+  preference: StoredPreference;
   store: ReturnType<typeof memory>;
   holds: boolean[];
-  asks: (AdChoice | null)[];
+  asks: (Choice | null)[];
   /** What the player answers next. */
-  answer: AdChoice | null;
+  answer: Choice | null;
   now: number;
   hidden: boolean;
-  forgets: number;
-  reloads: number;
+  /** Ads opened. */
+  shown: number;
 }
 
 export function adsRig(over: Partial<AdsDeps> = {}): AdsRig {
   const store = memory();
-  const source = new FakeSource();
-  const rig = { source, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, forgets: 0, reloads: 0 } as unknown as AdsRig;
-  rig.consent = new ConsentStore(store, choiceKey('live'), () => rig.now);
+  const breaks = new ScriptedBreaks();
+  const rig = { breaks, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, shown: 0 } as unknown as AdsRig;
+  rig.preference = createPreference(store, 'live', () => rig.now);
   rig.ads = new Ads({
     mode: 'live',
-    consent: rig.consent,
-    source,
+    preference: rig.preference,
+    breaks,
     storage: store,
     ask: async (current) => {
       rig.asks.push(current);
       return rig.answer;
     },
+    onAd: () => void rig.shown++,
     onHold: (held) => rig.holds.push(held),
     hidden: () => rig.hidden,
-    forget: () => void rig.forgets++,
-    reload: () => void rig.reloads++,
     now: () => rig.now,
     ...over,
   });
   return rig;
+}
+
+/** A player who has said yes twice: to the game's question, and to the consent platform. */
+export async function agree(rig: AdsRig): Promise<void> {
+  rig.preference.choose('granted');
+  await rig.breaks.confirm();
 }

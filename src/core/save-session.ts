@@ -1,6 +1,6 @@
 // v0.2 damaged save: the save the Game plays on and what the title may say about the file.
 // DOM-free so tests/ui-reset-title-damaged.test.ts drives the same rules the Game runs.
-import { cloneSave, loadSaveWithStatus, writeSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
+import { loadSaveWithStatus, writeSave, type KeyValueStore, type SaveData, type SaveStatus } from '../levels/save';
 import { resetSave } from './reset';
 
 /**
@@ -22,11 +22,6 @@ export class SaveSession {
 
   get save(): SaveData {
     return this.current;
-  }
-
-  /** Everything played so far is on disk: a reload would lose nothing. The loader fixes the key order, so clone too. */
-  get stored(): boolean {
-    return this.storage !== null && JSON.stringify(loadSaveWithStatus(this.storage).save) === JSON.stringify(cloneSave(this.current));
   }
 
   /** What the title reports: the loader's status, or 'ok' once progress was saved or the notice dismissed. */
