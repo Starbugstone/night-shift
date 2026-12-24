@@ -189,7 +189,7 @@ L24, G1–G3).
 
 **Hard rule: ads never get in the player's way (user, 2026-12-23).** "We need to earn money but also not be invasive to
 the player." Ads are off on every host until it is listed in `AD_HOSTS` (`src/ads/config.ts`), and nothing contacts an
-ad service without the player's yes. The only placement is a delivered shift's report, after it has been read, and Next
+ad service without the player's yes and the signal of a consent platform registered with IAB Europe. The only placement is a delivered shift's report, after it has been read, and Next
 and Retry never wait for it. Read `docs/guides/ads.md` before changing anything about ads. Turning on production needs
 the user's word (REGRESSIONS E31).
 

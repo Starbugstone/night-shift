@@ -1,14 +1,14 @@
 // REGRESSIONS E31: nothing reaches Playgama unless this host offers ads and the player said yes.
 import { describe, expect, it, vi } from 'vitest';
 import { LAST_AD_KEY } from '../src/ads/ads';
-import { AD_HOSTS, PLAYGAMA_CLID, PLAYGAMA_SDK, PREVIEW_SDK, adMode } from '../src/ads/config';
+import { AD_HOSTS, PLAYGAMA_CLID, PLAYGAMA_SDK, PREVIEW, adSetup } from '../src/ads/config';
 import { CHOICE_LASTS_MS, ConsentStore, choiceKey } from '../src/ads/consent';
 import { createAds } from '../src/ads';
 import { GAME_PREFIX, forgetTrackers } from '../src/ads/forget';
 import { SaveSession } from '../src/core/save-session';
 import { PREPROD_SAVE_KEY } from '../src/core/storage';
 import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY, type SaveData } from '../src/levels/save';
-import { adsRig, memory } from './ads-fixtures';
+import { adsRig, agree, memory } from './ads-fixtures';
 import htaccess from '../public/.htaccess?raw';
 import privacy from '../public/privacy.html?raw';
 
@@ -21,22 +21,22 @@ describe('where ads run', () => {
   it('ships with no ad host at all', () => {
     expect(AD_HOSTS).toEqual([]);
     for (const at of [PRODUCTION, PREPROD, { hostname: 'starbugstone.github.io', pathname: '/night-shift/' }]) {
-      expect(adMode({ ...at, search: '' }, false)).toBe('off');
+      expect(adSetup({ ...at, search: '' }, false)).toEqual({ mode: 'off', cmp: '', sdk: '', stored: [] });
     }
   });
 
-  it('only a listed host is live, and listing preprod leaves production off', () => {
-    const hosts = [PREPROD.hostname];
-    expect(adMode({ ...PREPROD, search: '' }, false, hosts)).toBe('live');
-    expect(adMode({ ...PRODUCTION, search: '' }, false, hosts)).toBe('off');
+  it('only a listed host is live, with its own consent platform, and listing preprod leaves production off', () => {
+    const hosts = [{ host: PREPROD.hostname, cmp: 'https://cmp.example/a.js', stored: ['x'] }];
+    expect(adSetup({ ...PREPROD, search: '' }, false, hosts)).toEqual({ mode: 'live', cmp: 'https://cmp.example/a.js', sdk: PLAYGAMA_SDK, stored: ['x'] });
+    expect(adSetup({ ...PRODUCTION, search: '' }, false, hosts).mode).toBe('off');
   });
 
   it('the preview works on preprod and in test builds, never in production', () => {
     const search = '?ads=preview';
-    expect(adMode({ ...PREPROD, search }, false)).toBe('preview');
-    expect(adMode({ hostname: 'localhost', pathname: '/', search }, true)).toBe('preview');
-    expect(adMode({ ...PRODUCTION, search }, false)).toBe('off');
-    expect(files).toContain(PREVIEW_SDK.split('/').pop());
+    expect(adSetup({ ...PREPROD, search }, false)).toBe(PREVIEW);
+    expect(adSetup({ hostname: 'localhost', pathname: '/', search }, true)).toBe(PREVIEW);
+    expect(adSetup({ ...PRODUCTION, search }, false).mode).toBe('off');
+    for (const url of [PREVIEW.cmp, PREVIEW.sdk]) expect(files.map((f) => `/site/${f}`)).toContain(url);
   });
 
   it('only src/ads/config.ts knows an ad address, and only src/ads/playgama.ts talks to the SDK', () => {
@@ -130,7 +130,7 @@ describe('asking and withdrawing', () => {
 
   it('a withdrawal stops ads at once and drops a loaded SDK at the next safe point, once', async () => {
     const rig = adsRig();
-    rig.consent.choose('granted');
+    await agree(rig);
     rig.ads.forReport();
     const adBreak = rig.ads.forReport()!;
     adBreak.update(0.1, 0, 2.4, false);
@@ -171,7 +171,10 @@ describe('asking and withdrawing', () => {
       location: { ...PREPROD, search: '?ads=preview' },
       localStorage: { ...store, setItem() { throw new Error('quota'); } },
     });
-    vi.stubGlobal('document', { hidden: false }); // no DOM: the question cannot open, which is a refusal
+    vi.stubGlobal('document', { hidden: false, createElement: () => ({}), head: { append() {} } });
+    // the platform holds a no from another tab
+    const no = { tcString: 'x', gdprApplies: true, eventStatus: 'tcloaded', purpose: { consents: {} } };
+    window.__tcfapi = (_command, _version, callback) => callback!(no, true);
     await createAds(false, () => {}, () => false).askFirst();
     vi.unstubAllGlobals();
     expect(new ConsentStore(store, choiceKey('preview')).choice).toBeNull();
@@ -191,24 +194,26 @@ describe('asking and withdrawing', () => {
     expect(full.stored).toBe(false);
   });
 
-  it('removes what the SDK stored and leaves every game key alone', () => {
+  it('removes the listed names only: never a game key, even one listed by mistake, nor a name nobody listed', () => {
     const area = (keys: string[]) => {
       const m = new Map(keys.map((k) => [k, 'x']));
-      return { m, get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null, removeItem: (k: string) => void m.delete(k) };
+      return { m, removeItem: (k: string) => void m.delete(k) };
     };
     const kept = [SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY, choiceKey('live'), LAST_AD_KEY];
-    const local = area(['pg_a', ...kept, 'pg_b']);
-    const session = area(['pg_s']);
+    const local = area(['pg_a', ...kept, 'unknown']);
+    const session = area(['pg_s', 'unknown']);
     const written: string[] = [];
-    const document = { get cookie() { return 'pg=1; other=2'; }, set cookie(v: string) { written.push(v); } };
-    forgetTrackers({ localStorage: local, sessionStorage: session, document } as unknown as Window);
-    expect([...local.m.keys()]).toEqual(kept);
-    expect(session.m.size).toBe(0);
-    expect(written).toEqual(['pg=; Max-Age=0; Path=/', 'other=; Max-Age=0; Path=/']);
+    const document = { set cookie(v: string) { written.push(v); } };
+    forgetTrackers({ localStorage: local, sessionStorage: session, document } as unknown as Window, ['pg_a', 'pg_s', ...kept]);
+    expect([...local.m.keys()]).toEqual([...kept, 'unknown']);
+    expect([...session.m.keys()]).toEqual(['unknown']);
+    expect(written).toEqual(['pg_a=; Max-Age=0; Path=/', 'pg_s=; Max-Age=0; Path=/']);
   });
 });
 
-it('the privacy page has both languages the question links to, and names who receives the data', () => {
+it('the privacy page has both languages the question links to, and says that ads are off for as long as they are', () => {
   for (const id of ['en', 'fr']) expect(privacy).toContain(`<article id="${id}"`);
-  expect(privacy.match(/LeadToChanges L\.L\.C-FZ/g)).toHaveLength(2);
+  for (const off of ['Night Shift shows no ads.', 'Night Shift n’affiche aucune publicité.']) {
+    expect(privacy.includes(off), 'rewrite the page before listing a host').toBe(AD_HOSTS.length === 0);
+  }
 });

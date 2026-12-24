@@ -1,10 +1,11 @@
 import type { KeyValueStore } from '../levels/save';
 import { Ads } from './ads';
-import { PLAYGAMA_SDK, PREVIEW_SDK, adMode } from './config';
+import { adSetup } from './config';
 import { ConsentStore, choiceKey } from './consent';
 import { askAboutAds } from './dialog';
 import { forgetTrackers } from './forget';
 import { PlaygamaSource } from './playgama';
+import { TcfPlatform } from './tcf';
 
 export { addKeyboardEntry } from './dialog';
 export type { AdBreak } from './ad-break';
@@ -21,19 +22,18 @@ function answers(): KeyValueStore | null {
 
 /** The game's ads for this page. `testBuild`: a dev or e2e build. `saved`: a reload would lose no progress. */
 export function createAds(testBuild: boolean, onHold: (held: boolean) => void, saved: () => boolean): Ads {
-  const mode = adMode(window.location, testBuild);
+  const { mode, cmp, sdk, stored } = adSetup(window.location, testBuild);
   const storage = mode === 'off' ? null : answers();
   return new Ads({
     mode,
     consent: new ConsentStore(storage, choiceKey(mode)),
+    platform: new TcfPlatform(cmp),
     storage,
-    source: new PlaygamaSource(mode === 'live' ? PLAYGAMA_SDK : import.meta.env.BASE_URL + PREVIEW_SDK),
+    source: new PlaygamaSource(sdk),
     ask: askAboutAds,
     onHold,
     hidden: () => document.hidden,
-    forget: () => {
-      if (mode === 'live') forgetTrackers(window);
-    },
+    forget: () => forgetTrackers(window, stored),
     reload: () => {
       if (saved()) window.location.reload();
     },

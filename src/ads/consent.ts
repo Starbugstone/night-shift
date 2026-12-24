@@ -1,4 +1,5 @@
-// The player's answer about ads. It has its own key: the save never holds it, and resetting progress never changes it.
+// The player's answer to the game's own question: whether they want ads at all. A yes is not yet consent to any ad
+// service; that comes from the consent platform (tcf.ts). It has its own key: the save never holds it, and resetting progress never changes it.
 import type { KeyValueStore } from '../levels/save';
 import type { AdMode } from './config';
 

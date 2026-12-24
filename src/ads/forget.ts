@@ -1,26 +1,23 @@
-// A withdrawal also removes what the ad SDK stored on this site. A listed ad host serves only this game
-// (docs/guides/ads.md), so every key outside the game's own prefix came from the SDK or its partners.
+// A refusal also removes what the consent platform and the ad SDK left on this site: the names listed for the host
+// (`AdHost.stored`) and nothing else, so a key nobody has identified is left alone rather than guessed at.
 
-/** Every key the game writes starts with this: the save, preprod's save and the ad choice. */
+/** Every key the game writes starts with this. Even a wrong entry in the list can't remove a save. */
 export const GAME_PREFIX = 'night-shift-';
 
-export function forgetTrackers(page: Pick<Window, 'localStorage' | 'sessionStorage' | 'document'>): void {
-  for (const area of ['localStorage', 'sessionStorage'] as const) {
-    try {
-      const store = page[area];
-      const keys = Array.from({ length: store.length }, (_, i) => store.key(i));
-      for (const key of keys) if (key !== null && !key.startsWith(GAME_PREFIX)) store.removeItem(key);
-    } catch {
-      /* blocked storage holds nothing */
+export function forgetTrackers(page: Pick<Window, 'localStorage' | 'sessionStorage' | 'document'>, names: readonly string[]): void {
+  for (const name of names) {
+    if (name.startsWith(GAME_PREFIX)) continue;
+    for (const remove of [
+      () => page.localStorage.removeItem(name),
+      () => page.sessionStorage.removeItem(name),
+      // without a Domain attribute this reaches only this host's own cookies, never those of starbugstone.com
+      () => void (page.document.cookie = `${name}=; Max-Age=0; Path=/`),
+    ]) {
+      try {
+        remove();
+      } catch {
+        /* blocked storage holds nothing */
+      }
     }
-  }
-  // without a Domain attribute this reaches only this host's own cookies, never those of starbugstone.com
-  try {
-    for (const pair of page.document.cookie.split(';')) {
-      const name = pair.split('=')[0]!.trim();
-      if (name) page.document.cookie = `${name}=; Max-Age=0; Path=/`;
-    }
-  } catch {
-    /* blocked cookies */
   }
 }

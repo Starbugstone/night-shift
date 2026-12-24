@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AD_GAP_MS } from '../src/ads/ads';
 import { ASK_SECONDS, LATE_SECONDS, QUIET_SECONDS } from '../src/ads/ad-break';
 import { PlaygamaSource, type AdEvents } from '../src/ads/playgama';
-import { adsRig } from './ads-fixtures';
+import { adsRig, agree } from './ads-fixtures';
 
 const NOTICE = 2.4;
 
 /** A consented player on the second eligible report, with the report's clock in the test's hands. */
-function ready() {
+async function ready() {
   const rig = adsRig();
-  rig.consent.choose('granted');
+  await agree(rig);
   rig.ads.forReport();
   const adBreak = rig.ads.forReport()!;
   const at = (left: number, touched = false, dt = 0.05) => adBreak.update(dt, left, NOTICE, touched);
@@ -18,8 +18,8 @@ function ready() {
 }
 
 describe('an ad break', () => {
-  it('loads the SDK when the notice goes up, asks once just before the moment, and shows once the report has been read', () => {
-    const { adBreak, at, source, ads } = ready();
+  it('loads the SDK when the notice goes up, asks once just before the moment, and shows once the report has been read', async () => {
+    const { adBreak, at, source, ads } = await ready();
     at(NOTICE + 0.1);
     expect(source.prepared).toBe(0);
     expect(adBreak.announced).toBe(false);
@@ -42,8 +42,8 @@ describe('an ad break', () => {
     expect(source.shows).toBe(1);
   });
 
-  it('waits for a quiet second after any touch, and gives up when it comes too late', () => {
-    const { at, source } = ready();
+  it('waits for a quiet second after any touch, and gives up when it comes too late', async () => {
+    const { at, source } = await ready();
     at(1);
     source.fill();
     at(0, true);
@@ -51,7 +51,7 @@ describe('an ad break', () => {
     expect(source.shows).toBe(0);
     at(-0.6, false, 0.02);
     expect(source.shows).toBe(1);
-    const late = ready();
+    const late = await ready();
     late.at(1);
     late.at(-LATE_SECONDS - 0.01);
     late.source.fill();
@@ -60,8 +60,8 @@ describe('an ad break', () => {
     expect(late.adBreak.announced).toBe(false);
   });
 
-  it.each(['leaving the report', 'hiding the tab', 'no fill'])('%s ends it, whatever the SDK says later', (how) => {
-    const { adBreak, at, source, ads, holds } = ready();
+  it.each(['leaving the report', 'hiding the tab', 'no fill'])('%s ends it, whatever the SDK says later', async (how) => {
+    const { adBreak, at, source, ads, holds } = await ready();
     at(1);
     if (how === 'leaving the report') adBreak.cancel();
     else if (how === 'hiding the tab') ads.tabHidden();
@@ -76,21 +76,21 @@ describe('an ad break', () => {
     expect(holds).toEqual([]);
   });
 
-  it('asks for nothing in a hidden tab, or once consent is gone', () => {
-    const hidden = ready();
+  it('asks for nothing in a hidden tab, or once consent is gone', async () => {
+    const hidden = await ready();
     hidden.rig.hidden = true;
     hidden.at(1);
     hidden.rig.hidden = false;
     hidden.at(0.5);
     expect(hidden.source.prepared + hidden.source.asked.length).toBe(0);
-    const gone = ready();
+    const gone = await ready();
     gone.consent.choose('denied');
     gone.at(1);
     expect(gone.source.prepared + gone.source.asked.length).toBe(0);
   });
 
   it.each(['leaving the report', 'hiding the tab', 'refusing'])('%s tells a slow load to stop', async (how) => {
-    const { adBreak, at, source, ads, rig } = ready();
+    const { adBreak, at, source, ads, rig } = await ready();
     at(1);
     expect(source.asked[0]!.wanted()).toBe(true);
     if (how === 'leaving the report') adBreak.cancel();
@@ -102,8 +102,8 @@ describe('an ad break', () => {
     expect(source.asked[0]!.wanted()).toBe(false);
   });
 
-  it('never leaves the game waiting: a show that throws, or a press that reaches the game, ends the wait', () => {
-    const broken = ready();
+  it('never leaves the game waiting: a show that throws, or a press that reaches the game, ends the wait', async () => {
+    const broken = await ready();
     broken.source.onShow = () => { throw new Error('not ready'); };
     broken.at(1);
     broken.source.fill();
@@ -111,7 +111,7 @@ describe('an ad break', () => {
     expect(broken.ads.holding).toBe(false);
     broken.source.asked[0]!.rendered();
     expect(broken.ads.holding).toBe(false);
-    const stuck = ready();
+    const stuck = await ready();
     stuck.at(1);
     stuck.source.fill();
     stuck.at(0);
@@ -127,9 +127,9 @@ describe('an ad break', () => {
 });
 
 describe('how often', () => {
-  it('gives the first report and the one after an ad a rest, and keeps ads eight minutes apart', () => {
+  it('gives the first report and the one after an ad a rest, and keeps ads eight minutes apart', async () => {
     const rig = adsRig();
-    rig.consent.choose('granted');
+    await agree(rig);
     const show = (): boolean => {
       const adBreak = rig.ads.forReport();
       adBreak?.update(0, 1, NOTICE, false);
@@ -142,7 +142,7 @@ describe('how often', () => {
     expect([show(), show(), show(), show()]).toEqual([false, true, false, false]);
     // a reload does not bring the next ad sooner
     const reloaded = adsRig({ storage: rig.store });
-    reloaded.consent.choose('granted');
+    await agree(reloaded);
     reloaded.now = rig.now + AD_GAP_MS - 1;
     expect([1, 2, 3].map(() => reloaded.ads.forReport())).toEqual([undefined, undefined, undefined]);
     reloaded.now++;
@@ -151,13 +151,15 @@ describe('how often', () => {
     expect([show(), show()]).toEqual([true, false]);
   });
 
-  it('an unanswered, refused or ad-free build never gets a break', () => {
+  it('an unanswered, refused, unconfirmed or ad-free build never gets a break', async () => {
     const unknown = adsRig();
     const refused = adsRig();
     refused.consent.choose('denied');
     const off = adsRig({ mode: 'off' });
-    off.consent.choose('granted');
-    for (const { ads } of [unknown, refused, off]) for (let i = 0; i < 5; i++) expect(ads.forReport()).toBeUndefined();
+    await agree(off);
+    const unconfirmed = adsRig();
+    unconfirmed.consent.choose('granted');
+    for (const { ads } of [unknown, refused, off, unconfirmed]) for (let i = 0; i < 5; i++) expect(ads.forReport()).toBeUndefined();
     expect(off.ads.unanswered).toBe(false);
     expect(off.ads.offered).toBe(false);
   });

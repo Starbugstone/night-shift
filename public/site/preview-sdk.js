@@ -39,7 +39,9 @@
   }
 
   window.pgAds = {
-    async init() {},
+    async init() {
+      localStorage.setItem('preview-sdk', '1'); // so a withdrawal has something to remove
+    },
     async requestOutOfPageAd() {
       if (outcome === 'error') throw new Error('Test ad request refused');
       const ad = new TestAd();

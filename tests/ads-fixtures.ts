@@ -1,6 +1,7 @@
 import { Ads, type AdsDeps } from '../src/ads/ads';
 import { ConsentStore, choiceKey, type AdChoice } from '../src/ads/consent';
 import type { AdEvents, AdSource } from '../src/ads/playgama';
+import type { ConsentPlatform } from '../src/ads/tcf';
 import type { KeyValueStore } from '../src/levels/save';
 
 export function memory(): KeyValueStore & { data: Map<string, string> } {
@@ -35,8 +36,39 @@ export class FakeSource implements AdSource {
   }
 }
 
+/** The consent platform, played by the test: once open, it says `reply` (or keeps its window up while null). */
+export class FakePlatform implements ConsentPlatform {
+  state: ConsentPlatform['state'] = 'unknown';
+  onChange = (): void => {};
+  opens = 0;
+  reply: 'granted' | 'refused' | 'unknown' | null = 'granted';
+  private done = (): void => {};
+
+  get loaded(): boolean {
+    return this.opens > 0;
+  }
+
+  async open(): Promise<void> {
+    this.opens++;
+    if (this.reply) return this.say(this.reply);
+    this.say('asking');
+    await new Promise<void>((r) => { this.done = r; });
+  }
+
+  say(state: ConsentPlatform['state']): void {
+    this.state = state;
+    this.onChange();
+    if (state !== 'asking') this.done();
+  }
+
+  dismiss(): void {
+    if (this.state === 'asking') this.say('unknown');
+  }
+}
+
 export interface AdsRig {
   ads: Ads;
+  platform: FakePlatform;
   source: FakeSource;
   consent: ConsentStore;
   store: ReturnType<typeof memory>;
@@ -53,11 +85,13 @@ export interface AdsRig {
 export function adsRig(over: Partial<AdsDeps> = {}): AdsRig {
   const store = memory();
   const source = new FakeSource();
-  const rig = { source, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, forgets: 0, reloads: 0 } as unknown as AdsRig;
+  const platform = new FakePlatform();
+  const rig = { source, platform, store, holds: [], asks: [], answer: null, now: 1_800_000_000_000, hidden: false, forgets: 0, reloads: 0 } as unknown as AdsRig;
   rig.consent = new ConsentStore(store, choiceKey('live'), () => rig.now);
   rig.ads = new Ads({
     mode: 'live',
     consent: rig.consent,
+    platform,
     source,
     storage: store,
     ask: async (current) => {
@@ -72,4 +106,10 @@ export function adsRig(over: Partial<AdsDeps> = {}): AdsRig {
     ...over,
   });
   return rig;
+}
+
+/** A player who has said yes twice: to the game's question, and in the platform's window. */
+export async function agree(rig: AdsRig): Promise<void> {
+  rig.consent.choose('granted');
+  await rig.platform.open();
 }

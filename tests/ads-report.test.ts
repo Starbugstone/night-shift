@@ -14,7 +14,7 @@ import { FILM_AFTER } from '../src/ui/films';
 import { DeepFlightScene } from '../src/flight/deep-scene';
 import { OPTIONS_LAYOUT, OptionsScene } from '../src/ui/options';
 import { ReportScene } from '../src/ui/report';
-import { adsRig, memory, type AdsRig } from './ads-fixtures';
+import { adsRig, agree, memory, type AdsRig } from './ads-fixtures';
 
 const loop = vi.hoisted(() => ({ args: [] as unknown as [unknown, (visible: boolean) => void, () => boolean] }));
 vi.mock('../src/core/loop', () => ({ startLoop: (...args: unknown[]) => void (loop.args = args as typeof loop.args) }));
@@ -80,7 +80,7 @@ function finish(h: ReturnType<typeof game>, i: number, phase: 'done' | 'sunrise'
 
 const agreed = (): AdsRig => {
   const rig = adsRig();
-  rig.consent.choose('granted');
+  void agree(rig);
   rig.ads.forReport();
   return rig;
 };
@@ -140,7 +140,8 @@ describe('a report with an ad break', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5); // a first delivery rolls the specimen's stamp
     const saves = ['granted', 'denied', null].map((choice) => {
       const rig = adsRig();
-      if (choice) rig.consent.choose(choice as 'granted');
+      if (choice === 'granted') void agree(rig);
+      else if (choice) rig.consent.choose('denied');
       rig.ads.forReport();
       const h = game(rig, deliveredUpTo(at));
       const report = finish(h, at);
@@ -244,6 +245,24 @@ describe('the question', () => {
       h.g.toMemo(i);
       expect(rig.asks.length, 'asked once').toBe(due ? 1 : 0);
     }
+  });
+
+  it('a yes from an earlier visit opens the consent platform before a memo, once per page, and the memo waits for it', async () => {
+    const rig = adsRig();
+    rig.consent.choose('granted');
+    rig.platform.reply = null;
+    const at = LEVELS.findIndex((l, i) => mayCarryAd(l) && LEVELS.slice(0, i).some(mayCarryAd));
+    const h = game(rig, deliveredUpTo(at));
+    h.g.toMemo(at);
+    expect(rig.asks, 'the game does not ask again').toEqual([]);
+    expect(rig.ads.holding).toBe(true);
+    expect(h.route).toEqual([]);
+    rig.platform.say('granted');
+    await new Promise((r) => setTimeout(r));
+    expect(h.route).toEqual(['memo']);
+    expect(rig.ads.holding).toBe(false);
+    h.g.toMemo(at);
+    expect(rig.platform.opens).toBe(1);
   });
 
   it('is never asked where ads are off', () => {
