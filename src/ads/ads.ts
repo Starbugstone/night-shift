@@ -1,12 +1,10 @@
 // Ads as the game sees them: may this report have one, must the player be asked first, and is the game waiting behind
-// an ad or a question. With `mode` 'off' every answer is no and nothing is loaded. Two answers are needed: the game's own
-// question says whether the player wants ads at all, and only a yes there opens the consent platform, whose signal alone
-// lets the SDK load. Guide: docs/guides/ads.md.
+// an ad or a question. With `mode` 'off' every answer is no and nothing is contacted. Two answers are needed: the game's
+// own question says whether the player wants ads at all, and only a yes there lets the ad host be contacted, where the
+// consent platform's signal alone lets the SDK load. The second half is the playgama-consent package. Guide: docs/guides/ads.md.
+import type { Breaks, Choice, StoredPreference } from 'playgama-consent';
 import type { AdMode } from './config';
 import { AdBreak } from './ad-break';
-import type { AdChoice, ConsentStore } from './consent';
-import type { AdSource } from './playgama';
-import type { ConsentPlatform } from './tcf';
 import type { KeyValueStore } from '../levels/save';
 
 /** Between two ads: at least one report without, and this long. */
@@ -16,39 +14,31 @@ export const LAST_AD_KEY = 'night-shift-ad-last';
 
 export interface AdsDeps {
   readonly mode: AdMode;
-  readonly consent: ConsentStore;
-  readonly platform: ConsentPlatform;
-  readonly source: AdSource;
+  readonly preference: StoredPreference;
+  readonly breaks: Breaks;
   /** Holds the time of the last ad, so a reload never brings the next one sooner. */
   readonly storage: KeyValueStore | null;
   /** Opens the question; null means it was closed without an answer. */
-  readonly ask: (current: AdChoice | null) => Promise<AdChoice | null>;
+  readonly ask: (current: Choice | null) => Promise<Choice | null>;
+  /** An ad opens. */
+  readonly onAd: () => void;
   /** The game stopped waiting, or started to. */
   readonly onHold: (held: boolean) => void;
   readonly hidden: () => boolean;
-  /** Remove what the consent platform and the SDK stored on this site. */
-  readonly forget: () => void;
-  /** Drop their scripts from the page, unless that would lose progress. */
-  readonly reload: () => void;
   readonly now?: () => number;
 }
 
 export class Ads {
   private current: AdBreak | null = null;
   private adUp = false;
-  private asking = false;
+  /** The question or the consent platform's window is up; aborting closes the window. */
+  private asking: AbortController | null = null;
+  private clearing = false;
   private lastShown = 0;
   private reportsSince = 0;
   private held = false;
-  /** A script on this page still works from an answer the player has changed: no ads until a reload. */
-  private stale = false;
 
-  constructor(private readonly deps: AdsDeps) {
-    deps.platform.onChange = () => {
-      if (deps.platform.state === 'refused' && deps.consent.choice === 'granted') this.refuse();
-      this.sync();
-    };
-  }
+  constructor(private readonly deps: AdsDeps) {}
 
   /** Ads exist in this build and on this host: the question and its Options entry show. */
   get offered(): boolean {
@@ -57,31 +47,33 @@ export class Ads {
 
   /** The game waits, silent: an ad or a question is on top of it. */
   get holding(): boolean {
-    return this.adUp || this.asking || this.deps.platform.state === 'asking';
+    return this.adUp || this.asking !== null;
   }
 
-  /** `askFirst` has something to do: no answer yet, one too old, or a yes the platform has not confirmed on this page. */
+  /** `askFirst` has something to do: no answer yet, one too old, or a yes the consent platform wants to ask about again. */
   get unanswered(): boolean {
-    const { consent, platform } = this.deps;
-    return this.offered && !this.asking && (consent.choice === null || (consent.choice === 'granted' && !platform.loaded));
+    const { preference, breaks } = this.deps;
+    return this.offered && !this.asking && (preference.answer === null || (preference.yes() !== null && breaks.consent === 'asking'));
   }
 
   /** The chance of an ad on the report about to open, if it may have one. */
   forReport(): AdBreak | undefined {
     if (!this.offered) return undefined;
+    const { preference, breaks, hidden } = this.deps;
     const now = this.now();
     const rested = this.reportsSince >= REPORTS_BETWEEN && now - this.lastAd() >= AD_GAP_MS;
     this.reportsSince++;
-    if (!rested || !this.agreed) return undefined;
-    return (this.current = new AdBreak(this.deps.source, {
-      allowed: () => this.agreed && !this.deps.hidden(),
+    if (!rested || preference.yes() === null) return undefined;
+    return (this.current = new AdBreak(breaks, {
+      allowed: () => preference.yes() !== null && !hidden(),
+      none: () => this.heed(),
       showing: (on) => this.setAdUp(on),
     }));
   }
 
   /** Ask before the first ad could appear. Closing the question without answering is a no (CNIL). */
   async askFirst(): Promise<void> {
-    if (this.deps.consent.choice === 'granted') await this.waiting(() => this.deps.platform.open());
+    if (this.deps.preference.yes() !== null) await this.waiting((signal) => this.confirm(signal));
     else await this.question((answer) => answer ?? 'denied');
   }
 
@@ -95,21 +87,15 @@ export class Ads {
     this.current?.cancel();
   }
 
-  /** A press reached the game, so nothing covers it: never leave it waiting for a word that does not come. */
-  gamePressed(): void {
-    this.deps.platform.dismiss();
-    if (this.adUp) this.setAdUp(false);
+  /** A press reached the game, so nothing covers it, or the player pressed the way out of an ad: stop waiting for it. */
+  resume(): void {
+    this.asking?.abort();
+    if (this.adUp) this.current?.stop();
   }
 
-  /** On a menu, between shifts: finish a changed answer by dropping the old scripts from the page. */
+  /** On a menu: clear what an earlier yes left on the ad host, if that has not worked yet. */
   settle(): void {
-    if (!this.stale) return;
-    this.deps.forget();
-    this.deps.reload();
-  }
-
-  private get agreed(): boolean {
-    return !this.stale && this.deps.consent.choice === 'granted' && this.deps.platform.state === 'granted';
+    if (this.offered && !this.asking) void this.clear();
   }
 
   private lastAd(): number {
@@ -124,40 +110,52 @@ export class Ads {
     return (this.deps.now ?? Date.now)();
   }
 
-  private async question(settled: (answer: AdChoice | null) => AdChoice | null): Promise<void> {
-    await this.waiting(async () => {
-      const { consent, platform } = this.deps;
-      const before = consent.choice;
-      const answer = settled(await this.deps.ask(before).catch(() => null));
+  private async question(settled: (answer: Choice | null) => Choice | null): Promise<void> {
+    await this.waiting(async (signal) => {
+      const { preference, breaks } = this.deps;
+      const answer = settled(await this.deps.ask(preference.answer?.choice ?? null).catch(() => null));
       if (answer === 'denied') this.refuse();
       if (answer !== 'granted') return;
-      consent.choose('granted');
-      if (!platform.loaded) return platform.open();
-      if (before === 'granted' && platform.state === 'granted') return;
-      // it has already answered on this page: a reload with nothing stored lets it ask again
-      this.deps.forget();
-      this.stale = true;
+      if (preference.yes() === null) preference.choose('granted');
+      if (breaks.consent !== 'granted') await this.confirm(signal);
     });
   }
 
-  /** Whichever question the no came from: both answers go, so a later yes is asked in full. */
-  private refuse(): void {
-    this.deps.consent.choose('denied');
-    this.deps.forget(); // also what an earlier visit left
-    if (this.deps.source.loaded) this.stale = true;
+  private async confirm(signal: AbortSignal): Promise<void> {
+    await this.deps.breaks.confirm(signal);
+    this.heed();
   }
 
-  private async waiting(work: () => Promise<void>): Promise<void> {
+  /** A no given to the consent platform is a no here too, or the game would go on saying "accepted". */
+  private heed(): void {
+    if (this.deps.breaks.consent === 'refused' && this.deps.preference.yes() !== null) this.refuse();
+  }
+
+  private refuse(): void {
+    this.deps.preference.choose('denied');
+    this.current?.stop();
+    void this.clear();
+  }
+
+  private async clear(): Promise<void> {
+    const { preference, breaks } = this.deps;
+    if (this.clearing || !preference.leftovers) return;
+    this.clearing = true;
+    if (await breaks.forget()) preference.cleared();
+    this.clearing = false;
+  }
+
+  private async waiting(work: (signal: AbortSignal) => Promise<void>): Promise<void> {
     if (!this.offered || this.asking) return;
     this.current?.cancel();
-    this.asking = true;
+    this.asking = new AbortController();
     this.sync();
     try {
-      await work();
+      await work(this.asking.signal);
     } catch {
       /* a question that breaks is no consent, and the game goes on */
     } finally {
-      this.asking = false;
+      this.asking = null;
       this.sync();
     }
   }
@@ -173,6 +171,7 @@ export class Ads {
       this.reportsSince = 0;
     }
     this.adUp = on;
+    if (on) this.deps.onAd();
     this.sync();
   }
 

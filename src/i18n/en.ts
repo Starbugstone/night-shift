@@ -3900,14 +3900,14 @@ export const en = {
     },
   },
   // ads (docs/guides/ads.md): the question, its Options entry and the report's notice. Raise NOTICE_VERSION
-  // (src/ads/consent.ts) when what players agree to changes.
+  // (src/ads/index.ts) when what players agree to changes.
   ads: {
     button: 'Ads',
     title: 'Ads on Night Shift?',
     body: [
-      'Ads help pay for this free game. If you accept, a full-screen ad may follow a shift report now and then.',
-      'Playgama and its partners would store and read data on your device to show non-personalised ads, measure them, prevent fraud and improve their services. If you accept, a consent window comes next, where you can still refuse.',
-      'If you refuse, you get no ads and the same game. Your answer is kept for 6 months. Change it any time in Options.',
+      'Ads help pay for this free game: a full-screen ad may follow a shift report now and then.',
+      'Playgama and its partners would store and read data on your device to show non-personalised ads, measure them, prevent fraud and improve their services. Accepting opens a separate consent window to confirm or refuse.',
+      'If you refuse, no service is contacted and you get the same game without ads. Kept for 6 months; change any time in Options.',
     ],
     more: 'Privacy and ads',
     nowGranted: 'Current choice: accepted.',
@@ -3915,6 +3915,7 @@ export const en = {
     refuse: 'Refuse',
     accept: 'Accept',
     notice: 'An ad may follow',
+    leave: 'Back to the game',
   },
 };
 

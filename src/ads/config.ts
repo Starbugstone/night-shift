@@ -2,43 +2,19 @@
 // here. How to turn a host on, and what must be true first: docs/guides/ads.md.
 import { isPreprodSite } from '../core/storage';
 
-/** All a host needs before it may offer ads. There is no way to list one without a consent platform. */
+/** A game host whose players may be offered ads, and the host of its own that the ads run on. */
 export interface AdHost {
   readonly host: string;
-  /** Script of a consent platform registered with IAB Europe. It alone may state the player's consent. */
-  readonly cmp: string;
-  /** Exact names of the cookies and storage keys that the platform, the SDK and its partners leave on the host, as seen
-   *  and noted in docs/guides/ads.md. A withdrawal removes these and touches nothing else. */
-  readonly stored: readonly string[];
+  /** The ad host's page. The consent platform, Playgama's SDK and the ad all run there, never in the game's page. */
+  readonly frame: string;
 }
 
-/** Hosts whose players may be offered ads. Production stays out until docs/guides/ads.md is complete. */
+/** Production stays out until docs/guides/ads.md is complete. */
 export const AD_HOSTS: readonly AdHost[] = [];
 
-/** Playgama's public client ID for this account: SDK configuration, not a credential. */
-export const PLAYGAMA_CLID = 'p_ec3f24d8-b7b1-4f3d-940e-56b2b819d71d';
-
-export const PLAYGAMA_SDK = `https://playgama.com/ads/v0.3.js?clid=${PLAYGAMA_CLID}`;
-
-/** `preview`: the whole flow with stand-ins. `live`: a real consent platform and real Playgama requests. */
-export type AdMode = 'off' | 'preview' | 'live';
-
-export interface AdSetup {
-  readonly mode: AdMode;
-  readonly cmp: string;
-  readonly sdk: string;
-  readonly stored: readonly string[];
-}
-
-const OFF: AdSetup = { mode: 'off', cmp: '', sdk: '', stored: [] };
-
-/** Stand-ins served by the game itself: a test consent window and a test card. They contact nobody. */
-export const PREVIEW: AdSetup = {
-  mode: 'preview',
-  cmp: `${import.meta.env.BASE_URL}site/preview-cmp.js`,
-  sdk: `${import.meta.env.BASE_URL}site/preview-sdk.js`,
-  stored: ['preview-cmp', 'preview-sdk'],
-};
+/** `preview`: the whole flow with stand-ins that contact nobody. `live`: the ad host, with everything real. */
+export type AdSetup = { readonly mode: 'off' | 'preview' } | { readonly mode: 'live'; readonly frame: string };
+export type AdMode = AdSetup['mode'];
 
 /** `?ads=preview` works on preprod and in dev and e2e builds; production ignores it. */
 export function adSetup(
@@ -47,7 +23,7 @@ export function adSetup(
   hosts: readonly AdHost[] = AD_HOSTS,
 ): AdSetup {
   const asked = new URLSearchParams(at.search).get('ads') === 'preview';
-  if (asked && (testBuild || isPreprodSite(at))) return PREVIEW;
+  if (asked && (testBuild || isPreprodSite(at))) return { mode: 'preview' };
   const host = hosts.find((h) => h.host === at.hostname);
-  return host ? { mode: 'live', cmp: host.cmp, sdk: PLAYGAMA_SDK, stored: host.stored } : OFF;
+  return host ? { mode: 'live', frame: host.frame } : { mode: 'off' };
 }

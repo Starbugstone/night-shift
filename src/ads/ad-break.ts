@@ -1,7 +1,7 @@
 // The one chance of an ad on one shift report. The report drives it: `update` runs only while the report is live, so an
 // ad can neither be requested nor shown once the player has pressed Next or Retry, and nothing here ever waits on a
 // timer. Why this moment: docs/guides/ads.md.
-import type { AdSource } from './playgama';
+import type { Breaks, Interstitial } from 'playgama-consent';
 
 /** The ad is asked for this long before its moment: Playgama flags one left ready for more than two seconds. */
 export const ASK_SECONDS = 1.5;
@@ -11,87 +11,67 @@ export const LATE_SECONDS = 3;
 export const QUIET_SECONDS = 1;
 
 export interface AdBreakHost {
-  /** Consent still stands and the tab is visible. */
+  /** The player's yes still stands and the tab is visible. */
   allowed(): boolean;
-  /** The ad was told to show (`true`), or has gone (`false`). */
+  /** There is no ad after all. */
+  none(): void;
+  /** The ad is on screen (`true`), or has gone (`false`). */
   showing(on: boolean): void;
 }
 
 export class AdBreak {
-  private phase: 'waiting' | 'announced' | 'asked' | 'over' = 'waiting';
-  private show: (() => void) | null = null;
+  private phase: 'waiting' | 'announced' | 'over' = 'waiting';
+  private ad: Interstitial | null = null;
   private quiet = QUIET_SECONDS;
+  private ask: () => void = () => {};
+  private readonly end = new AbortController();
 
-  constructor(private readonly source: AdSource, private readonly host: AdBreakHost) {}
+  constructor(private readonly breaks: Breaks, private readonly host: AdBreakHost) {}
 
   /** The report says that an ad may follow. */
   get announced(): boolean {
-    return this.phase === 'announced' || this.phase === 'asked';
+    return this.phase === 'announced';
   }
-
-  /** Still worth contacting Playgama for: the report is live, the answer is yes and the tab is visible. */
-  private readonly wanted = (): boolean => this.announced && this.host.allowed();
 
   /**
    * @param left Seconds until the report has been read; negative after that.
-   * @param notice Seconds the notice needs to be read: it goes up, and the SDK loads, this long before the ad's moment.
+   * @param notice Seconds the notice needs to be read: it goes up, and the ad host gets ready, this long before the ad's
+   *   moment.
    * @param touched A finger is down, or was pressed this frame.
    */
   update(dt: number, left: number, notice: number, touched: boolean): void {
     if (this.phase === 'over') return;
     this.quiet = touched ? 0 : this.quiet + dt;
+    if (this.phase === 'waiting' && left > notice) return;
+    if (left < -LATE_SECONDS || !this.host.allowed()) return this.cancel();
     if (this.phase === 'waiting') {
-      if (left > notice) return;
       this.phase = 'announced';
-      if (this.wanted()) this.source.prepare(this.wanted);
+      void this.request();
     }
-    if (left < -LATE_SECONDS || !this.wanted()) return this.cancel();
-    if (this.phase === 'announced') {
-      if (left <= ASK_SECONDS) this.request();
-      return;
-    }
-    if (left <= 0 && this.show && this.quiet >= QUIET_SECONDS) {
-      const { show } = this;
-      this.cancel();
-      show();
+    if (left <= ASK_SECONDS) this.ask();
+    if (left <= 0 && this.ad && this.quiet >= QUIET_SECONDS) {
+      this.phase = 'over';
+      this.host.showing(true);
+      void this.ad.show().then(() => this.host.showing(false));
     }
   }
 
-  /** The player left the report, or the tab went to the background. */
+  /** The player left the report, or the tab went to the background: no ad opens any more. One on screen stays. */
   cancel(): void {
-    this.phase = 'over';
-    this.show = null;
+    if (this.phase !== 'over') this.stop();
   }
 
-  private request(): void {
-    this.phase = 'asked';
-    let opened = false;
-    let gone = false;
-    const done = (): void => {
-      this.cancel();
-      if (opened && !gone) this.host.showing(false);
-      gone = true;
-    };
-    this.source.request({
-      wanted: this.wanted,
-      ready: (show) => {
-        if (this.phase !== 'asked') return;
-        this.show = () => {
-          opened = true;
-          this.host.showing(true);
-          try {
-            show();
-          } catch {
-            done();
-          }
-        };
-      },
-      // the SDK cannot take back a `show`: an ad that draws after the player has moved on pauses the game there too
-      rendered: () => {
-        if (opened && !gone) this.host.showing(true);
-      },
-      closed: done,
-      none: done,
-    });
+  /** Ends everything, an ad on screen too. */
+  stop(): void {
+    this.phase = 'over';
+    this.end.abort();
+  }
+
+  private async request(): Promise<void> {
+    const when = new Promise<void>((resolve) => { this.ask = resolve; });
+    this.ad = await this.breaks.request({ signal: this.end.signal, when });
+    if (this.ad || this.phase === 'over') return;
+    this.phase = 'over';
+    this.host.none();
   }
 }

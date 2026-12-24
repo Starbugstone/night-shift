@@ -1,104 +1,83 @@
-// REGRESSIONS E31: nothing reaches Playgama unless this host offers ads and the player said yes.
-import { describe, expect, it, vi } from 'vitest';
+// REGRESSIONS E31: nothing outside the game is contacted unless this host offers ads and the player said yes. What counts
+// as consent, and how the ad host is kept apart, is tested in the playgama-consent package.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NOTICE_VERSION, choiceKey, createAds, createPreference } from '../src/ads';
 import { LAST_AD_KEY } from '../src/ads/ads';
-import { AD_HOSTS, PLAYGAMA_CLID, PLAYGAMA_SDK, PREVIEW, adSetup } from '../src/ads/config';
-import { CHOICE_LASTS_MS, ConsentStore, choiceKey } from '../src/ads/consent';
-import { createAds } from '../src/ads';
-import { GAME_PREFIX, forgetTrackers } from '../src/ads/forget';
-import { SaveSession } from '../src/core/save-session';
+import { AD_HOSTS, adSetup } from '../src/ads/config';
+import { FramePlace, WAY_OUT_MS } from '../src/ads/frame';
 import { PREPROD_SAVE_KEY } from '../src/core/storage';
-import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY, type SaveData } from '../src/levels/save';
-import { adsRig, agree, memory } from './ads-fixtures';
+import { LEGACY_SAVE_KEY, SAVE_KEY, V2_SAVE_KEY } from '../src/levels/save';
+import { adsRig, agree, memory, settle } from './ads-fixtures';
 import htaccess from '../public/.htaccess?raw';
+import packageJson from '../package.json?raw';
 import privacy from '../public/privacy.html?raw';
 
 const src = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const files = Object.keys(import.meta.glob('../public/site/*')).map((p) => p.split('/').pop()!);
 const PRODUCTION = { hostname: 'nightshift.starbugstone.com', pathname: '/' };
 const PREPROD = { hostname: 'preprod.nightshift.starbugstone.com', pathname: '/' };
+const MONTH = 30 * 24 * 60 * 60 * 1000;
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('where ads run', () => {
   it('ships with no ad host at all', () => {
     expect(AD_HOSTS).toEqual([]);
     for (const at of [PRODUCTION, PREPROD, { hostname: 'starbugstone.github.io', pathname: '/night-shift/' }]) {
-      expect(adSetup({ ...at, search: '' }, false)).toEqual({ mode: 'off', cmp: '', sdk: '', stored: [] });
+      expect(adSetup({ ...at, search: '' }, false)).toEqual({ mode: 'off' });
     }
   });
 
-  it('only a listed host is live, with its own consent platform, and listing preprod leaves production off', () => {
-    const hosts = [{ host: PREPROD.hostname, cmp: 'https://cmp.example/a.js', stored: ['x'] }];
-    expect(adSetup({ ...PREPROD, search: '' }, false, hosts)).toEqual({ mode: 'live', cmp: 'https://cmp.example/a.js', sdk: PLAYGAMA_SDK, stored: ['x'] });
+  it('only a listed host is live, and listing preprod leaves production off', () => {
+    const hosts = [{ host: PREPROD.hostname, frame: 'https://breaks.example/' }];
+    expect(adSetup({ ...PREPROD, search: '' }, false, hosts)).toEqual({ mode: 'live', frame: 'https://breaks.example/' });
     expect(adSetup({ ...PRODUCTION, search: '' }, false, hosts).mode).toBe('off');
   });
 
   it('the preview works on preprod and in test builds, never in production', () => {
     const search = '?ads=preview';
-    expect(adSetup({ ...PREPROD, search }, false)).toBe(PREVIEW);
-    expect(adSetup({ hostname: 'localhost', pathname: '/', search }, true)).toBe(PREVIEW);
+    expect(adSetup({ ...PREPROD, search }, false).mode).toBe('preview');
+    expect(adSetup({ hostname: 'localhost', pathname: '/', search }, true).mode).toBe('preview');
     expect(adSetup({ ...PRODUCTION, search }, false).mode).toBe('off');
-    for (const url of [PREVIEW.cmp, PREVIEW.sdk]) expect(files.map((f) => `/site/${f}`)).toContain(url);
   });
 
-  it('only src/ads/config.ts knows an ad address, and only src/ads/playgama.ts talks to the SDK', () => {
+  it("the game's code holds no ad address, SDK call or consent signal: those belong on the ad host", () => {
     const naming = (what: RegExp) => Object.entries(src).filter(([, code]) => what.test(code)).map(([p]) => p.replace('../', ''));
-    expect(naming(/https:\/\/[\w.]*playgama\.com\/ads/)).toEqual(['src/ads/config.ts']);
-    expect(naming(/requestOutOfPageAd\(/)).toEqual(['src/ads/playgama.ts']);
-    expect(naming(/interstitial_preroll|interstitial_on_return|requestPageAd|requestStickyBanner|'rewarded'/)).toEqual([]);
+    expect(naming(/https:\/\/[\w.]*playgama\.com|pgAds|__tcfapi|playgama-consent\/host/)).toEqual([]);
+    expect(naming(/from 'playgama-consent(\/pretend)?'/).every((p) => p.startsWith('src/ads/'))).toBe(true);
   });
 
-  it('ads.txt, the SDK address and the account agree, and ads.txt comes before the HTTPS redirect', () => {
-    expect(PLAYGAMA_SDK).toBe(`https://playgama.com/ads/v0.3.js?clid=${PLAYGAMA_CLID}`);
-    const rule = `RewriteRule ^ads\\.txt$ https://ads.playgama.com/ads-txt/${PLAYGAMA_CLID}.txt [R=301,L]`;
+  it('the shared package is pinned to one release file', () => {
+    expect(JSON.parse(packageJson).dependencies['playgama-consent'])
+      .toMatch(/^https:\/\/github\.com\/Starbugstone\/playgama-consent\/releases\/download\/v(\d+\.\d+\.\d+)\/playgama-consent-\1\.tgz$/);
+  });
+
+  it("ads.txt goes to the account's list, before the HTTPS redirect", () => {
+    const rule = 'RewriteRule ^ads\\.txt$ https://ads.playgama.com/ads-txt/p_ec3f24d8-b7b1-4f3d-940e-56b2b819d71d.txt [R=301,L]';
     expect(htaccess).toContain(rule);
     expect(htaccess.indexOf(rule)).toBeLessThan(htaccess.indexOf('RewriteCond %{HTTPS}'));
   });
 });
 
 describe('the answer', () => {
-  it('is unknown until given, lasts six months either way, then is asked again', () => {
-    for (const choice of ['granted', 'denied'] as const) {
-      let now = 1_000;
-      const store = memory();
-      const consent = new ConsentStore(store, 'k', () => now);
-      expect(consent.choice).toBeNull();
-      consent.choose(choice);
-      now += CHOICE_LASTS_MS - 1;
-      expect(new ConsentStore(store, 'k', () => now).choice).toBe(choice);
-      now += 1;
-      expect(consent.choice).toBeNull();
-    }
-  });
-
-  it('anything unreadable, older than the notice, or dated in the future is no answer', () => {
-    const now = 1_000_000;
-    for (const bad of ['', '{', 'null', '[]', '"granted"', '{"choice":"granted"}', '{"choice":"yes","at":1,"notice":1}',
-      `{"choice":"granted","at":${now},"notice":0}`, `{"choice":"granted","at":${now + 1},"notice":1}`]) {
-      const store = memory();
-      store.setItem('k', bad);
-      expect(new ConsentStore(store, 'k', () => now).choice, bad).toBeNull();
-    }
-  });
-
-  it('is kept for the visit when storage is missing or full, and a refusal in another tab counts here', () => {
-    const none = new ConsentStore(null, 'k');
-    none.choose('granted');
-    expect(none.choice).toBe('granted');
-    const full = new ConsentStore({ ...memory(), setItem() { throw new Error('quota'); } }, 'k');
-    full.choose('denied');
-    expect(full.choice).toBe('denied');
-    const store = memory();
-    const here = new ConsentStore(store, 'k');
-    here.choose('granted');
-    new ConsentStore(store, 'k').choose('denied');
-    expect(here.choice).toBe('denied');
+  it.each(['granted', 'denied'] as const)('%s lasts six months, then is asked again', (choice) => {
+    let now = 1e12;
+    const preference = createPreference(memory(), 'live', () => now);
+    preference.choose(choice);
+    now += 5.9 * MONTH;
+    expect(preference.answer?.choice).toBe(choice);
+    now += 0.2 * MONTH;
+    expect(preference.answer).toBeNull();
   });
 
   it('is never in the save, and a preview answer is not an answer to real ads', () => {
-    expect(choiceKey('preview')).not.toBe(choiceKey('live'));
-    for (const key of [choiceKey('live'), choiceKey('preview'), SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY]) {
-      expect(key.startsWith(GAME_PREFIX), key).toBe(true);
-    }
-    expect(new Set([choiceKey('live'), choiceKey('preview'), SAVE_KEY, PREPROD_SAVE_KEY]).size).toBe(4);
+    expect(new Set([choiceKey('live'), choiceKey('preview'), LAST_AD_KEY, SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY]).size).toBe(7);
+    const store = memory();
+    createPreference(store, 'preview').choose('granted');
+    expect(createPreference(store, 'live').answer).toBeNull();
+    expect(NOTICE_VERSION).toBeGreaterThan(0);
   });
 });
 
@@ -111,103 +90,151 @@ describe('asking and withdrawing', () => {
     await asking;
     expect(rig.ads.holding).toBe(false);
     expect(rig.holds).toEqual([true, false]);
-    expect(rig.consent.choice).toBe('denied');
+    expect(rig.preference.answer?.choice).toBe('denied');
+    expect(rig.breaks.confirms + rig.breaks.forgets, 'a first no contacts nobody, not even our ad host').toBe(0);
     rig.answer = 'granted';
     await rig.ads.review();
     rig.answer = null;
     await rig.ads.review();
-    expect(rig.consent.choice).toBe('granted');
+    expect(rig.preference.yes()).not.toBeNull();
     expect(rig.asks).toEqual([null, 'denied', 'granted']);
-    expect(rig.source.asked).toHaveLength(0);
+    expect(rig.breaks.confirms).toBe(1);
+    expect(rig.breaks.requests).toHaveLength(0);
   });
 
   it('a question that cannot open is a refusal and lets the game go on', async () => {
     const rig = adsRig({ ask: () => Promise.reject(new Error('no dialog')) });
     await rig.ads.askFirst();
-    expect(rig.consent.choice).toBe('denied');
+    expect(rig.preference.answer?.choice).toBe('denied');
     expect(rig.ads.holding).toBe(false);
   });
 
-  it('a withdrawal stops ads at once and drops a loaded SDK at the next safe point, once', async () => {
+  it("a no in the consent platform's window is a no here too; no answer there is not", async () => {
+    const refused = adsRig();
+    refused.answer = 'granted';
+    refused.breaks.reply = 'refused';
+    await refused.ads.askFirst();
+    expect(refused.preference.answer?.choice).toBe('denied');
+    const silent = adsRig();
+    silent.answer = 'granted';
+    silent.breaks.reply = 'none';
+    await silent.ads.askFirst();
+    expect(silent.preference.yes()).not.toBeNull();
+    expect(silent.ads.unanswered, 'a blocked platform is not asked for again and again').toBe(false);
+  });
+
+  it('a yes while a yes stands keeps it, and asks the platform only when it has not answered', async () => {
     const rig = adsRig();
     await agree(rig);
-    rig.ads.forReport();
-    const adBreak = rig.ads.forReport()!;
-    adBreak.update(0.1, 0, 2.4, false);
-    rig.source.fill();
-    expect(rig.source.asked).toHaveLength(1);
-    rig.answer = 'denied';
+    const yes = rig.preference.yes();
+    rig.answer = 'granted';
     await rig.ads.review();
-    expect(rig.forgets, 'its storage goes at once').toBe(1);
-    expect(rig.reloads, 'the page only on a menu').toBe(0);
-    adBreak.update(5, 0, 2.4, false);
-    expect(rig.source.shows).toBe(0);
-    rig.ads.settle();
-    expect(rig.forgets).toBe(2);
-    expect(rig.reloads).toBe(1);
+    expect(rig.breaks.confirms).toBe(1);
+    rig.breaks.consent = 'none'; // a later visit
+    await rig.ads.review();
+    expect(rig.breaks.confirms).toBe(2);
+    expect(rig.preference.yes()).toBe(yes);
   });
 
-  it('a refusal also removes what an earlier visit stored, without a reload', async () => {
+  it('the way out closes the platform\'s window, and the game goes on', async () => {
     const rig = adsRig();
+    rig.answer = 'granted';
+    rig.breaks.reply = null;
+    const asking = rig.ads.askFirst();
+    await settle();
+    expect(rig.ads.holding).toBe(true);
+    rig.ads.resume();
+    await asking;
+    expect(rig.ads.holding).toBe(false);
+  });
+
+  it('a withdrawal clears the ad host, and tries again on a menu when it could not', async () => {
+    const rig = adsRig();
+    await agree(rig);
+    const forget = vi.spyOn(rig.breaks, 'forget').mockResolvedValue(false);
     rig.answer = 'denied';
     await rig.ads.review();
+    await settle();
+    expect(forget).toHaveBeenCalledTimes(1);
+    forget.mockResolvedValue(true);
     rig.ads.settle();
-    expect(rig.forgets).toBe(1);
-    expect(rig.reloads).toBe(0);
+    await settle();
+    rig.ads.settle();
+    await settle();
+    expect(forget).toHaveBeenCalledTimes(2);
   });
 
-  it('a refusal that cannot be stored still ends the earlier yes, for the next visit too', () => {
-    const store = memory();
-    new ConsentStore(store, 'k').choose('granted');
-    const full = { ...store, setItem() { throw new Error('quota'); } };
-    new ConsentStore(full, 'k').choose('denied');
-    expect(new ConsentStore(store, 'k').choice).toBeNull();
+  it('a yes that ran out is cleared from the ad host too', async () => {
+    const rig = adsRig();
+    await agree(rig);
+    rig.ads.settle();
+    await settle();
+    expect(rig.breaks.forgets).toBe(0);
+    rig.now += 7 * MONTH;
+    rig.ads.settle();
+    await settle();
+    expect(rig.breaks.forgets).toBe(1);
   });
+});
 
-  it('the same in the real wiring, with a store that is already full when the page loads', async () => {
-    const store = memory();
-    new ConsentStore(store, choiceKey('preview')).choose('granted');
-    vi.stubGlobal('window', {
-      location: { ...PREPROD, search: '?ads=preview' },
-      localStorage: { ...store, setItem() { throw new Error('quota'); } },
-    });
-    vi.stubGlobal('document', { hidden: false, createElement: () => ({}), head: { append() {} } });
-    // the platform holds a no from another tab
-    const no = { tcString: 'x', gdprApplies: true, eventStatus: 'tcloaded', purpose: { consents: {} } };
-    window.__tcfapi = (_command, _version, callback) => callback!(no, true);
-    await createAds(false, () => {}, () => false).askFirst();
-    vi.unstubAllGlobals();
-    expect(new ConsentStore(store, choiceKey('preview')).choice).toBeNull();
-  });
-
-  it('a reload is safe only when the whole save is on disk', () => {
-    const store = memory();
-    const session = new SaveSession(store);
-    session.writeProgress({ ...session.save, glorbs: 5 });
-    expect(session.stored).toBe(true);
-    session.writeProgress(Object.fromEntries(Object.entries(session.save).reverse()) as unknown as SaveData);
-    expect(session.stored, 'whatever the key order').toBe(true);
-    expect(new SaveSession(null).stored).toBe(false);
-    const full = new SaveSession({ ...store, setItem() { throw new Error('quota'); } });
-    expect(full.stored).toBe(true);
-    full.writeProgress({ ...full.save, glorbs: 6 });
-    expect(full.stored).toBe(false);
-  });
-
-  it('removes the listed names only: never a game key, even one listed by mistake, nor a name nobody listed', () => {
-    const area = (keys: string[]) => {
-      const m = new Map(keys.map((k) => [k, 'x']));
-      return { m, removeItem: (k: string) => void m.delete(k) };
+describe('the page', () => {
+  function page(search: string) {
+    const made: Array<Record<string, any>> = [];
+    const element = () => {
+      const classes = new Set<string>();
+      const e: Record<string, any> = {
+        children: [], removed: false, listeners: {}, classList: classes,
+        append: (...c: unknown[]) => e.children.push(...c), remove: () => { e.removed = true; }, addEventListener: (t: string, fn: () => void) => { e.listeners[t] = fn; },
+      };
+      Object.defineProperty(classes, 'contains', { value: (c: string) => classes.has(c) });
+      made.push(e);
+      return e;
     };
-    const kept = [SAVE_KEY, V2_SAVE_KEY, LEGACY_SAVE_KEY, PREPROD_SAVE_KEY, choiceKey('live'), LAST_AD_KEY];
-    const local = area(['pg_a', ...kept, 'unknown']);
-    const session = area(['pg_s', 'unknown']);
-    const written: string[] = [];
-    const document = { set cookie(v: string) { written.push(v); } };
-    forgetTrackers({ localStorage: local, sessionStorage: session, document } as unknown as Window, ['pg_a', 'pg_s', ...kept]);
-    expect([...local.m.keys()]).toEqual([...kept, 'unknown']);
-    expect([...session.m.keys()]).toEqual(['unknown']);
-    expect(written).toEqual(['pg_a=; Max-Age=0; Path=/', 'pg_s=; Max-Age=0; Path=/']);
+    const body = element();
+    vi.stubGlobal('window', { location: { ...PREPROD, origin: 'https://preprod.nightshift.starbugstone.com', search }, localStorage: memory() });
+    vi.stubGlobal('document', { hidden: false, body, head: element(), createElement: element });
+    return { made, body };
+  }
+
+  it('off: nothing is added to the page or stored', () => {
+    const { made } = page('');
+    const before = made.length;
+    const ads = createAds(false, () => {});
+    ads.settle();
+    ads.resume();
+    expect(ads.offered || ads.unanswered || ads.holding).toBe(false);
+    expect(ads.forReport()).toBeUndefined();
+    expect(made).toHaveLength(before);
+    expect((window.localStorage as unknown as ReturnType<typeof memory>).data.size).toBe(0);
+  });
+
+  it('an ad gets ready without taking touches, then has the screen, with a way out that is late and always the game\'s', () => {
+    vi.useFakeTimers();
+    const { body } = page('');
+    const leave = vi.fn();
+    const place = new FramePlace(leave);
+    place.open(); // a preview has no frame
+    expect(body.children).toEqual([]);
+    const frame = document.createElement('iframe') as unknown as Record<string, any>;
+    place.mount(frame as never, 'break');
+    expect(frame.className).toBe('outside break');
+    expect(frame.classList.has('open')).toBe(false);
+    place.open();
+    expect(frame.classList.has('open')).toBe(true);
+    const strip = body.children.at(-1);
+    vi.advanceTimersByTime(WAY_OUT_MS - 1);
+    expect(strip.children).toEqual([]);
+    vi.advanceTimersByTime(1);
+    strip.children[0].listeners.click();
+    expect(leave).toHaveBeenCalledOnce();
+    place.close();
+    expect(strip.removed).toBe(true);
+    place.mount(document.createElement('iframe'), 'forget');
+    expect(body.children.at(-1).className).toBe('outside forget');
+    place.mount(document.createElement('iframe'), 'consent');
+    place.close();
+    vi.advanceTimersByTime(WAY_OUT_MS * 2);
+    expect(body.children.at(-1).children, 'no button after the strip has gone').toEqual([]);
   });
 });
 

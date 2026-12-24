@@ -10,8 +10,8 @@ host.** Nothing is asked, loaded or sent until a host is listed in `AD_HOSTS` (`
 | When | On a delivered shift's report, once Vrell's comment has had its reading time. "An ad may follow" shows first, for its own reading time. |
 | Never | Before a game, in flight, in a room, in the training or Field Check, after a failed shift, on a report that leads to a film, on returning to the tab. |
 | How often | At most every second eligible report, and at least 8 minutes apart, reloads included. |
-| Retry and Next | Always live. Pressing one drops the ad, even if it is loaded. An SDK load still under way stops before it asks for an ad. |
-| A late ad | Once told to show, an ad can't be called back. If it draws after the player has moved on, the shift under it is paused. |
+| Retry and Next | Always live. Pressing one ends the ad at once, even while it loads. |
+| An ad that never closes | A strip below it belongs to the game. After 30 s it offers a way back. |
 | Touching the screen | The ad waits for one quiet second, and is dropped if it is 3 s late. |
 | Refusing | The same game with no ads. |
 
@@ -23,43 +23,51 @@ it under a tap that skips the animation.
 1. **The game's question** asks whether the player wants ads at all. It comes once, before a memo, after the first real
    shift is delivered. A no is the end of it: no consent or ad service is ever contacted. The answer lasts six months and
    has its own storage key, so erasing progress keeps it.
-2. **The consent platform** (CMP) loads only after a yes. It asks for consent in its own window, or confirms an answer it
-   already holds. Its signal alone lets the SDK load. The game reads it through the standard IAB interface, `__tcfapi`,
-   which Playgama's SDK also reads by itself. The game never makes a signal of its own.
+2. **The consent platform** (CMP) is contacted only after a yes. It asks for consent in its own window, or confirms an
+   answer it already holds. Its signal alone lets Playgama's SDK load. The game never makes a signal of its own.
 
-The signal counts only with a consent string, GDPR marked as applying, and consent to purposes 1 (store and read data on
-the device), 2 (choose ads with limited data) and 7 (measure ads). No signal, a blocked platform or a broken one means
-no ads. The game waits 2.5 s at most for a platform that shows nothing. If its window comes later, the shift under it is
-paused.
+A no in the platform's window counts as a no here too. A missing, malformed, expired or unclear signal means no ad. The
+game waits 4 s at most for a platform that shows nothing. If the platform wants to ask again later, it does so before the
+next memo.
 
-**Options › Ads** changes the answer, and the first Tab stop on the page opens the same question for keyboard users. A
-no in the platform's window counts as a no here too. A yes after a no reloads the page on the menu, so that the platform
-asks again in full.
+**Options › Ads** changes the answer, and the first Tab stop on the page opens the same question for keyboard users.
+Refusing ends an ad at once, in every tab, and clears the ad host. If that fails, it is tried again on the next menu. A
+later yes is asked in full. The save, the game's other keys and starbugstone.com's cookies are never touched.
 
-Refusing stops ads at once. It also removes the names listed for the host in `AdHost.stored` from local storage, session
-storage and the host's own cookies. It removes nothing else: other keys, the save and starbugstone.com's cookies stay.
-The SDK already in the page goes with a reload, on the next menu and only if all progress is on disk.
+## The ad host
+
+Any script in a page has that page's rights, so an ad in the game's page could read or delete the save. The SDK also
+documents no way to cancel an ad. The consent platform, the SDK and the ad therefore run in a frame on a subdomain of
+their own:
+
+- The save is out of their reach.
+- Removing the frame ends an ad, even a late one.
+- A withdrawal can clear everything on that host, because nothing else lives there.
 
 ## Code
 
+The part that both games need is the public package
+[playgama-consent](https://github.com/Starbugstone/playgama-consent). `package.json` pins one release file and the lock
+file its hash. Change it there, release a version, then update both games. Its README explains what counts as consent and
+what the ad host's page holds.
+
 | File | Job |
 | --- | --- |
-| `src/ads/config.ts` | The host list with each host's consent platform, the public client ID and the addresses |
-| `src/ads/consent.ts`, `dialog.ts` | The game's own question and its answer |
-| `src/ads/tcf.ts` | The consent platform's answer |
+| `src/ads/config.ts` | The list of game hosts, each with its ad host |
+| `src/ads/dialog.ts` | The game's own question |
 | `src/ads/ad-break.ts` | The one chance on one report |
 | `src/ads/ads.ts` | How often, withdrawal, and when the game waits |
-| `src/ads/playgama.ts` | The only file that talks to the SDK |
-| `src/ads/forget.ts` | Removes what the platform and the SDK stored |
+| `src/ads/frame.ts` | Where the ad host's frame sits, and the way out |
+| `src/ads/index.ts` | Puts these together with the package |
 | `public/privacy.html` | The notice, in English and French |
 
-The rules are guarded by `tests/ads-*.test.ts` (REGRESSIONS E31).
+The rules are guarded by `tests/ads-*.test.ts` (REGRESSIONS E31) and by the package's own tests.
 
 ## Try it without a real ad
 
-Open preprod with `?ads=preview`. The whole flow runs with a test consent window and a test card served by the
-game, and nobody else is contacted. Deliver two shifts after the training to see one. Add `&ad=empty`, `&ad=error`, `&ad=slow` or `&ad=stuck` to
-see the ad fail. Production ignores the parameter.
+Open preprod with `?ads=preview`. The whole flow runs with a test consent window and a test card drawn by the game, and
+nobody else is contacted. Deliver two shifts after the training to see one. Add `&ad=none` or `&ad=slow` to see the ad
+fail. Production ignores the parameter.
 
 Never click a real ad, and never reload to see more of them: Playgama treats both as invalid traffic.
 
@@ -77,27 +85,29 @@ Checked on 2026-12-24. Its terms (9.8) forbid taking the SDK apart, so anything 
 | Automatic web interstitials need Playgama to enable them for the site. Never ask for that. | [SDK](https://wiki.playgama.com/playgama-ad/integration/standalone-sdk#automatic-web-interstitials) |
 | Not documented: a consent argument, a way to cancel an ad told to show, the names the SDK stores, its partner list. | SDK |
 
-## Before real ads: an ad host
+## Before real ads: set up the ad host
 
-Today's code loads the SDK in the game page. That is fine for the preview and not for real ads: any script in the page has
-the page's rights, so an ad could read or delete the save. The SDK also documents no way to cancel an ad. Real ads
-therefore belong in a frame on their own subdomain, as [Prospect Hollow's guide](https://github.com/Starbugstone/Prospect-Hollow/blob/feature/ads-privacy-notice/docs/ad-breaks.md)
-sets out:
+| | Preprod, first | Production, later |
+| --- | --- | --- |
+| Game host | `preprod.nightshift.starbugstone.com` | `nightshift.starbugstone.com` |
+| Ad host | `breaks.preprod.nightshift.starbugstone.com` | `breaks.nightshift.starbugstone.com` |
 
-- The save is out of the ad's reach.
-- Removing the frame ends the ad, even one that is late.
-- A withdrawal can clear everything on that host, because nothing else lives there.
+Neither ad host exists yet. Each one needs:
 
-Proposed hosts: `breaks.preprod.nightshift.starbugstone.com`, then `breaks.nightshift.starbugstone.com`. Neither exists.
-Each needs an empty folder of its own outside the game's, a certificate, its own registration in Playgama (Ad SDK, same
-client ID), its own `/ads.txt`, a `SUBDOMAIN=` line in the root file, and a page that only the matching game may frame.
-It holds no login, save or other content. It stays part of starbugstone.com, so an ad could still set cookies for the
-whole domain. Only a separate domain name avoids that.
+1. An empty folder of its own, outside the game's folders, and a certificate. It holds no login, save or other content.
+2. The page from the package's README, built with the chosen consent platform's snippet, our public client ID
+   `p_ec3f24d8-b7b1-4f3d-940e-56b2b819d71d` and the game ID `night-shift`.
+3. The header `Content-Security-Policy: frame-ancestors https://<its game host>`, so that no other page can frame it.
+4. Its own registration in Playgama: Ad SDK, same client ID, banner refresh off, automatic interstitials never requested.
+5. Its own `/ads.txt`, redirected like the game's (below), and its line in the root file.
+
+An ad there could still set cookies for the whole of starbugstone.com. Only a separate domain name avoids that.
 
 ## Before real ads: a consent platform
 
 Real ads wait for this, on preprod too. **Playgama is not on the IAB vendor list** (version 190, 2026-12-17), so a
-standard consent string can't name it. The platform must also be able to add Playgama as a vendor of our own.
+standard consent string can't name it. The platform must also be able to add Playgama as a vendor of our own, and to keep its
+answer on the ad host only, not in a cookie of starbugstone.com.
 
 | Platform | Fits? |
 | --- | --- |
@@ -109,30 +119,28 @@ standard consent string can't name it. The platform must also be able to add Pla
 Another registered platform works too if it runs on any site, sets `__tcfapi` and accepts our own vendors. The choice, a
 new account and any subscription need Matthew's approval. If Playgama joins the IAB list, a free plan becomes enough.
 
-Both games use the same reader, `src/ads/tcf.ts`, and the same rules. Keep the two copies identical.
-
 ## Turn on a host
 
 Do every step for preprod first. Production also needs Matthew's word.
 
-1. **Create the ad host** (above) and move `src/ads/playgama.ts` into its page.
-2. **Choose the consent platform** (above). Set it to ask every visitor, wherever they are, and to list Playgama and its
+1. **Choose the consent platform** (above). Set it to ask every visitor, wherever they are, and to list Playgama and its
    partners.
-3. **Check that the platform reports the player's answer for Playgama itself** in `src/ads/tcf.ts`. The standard
-   interface has no field for a vendor of our own, so this needs the platform's own call (InMobi:
-   `getNonIABVendorConsents`). Add it, with its test, before listing the host.
+2. **Connect it on the ad host's page.** The standard interface has no field for a vendor of our own, so the package asks
+   for the platform's own call (InMobi: `getNonIABVendorConsents`). Without that answer it gives no ad.
+3. **Set up the ad host** (above) and check it in the Playgama dashboard: the exact host registered, Ad SDK, ads.txt OK.
+   All four game hosts are registered (Dot, 2026-12-24); the ad hosts are not. Playgama doesn't document whether it wants
+   the frame's host or the game's.
 4. **Rewrite `public/privacy.html`**: who receives which data, why, for how long, the publisher's legal identity, and a
    link to the platform's partner list. A test fails while a listed host still has the "ads are off" page. The last full
-   draft is `git show a2538a2:public/privacy.html`. Raise `NOTICE_VERSION` if what players agree to has changed.
-5. **Check the ad host in the Playgama dashboard**: the exact host registered, Ad SDK, ads.txt OK, banner refresh off. Both
-   Night Shift game hosts are registered (Dot, 2026-12-24); the ad hosts are not.
-6. **Add the host** to `AD_HOSTS`, with the platform's script and the names it documents for its own storage. Change the
-   assertion in `tests/ads-consent.test.ts`.
-7. **Check on that host, by hand.** Refuse, and see no request to the platform or to `playgama.com`. Accept, refuse in the
-   platform's window, and see none to `playgama.com`. Accept both, deliver two shifts, and see at most one ad. Close it
-   and press Next. Refuse again.
-8. **List what was stored.** Note every cookie and storage name the SDK and its partners left in step 7 (browser tools,
-   Application tab) and add them to `stored`. Production waits for this list.
+   draft is `git show a2538a2:public/privacy.html`. Raise `NOTICE_VERSION` (`src/ads/index.ts`) if what players agree to has
+   changed.
+5. **Add the game host** to `AD_HOSTS`, with its ad host's address. Change the assertion in `tests/ads-consent.test.ts`.
+6. **Check on that game host, by hand.** Refuse, and see no request to the ad host. Accept, refuse in the platform's
+   window, and see none to `playgama.com`. Accept both, deliver two shifts, and see at most one ad. Close it and press
+   Next. Then refuse again.
+7. **Check what was stored.** After the last refusal, the ad host's storage and cookies are empty (browser tools,
+   Application tab), the game host holds only `night-shift-` keys, and nothing has set a cookie on starbugstone.com.
+   Production waits for this.
 
 To turn a host off, remove it from the list and deploy.
 
@@ -143,8 +151,10 @@ through anyone else as well, replace the redirect with a `public/ads.txt` file t
 the new seller's.
 
 Buyers look for a subdomain's file only if the root domain names it. `https://starbugstone.com/ads.txt` belongs to the
-blog and is not in this repository. It needs one extra line, next to its AdSense entry, which stays as it is:
+blog and is not in this repository. It needs one extra line for each ad host in use, next to its AdSense entry, which
+stays as it is:
 
 ```text
-SUBDOMAIN=nightshift.starbugstone.com
+SUBDOMAIN=breaks.preprod.nightshift.starbugstone.com
+SUBDOMAIN=breaks.nightshift.starbugstone.com
 ```

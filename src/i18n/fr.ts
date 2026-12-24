@@ -3838,9 +3838,9 @@ export const fr: Strings = {
     button: 'Publicité',
     title: 'De la publicité dans le jeu ?',
     body: [
-      "La publicité aide à financer ce jeu gratuit. Avec votre accord, une publicité plein écran suivra parfois un rapport de mission.",
-      "Playgama et ses partenaires liraient et enregistreraient des données sur votre appareil pour afficher des publicités non personnalisées, les mesurer, éviter la fraude et améliorer leurs services. Une fenêtre de consentement suivra, où vous pourrez encore refuser.",
-      "Sans accord, aucune publicité et le même jeu. Réponse conservée 6 mois, modifiable dans les Réglages.",
+      "La publicité aide à financer ce jeu gratuit : une publicité plein écran peut parfois suivre un rapport de mission.",
+      "Playgama et ses partenaires enregistreraient et liraient des données sur votre appareil pour afficher des publicités non personnalisées, les mesurer, éviter la fraude et améliorer leurs services. Accepter ouvre une fenêtre pour confirmer ou refuser.",
+      "Si vous refusez : même jeu, aucun service contacté. Choix gardé 6 mois, modifiable dans les Réglages.",
     ],
     more: 'Confidentialité et publicité',
     nowGranted: 'Votre choix actuel : publicité acceptée.',
@@ -3848,5 +3848,6 @@ export const fr: Strings = {
     refuse: 'Refuser',
     accept: 'Accepter',
     notice: 'Une publicité peut suivre',
+    leave: 'Retour au jeu',
   },
 };

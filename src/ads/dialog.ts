@@ -1,8 +1,8 @@
 // The ad question. A native <dialog>, not a canvas scene: the browser gives it the keyboard, focus and screen-reader
 // support the canvas has none of. Both answers look the same and take one press (CNIL). Its class names never say "ad":
 // blockers hide what does, and the game would wait behind a question nobody can see.
+import type { Choice } from 'playgama-consent';
 import { getLang, tr } from '../i18n';
-import type { AdChoice } from './consent';
 
 const CSS = `
 .choice-card { box-sizing: border-box; width: min(92vw, 440px); max-height: 92vh; overflow: auto; touch-action: pan-y;
@@ -38,7 +38,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = ''): HTML
 }
 
 /** Null when closed without an answer (Escape, the browser's back gesture). Rejects, never throws, when it cannot open. */
-export async function askAboutAds(current: AdChoice | null): Promise<AdChoice | null> {
+export async function askAboutAds(current: Choice | null): Promise<Choice | null> {
   style();
   const words = tr().ads;
   const dialog = element('dialog');
@@ -61,7 +61,7 @@ export async function askAboutAds(current: AdChoice | null): Promise<AdChoice | 
   dialog.append(link, answers);
 
   return new Promise((resolve) => {
-    let answer: AdChoice | null = null;
+    let answer: Choice | null = null;
     for (const [choice, label] of [['denied', words.refuse], ['granted', words.accept]] as const) {
       const b = element('button', label);
       b.type = 'button';
