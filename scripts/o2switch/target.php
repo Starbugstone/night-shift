@@ -5,7 +5,7 @@ declare(strict_types=1);
 function nightShiftTarget(string $target, string $home, string $php): array
 {
     $branch = match ($target) {
-        'preprod' => 'preprod',
+        'preprod' => 'develop',
         'production' => 'main',
         default => throw new InvalidArgumentException('Choose preprod or production.'),
     };

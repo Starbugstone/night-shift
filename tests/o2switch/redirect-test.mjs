@@ -12,7 +12,7 @@ test('cutover requires both current games and preserves old links', async t => {
   const directory = join(temp, 'site');
   const main = 'a'.repeat(40);
   const preprod = 'b'.repeat(40);
-  const tips = `${main}\trefs/heads/main\n${preprod}\trefs/heads/preprod\n`;
+  const tips = `${main}\trefs/heads/main\n${preprod}\trefs/heads/develop\n`;
   const request = async url => new Response(url.endsWith('release.txt')
     ? (url.includes('//preprod.') ? preprod : main) + '-20261220000000-12345678'
     : '<canvas id="game"></canvas>');

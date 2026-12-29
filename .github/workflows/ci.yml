@@ -3,7 +3,7 @@
 name: Night Shift CI
 on:
   push:
-    branches: [main, preprod]
+    branches: [main, develop]
 
 permissions:
   contents: read

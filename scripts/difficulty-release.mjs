@@ -3,7 +3,7 @@
 // bands (tests/difficulty/rates.ts: no sample-size tolerance from 20 attempts). Runs one vitest process
 // per level, several at once, then prints one table of every rate band and every other violation, and
 // exits non-zero if any level is out of band or a run crashed.
-// Run it before every preprod push; CI runs it for each pinned commit (.github/workflows/pages.yml).
+// Run it before every develop push; CI runs it for each pinned commit (.github/workflows/pages.yml).
 //   DIFFICULTY_JOBS=4        processes at once (default: the machine's parallelism, at most 8)
 //   DIFFICULTY_SEEDS=20      seeds per cell (default 20; fewer is not a release sweep)
 //   DIFFICULTY_LEVELS=a,b    a subset, for a retune (default: every level)

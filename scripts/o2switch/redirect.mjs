@@ -6,7 +6,7 @@ const production = 'https://nightshift.starbugstone.com/';
 const preprod = 'https://preprod.nightshift.starbugstone.com/';
 
 export async function prepareRedirects(tips, directory, request = fetch) {
-  for (const [branch, base] of [['main', production], ['preprod', preprod]]) {
+  for (const [branch, base] of [['main', production], ['develop', preprod]]) {
     const sha = tips.split('\n').find(line => line.endsWith('\trefs/heads/' + branch))?.split('\t')[0];
     const get = async path => {
       const response = await request(base + path, { redirect: 'error', signal: AbortSignal.timeout(15000), cache: 'no-store' });

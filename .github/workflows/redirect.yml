@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Check both releases against the branch tips before replacing Pages
         run: |
-          git ls-remote origin refs/heads/main refs/heads/preprod > tips
+          git ls-remote origin refs/heads/main refs/heads/develop > tips
           node scripts/o2switch/redirect.mjs tips site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5

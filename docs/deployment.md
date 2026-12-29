@@ -5,7 +5,7 @@ Pushing this setup creates no domains, enables no polling and changes no redirec
 
 | Target | Branch | HTTPS host | Directory name |
 | --- | --- | --- | --- |
-| preprod | `preprod` | `preprod.nightshift.starbugstone.com` | `night-shift-preprod` |
+| preprod | `develop` | `preprod.nightshift.starbugstone.com` | `night-shift-preprod` |
 | production | `main` | `nightshift.starbugstone.com` | `night-shift-production` |
 
 Each target has its own checkout under `~/repositories`, installation under `~/apps`,
@@ -31,7 +31,7 @@ Start with preprod. Repeat in a new cPanel terminal with `target=production` and
 
 ```bash
 target=preprod
-branch=preprod
+branch=develop
 project_php=/opt/alt/php83/usr/bin/php
 project_root="$HOME/apps/night-shift-$target"
 project_checkout="$HOME/repositories/night-shift-$target"

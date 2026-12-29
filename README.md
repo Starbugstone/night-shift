@@ -8,7 +8,7 @@ without waking them.
 
 **Play:** https://starbugstone.github.io/night-shift/ (production, built from `main`)
 
-**Preprod:** https://starbugstone.github.io/night-shift/preprod/ (built from the `preprod` branch,
+**Preprod:** https://starbugstone.github.io/night-shift/preprod/ (built from the `develop` branch,
 to try changes before they reach `main`)
 
 **How it's made:** [60 fps explainer videos](https://starbugstone.github.io/night-shift/how-its-made.html)
@@ -38,7 +38,7 @@ Read the v0.3 release notes in [English](docs/RELEASE-NOTES-0.3.md) or
 
 GitHub Pages still serves both addresses above. [The o2switch guide](docs/deployment.md)
 covers the two installations, release checks, rollback and the later Pages redirect.
-Test changes on `preprod` before promoting them to `main`. Preprod writes its own save.
+Test changes on `develop` before promoting them to `main`. Preprod writes its own save.
 Browser progress stays on the origin where it was earned.
 
 Design: [docs/GDD.md](docs/GDD.md) · Art brief: [docs/ART_BRIEF.md](docs/ART_BRIEF.md) · Agent guide: [AGENTS.md](AGENTS.md)

@@ -1,5 +1,5 @@
 // The site publishes only tested, pinned commits (council v0.2 item 9, docs/REGRESSIONS.md E7): Pages used to
-// run the tests on the event checkout, then `git clone` the current tips of main and preprod and publish those
+// run the tests on the event checkout, then `git clone` the current tips of main and develop and publish those
 // builds, so the live site could hold a commit no test had seen.
 //
 // Rule (.github/workflows/pages.yml): a `pin` job resolves each branch to one exact SHA (the pushed commit, or
@@ -10,12 +10,12 @@
 // holds only the 6-seed sanity check, the exact bands are judged here).
 //
 // Cases guarded, by the review round and finding that found them:
-// - a push gates only its own branch, and the other branch keeps its last good build (a failing preprod tip
+// - a push gates only its own branch, and the other branch keeps its last good build (a failing develop tip
 //   used to block every main deploy); right before publishing, every SHA must still be its branch's tip or what
 //   the site serves now, so a rerun (which keeps its old event SHA) never republishes an older commit over a
 //   newer deployment (round 2, Opus F3, Sol P1);
 // - freshness is per branch: when the other branch's new tip is superseded while the run assembles, the deploy
-//   publishes a fallback bundle (the pushed build with the other branch's live build), so a preprod push
+//   publishes a fallback bundle (the pushed build with the other branch's live build), so a develop push
 //   mid-main-deploy cannot cancel main; build artifacts and Pages bundles are named by run and attempt, and the
 //   site is assembled only from the builds this attempt's successful legs name (round 3, Sol P1, P2);
 // - matrix legs share one job-level outputs map (the last leg to finish wins), so the build legs declare no
@@ -104,7 +104,7 @@ function problems(yml: string, legYml: string = leg): string[] {
   const j = jobs(yml);
   const code = `${yml}\n${legYml}`.replace(/^\s*#.*$/gm, '');
   if (/\bgit\s+(clone|worktree|pull)\b/.test(code)) bad.push('a run step clones or pulls a branch');
-  if (/ref:\s*['"]?(main|preprod|refs\/heads)/.test(code)) bad.push('a checkout names a branch instead of a pinned SHA');
+  if (/ref:\s*['"]?(main|develop|preprod|refs\/heads)/.test(code)) bad.push('a checkout names a branch instead of a pinned SHA');
   if (/continue-on-error:\s*true/.test(code)) bad.push('a step may fail without failing the run');
   // Sol P3: one pending run per group by default; every push must wait its turn, none may cancel another
   const group = /\nconcurrency:\n((?:(?: {2}[^\n]*)?\n)+)/.exec(yml.replace(/^\s*#.*$/gm, ''))?.[1] ?? '';
@@ -159,7 +159,7 @@ function problems(yml: string, legYml: string = leg): string[] {
       if (!/listWorkflowRunArtifacts/.test(s) || !/run_id: context\.runId/.test(s)) bad.push(`${name} does not list this run's artifacts`);
       if (!/`dist-\$\{b\.branch\}-\$\{b\.sha\}-\$\{context\.runId\}-\$\{attempt\}`/.test(s)) bad.push(`${name} does not look for each build by its exact name and attempt`);
     }
-    for (const key of ['main', 'preprod', 'live']) {
+    for (const key of ['main', 'develop', 'live']) {
       if (!new RegExp(`name:\\s*\\$\\{\\{\\s*steps\\.find\\.outputs\\.${key}\\s*\\}\\}`).test(s)) bad.push(`${name} does not fetch the ${key} build by this attempt's name`);
     }
     if (!/BUILT:\s*\$\{\{\s*toJSON\(steps\.find\.outputs\)\s*\}\}/.test(s)) bad.push(`${name} does not tell the choose step which builds this attempt made`);
@@ -187,7 +187,7 @@ describe('Pages publishes only pinned, tested commits', () => {
   });
 
   it('catches the old clone-the-tips layout and other shortcuts (mutation check)', () => {
-    const cloneTips = leg.replace('      - run: npm ci --no-audit --no-fund\n', '      - run: npm ci --no-audit --no-fund\n      - run: git clone --branch preprod "$REPO" preprod && (cd preprod && npm ci && npm run build)\n');
+    const cloneTips = leg.replace('      - run: npm ci --no-audit --no-fund\n', '      - run: npm ci --no-audit --no-fund\n      - run: git clone --branch develop "$REPO" develop && (cd develop && npm ci && npm run build)\n');
     expect(cloneTips).not.toBe(leg);
     expect(problems(workflow, cloneTips)).toContain('a run step clones or pulls a branch');
     const buildFirst = leg.replace('      - run: npm run build\n', '').replace('      - name: Check the shards ran every case', '      - run: npm run build\n      - name: Check the shards ran every case');
@@ -205,7 +205,7 @@ describe('Pages publishes only pinned, tested commits', () => {
     expect(problems(workflow, unproven)).toContain('pages-leg.yml release does not prove the checkout is the pinned commit');
     const legGroup = leg.replace('\njobs:\n', '\nconcurrency:\n  group: pages\njobs:\n');
     expect(problems(workflow, legGroup)).toContain('pages-leg.yml has its own concurrency group (the pages group is the caller\'s)');
-    const branchRef = leg.replace('ref: ${{ inputs.sha }}', 'ref: preprod');
+    const branchRef = leg.replace('ref: ${{ inputs.sha }}', 'ref: develop');
     expect(branchRef).not.toBe(leg);
     expect(problems(workflow, branchRef)).toContain('a checkout names a branch instead of a pinned SHA');
     const unpinned = workflow.replace('      sha: ${{ matrix.sha }}\n', '      sha: ${{ github.sha }}\n');
@@ -374,7 +374,7 @@ const RUN = 7;
 const art = (branch: string, sha: string, attempt = 1) => `dist-${branch}-${sha}-${RUN}-${attempt}`;
 const index = (name: string) => `dists/${name}/index.html`;
 /** The assemble job's view of the build legs: the artifact each successful leg of this attempt named. */
-const builtBy = (legs: Record<string, string>) => JSON.stringify({ main: '', preprod: '', live: '', ...legs });
+const builtBy = (legs: Record<string, string>) => JSON.stringify({ main: '', develop: '', live: '', ...legs });
 /** Run choose, then fresh, as the assemble and deploy jobs do. */
 async function chooseThenFresh(world: World & { attempt?: number }, later: Pick<World, 'tips' | 'live'>) {
   const choose = await runStep('choose', { ...world, env: { RUN_ATTEMPT: String(world.attempt ?? 1), ...world.env } });
@@ -386,59 +386,59 @@ async function chooseThenFresh(world: World & { attempt?: number }, later: Pick<
 }
 
 describe('a push gates only its own branch (Opus F3)', () => {
-  it('a main push builds only main and keeps the live preprod build', async () => {
+  it('a main push builds only main and keeps the live develop build', async () => {
     const pin = await runStep('pin', {
-      ref: 'refs/heads/main', sha: M2, tips: { main: M2, preprod: P1 },
-      live: [{ branch: 'main', sha: M1 }, { branch: 'preprod', sha: P1 }], kept: { [`dist-preprod-${P1}`]: 41 },
+      ref: 'refs/heads/main', sha: M2, tips: { main: M2, develop: P1 },
+      live: [{ branch: 'main', sha: M1 }, { branch: 'develop', sha: P1 }], kept: { [`dist-develop-${P1}`]: 41 },
     });
     expect(pin.failed).toBeUndefined();
     expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M2, gate: true }]);
-    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'preprod', sha: P1, run: 41, name: `dist-preprod-${P1}` });
+    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'develop', sha: P1, run: 41, name: `dist-develop-${P1}` });
   });
 
-  it('a newer preprod tip is built too, without gating main', async () => {
+  it('a newer develop tip is built too, without gating main', async () => {
     const pin = await runStep('pin', {
-      ref: 'refs/heads/main', sha: M2, tips: { main: M2, preprod: P2 },
-      live: [{ branch: 'main', sha: M1 }, { branch: 'preprod', sha: P1 }], kept: { [`dist-preprod-${P1}`]: 41 },
+      ref: 'refs/heads/main', sha: M2, tips: { main: M2, develop: P2 },
+      live: [{ branch: 'main', sha: M1 }, { branch: 'develop', sha: P1 }], kept: { [`dist-develop-${P1}`]: 41 },
     });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M2, gate: true }, { branch: 'preprod', sha: P2, gate: false }]);
-    // the preprod tip fails its tests: main still publishes, preprod keeps its last good build
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M2, gate: true }, { branch: 'develop', sha: P2, gate: false }]);
+    // the develop tip fails its tests: main still publishes, develop keeps its last good build
     const choose = await runStep('choose', {
-      tips: { main: M2, preprod: P2 }, live: [],
-      files: [index(art('main', M2)), `dists/dist-preprod-${P1}/index.html`],
+      tips: { main: M2, develop: P2 }, live: [],
+      files: [index(art('main', M2)), `dists/dist-develop-${P1}/index.html`],
       env: { BUILD: pin.outputs.build!, BUILT: builtBy({ main: art('main', M2) }), PUSHED: 'main', KEEP: pin.outputs.keep!, RUN_ATTEMPT: '1' },
     });
     expect(choose.failed).toBeUndefined();
     expect(JSON.parse(choose.outputs.published!)).toEqual([
       { branch: 'main', sha: M2, dir: `dists/${art('main', M2)}`, run: RUN, artifact: art('main', M2) },
-      { branch: 'preprod', sha: P1, dir: `dists/dist-preprod-${P1}`, run: 41, artifact: `dist-preprod-${P1}` },
+      { branch: 'develop', sha: P1, dir: `dists/dist-develop-${P1}`, run: 41, artifact: `dist-develop-${P1}` },
     ]);
     expect(choose.outputs.fallback).toBe('');
   });
 
   it('with no earlier build to keep, the other branch has to pass', async () => {
-    const pin = await runStep('pin', { ref: 'refs/heads/preprod', sha: P2, tips: { main: M1, preprod: P2 }, live: [] });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P2, gate: true }]);
+    const pin = await runStep('pin', { ref: 'refs/heads/develop', sha: P2, tips: { main: M1, develop: P2 }, live: [] });
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P2, gate: true }]);
     const choose = await runStep('choose', {
-      tips: { main: M1, preprod: P2 }, live: [], files: [index(art('preprod', P2))],
-      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ preprod: art('preprod', P2) }), PUSHED: 'preprod', KEEP: '', RUN_ATTEMPT: '1' },
+      tips: { main: M1, develop: P2 }, live: [], files: [index(art('develop', P2))],
+      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ develop: art('develop', P2) }), PUSHED: 'develop', KEEP: '', RUN_ATTEMPT: '1' },
     });
     expect(choose.failed).toMatch(/main .* no earlier good build/);
   });
 
   it('the pushed branch failing publishes nothing', async () => {
-    const build = JSON.stringify([{ branch: 'preprod', sha: P2, gate: true }]);
+    const build = JSON.stringify([{ branch: 'develop', sha: P2, gate: true }]);
     const choose = await runStep('choose', {
-      tips: { main: M1, preprod: P2 }, live: [], files: [`dists/dist-main-${M1}/index.html`],
-      env: { BUILD: build, BUILT: builtBy({}), PUSHED: 'preprod', KEEP: JSON.stringify({ branch: 'main', sha: M1, run: 3, name: `dist-main-${M1}` }), RUN_ATTEMPT: '1' },
+      tips: { main: M1, develop: P2 }, live: [], files: [`dists/dist-main-${M1}/index.html`],
+      env: { BUILD: build, BUILT: builtBy({}), PUSHED: 'develop', KEEP: JSON.stringify({ branch: 'main', sha: M1, run: 3, name: `dist-main-${M1}` }), RUN_ATTEMPT: '1' },
     });
-    expect(choose.failed).toMatch(/preprod .* failed/);
+    expect(choose.failed).toMatch(/develop .* failed/);
     expect(choose.outputs.published).toBeUndefined();
   });
 
-  it('runs only from main or preprod', async () => {
+  it('runs only from main or develop', async () => {
     const pin = await runStep('pin', { ref: 'refs/heads/feature', sha: M1, tips: { main: M1 }, live: [] });
-    expect(pin.failed).toMatch(/main or preprod/);
+    expect(pin.failed).toMatch(/main or develop/);
   });
 });
 
@@ -446,16 +446,16 @@ describe('a rerun never republishes an older commit (Sol P1)', () => {
   it('old event SHA, new branch tip: the rerun publishes nothing', async () => {
     // the run was for main M1; main has moved on to M3 since
     const choose = await runStep('choose', {
-      tips: { main: M3, preprod: P1 }, live: [{ branch: 'main', sha: M3 }, { branch: 'preprod', sha: P1 }],
-      files: [index(art('main', M1, 2)), `dists/dist-preprod-${P1}/index.html`],
-      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }]), BUILT: builtBy({ main: art('main', M1, 2) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'preprod', sha: P1, run: 41, name: `dist-preprod-${P1}` }), RUN_ATTEMPT: '2' },
+      tips: { main: M3, develop: P1 }, live: [{ branch: 'main', sha: M3 }, { branch: 'develop', sha: P1 }],
+      files: [index(art('main', M1, 2)), `dists/dist-develop-${P1}/index.html`],
+      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }]), BUILT: builtBy({ main: art('main', M1, 2) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'develop', sha: P1, run: 41, name: `dist-develop-${P1}` }), RUN_ATTEMPT: '2' },
     });
     expect(choose.failed).toBeUndefined();
     expect(choose.outputs.published).toBe('');
     // "Re-run failed jobs" of the deploy alone reuses the old assembled site: the deploy check stops it
     const fresh = await runStep('fresh', {
-      tips: { main: M3, preprod: P1 }, live: [{ branch: 'main', sha: M3 }, { branch: 'preprod', sha: P1 }],
-      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M1 }, { branch: 'preprod', sha: P1 }]), BUNDLE: 'pages-7-1' },
+      tips: { main: M3, develop: P1 }, live: [{ branch: 'main', sha: M3 }, { branch: 'develop', sha: P1 }],
+      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M1 }, { branch: 'develop', sha: P1 }]), BUNDLE: 'pages-7-1' },
     });
     expect(fresh.outputs.publish).toBe('false');
     expect(fresh.warnings.join()).toMatch(/Superseded/);
@@ -463,16 +463,16 @@ describe('a rerun never republishes an older commit (Sol P1)', () => {
 
   it('an old kept build is stale once the other branch deployed a newer one', async () => {
     const fresh = await runStep('fresh', {
-      tips: { main: M2, preprod: P2 }, live: [{ branch: 'main', sha: M1 }, { branch: 'preprod', sha: P2 }],
-      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M2 }, { branch: 'preprod', sha: P1 }]), BUNDLE: 'pages-7-1' },
+      tips: { main: M2, develop: P2 }, live: [{ branch: 'main', sha: M1 }, { branch: 'develop', sha: P2 }],
+      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M2 }, { branch: 'develop', sha: P1 }]), BUNDLE: 'pages-7-1' },
     });
     expect(fresh.outputs.publish).toBe('false');
   });
 
   it('current tips, or the build the site already serves, publish', async () => {
     const fresh = await runStep('fresh', {
-      tips: { main: M2, preprod: P2 }, live: [{ branch: 'main', sha: M1 }, { branch: 'preprod', sha: P1 }],
-      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M2 }, { branch: 'preprod', sha: P1 }]), BUNDLE: 'pages-7-1' },
+      tips: { main: M2, develop: P2 }, live: [{ branch: 'main', sha: M1 }, { branch: 'develop', sha: P1 }],
+      env: { PUBLISHED: JSON.stringify([{ branch: 'main', sha: M2 }, { branch: 'develop', sha: P1 }]), BUNDLE: 'pages-7-1' },
     });
     expect(fresh.outputs.publish).toBe('true');
     expect(fresh.outputs.artifact).toBe('pages-7-1');
@@ -483,19 +483,19 @@ const M0 = '0'.repeat(40);
 const P0 = 'f'.repeat(40);
 
 describe('a branch superseded mid-run falls back to its live build (Sol P1, round 3)', () => {
-  it('main push, preprod advances before the deploy: main publishes with the live preprod', async () => {
-    // main M1 is pushed; preprod's tip P1 is newer than the live P0, so it is built too
+  it('main push, develop advances before the deploy: main publishes with the live develop', async () => {
+    // main M1 is pushed; develop's tip P1 is newer than the live P0, so it is built too
     const pin = await runStep('pin', {
-      ref: 'refs/heads/main', sha: M1, tips: { main: M1, preprod: P1 },
-      live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }], kept: { [`dist-preprod-${P0}`]: 11, [`dist-main-${M0}`]: 12 },
+      ref: 'refs/heads/main', sha: M1, tips: { main: M1, develop: P1 },
+      live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }], kept: { [`dist-develop-${P0}`]: 11, [`dist-main-${M0}`]: 12 },
     });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: false }]);
-    // both pass; preprod is pushed to P2 while this run assembles (its own run waits in the pages queue)
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: false }]);
+    // both pass; develop is pushed to P2 while this run assembles (its own run waits in the pages queue)
     const { choose, fresh } = await chooseThenFresh({
-      tips: { main: M1, preprod: P1 }, live: [],
-      files: [index(art('main', M1)), index(art('preprod', P1)), `dists/dist-preprod-${P0}/index.html`],
-      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ main: art('main', M1), preprod: art('preprod', P1) }), PUSHED: 'main', KEEP: pin.outputs.keep! },
-    }, { tips: { main: M1, preprod: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }] });
+      tips: { main: M1, develop: P1 }, live: [],
+      files: [index(art('main', M1)), index(art('develop', P1)), `dists/dist-develop-${P0}/index.html`],
+      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ main: art('main', M1), develop: art('develop', P1) }), PUSHED: 'main', KEEP: pin.outputs.keep! },
+    }, { tips: { main: M1, develop: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }] });
     expect(JSON.parse(choose.outputs.published!).map((b: { sha: string }) => b.sha)).toEqual([M1, P1]);
     expect(JSON.parse(choose.outputs.fallback!).map((b: { sha: string }) => b.sha)).toEqual([M1, P0]);
     expect(fresh.outputs.publish).toBe('true');
@@ -503,27 +503,27 @@ describe('a branch superseded mid-run falls back to its live build (Sol P1, roun
     expect(fresh.outputs.artifact).toBe('pages-7-1-fallback');
   });
 
-  it('preprod push, main advances before the deploy: preprod publishes with the live main', async () => {
+  it('develop push, main advances before the deploy: develop publishes with the live main', async () => {
     const pin = await runStep('pin', {
-      ref: 'refs/heads/preprod', sha: P1, tips: { main: M1, preprod: P1 },
-      live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }], kept: { [`dist-preprod-${P0}`]: 11, [`dist-main-${M0}`]: 12 },
+      ref: 'refs/heads/develop', sha: P1, tips: { main: M1, develop: P1 },
+      live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }], kept: { [`dist-develop-${P0}`]: 11, [`dist-main-${M0}`]: 12 },
     });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: false }, { branch: 'preprod', sha: P1, gate: true }]);
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: false }, { branch: 'develop', sha: P1, gate: true }]);
     const { choose, fresh } = await chooseThenFresh({
-      tips: { main: M1, preprod: P1 }, live: [],
-      files: [index(art('main', M1)), index(art('preprod', P1)), `dists/dist-main-${M0}/index.html`],
-      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ main: art('main', M1), preprod: art('preprod', P1) }), PUSHED: 'preprod', KEEP: pin.outputs.keep! },
-    }, { tips: { main: M2, preprod: P1 }, live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }] });
+      tips: { main: M1, develop: P1 }, live: [],
+      files: [index(art('main', M1)), index(art('develop', P1)), `dists/dist-main-${M0}/index.html`],
+      env: { BUILD: pin.outputs.build!, BUILT: builtBy({ main: art('main', M1), develop: art('develop', P1) }), PUSHED: 'develop', KEEP: pin.outputs.keep! },
+    }, { tips: { main: M2, develop: P1 }, live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }] });
     expect(JSON.parse(choose.outputs.fallback!).map((b: { sha: string }) => b.sha)).toEqual([M0, P1]);
     expect(fresh.outputs.publish).toBe('true');
     expect(fresh.outputs.artifact).toBe('pages-7-1-fallback');
   });
 
   it('nothing advanced: the run publishes both new builds', async () => {
-    const world = { tips: { main: M1, preprod: P1 }, live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }] };
+    const world = { tips: { main: M1, develop: P1 }, live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }] };
     const { fresh } = await chooseThenFresh({
-      ...world, files: [index(art('main', M1)), index(art('preprod', P1)), `dists/dist-preprod-${P0}/index.html`],
-      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), preprod: art('preprod', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'preprod', sha: P0, run: 11, name: `dist-preprod-${P0}` }) },
+      ...world, files: [index(art('main', M1)), index(art('develop', P1)), `dists/dist-develop-${P0}/index.html`],
+      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), develop: art('develop', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'develop', sha: P0, run: 11, name: `dist-develop-${P0}` }) },
     }, world);
     expect(fresh.outputs.publish).toBe('true');
     expect(fresh.outputs.artifact).toBe('pages-7-1');
@@ -531,35 +531,35 @@ describe('a branch superseded mid-run falls back to its live build (Sol P1, roun
 
   it('the pushed commit superseded: no bundle publishes', async () => {
     const { fresh } = await chooseThenFresh({
-      tips: { main: M1, preprod: P1 }, live: [],
-      files: [index(art('main', M1)), index(art('preprod', P1)), `dists/dist-preprod-${P0}/index.html`],
-      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), preprod: art('preprod', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'preprod', sha: P0, run: 11, name: `dist-preprod-${P0}` }) },
-    }, { tips: { main: M2, preprod: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P0 }] });
+      tips: { main: M1, develop: P1 }, live: [],
+      files: [index(art('main', M1)), index(art('develop', P1)), `dists/dist-develop-${P0}/index.html`],
+      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), develop: art('develop', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'develop', sha: P0, run: 11, name: `dist-develop-${P0}` }) },
+    }, { tips: { main: M2, develop: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P0 }] });
     expect(fresh.outputs.publish).toBe('false');
   });
 
   it('the fallback is stale too (a newer build of that branch went live): no bundle publishes', async () => {
     const { fresh } = await chooseThenFresh({
-      tips: { main: M1, preprod: P1 }, live: [],
-      files: [index(art('main', M1)), index(art('preprod', P1)), `dists/dist-preprod-${P0}/index.html`],
-      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), preprod: art('preprod', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'preprod', sha: P0, run: 11, name: `dist-preprod-${P0}` }) },
-    }, { tips: { main: M1, preprod: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'preprod', sha: P2 }] });
+      tips: { main: M1, develop: P1 }, live: [],
+      files: [index(art('main', M1)), index(art('develop', P1)), `dists/dist-develop-${P0}/index.html`],
+      env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: false }]), BUILT: builtBy({ main: art('main', M1), develop: art('develop', P1) }), PUSHED: 'main', KEEP: JSON.stringify({ branch: 'develop', sha: P0, run: 11, name: `dist-develop-${P0}` }) },
+    }, { tips: { main: M1, develop: P2 }, live: [{ branch: 'main', sha: M0 }, { branch: 'develop', sha: P2 }] });
     expect(fresh.outputs.publish).toBe('false');
   });
 
   it('a site published with run and artifact names is kept by that exact artifact', async () => {
-    const name = `dist-preprod-${P0}-5-2`;
+    const name = `dist-develop-${P0}-5-2`;
     const pin = await runStep('pin', {
-      ref: 'refs/heads/main', sha: M1, tips: { main: M1, preprod: P0 },
-      live: [{ branch: 'main', sha: M0, run: 5, artifact: `dist-main-${M0}-5-2` }, { branch: 'preprod', sha: P0, run: 5, artifact: name }],
+      ref: 'refs/heads/main', sha: M1, tips: { main: M1, develop: P0 },
+      live: [{ branch: 'main', sha: M0, run: 5, artifact: `dist-main-${M0}-5-2` }, { branch: 'develop', sha: P0, run: 5, artifact: name }],
       kept: { [name]: 5 },
     });
     expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }]);
-    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'preprod', sha: P0, run: 5, name });
+    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'develop', sha: P0, run: 5, name });
     // an artifact of that name from another run is not the live build
     const other = await runStep('pin', {
-      ref: 'refs/heads/main', sha: M1, tips: { main: M1, preprod: P0 },
-      live: [{ branch: 'preprod', sha: P0, run: 5, artifact: name }], kept: { [name]: 6 },
+      ref: 'refs/heads/main', sha: M1, tips: { main: M1, develop: P0 },
+      live: [{ branch: 'develop', sha: P0, run: 5, artifact: name }], kept: { [name]: 6 },
     });
     expect(other.outputs.keep).toBe('');
   });
@@ -567,15 +567,15 @@ describe('a branch superseded mid-run falls back to its live build (Sol P1, roun
 
 describe('a rerun uses only its own attempt\'s builds (Sol P2, round 3)', () => {
   it('an earlier attempt\'s artifact never stands in for a build that failed this attempt', async () => {
-    // attempt 1 built preprod P2 and failed later; attempt 2 reran the preprod leg and it failed its tests.
+    // attempt 1 built develop P2 and failed later; attempt 2 reran the develop leg and it failed its tests.
     // Attempt 1's upload is still on the run, so the downloaded files hold it, but no leg of attempt 2 names it.
     const choose = await runStep('choose', {
-      tips: { main: M1, preprod: P2 }, live: [],
-      files: [index(art('main', M1, 2)), index(art('preprod', P2, 1)), `dists/dist-preprod-${P0}/index.html`],
+      tips: { main: M1, develop: P2 }, live: [],
+      files: [index(art('main', M1, 2)), index(art('develop', P2, 1)), `dists/dist-develop-${P0}/index.html`],
       env: {
-        BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P2, gate: false }]),
+        BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P2, gate: false }]),
         BUILT: builtBy({ main: art('main', M1, 2) }), PUSHED: 'main', RUN_ATTEMPT: '2',
-        KEEP: JSON.stringify({ branch: 'preprod', sha: P0, run: 11, name: `dist-preprod-${P0}` }),
+        KEEP: JSON.stringify({ branch: 'develop', sha: P0, run: 11, name: `dist-develop-${P0}` }),
       },
     });
     expect(choose.failed).toBeUndefined();
@@ -583,14 +583,14 @@ describe('a rerun uses only its own attempt\'s builds (Sol P2, round 3)', () => 
     expect(choose.warnings.join()).toMatch(/failed; the site keeps/);
     // the pushed branch's leg failed this attempt: an earlier attempt's upload does not rescue it
     const pushedFailed = await runStep('choose', {
-      tips: { main: M1, preprod: P0 }, live: [], files: [index(art('main', M1, 1))],
+      tips: { main: M1, develop: P0 }, live: [], files: [index(art('main', M1, 1))],
       env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }]), BUILT: builtBy({}), PUSHED: 'main', RUN_ATTEMPT: '2', KEEP: '' },
     });
     expect(pushedFailed.failed).toMatch(/main .* failed/);
   });
 
   it('a build named by another run or commit is not accepted', async () => {
-    for (const wrong of [`dist-main-${M1}-6-1`, `dist-main-${M2}-${RUN}-1`, `dist-preprod-${M1}-${RUN}-1`, `dist-main-${M1}-${RUN}-2`, `dist-main-${M1}-${RUN}-1-x`]) {
+    for (const wrong of [`dist-main-${M1}-6-1`, `dist-main-${M2}-${RUN}-1`, `dist-develop-${M1}-${RUN}-1`, `dist-main-${M1}-${RUN}-2`, `dist-main-${M1}-${RUN}-1-x`]) {
       const choose = await runStep('choose', {
         tips: { main: M1 }, live: [], files: [index(wrong)],
         env: { BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }]), BUILT: builtBy({ main: wrong }), PUSHED: 'main', RUN_ATTEMPT: '1', KEEP: '' },
@@ -603,12 +603,12 @@ describe('a rerun uses only its own attempt\'s builds (Sol P2, round 3)', () => 
     const names = [];
     for (const attempt of [1, 2, 3]) {
       const choose = await runStep('choose', {
-        tips: { main: M1, preprod: P1 }, live: [],
-        files: [index(art('main', M1, attempt)), index(art('preprod', P1, attempt)), `dists/dist-preprod-${P0}/index.html`],
+        tips: { main: M1, develop: P1 }, live: [],
+        files: [index(art('main', M1, attempt)), index(art('develop', P1, attempt)), `dists/dist-develop-${P0}/index.html`],
         env: {
-          BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: false }]),
-          BUILT: builtBy({ main: art('main', M1, attempt), preprod: art('preprod', P1, attempt) }), PUSHED: 'main', RUN_ATTEMPT: String(attempt),
-          KEEP: JSON.stringify({ branch: 'preprod', sha: P0, run: 11, name: `dist-preprod-${P0}` }),
+          BUILD: JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: false }]),
+          BUILT: builtBy({ main: art('main', M1, attempt), develop: art('develop', P1, attempt) }), PUSHED: 'main', RUN_ATTEMPT: String(attempt),
+          KEEP: JSON.stringify({ branch: 'develop', sha: P0, run: 11, name: `dist-develop-${P0}` }),
         },
       });
       expect(choose.outputs.bundle).toBe(`pages-${RUN}-${attempt}`);
@@ -655,28 +655,28 @@ const liveSha = (state: Site, branch: string) => state.live.find(t => t.branch =
 
 describe('the build legs may finish in any order (round 4, Neon P1)', () => {
   it('job-level outputs on a matrix lose the leg that finished first (the old layout)', () => {
-    const mainLeg = { main: art('main', M1), preprod: '' };
-    const preprodLeg = { main: '', preprod: art('preprod', P1) };
+    const mainLeg = { main: art('main', M1), develop: '' };
+    const developLeg = { main: '', develop: art('develop', P1) };
     // whichever leg finishes last blanks the other's name, so the assemble job skipped that branch
-    expect(mergedMatrixOutputs([mainLeg, preprodLeg]).main).toBe('');
-    expect(mergedMatrixOutputs([preprodLeg, mainLeg]).preprod).toBe('');
+    expect(mergedMatrixOutputs([mainLeg, developLeg]).main).toBe('');
+    expect(mergedMatrixOutputs([developLeg, mainLeg]).develop).toBe('');
   });
 
   it('the assemble job finds every passing leg, whichever finished last', async () => {
-    const build = JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: true }]);
+    const build = JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: true }]);
     const names = [];
-    for (const runArtifacts of [[{ name: art('main', M1) }, { name: art('preprod', P1) }], [{ name: art('preprod', P1) }, { name: art('main', M1) }]]) {
+    for (const runArtifacts of [[{ name: art('main', M1) }, { name: art('develop', P1) }], [{ name: art('develop', P1) }, { name: art('main', M1) }]]) {
       const find = await runStep('find', { tips: {}, live: [], runArtifacts, env: { BUILD: build, RUN_ATTEMPT: '1' } });
       names.push(find.outputs);
     }
-    expect(names[0]).toEqual({ main: art('main', M1), preprod: art('preprod', P1), live: '' });
+    expect(names[0]).toEqual({ main: art('main', M1), develop: art('develop', P1), live: '' });
     expect(names[1]).toEqual(names[0]);
   });
 
-  it('the first preprod run (no kept build) publishes both branches in either finishing order', async () => {
+  it('the first develop run (no kept build) publishes both branches in either finishing order', async () => {
     for (const order of ['as-pinned', 'reversed'] as const) {
-      const state: Site = { tips: { main: M1, preprod: P1 }, live: [], kept: {} };
-      const run = await wholeRun(state, { branch: 'preprod', sha: P1, runId: 20 }, () => true, order);
+      const state: Site = { tips: { main: M1, develop: P1 }, live: [], kept: {} };
+      const run = await wholeRun(state, { branch: 'develop', sha: P1, runId: 20 }, () => true, order);
       expect(run.choose?.failed, order).toBeUndefined();
       expect(state.live.map(t => t.sha), order).toEqual([M1, P1]);
     }
@@ -693,44 +693,44 @@ describe('the build legs may finish in any order (round 4, Neon P1)', () => {
 });
 
 describe('a live build whose artifact expired is rebuilt through the tests (round 4, Sol P4)', () => {
-  // the site serves preprod P0 (run 5), but run 5's artifacts have expired
-  const start = (): Site => ({ tips: { main: M1, preprod: P2 }, live: [{ branch: 'main', sha: M0, run: 5, artifact: `dist-main-${M0}-5-1` }, { branch: 'preprod', sha: P0, run: 5, artifact: `dist-preprod-${P0}-5-1` }], kept: {} });
+  // the site serves develop P0 (run 5), but run 5's artifacts have expired
+  const start = (): Site => ({ tips: { main: M1, develop: P2 }, live: [{ branch: 'main', sha: M0, run: 5, artifact: `dist-main-${M0}-5-1` }, { branch: 'develop', sha: P0, run: 5, artifact: `dist-develop-${P0}-5-1` }], kept: {} });
 
   it('pin rebuilds the live SHA beside the newer tip', async () => {
     const s = start();
     const pin = await runStep('pin', { ...s, ref: 'refs/heads/main', sha: M1 });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P2, gate: false }, { branch: 'preprod', sha: P0, gate: false, live: true }]);
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P2, gate: false }, { branch: 'develop', sha: P0, gate: false, live: true }]);
     expect(pin.outputs.keep).toBe('');
   });
 
-  it('a failing preprod tip no longer blocks a passing main: the rebuilt live preprod is kept', async () => {
+  it('a failing develop tip no longer blocks a passing main: the rebuilt live develop is kept', async () => {
     const s = start();
     const run = await wholeRun(s, { branch: 'main', sha: M1, runId: 30 }, sha => sha !== P2);
     expect(run.choose?.failed).toBeUndefined();
     expect(run.choose?.warnings.join()).toMatch(/failed; the site keeps/);
-    expect(s.live).toEqual([{ branch: 'main', sha: M1, run: 30, artifact: `dist-main-${M1}-30-1` }, { branch: 'preprod', sha: P0, run: 30, artifact: `dist-preprod-${P0}-30-1` }]);
+    expect(s.live).toEqual([{ branch: 'main', sha: M1, run: 30, artifact: `dist-main-${M1}-30-1` }, { branch: 'develop', sha: P0, run: 30, artifact: `dist-develop-${P0}-30-1` }]);
     // and the next run keeps that rebuilt artifact instead of rebuilding again
     const pin = await runStep('pin', { ...s, ref: 'refs/heads/main', sha: M1 });
-    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'preprod', sha: P0, run: 30, name: `dist-preprod-${P0}-30-1` });
+    expect(JSON.parse(pin.outputs.keep!)).toEqual({ branch: 'develop', sha: P0, run: 30, name: `dist-develop-${P0}-30-1` });
   });
 
   it('a passing tip publishes, with the rebuilt live build as the fallback bundle', async () => {
     const s = start();
     const run = await wholeRun(s, { branch: 'main', sha: M1, runId: 31 }, () => true);
     expect(JSON.parse(run.choose!.outputs.fallback!).map((b: { sha: string }) => b.sha)).toEqual([M1, P0]);
-    expect(liveSha(s, 'preprod')).toBe(P2);
+    expect(liveSha(s, 'develop')).toBe(P2);
   });
 
   it('both failing still fails the run, publishing nothing', async () => {
     const s = start();
     const run = await wholeRun(s, { branch: 'main', sha: M1, runId: 32 }, sha => sha === M1);
-    expect(run.choose?.failed).toMatch(/preprod .* no earlier good build/);
+    expect(run.choose?.failed).toMatch(/develop .* no earlier good build/);
     expect(liveSha(s, 'main')).toBe(M0);
   });
 
   it('a live SHA that is still the tip is built once, as the tip', async () => {
-    const pin = await runStep('pin', { ...start(), tips: { main: M1, preprod: P0 }, ref: 'refs/heads/main', sha: M1 });
-    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P0, gate: true }]);
+    const pin = await runStep('pin', { ...start(), tips: { main: M1, develop: P0 }, ref: 'refs/heads/main', sha: M1 });
+    expect(JSON.parse(pin.outputs.build!)).toEqual([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P0, gate: true }]);
   });
 });
 
@@ -747,15 +747,15 @@ describe('every push waits its turn in the pages queue (round 4, Sol P3)', () =>
   };
   const queueMode = (yml: string): 'single' | 'max' => (/\nconcurrency:\n(?:(?: {2}[^\n]*)?\n)*? {2}queue: max\n/.test(yml) ? 'max' : 'single');
 
-  // Sol's sequence: preprod P1 is running, main M1 is queued, then preprod P2 arrives and fails its tests
+  // Sol's sequence: develop P1 is running, main M1 is queued, then develop P2 arrives and fails its tests
   const play = async (queue: 'single' | 'max') => {
     const state: Site = {
-      tips: { main: M1, preprod: P2 },
-      live: [{ branch: 'main', sha: M0, run: 3, artifact: `dist-main-${M0}-3-1` }, { branch: 'preprod', sha: P0, run: 3, artifact: `dist-preprod-${P0}-3-1` }],
-      kept: { [`dist-main-${M0}-3-1`]: 3, [`dist-preprod-${P0}-3-1`]: 3 },
+      tips: { main: M1, develop: P2 },
+      live: [{ branch: 'main', sha: M0, run: 3, artifact: `dist-main-${M0}-3-1` }, { branch: 'develop', sha: P0, run: 3, artifact: `dist-develop-${P0}-3-1` }],
+      kept: { [`dist-main-${M0}-3-1`]: 3, [`dist-develop-${P0}-3-1`]: 3 },
     };
     const pushes: Record<string, { branch: string; sha: string; runId: number }> = {
-      P1: { branch: 'preprod', sha: P1, runId: 41 }, M1: { branch: 'main', sha: M1, runId: 42 }, P2: { branch: 'preprod', sha: P2, runId: 43 },
+      P1: { branch: 'develop', sha: P1, runId: 41 }, M1: { branch: 'main', sha: M1, runId: 42 }, P2: { branch: 'develop', sha: P2, runId: 43 },
     };
     const ran = schedule('P1', ['M1', 'P2'], queue);
     for (const id of ran) await wholeRun(state, pushes[id]!, sha => sha !== P2);
@@ -766,11 +766,11 @@ describe('every push waits its turn in the pages queue (round 4, Sol P3)', () =>
     expect(queueMode(workflow)).toBe('max');
   });
 
-  it('with the queue, the main push still reaches production when the later preprod push fails', async () => {
+  it('with the queue, the main push still reaches production when the later develop push fails', async () => {
     const { ran, state } = await play(queueMode(workflow));
     expect(ran).toEqual(['P1', 'M1', 'P2']);
     expect(liveSha(state, 'main')).toBe(M1);
-    expect(liveSha(state, 'preprod')).toBe(P0);
+    expect(liveSha(state, 'develop')).toBe(P0);
   });
 
   it('with the default one-pending-run group, M1 was replaced and production stayed on M0 (the old behaviour)', async () => {
@@ -783,13 +783,13 @@ describe('every push waits its turn in the pages queue (round 4, Sol P3)', () =>
 // Round 5 (Fable): the find step listed the run's artifacts once. This repo has seen the listing lag behind an upload
 // (the note above the build job); a lag made the run report "tests, sweep or build failed" for a build that passed.
 describe('the artifact listing may lag behind the uploads (round 5, Fable)', () => {
-  const build = JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'preprod', sha: P1, gate: true }]);
-  const both = [{ name: art('main', M1) }, { name: art('preprod', P1) }];
+  const build = JSON.stringify([{ branch: 'main', sha: M1, gate: true }, { branch: 'develop', sha: P1, gate: true }]);
+  const both = [{ name: art('main', M1) }, { name: art('develop', P1) }];
 
   it('lists again, a few seconds apart, until every build this attempt uploaded is listed', async () => {
     for (const shows of [2, 3]) {
       const find = await runStep('find', { tips: {}, live: [], listing: n => n < shows ? both.slice(0, 1) : both, env: { BUILD: build, BUILD_RESULT: 'success', RUN_ATTEMPT: '1' } });
-      expect(find.outputs, `listed on call ${shows}`).toEqual({ main: art('main', M1), preprod: art('preprod', P1), live: '' });
+      expect(find.outputs, `listed on call ${shows}`).toEqual({ main: art('main', M1), develop: art('develop', P1), live: '' });
       expect(find.listings).toBe(shows);
       expect(find.pauses).toEqual(Array(shows - 1).fill(5000));
       expect(find.warnings).toEqual([]);
@@ -797,7 +797,7 @@ describe('the artifact listing may lag behind the uploads (round 5, Fable)', () 
   });
 
   it('a lagging listing still publishes the passing push', async () => {
-    const state = { tips: { main: M1, preprod: P1 }, live: [], kept: {} } as Site;
+    const state = { tips: { main: M1, develop: P1 }, live: [], kept: {} } as Site;
     const pin = await runStep('pin', { ...state, ref: 'refs/heads/main', sha: M1, runId: RUN });
     const find = await runStep('find', { ...state, listing: n => n < 3 ? [] : both, env: { BUILD: pin.outputs.build!, BUILD_RESULT: 'success', RUN_ATTEMPT: '1' } });
     const choose = await runStep('choose', { ...state, files: Object.values(find.outputs).filter(Boolean).map(index), env: { BUILD: pin.outputs.build!, BUILT: JSON.stringify(find.outputs), BUILD_RESULT: 'success', PUSHED: 'main', KEEP: '', RUN_ATTEMPT: '1' } });
@@ -811,7 +811,7 @@ describe('the artifact listing may lag behind the uploads (round 5, Fable)', () 
     expect(find.pauses).toEqual([5000, 5000, 5000, 5000]);
     expect(find.outputs.main).toBe('');
     expect(find.warnings.join('\n')).toMatch(/every build leg passed, but dist-main-\w+-7-1 was not listed after 5 listings/);
-    const choose = await runStep('choose', { tips: { main: M1, preprod: P1 }, live: [], files: [index(art('preprod', P1))], env: { BUILD: build, BUILT: JSON.stringify(find.outputs), BUILD_RESULT: 'success', PUSHED: 'main', KEEP: '', RUN_ATTEMPT: '1' } });
+    const choose = await runStep('choose', { tips: { main: M1, develop: P1 }, live: [], files: [index(art('develop', P1))], env: { BUILD: build, BUILT: JSON.stringify(find.outputs), BUILD_RESULT: 'success', PUSHED: 'main', KEEP: '', RUN_ATTEMPT: '1' } });
     expect(choose.failed).toMatch(/every build leg passed, but its build artifact was not found; nothing is published/);
     expect(choose.failed).not.toMatch(/tests, sweep or build failed/);
   });
@@ -820,7 +820,7 @@ describe('the artifact listing may lag behind the uploads (round 5, Fable)', () 
     const find = await runStep('find', { tips: {}, live: [], listing: () => both.slice(1), env: { BUILD: build, BUILD_RESULT: 'failure', RUN_ATTEMPT: '1' } });
     expect(find.listings).toBe(5);
     expect(find.warnings.join('\n')).not.toMatch(/every build leg passed/);
-    const choose = await runStep('choose', { tips: { main: M1, preprod: P1 }, live: [], files: [index(art('preprod', P1))], env: { BUILD: build, BUILT: JSON.stringify(find.outputs), BUILD_RESULT: 'failure', PUSHED: 'main', KEEP: '', RUN_ATTEMPT: '1' } });
+    const choose = await runStep('choose', { tips: { main: M1, develop: P1 }, live: [], files: [index(art('develop', P1))], env: { BUILD: build, BUILT: JSON.stringify(find.outputs), BUILD_RESULT: 'failure', PUSHED: 'main', KEEP: '', RUN_ATTEMPT: '1' } });
     expect(choose.failed).toMatch(/its tests, sweep or build failed; nothing is published/);
   });
 

@@ -79,7 +79,7 @@ same levels. `npm run difficulty:release` is a gate: it clears `DIFFICULTY_LEVEL
 lock but keeps your subset.
 
 **Release sweep (user decision 2026-11-27: "6-seed sanity + 20-seed release").** Run
-`npm run difficulty:release` before every preprod push that touches a level, room, hazard, wake,
+`npm run difficulty:release` before every `develop` push that touches a level, room, hazard, wake,
 suspicion or star tuning, and before a merge to `main`. CI runs it on every pinned commit before
 the build, in three level groups beside the test shards (`.github/workflows/pages-leg.yml`), so an
 out-of-band commit is never published. `scripts/difficulty-release.mjs` runs every level in `LEVELS` at 20 seeds, one vitest

@@ -1,7 +1,7 @@
 name: Test and publish game
 # One Pages site, two builds:
 #   /           production, from main
-#   /preprod/   preprod, from the preprod branch, to try changes before they reach main
+#   /preprod/   preprod, from the develop branch, to try changes before they reach main
 #   /pixi/      redirects to /preprod/ (the old preprod address)
 # Each run publishes the whole site, but a push gates only its own branch (v0.2 council round 2,
 # Opus F3): the pushed commit is tested, swept and built, and must pass. The other branch keeps its
@@ -27,7 +27,7 @@ name: Test and publish game
 # side by side in .github/workflows/pages-leg.yml, which builds and uploads only when all of them passed.
 on:
   push:
-    branches: [main, preprod]
+    branches: [main, develop]
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const pushed = context.ref.replace(/^refs\/heads\//, '');
-            if (pushed !== 'main' && pushed !== 'preprod') return core.setFailed(`Run this workflow from main or preprod, not ${context.ref}`);
+            if (pushed !== 'main' && pushed !== 'develop') return core.setFailed(`Run this workflow from main or develop, not ${context.ref}`);
             const tip = async (branch) => {
               try { return (await github.rest.repos.getBranch({ owner, repo, branch })).data.commit.sha; }
               catch (e) { if (e.status === 404) return ''; throw e; }
@@ -85,7 +85,7 @@ jobs:
             const build = [];
             const targets = [];
             let keep = null;
-            for (const branch of ['main', 'preprod']) {
+            for (const branch of ['main', 'develop']) {
               const sha = branch === pushed ? context.sha : await tip(branch);
               if (!sha) {
                 if (branch === 'main') return core.setFailed('main has no commit to publish');
@@ -176,7 +176,7 @@ jobs:
                 core.warning(`every build leg passed, but ${missing.join(', ')} was not listed after ${LISTINGS} listings`);
               }
             }
-            const names = { main: '', preprod: '', live: '' };
+            const names = { main: '', develop: '', live: '' };
             for (const b of wanted) {
               const name = b.name;
               if (uploaded.has(name)) { names[b.live ? 'live' : b.branch] = name; continue; }
@@ -191,12 +191,12 @@ jobs:
         with:
           name: ${{ steps.find.outputs.main }}
           path: dists/${{ steps.find.outputs.main }}
-      - name: Fetch this attempt's preprod build
-        if: ${{ steps.find.outputs.preprod != '' }}
+      - name: Fetch this attempt's develop build
+        if: ${{ steps.find.outputs.develop != '' }}
         uses: actions/download-artifact@v4
         with:
-          name: ${{ steps.find.outputs.preprod }}
-          path: dists/${{ steps.find.outputs.preprod }}
+          name: ${{ steps.find.outputs.develop }}
+          path: dists/${{ steps.find.outputs.develop }}
       - name: Fetch this attempt's rebuild of the other branch's live build
         if: ${{ steps.find.outputs.live != '' }}
         uses: actions/download-artifact@v4
@@ -240,7 +240,7 @@ jobs:
             // the other branch's live build: its kept artifact, or this attempt's rebuild of it (Sol P4, round 4)
             const rebuilt = ours(built.find(b => b.live), names.live);
             const kept = rebuilt ?? (keep ? { branch: keep.branch, sha: keep.sha, dir: `dists/${keep.name}`, run: keep.run, artifact: keep.name } : null);
-            for (const branch of ['main', 'preprod']) {
+            for (const branch of ['main', 'develop']) {
               const mine = built.find(b => b.branch === branch && !b.live);
               const fresh = ours(mine, names[branch]);
               if (branch === pushed) {
@@ -275,7 +275,7 @@ jobs:
             core.setOutput('bundle', bundle);
             core.setOutput('fallback', fallback ? JSON.stringify(fallback) : '');
             core.setOutput('fallback_bundle', fallback ? `${bundle}-fallback` : '');
-      - name: Assemble production (main) and preprod
+      - name: Assemble production (main) and preprod (develop)
         if: ${{ steps.choose.outputs.published != '' }}
         env:
           PUBLISHED: ${{ steps.choose.outputs.published }}
@@ -286,7 +286,7 @@ jobs:
           assemble() {
             local main preprod
             main=$(jq -r '.[] | select(.branch == "main") | .dir' <<<"$1")
-            preprod=$(jq -r '.[] | select(.branch == "preprod") | .dir' <<<"$1")
+            preprod=$(jq -r '.[] | select(.branch == "develop") | .dir' <<<"$1")
             mkdir -p "$2"
             cp -r "$main/." "$2/"
             if [ -n "$preprod" ]; then cp -r "$preprod" "$2/preprod"; fi
@@ -334,7 +334,7 @@ jobs:
             // A rerun keeps its original SHAs: a bundle publishes only if every SHA in it is still its
             // branch's tip or what the site serves now, so an older commit never replaces a newer
             // deployment. Both bundles hold the same pushed build; the fallback swaps the other branch's
-            // new build for its live one, so a superseded preprod (or main) tip never blocks the push.
+            // new build for its live one, so a superseded develop (or main) tip never blocks the push.
             const { owner, repo } = context.repo;
             const tips = new Map();
             const tip = async (branch) => {

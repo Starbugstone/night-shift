@@ -240,7 +240,7 @@ each edit, keep edits small, never reformat it, never undo another agent's lines
 
 ## v4 "Deeper Jokes" (2026-11-24)
 
-Work now lands on the `preprod` branch first (published at /night-shift/preprod/), then merges into
+Work now lands on the `develop` branch first (it deploys to preprod.nightshift.starbugstone.com), then merges into
 `main`. The tone goes up to **PG-13, leaning 16**: innuendo, butt and probe jokes, mild swearing,
 pop-culture and sci-fi references. Nothing sexually explicit, no slurs, nobody real mocked.
 References must be internationally known (any film or genre, not only sci-fi): English is the
@@ -285,7 +285,7 @@ guards it. Read the rows your change touches before you finish, and run their gu
   level ids. `tests/shell-level-branches.test.ts` allows only the story-specific branches it already names.
 - **Difficulty: 6-seed sanity, 20-seed release (user, 2026-11-27).** `npm test` runs the 6-seed difficulty check with
   a sample-size margin. `npm run difficulty:release` checks the strict bands (20 seeds, every level). It must pass
-  before every preprod push that touches a level, room, hazard, wake, suspicion or star tuning, and it runs in CI.
+  before every `develop` push that touches a level, room, hazard, wake, suspicion or star tuning, and it runs in CI.
 - **Never narrow a guard to pass.** If a test fails, fix the level or the code, not the assertion. Covering
   fewer levels, rings, start delays, seeds or rooms needs the user's OK, and your report gives the before
   and after numbers.
@@ -316,7 +316,7 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
 
 - **Who commits.** Delegated children never run `git add`, `git commit`, `git stash`, `git checkout` or
   `git reset`: they report their files and hunks, and the parent commits. **Hard rule (user, 2026-11-26):** a
-  top-level thread commits and pushes every finished change to `preprod` without asking, once its checks pass.
+  top-level thread commits and pushes every finished change to `develop` without asking, once its checks pass.
 - **Never in the shared checkout:** `git stash` (it takes other sessions' edits off the disk), `git checkout`,
   `git switch`, `git restore` or `git reset` on files that aren't yours, `git add -A`, `git add .`,
   `git commit -a`, and force-pushing.
@@ -337,10 +337,10 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
   config, tests) takes the release gate below. `main` still needs the user's word.
 - **Release gate for everything else: one full check of the exact commit you push (2026-11-29).** Commit your hunks,
   `git fetch origin`, then build a scratch checkout of the commit you will push (`git worktree add <scratchpad>/check HEAD`, link
-  `node_modules` into it, and `git merge origin/preprod` there, or cherry-pick as the next bullet says). In it run
+  `node_modules` into it, and `git merge origin/develop` there, or cherry-pick as the next bullet says). In it run
   `npm run typecheck`, `npm run test:full` and, when the change touches a level, room, hazard, wake, suspicion,
   star tuning or the evaluator, `npm run difficulty:release`; then `npm run build` and the verify recipe when the
-  change needs game evidence. Push that SHA with `git push origin HEAD:preprod`. If something fails, fix it with a
+  change needs game evidence. Push that SHA with `git push origin HEAD:develop`. If something fails, fix it with a
   new commit; if the push is rejected, merge the new tip and gate the new SHA. Report the SHA with the results as
   evidence; a recorded pass is never a reason to skip a run.
 - **Gate runs walk everything, one at a time.** `test:full` and `difficulty:release` clear every subset override
@@ -352,10 +352,10 @@ Several sessions edit this checkout at once, with uncommitted hunks in the same 
   its time limit, never a number of its own (`tests/shell-test-budget.test.ts`); async tests keep the 5 s default.
   CI runs the same checks per pinned commit as parallel jobs (`.github/workflows/pages-leg.yml`,
   `scripts/ci-shards.mjs`) and builds only after they add up to every discovered case and level.
-- **Push only what is yours.** `git fetch origin`, then read `git log --oneline origin/preprod..HEAD`. Push
+- **Push only what is yours.** `git fetch origin`, then read `git log --oneline origin/develop..HEAD`. Push
   when every outgoing commit is yours, or the user asked to ship it. Otherwise, or if the push is rejected,
-  don't rebase the shared checkout: cherry-pick your commits onto `origin/preprod` in a scratch worktree, run
-  the checks there, `git push origin HEAD:preprod`, and tell the user the shared branch needs reconciling.
-- **Branches.** Work ships to `preprod`. Merge or push to `main` only when the user says so: that is the only
+  don't rebase the shared checkout: cherry-pick your commits onto `origin/develop` in a scratch worktree, run
+  the checks there, `git push origin HEAD:develop`, and tell the user the shared branch needs reconciling.
+- **Branches.** Work ships to `develop`, the preprod branch. Merge or push to `main` only when the user says so: that is the only
   push that needs asking.
 - **Report** the pushed SHA, what it contains and the checks you ran.
