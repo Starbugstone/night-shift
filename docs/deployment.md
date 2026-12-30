@@ -118,6 +118,8 @@ The installed controller is separate from application releases. To update it,
 pause polling, run `git -C "$project_checkout" pull --ff-only origin "$branch"`,
 repeat the installer command, run `control check` and resume polling.
 The controller and wrapper come from Starbugstone/test-auto-deploy at `9e94f20`,
-as used by Tumbleworks. The target isolation follows Prospect Hollow.
+as used by Tumbleworks, with later fixes for links and log files: a commit with a
+link that leads outside the repository or to nothing isn't deployed.
+The target isolation follows Prospect Hollow.
 Run `bash tests/o2switch/site-test.sh` from a committed checkout to exercise the
 real build, release marker, Apache rules and readiness locally with PHP, Node and Docker.
